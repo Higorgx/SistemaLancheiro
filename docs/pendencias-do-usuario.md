@@ -11,17 +11,25 @@ Atualizado em: 2026-12-07
 | PU-003 | Definir provedor Pix/link de producao (Q-04) | Fase 12 em producao (sandbox segue) | Pendente |
 | PU-004 | Definir provedor de cobranca da assinatura (Q-05) | Fase 15 antes da primeira loja pagante | Pendente |
 | PU-005 | Validar obrigacoes fiscais reais com contador (Q-08) | Uso real da Fase 13 | Pendente |
-| PU-006 | D-07 bloqueada: prova offline com service worker nao sustentou recarga da rota `/` com servidor desligado (falha 3/3) | Fase 0 e Gate 5 (H02) | Pendente |
+| PU-006 | D-07 bloqueada: prova offline com service worker nao sustentou recarga da rota `/` com servidor desligado (falha 3/3) | Fase 0 e Gate 5 (H02) | Fechada |
+| PU-007 | Validar PWA offline no Safari e Firefox | Nao bloqueia; valida cobertura cross-browser da Fase 9 | Pendente |
+| PU-008 | Validar troca de service worker em espera com fila vazia e fila pendente | Nao bloqueia; valida RNF-16 em cenarios de update na Fase 9 | Pendente |
+| PU-009 | Validar fluxo com PDV real e IndexedDB (fila de vendas pendentes) | Nao bloqueia; validacao operacional da Fase 9 | Pendente |
 
 ## Itens adiados por decisao
 
 - Tempo real em producao (D-05) permanece decisao em aberto apos Fase 0.
 - Homologacao de iFood e apps externos (INT-04) fica fora do MVP.
 
-## Evidencia do bloqueio PU-006 (D-07)
+## Evidencia de fechamento da PU-006 (D-07)
 
-- Escopo aplicado: registro em `/sw.js` com `scope: /` e service worker ativo/controle confirmado no navegador.
-- Cache separado configurado: navegacao HTML em cache dedicado e respostas com `X-Inertia` em cache distinto.
-- Ordem de teste executada: carregar online, aguardar service worker ativo, recarregar online com `navigator.serviceWorker.controller = true`, desligar servidor e recarregar 3 vezes.
-- Resultado: falha em 3 de 3 tentativas com `page.reload: net::ERR_CONNECTION_REFUSED`; em uma tentativa houve `Timeout ... navigated to chrome-error://chromewebdata/`.
-- Diagnostico observado: apenas cache de precache foi criado (`workbox-precache-*`); cache de navegacao da rota `/` nao apareceu.
+- Fonte oficial: docs/provas/service-worker.md.
+- Prova offline da rota `/` passou em 3 de 3, com `status=200` e `fromServiceWorker=true` apos primeiro acesso online.
+- Prova de mudanca de versao com controle de fila pendente passou em 3 de 3.
+- O bloqueio deixa de impedir Fase 0 e Gate 5.
+
+## Itens nao bloqueantes para Fase 9
+
+- PU-007: Safari e Firefox.
+- PU-008: troca de service worker em espera.
+- PU-009: PDV real com IndexedDB.

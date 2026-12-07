@@ -57,7 +57,7 @@ Ressalvas:
 - Laravel Rust está em beta 0.x; risco de mudanças de API permanece aceito no plano de execução.
 - D-05 (tempo real) permanece [A] para decisão após Fase 0, sem bloquear o Gate 5.
 
-Checklist parcial da Etapa A (baseado em references/gates.md):
+Checklist da Etapa A (fechado):
 - [x] Documentação oficial consultada com fonte de bind parametrizado no db::query!.
 - [x] Projeto Laravel Rust de prova existente com Cargo.toml, Cargo.lock, package.json e estrutura gerada.
 - [x] Provas críticas executadas com testes automáticos para RLS + set_config em transação.
@@ -66,6 +66,7 @@ Checklist parcial da Etapa A (baseado em references/gates.md):
 - [x] docs/rotas-e-paginas.md refeito com foco em fases 0 e 1.
 - [x] Checklist multi-loja consolidado para aprovação da arquitetura.
 - [x] Aprovação explícita do usuário registrada.
+- [x] Prova D-07 concluída: recarga offline 3/3 e atualização controlada 3/3 registradas em docs/provas/service-worker.md.
 
 ## Mudanças
 | Data | Mudança | Tipo | Gates reabertos | PRD de → para | Aprovado por |
@@ -76,3 +77,4 @@ Checklist parcial da Etapa A (baseado em references/gates.md):
 | 2026-12-07 | H02 testada: recarga com servidor desligado retornou erro de conexão; service worker registrado com escopo `/build/` e sem controle da rota raiz. | Progresso | Nenhum | 1.0 → 1.0 | agente |
 | 2026-12-07 | H02 retestada após correções: escopo do SW em `/` com controlador ativo, runtime cache separado para HTML e `X-Inertia`, porém cache de navegação da rota `/` não foi populado; offline falhou 3/3 com `net::ERR_CONNECTION_REFUSED` e `chrome-error://chromewebdata/`. | Progresso | Nenhum | 1.0 → 1.0 | agente |
 | 2026-12-07 | Continuidade autônoma: pré-backlog inicial de F1/F2 (H06-H14) adicionado ao plano em paralelo ao bloqueio da D-07. | Progresso | Nenhum | 1.0 → 1.0 | agente |
+| 2026-12-07 | Fechamento da D-07 com evidência automatizada: offline 3/3 e mudança de versão 3/3 em docs/provas/service-worker.md; checklist do Gate 4 encerrado. | Progresso | Nenhum | 1.0 → 1.0 | agente |

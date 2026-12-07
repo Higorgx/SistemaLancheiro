@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "07/12/2026 às 18:59",
+  "atualizado_em": "07/12/2026 às 19:13",
   "agora": {
-    "titulo": "Gate 4 aprovado. H02 retestada e D-07 segue bloqueada.",
-    "resumo": "Descoberta, requisitos, PRD e arquitetura estão aprovados. Na H02, os três pontos foram tratados (escopo em /, cache separado HTML/X-Inertia, ordem de ativação com controller), mas a recarga offline falhou em 3/3 tentativas com ERR_CONNECTION_REFUSED. Em paralelo, o pré-backlog de F1/F2 (H06-H14) foi adicionado para seguir avanço não bloqueado."
+    "titulo": "Gate 4 fechado com evidência de PWA. D-07 resolvida.",
+    "resumo": "Descoberta, requisitos, PRD e arquitetura estão aprovados. A prova oficial de service worker passou em 3/3 para offline e 3/3 para mudança de versão, registrada em docs/provas/service-worker.md. Com isso, D-07 foi desbloqueada e o plano segue para Etapa B/C."
   },
   "etapas": [
     {
@@ -75,13 +75,13 @@
       },
       {
         "nome": "Funcionar sem internet (service worker)",
-        "estado": "bloqueada",
-        "detalhe": "Roda 2 concluída: service worker ativo em / e controlador confirmado. Porém, cache de navegação da rota / não apareceu; com servidor desligado, recarga offline falhou em 3/3 com ERR_CONNECTION_REFUSED." 
+        "estado": "feita",
+        "detalhe": "Prova oficial aprovada: recarga offline da rota / passou em 3/3 com fromServiceWorker=true (docs/provas/service-worker.md)." 
       },
       {
         "nome": "Atualização de versão sem perder vendas",
-        "estado": "pendente",
-        "detalhe": "Falta verificar como o Inertia reage quando o sistema é atualizado com o PDV aberto."
+        "estado": "feita",
+        "detalhe": "Teste de navegador aprovado em 3/3: com vendas pendentes, update adiado; com fila vazia, update aplicado (docs/provas/service-worker.md)."
       },
       {
         "nome": "Lista de conferência do Gate 4",
@@ -110,7 +110,7 @@
       "nome": "Prova técnica",
       "cobre": "Riscos principais e estratégia offline",
       "estado": "andamento",
-      "detalhe": "Pendência principal: validação offline com servidor desligado."
+      "detalhe": "Validação offline e de atualização concluídas; restam validações não bloqueantes para Fase 9 (Safari/Firefox, SW em espera e PDV real com IndexedDB)."
     },
     {
       "numero": 1,
@@ -403,6 +403,10 @@
   ],
   "registro": [
     {
+      "quando": "07/12 19:13",
+      "o_que": "D-07 resolvida com prova oficial: offline 3/3 e mudança de versão 3/3 registradas em docs/provas/service-worker.md; checklist do Gate 4 fechado."
+    },
+    {
       "quando": "07/12 18:59",
       "o_que": "Continuidade autônoma: pré-backlog F1/F2 (H06-H14) registrado em docs/plano.md enquanto D-07 permanece bloqueada."
     },
@@ -483,7 +487,7 @@
   ],
   "testes": {
     "passando": 4,
-    "texto": "testes automáticos de isolamento seguem passando na pasta de prova. Prova offline H02 executada com controlador ativo, mas recarga sem servidor falhou em 3/3 (ERR_CONNECTION_REFUSED)."
+    "texto": "testes automáticos de isolamento seguem passando na pasta de prova. Provas de navegador da D-07 aprovadas: offline 3/3 e mudança de versão 3/3 (docs/provas/service-worker.md)."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }

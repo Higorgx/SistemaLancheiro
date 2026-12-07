@@ -57,17 +57,17 @@ Feito quando: plano inicial versionado e consistente com status/gates.
 #### H02 Provar comportamento offline com servidor desligado
 Requisitos: RF-23.
 Depende de: build frontend com service worker.
-Estado: em andamento (bloqueada na D-07 por cache de navegação do HTML).
+Estado: concluida (evidencia em docs/provas/service-worker.md).
 Como operador de caixa, quero abrir a tela essencial sem internet para não parar venda no pico.
 Critérios de aceite:
   CA1. Primeiro acesso com servidor ativo instala os assets.
   CA2. Reabertura com servidor desligado retorna tela utilizável de prova.
 Tarefas:
-  1. Escopo corrigido para raiz (`/sw.js` com `scope: /`) e registro legado de `/build` removido.
-  2. Runtime cache configurado para navegação HTML (`NetworkFirst`) e cache separado para respostas Inertia (`X-Inertia`).
-  3. Reexecutar prova com ordem controlada: controlador ativo e 3 recargas offline.
+  1. Escopo em raiz com `sw.js` gerado em `public/` e registro em `/sw.js`.
+  2. Runtime cache de navegacao para HTML em `NetworkFirst` e respostas `X-Inertia` sem cache.
+  3. Prova com ordem controlada: ativar controlador, recarregar online, desligar servidor e recarregar 3 vezes.
 Testes automáticos:
-  - Check de build frontend.
+  - Obrigatorio Fase 0: `node e2e/offline-sw.test.cjs` com aprovacao 3/3.
 Feito quando: evidência de prova offline registrada.
 
 #### H03 Validar atualização de versão com PDV aberto
@@ -81,7 +81,7 @@ Tarefas:
   1. Testar reação do Inertia a mudança de versão.
   2. Registrar política de recarga segura.
 Testes automáticos:
-  - Não se aplica.
+  - Obrigatorio Fase 0: `node e2e/version-update.test.cjs` com aprovacao 3/3.
 Feito quando: política de atualização registrada com evidência.
 
 #### H04 Consolidar checklist técnico de arquitetura
@@ -142,9 +142,19 @@ F2 — Usuários, perfis e permissões:
 | RF-23 | H02, H03 |
 | RNF-16 | H03 |
 
+## Testes obrigatórios por fase
+
+Fase 0 (obrigatórios):
+- Teste de navegador offline: `e2e/offline-sw.test.cjs` aprovado em 3/3.
+- Teste de navegador de mudança de versão: `e2e/version-update.test.cjs` aprovado em 3/3.
+
+Fase 9 (obrigatórios):
+- Reexecução dos dois testes de navegador em cenário de operação com internet instável.
+- Complemento não bloqueante: Safari e Firefox; troca de service worker em espera; PDV real com IndexedDB.
+
 ## Histórias de correção e pendências aceitas
 | Id | Origem (fase, relato) | Descrição | Fase em que será feita |
 |---|---|---|---|
-| C-001 | Gate 4 | Prova offline com servidor desligado ainda pendente | F0 |
-| C-002 | Gate 4 | Revisão final da política de atualização Inertia | F0 |
-| C-003 | H02 | Mesmo com SW ativo em `/`, cache de navegação da rota `/` não foi populado; offline falhou 3/3 | F0 |
+| C-001 | Gate 4 | Prova offline com servidor desligado aprovada e registrada em docs/provas/service-worker.md | F0 |
+| C-002 | Gate 4 | Política de atualização Inertia com fila pendente aprovada e registrada em docs/provas/service-worker.md | F0 |
+| C-003 | H02 | Pendências não bloqueantes para Fase 9: Safari/Firefox, SW em espera e PDV real com IndexedDB | F9 |

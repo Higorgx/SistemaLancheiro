@@ -193,9 +193,12 @@ Teste obrigatório:
  
 ### PWA
 
-- O service worker é gerado no build do Vite e guarda os arquivos estáticos e a página do PDV.
-- Arquivos versionados ficam em cache. Páginas e dados vêm do servidor enquanto há conexão, exceto o PDV, que segue o comportamento local da seção 8.
-- O Inertia pode forçar recarregamento quando os arquivos mudam. No PDV, esse recarregamento só ocorre com a fila de eventos vazia e sem venda aberta não confirmada, conforme RNF-16.
+- Configuração aprovada (evidência em docs/provas/service-worker.md): `navigateFallback` nulo, `sw.js` gerado na raiz (`public/sw.js`) e servido em `/sw.js`.
+- Navegação offline usa `NetworkFirst` para HTML com cache dedicado; respostas `X-Inertia` ficam `NetworkOnly` (sem cache).
+- `skipWaiting` permanece falso para respeitar RNF-16; atualização é controlada por fluxo explícito e só aplica com fila vazia.
+- `clientsClaim` fica ativo para assumir controle após instalação sem exigir nova abertura manual.
+- Para o sistema real: limitar cache de HTML à rota do PDV, ligar verificação de vendas pendentes à fila real no IndexedDB e hospedar fontes localmente para entrarem no precache.
+- O gancho `window.lancheiroPwa` é exclusivo da prova automatizada e não entra na aplicação final.
 - Recomenda-se instalar o PWA na estação de caixa, pois a janela instalada preserva melhor o estado local e facilita o acesso rápido.
 - Notificações push ficam fora do MVP e serão avaliadas em versão futura.
  
