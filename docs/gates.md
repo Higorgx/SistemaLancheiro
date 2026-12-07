@@ -1,0 +1,73 @@
+# Registro de gates — Sistema Lancheiro
+
+## Gate 1 — Descoberta
+Data: 2026-12-07
+Resultado: aprovado
+Aprovado por: usuário proprietário do projeto
+Documentos: docs/descoberta.md v1.0
+Critérios não atendidos: nenhum bloqueante
+Ressalvas:
+- Objetivo quantitativo permanece pendente.
+- Fiado permanece pendente.
+- Provedor fiscal, Pix e link de pagamento permanecem pendentes.
+- País confirmado como Brasil.
+
+## Mudanças
+| Data | Mudança | Tipo | Gates reabertos | PRD de → para | Aprovado por |
+|---|---|---|---|---|---|
+| 2026-12-07 | Incluídos itens restaurados de configuração e novos requisitos de produto e delivery próprio | Esclarecimento | Nenhum | não criado | usuário |
+
+## Gate 2 — Requisitos
+Data: 2026-12-07
+Resultado: aprovado
+Aprovado por: usuário proprietário do projeto
+Documentos: docs/requisitos.md v1.0
+Critérios não atendidos: nenhum bloqueante
+Ressalvas:
+- Q-03 a Q-07 seguem como hipóteses revisáveis para a arquitetura ou fatia correspondente.
+- Q-08 depende de contador antes da fatia fiscal e será feita com sandbox até lá.
+- INT-04 iFood e apps futuros seguem fora do MVP.
+
+## Mudanças
+| Data | Mudança | Tipo | Gates reabertos | PRD de → para | Aprovado por |
+|---|---|---|---|---|---|
+| 2026-12-07 | Registro da aprovação do Gate 2 e atualização do estado do projeto para PRD. | Aprovação | Nenhum | não criado | usuário |
+
+## Gate 3 — PRD
+Data: 2026-12-07
+Resultado: aprovado
+Aprovado por: usuário proprietário do projeto
+Documentos: docs/prd.md v1.0
+Critérios não atendidos: nenhum bloqueante
+Ressalvas:
+- Efeito fiscal de cancelamento, estorno e devolução fica confirmado na Fase 13; a Fase 7 cobre efeitos operacionais em caixa e estoque.
+
+## Mudanças
+| Data | Mudança | Tipo | Gates reabertos | PRD de → para | Aprovado por |
+|---|---|---|---|---|---|
+| 2026-12-07 | Registro da aprovação do Gate 3. | Aprovação | Nenhum | não criado | usuário |
+
+## Gate 4 — Arquitetura (checklist técnico da Etapa A)
+Data: 2026-12-07
+Resultado: em preparação
+Aprovado por: pendente
+Documentos: docs/arquitetura.md v0.2, docs/laravel-rust-capacidades.md, docs/rotas-e-paginas.md
+Critérios não atendidos: aprovação explícita do usuário e consolidação final das decisões [D]/[A]
+Ressalvas:
+- Laravel Rust está em beta 0.x; risco de mudanças de API permanece aceito apenas após aprovação formal do Gate 4.
+- PWA/service worker segue não confirmado no padrão do projeto de prova; depende decisão explícita para fase futura.
+
+Checklist parcial da Etapa A (baseado em references/gates.md):
+- [x] Documentação oficial consultada com fonte de bind parametrizado no db::query!.
+- [x] Projeto Laravel Rust de prova existente com Cargo.toml, Cargo.lock, package.json e estrutura gerada.
+- [x] Provas críticas executadas com testes automáticos para RLS + set_config em transação.
+- [x] Prova de duas conexões com papéis distintos no framework (default e conexão nomeada).
+- [x] Linhas de CSRF, cache e seeders atualizadas na matriz de capacidades.
+- [x] docs/rotas-e-paginas.md refeito com foco em fases 0 e 1.
+- [ ] Checklist multi-loja completo consolidado no gate final.
+- [ ] Aprovação explícita do usuário para fechar Gate 4.
+
+## Mudanças
+| Data | Mudança | Tipo | Gates reabertos | PRD de → para | Aprovado por |
+|---|---|---|---|---|---|
+| 2026-12-07 | Registro do andamento técnico do Gate 4 com evidências da Etapa A. | Progresso | Nenhum | 1.0 → 1.0 | pendente |

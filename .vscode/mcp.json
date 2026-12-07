@@ -1,0 +1,7 @@
+{
+  "servers": {
+    "context-optimizer": {
+      "command": "context-optimizer-mcp"
+    }
+  }
+}

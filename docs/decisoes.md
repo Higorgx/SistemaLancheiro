@@ -1,0 +1,160 @@
+# Decisões — Sistema Lancheiro
+ 
+Referente ao PRD v1.0 · Arquitetura rascunho 0.2 · 2026-12-07
+ 
+Nenhuma decisão deste arquivo está aprovada. D-05 permanece [A] até aprovação explícita do usuário. Aprovador e data ficam pendentes.
+ 
+## D-01 [D] PostgreSQL como banco principal
+ 
+Decisão proposta: PostgreSQL 18 como banco de produção e desenvolvimento controlado.
+ 
+Motivo: o domínio exige transações para caixa, estoque, venda e efeitos fiscais; chaves estrangeiras e restrições protegem integridade. PostgreSQL oferece RLS, transações robustas e serviço gerenciado no Brasil ou no provedor escolhido.
+ 
+Alternativas descartadas:
+- SQLite: adequado a testes locais, não recomendado como banco compartilhado da aplicação SaaS.
+- MariaDB/MySQL: não há vantagem suficiente para o MVP que compense retrabalho e incompatibilidade de recursos.
+- Banco NoSQL: o modelo é altamente relacional e precisa de transações ACID.
+ 
+Requisitos atendidos: RNF-02, RNF-11, RF-09, RF-10, RF-12, RF-13, RF-24.
+ 
+Aprovador: usuário.
+Data: 2026-12-07.
+ 
+## D-02 [D] Isolamento por tenant em duas barreiras
+ 
+Decisão proposta: cada entidade de negócio terá `tenant_id`; toda consulta passará por um ponto único de aplicação e PostgreSQL aplicará RLS como segunda barreira.
+ 
+Motivo: o ponto Rust evita vazamentos por esquecimento, mas RLS impede leitura ou escrita mesmo quando uma consulta futura contorna o repositório central.
+ 
+Alternativas descartadas:
+- Apenas filtro em cada query: custo inicial menor, porém frágil e incompatível com RNF-02.
+- Banco ou schema por loja: isolamento forte, custo operacional e migração elevados para centenas de lojas.
+- RLS apenas: protege o banco, mas não garante mensagens úteis nem centraliza autorização e contexto da aplicação.
+ 
+Requisitos atendidos: RN-01, RNF-02, RNF-03.
+ 
+Aprovador: usuário.
+Data: 2026-12-07.
+ 
+## D-03 [D] Sessão web, autorização no backend e rotas JSON técnicas
+ 
+Decisão proposta: usar o mecanismo web padrão do Laravel Rust, com sessão, cookies, CSRF e extratores autenticados. Permissões e políticas serão verificadas em handlers e serviços.
+ 
+Adicionalmente: existe rota JSON autenticada por sessão para consumidores externos ao navegador, incluindo agente de impressão e sincronização local. O Inertia não deixa de ser o mecanismo das páginas; a API JSON é limitada a consumidores técnicos e não expõe contrato público amplo.
+ 
+Motivo: offline exige eventos persistidos e reconciliação controlada pelo servidor. O mesmo backend precisa receber esses eventos sem depender de nova sessão ou novo navegador.
+ 
+Alternativas descartadas:
+- JWT no navegador: escopo maior e menor integração com o padrão web.
+- Ocultação de botão como única proteção: insuficiente diante de chamadas diretas.
+- Inertia como única entrada offline: não atende agente externo nem sincronização em lote.
+ 
+Requisitos atendidos: RF-19, RN-01, RN-03, RF-23, RNF-03, RNF-12, RNF-13.
+ 
+Aprovador: usuário.
+Data: 2026-12-07.
+ 
+## D-04 [D] Fila persistente em banco de dados
+ 
+Decisão proposta: recomendar a fila em banco de dados do PostgreSQL para o MVP, sem Redis.
+ 
+Motivo: reduz componentes operacionais, infraestrutura e custo. Impressão, sincronização, e-mail, Pix, NFC-e e notificações podem ser persistidas em banco e processadas por workers separados.
+ 
+Alternativas descartadas:
+- Redis como broker: só se o MVP medir latência ou volume que o banco não absorve.
+- Redis obrigatório desde o início: custo sem requisito confirmado.
+- `task::background`: trabalho não persistido não atende confiabilidade.
+ 
+Requisitos atendidos: RF-11, RF-14, RF-23, RNF-06, RNF-13.
+ 
+Aprovador: usuário.
+Data: 2026-12-07.
+ 
+## D-05 [A] Tempo real
+ 
+Decisão proposta: não aprovada até comparar completa a opção gerenciada e a opção própria.
+ 
+A opção gerenciada usa Laravel Cloud com Reverb. Região no Brasil: não verificada nesta arquitetura.
+ 
+A opção própria usa aplicação própria, polling de 2 a 3 segundos e RNF-14 relaxado, sem expectativa de confirmação abaixo de 1 segundo.
+ 
+Motivo: Reverb reduz operação e deve ser medido pelo piloto; polling reduz componentes gerenciados, mas não atende o RNF-14 original com previsibilidade.
+ 
+Alternativas descartadas:
+- Reverb auto-hospedado sem prova operacional: não confirmado na versão Laravel Rust.
+- Contar clientes públicos do cardápio como conexões Reverb: incorreto, pois o cardápio público usa consulta periódica.
+ 
+Requisitos atendidos: RNF-14.
+ 
+Aprovador: pendente.
+Data: pendente.
+ 
+## D-06 [D] Adaptadores substituíveis
+ 
+Decisão proposta: interfaces Rust internas separam o domínio de fiscal, pagamento/link, assinatura, e-mail e impressão.
+ 
+Motivo: os provedores ainda são hipóteses e podem mudar sem atingir caixa, estoque ou venda.
+ 
+Alternativas descartadas:
+- SDK de provedor acoplado aos serviços: troca cara e testes dependentes da rede.
+- Implementação direta em cada handler: duplicação e ausência de configuração central.
+ 
+Requisitos atendidos: RF-11, RF-14, RF-22, R-02.
+ 
+Aprovador: usuário.
+Data: 2026-12-07.
+ 
+## D-07 [D] PDV local-first, limitado à estação de caixa
+ 
+Decisão proposta: o PDV grava primeiro no aparelho e sincroniza depois, com ou sem internet (mesmo caminho de código). A operação sem internet vale somente para a estação de caixa/balcão que já estava autenticada e com caixa aberto. Garçom no celular, cardápio digital, retaguarda e administração exigem conexão. Detalhes na seção 8.
+ 
+Motivo: é o que torna viável o RF-23 com Inertia e garante a resposta em menos de 200 ms (RNF-07), sem transformar o sistema inteiro em aplicação offline.
+ 
+Alternativas descartadas:
+- Offline em todas as telas: custo alto e conflitos difíceis para um único desenvolvedor.
+- Sem offline: contraria o RF-23 e para a loja quando a internet cai.
+- Servidor local em cada loja: instalação e suporte por loja, incompatível com SaaS self-service.
+ 
+Requisitos atendidos: RF-23, RNF-07, RNF-13.
+ 
+Aprovador: usuário.
+Data: 2026-12-07.
+ 
+## D-08 [D] Impressão por agente local
+ 
+Decisão proposta: um agente local por loja recebe documentos e imprime em ESC/POS por USB ou rede, com dois caminhos de entrega (seção 10).
+ 
+Motivo: é a única alternativa que cobre USB e rede, qualquer navegador e impressão sem internet.
+ 
+Alternativas descartadas: WebUSB/WebSerial (só Chrome e Edge em computador, sem celular) e impressora de rede sem agente (o servidor na nuvem não alcança a rede da loja).
+ 
+Requisitos atendidos: RF-06, RF-07, RF-08, RF-18, RNF-06.
+ 
+Aprovador: usuário.
+Data: 2026-12-07.
+ 
+## D-09 [D] Identificadores gerados no aparelho
+ 
+Decisão proposta: entidades que podem nascer sem internet usam UUID ordenável por tempo (UUIDv7 ou ULID) gerado no cliente. Rotas públicas usam identificador não sequencial da loja. `tenant_id` permanece BIGINT.
+ 
+Motivo: numeração sequencial do banco colide entre aparelhos sem conexão e expõe volume em rotas públicas.
+ 
+Requisitos atendidos: RF-15, RF-23, RNF-02.
+ 
+Aprovador: usuário.
+Data: 2026-12-07.
+
+## D-10 [D] Duas conexões nomeadas com papéis distintos
+
+Decisão proposta: manter duas conexões de banco nomeadas no framework para separar papel de loja e papel de plataforma, sem fallback para SECURITY DEFINER nesta etapa.
+
+Motivo: a prova em laravel-rust-prova confirmou conexão default com sl_app_probe e conexão nomeada platform com sl_platform_probe via db::connection, preservando isolamento por papel no próprio framework.
+
+Alternativas descartadas:
+- SECURITY DEFINER como mecanismo principal desde já: aumenta complexidade e superfície de auditoria sem necessidade após prova positiva.
+- Papel único para tudo: amplia risco operacional e reduz separação de privilégios.
+
+Requisitos atendidos: RNF-02, RNF-03, RN-01.
+
+Aprovador: pendente.
+Data: pendente.
