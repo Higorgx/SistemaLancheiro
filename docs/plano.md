@@ -1,160 +1,1116 @@
 # Plano de desenvolvimento — Sistema Lancheiro
 
-Referente ao PRD v1.0 e à arquitetura de 2026-12-07.
+Referente ao PRD v1.1, a `docs/requisitos.md` e à arquitetura 0.2 (revisão de 2026-12-07).
+
+Numeração global de histórias: H01 a H05 são as histórias de documentação já feitas antes do projeto real. Os nomes de H06 a H14 do pré-backlog antigo foram substituídos por este plano; nenhum código foi feito com eles.
+
+## Definição de feito
+
+História pronta quando:
+- cada critério de aceite tem teste automático que falha se o comportamento quebrar;
+- a suíte inteira passa (`scripts/suite.sh`): `cargo fmt --check`, `cargo test`, verificação de tipos do frontend, build do Vite e testes de navegador (Playwright);
+- toda tabela de loja criada tem `tenant_id`, RLS forçada e entra no teste de cruzamento entre duas lojas;
+- `docs/rotas-e-paginas.md`, `docs/status.md`, `docs/diario.md` e o bloco de dados do painel estão atualizados;
+- telas novas ou alteradas seguem `docs/design.md` (carregando, vazio, erro, sucesso) e foram revisadas com `web-design-guidelines`;
+- um commit `HXX: descrição (RF-xx)`.
+
+Fase pronta quando: todas as histórias feitas, suíte completa passando, revisão independente por subagente registrada em `docs/relatorios/fase-N.md` com correções aplicadas, tag `fase-N`.
+
+Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de cada fase o agente escreve o relatório e segue para a próxima fase sem esperar validação; o usuário valida depois pelos relatórios.
 
 ## Visão das fases
 | Fase | Objetivo | Histórias | O que o usuário verá | Estado |
 |---|---|---|---|---|
-| F0 | Prova técnica final, baseline de execução e validação offline | H01-H05 | Evidências técnicas consolidadas e checklist de arquitetura fechado | Em andamento |
-| F1 | Criar loja, login e configuração inicial | H06-H10 | Primeira loja criada e acesso inicial funcional | Pendente |
-| F2 | Usuários, perfis e permissões | H11-H14 | Convite de usuário e controle de perfil por loja | Pendente |
-| F3 | Catálogo de produtos, adicionais e combos | H15-H20 | Cadastro de produto com variações e combos | Pendente |
-| F4 | PDV de balcão e fluxo de venda | H21-H28 | Venda completa no caixa com fechamento de pedido | Pendente |
-| F5 | Caixa e recebimento | H29-H34 | Abertura/fechamento de caixa e registro de recebimentos | Pendente |
-| F6 | Impressão por ponto e comanda | H35-H40 | Comandas e fichas por estação | Pendente |
-| F7 | Cliente e correções de venda | H41-H46 | Cadastro de cliente e operações de cancelamento/estorno/reabertura | Pendente |
-| F8 | Estoque, compras e ficha técnica | H47-H56 | Controle de estoque com baixa automática e compras | Pendente |
-| F9 | Operação com internet instável | H57-H64 | Fluxo local-first validado com reconciliação | Pendente |
-| F10 | Cardápio digital e delivery próprio | H65-H72 | Cardápio público com carrinho e pedido | Pendente |
-| F11 | Mesa e WhatsApp | H73-H78 | Comandas de mesa e entrada de pedido por WhatsApp | Pendente |
-| F12 | Pix e link de pagamento | H79-H84 | Cobrança por Pix/link em sandbox | Adiada |
-| F13 | Nota fiscal (NFC-e) | H85-H92 | Emissão fiscal em sandbox e trilha de contingência | Adiada |
-| F14 | Financeiro e relatórios | H93-H98 | Relatórios básicos e visão financeira mínima | Pendente |
-| F15 | Administração SaaS e assinatura | H99-H106 | Gestão de plano, assinatura e visão da plataforma | Adiada |
+| F0 | Fundação e prova técnica no projeto real | H06–H15 | Login, PDV abrindo sem servidor, canal da cozinha por loja, fila de impressão simulada | A fazer |
+| F1 | Criar loja, login e configuração inicial | H16–H18 | Cadastro próprio da loja com modelo pronto e configurações | A fazer |
+| F2 | Usuários, perfis e permissões | H19–H25 | Convites, perfis, limites e autorização na hora | A fazer |
+| F3 | Produtos, categorias, adicionais e combos | H26–H30 | Cadastro de produto com opções e combos | A fazer |
+| F4 | PDV de balcão | H31–H35 | Venda rápida com opções, observação e comanda na cozinha | A fazer |
+| F5 | Caixa e recebimento local | H36–H40 | Abrir caixa, receber, sangria, suprimento e fechar com diferença | A fazer |
+| F6 | Impressão de comanda, pontos e estações | H41–H46 | Impressoras, pontos, estações, fila e reimpressão | A fazer |
+| F7 | Cliente e correções de venda | H47–H51 | Cadastro de cliente e cancelamento/estorno/reabertura auditados | A fazer |
+| F8 | Estoque, fornecedores, compras e ficha técnica | H52–H58 | Compras, ficha técnica, baixa automática, perdas, inventário | A fazer |
+| F9 | Operação com internet instável | H59–H63 | Venda sem internet reconciliada sem duplicar | A fazer |
+| F10 | Cardápio digital e delivery próprio | H64–H69 | Cardápio por link/QR e delivery com taxa e status | A fazer |
+| F11 | Mesa e WhatsApp | H70–H74 | Mesas, comandas, divisão de conta e modos de WhatsApp | A fazer |
+| F12 | Pix e link de pagamento em sandbox | H75–H77 | Cobrança Pix/link com baixa automática | Adiada (Q-04) |
+| F13 | NFC-e em sandbox | H78–H83 | Emissão, cancelamento, contingência e inutilização | Adiada (Q-03, Q-08) |
+| F14 | Financeiro e relatórios | H84–H90 | Contas, fluxo e relatórios por perfil | A fazer |
+| F15 | Administração SaaS e assinatura | H91–H94 | Planos, teste grátis, suspensão e suporte | Adiada (Q-05) |
+
+Ordem de execução combinada com o usuário: F0 a F11, depois F14. F12, F13 e F15 ficam planejadas e adiadas; a interface dos adaptadores e os provedores falsos entram na H13.
 
 ## O que o usuário precisa providenciar
-| Item (conta, credencial, domínio, acesso) | Para qual fase | Estado |
+| Item | Para qual fase | Estado |
 |---|---|---|
-| Conta sandbox em provedor fiscal (Q-03) | F13 | Pendente |
-| Conta sandbox em provedor Pix/link (Q-04) | F12 | Pendente |
-| Provedor de cobrança da assinatura (Q-05) | F15 | Pendente |
-| Validação com contador das obrigações fiscais reais (Q-08) | F13 | Pendente |
-| Impressora térmica ESC/POS para prova física | F6 | Pendente |
+| Conta sandbox em provedor fiscal (Q-03) | F13 | Pendente (PU-002) |
+| Conta sandbox em provedor Pix/link (Q-04) | F12 | Pendente (PU-003) |
+| Provedor de cobrança da assinatura (Q-05) | F15 | Pendente (PU-004) |
+| Validação com contador das obrigações fiscais reais (Q-08) | F13 em produção | Pendente (PU-005) |
+| Impressora térmica ESC/POS física | Validação física da F6 | Pendente (PU-012) |
+| Papel `lancheiro_dev` válido no PostgreSQL da máquina | Nenhuma (container local em uso) | Pendente (PU-010) |
 
-## Fase F0 — Prova técnica final
-Objetivo: fechar evidências técnicas do Gate 4 e concluir validações pendentes de operação local-first.
-O que o usuário verá: painel e documentação com status consolidado de arquitetura e plano.
-O que os testes automáticos não cobrem: experiência real de operação com servidor desligado e prova física de impressão.
-Riscos e resposta: risco principal é divergência offline/PWA; resposta é checklist com evidência executável e registro de resultado.
-Concluída quando: evidências de offline, atualização e checklist técnico estiverem registradas e revisadas.
+## Fase F0 — Fundação e prova técnica
+Objetivo: criar o projeto real e provar nele os riscos técnicos (RT-06, RT-07): login multi-loja com RLS, PDV abrindo sem servidor, tempo real por loja, fila de impressão, adaptadores fiscal e Pix e sincronização idempotente.
+O que o usuário verá: tela de login, painel da loja, troca de loja, PDV que abre com o servidor desligado e aviso de nova versão adiado com vendas pendentes.
+O que os testes automáticos não cobrem: impressora física (PU-012), Safari/Firefox (PU-007), latência real da cozinha em piloto (PU-013).
+Riscos e resposta: framework beta (R-01) → versão fixada e falha registrada em `docs/erros.md`; RLS com o pool do framework → teste de cruzamento desde a H08.
+Concluída quando: todas as histórias feitas, suíte completa verde, revisão independente registrada, tag `fase-0`.
 
-### Épico: Consolidação de arquitetura
+### Épico: Projeto e base visual
 
-#### H01 Estruturar plano por fases
-Requisitos: RF-01 a RF-25, D-01 a D-09.
-Depende de: Gate 4 aprovado.
-Como responsável do projeto, quero um plano faseado para executar o desenvolvimento sem perder prioridade de negócio.
+#### H06 Projeto real, versão fixada e suíte completa
+Requisitos: fundação (RT-01, RT-02, RT-04; base de RF-01 a RF-25).
+Depende de: Gate 4.
+Como responsável técnico, quero o projeto real na raiz com a versão fixada e uma suíte única para que toda história tenha o mesmo critério de pronto.
 Critérios de aceite:
-  CA1. docs/plano.md criado com fases, objetivo e estado.
-  CA2. Itens dependentes do usuário listados por fase.
+  CA1. `Cargo.toml` fixa `laravel-rust = "=0.2.0"`; `Cargo.lock` versionado.
+  CA2. `scripts/suite.sh` roda formatação, testes Rust, tipos, build e testes de navegador, e para no primeiro erro.
+  CA3. A rota `/up` responde 200 e a página inicial exige login.
+  CA4. `.env` fora do Git; `.env.example` sem segredo.
 Tarefas:
-  1. Criar estrutura de fases e mapear requisitos por macro-etapas.
-  2. Registrar itens pendentes do usuário por fase.
-Testes automáticos:
-  - Não se aplica.
-Feito quando: plano inicial versionado e consistente com status/gates.
+  1. Gerar com `laravel new --rust` em pasta temporária e trazer para a raiz, preservando `docs/`, `dashboard/`, `.github/` e `.claude/`.
+  2. Fixar versão, configurar banco de desenvolvimento e de teste (`lancheiro_dev_app`, `lancheiro_test`).
+  3. Escrever `scripts/suite.sh` e o workflow de CI equivalente.
+Testes automáticos: integração (`/up`), verificação do `Cargo.toml` (teste que lê o arquivo e exige `=0.2.0`).
+Feito quando: definição de feito + commit `H06: projeto real e suíte completa`.
 
-#### H02 Provar comportamento offline com servidor desligado
-Requisitos: RF-23.
-Depende de: build frontend com service worker.
-Estado: concluida (evidencia em docs/provas/service-worker.md).
-Como operador de caixa, quero abrir a tela essencial sem internet para não parar venda no pico.
+#### H07 Tokens de design, fonte Archivo e layouts base
+Requisitos: RF-23 (CA6: o trilho mostra pendências), RNF-01, RNF-07; fundação de telas (`docs/design.md`).
+Depende de: H06.
+Como operador, quero telas com a identidade da lanchonete legíveis no balcão para errar menos no pico.
 Critérios de aceite:
-  CA1. Primeiro acesso com servidor ativo instala os assets.
-  CA2. Reabertura com servidor desligado retorna tela utilizável de prova.
+  CA1. Cores, tipografia e espaço definidos só em `resources/css/app.css` (`@theme`); nenhuma outra folha define cor.
+  CA2. Fonte Archivo vem do build (`@fontsource-variable/archivo`), sem fonte externa.
+  CA3. Layout de operação com o trilho (loja e caixa, conexão, vendas a sincronizar, operador) e layout de retaguarda com menu.
+  CA4. Componentes base: botão principal, secundário, destrutivo, campo, selo, aviso, comanda.
 Tarefas:
-  1. Escopo em raiz com `sw.js` gerado em `public/` e registro em `/sw.js`.
-  2. Runtime cache de navegacao para HTML em `NetworkFirst` e respostas `X-Inertia` sem cache.
-  3. Prova com ordem controlada: ativar controlador, recarregar online, desligar servidor e recarregar 3 vezes.
-Testes automáticos:
-  - Obrigatorio Fase 0: `node e2e/offline-sw.test.cjs` com aprovacao 3/3.
-Feito quando: evidência de prova offline registrada.
+  1. Tokens e fonte. 2. Layouts e componentes. 3. Página de erro com os estados.
+Testes automáticos: verificação de build (nenhuma URL de fonte externa no CSS gerado, `woff2` presente); verificação de tipos; navegador: trilho visível na tela do PDV.
+Feito quando: definição de feito + commit `H07: tokens, fonte e layouts base`.
 
-#### H03 Validar atualização de versão com PDV aberto
-Requisitos: RNF-16.
-Depende de: H02.
-Como operador, quero atualização segura para não perder venda em andamento.
+### Épico: Lojas, acesso e isolamento
+
+#### H08 Lojas, usuários, perfis e vínculos com RLS forçada
+Requisitos: RN-01, RNF-02, RF-19 (base de perfis), D-02, D-10.
+Depende de: H06.
+Como dono de loja, quero que nenhuma outra loja veja ou altere meus dados.
 Critérios de aceite:
-  CA1. Comportamento de recarregamento documentado.
-  CA2. Condição de segurança para recarga registrada.
+  CA1. Papéis de banco separados: dono das tabelas (migrações), `lancheiro_app_loja` (requisições de loja) e `lancheiro_app_plataforma` (login, troca de loja, convites, administração).
+  CA2. Toda tabela com `tenant_id` tem RLS habilitada e forçada com a política padrão; um teste lista as tabelas do banco e falha se alguma com `tenant_id` não tiver RLS forçada.
+  CA3. Consulta de loja sem loja ativa falha (falha fechada).
+  CA4. Com a loja A ativa, leitura, escrita, atualização e exclusão de linhas da loja B não acontecem, por model, query builder e SQL direto.
+  CA5. O papel de plataforma não lê tabelas de loja que não sejam vínculos e convites.
 Tarefas:
-  1. Testar reação do Inertia a mudança de versão.
-  2. Registrar política de recarga segura.
-Testes automáticos:
-  - Obrigatorio Fase 0: `node e2e/version-update.test.cjs` com aprovacao 3/3.
-Feito quando: política de atualização registrada com evidência.
+  1. Migrations: `lojas`, `users`, `perfis`, `vinculos_loja_usuario`, função de política e papéis.
+  2. Ponto único `tenant::em_loja(tenant_id, |tx| ...)` que abre a transação e aplica `set_config` com parâmetro.
+  3. Teste de cruzamento (`tests/cruzamento_lojas.rs`), que cresce a cada tabela de loja nova.
+Testes automáticos: integração no banco de teste (CA1 a CA5).
+Feito quando: definição de feito + commit `H08: lojas, usuários e isolamento por RLS`.
 
-#### H04 Consolidar checklist técnico de arquitetura
-Requisitos: Gate 4.
-Depende de: H02 e H03.
-Como responsável técnico, quero checklist fechado para iniciar implementação com risco controlado.
+#### H09 Login, bloqueio por tentativas, logout e troca de loja
+Requisitos: RNF-12, RN-01, RF-19.
+Depende de: H07, H08.
+Como operador, quero entrar com e-mail e senha e escolher a loja em que vou trabalhar.
 Critérios de aceite:
-  CA1. Checklist técnico atualizado sem itens bloqueantes.
-  CA2. Pendências não bloqueantes apontam para documento de pendências.
+  CA1. Senha guardada com hash bcrypt; senha errada não entra e mostra erro no campo.
+  CA2. Após 5 falhas em um minuto para o mesmo e-mail e IP, a resposta é 429.
+  CA3. Sessão expira conforme `SESSION_LIFETIME` e logout encerra a sessão.
+  CA4. Usuário com vínculo em duas lojas troca a loja ativa e deixa de ver dados da anterior.
+  CA5. Troca para loja sem vínculo responde 404; rota de loja sem login redireciona para `/login`.
 Tarefas:
-  1. Revisar docs/gates.md item a item.
-  2. Atualizar docs/laravel-rust-capacidades.md e dashboard.
-Testes automáticos:
-  - Não se aplica.
-Feito quando: checklist fechado e rastreável.
+  1. Páginas `Auth/Login` e `Lojas/Escolher`; handlers `sessions`, `lojas_ativas`.
+  2. Middleware que resolve a loja ativa da sessão e confere o vínculo a cada requisição.
+Testes automáticos: integração CA1 a CA5; navegador: login e troca de loja.
+Feito quando: definição de feito + commit `H09: login, bloqueio e troca de loja`.
 
-#### H05 Preparar entrada do Gate 5
-Requisitos: metodologia da skill.
-Depende de: H01-H04.
-Como responsável de produto, quero backlog inicial por história para iniciar codificação com critérios claros.
+### Épico: Prova técnica no projeto real
+
+#### H10 PDV instalável que abre sem servidor e atualização adiada
+Requisitos: RF-23 (CA2 base), RNF-15, RNF-16.
+Depende de: H07, H09.
+Como operador de caixa, quero abrir o PDV mesmo com o servidor fora do ar e não perder venda quando sai versão nova.
 Critérios de aceite:
-  CA1. Próximas fases com histórias iniciais mapeadas.
-  CA2. Plano pronto para revisão de Gate 5.
+  CA1. Manifesto, ícones e `/sw.js` com escopo `/` são gerados no build.
+  CA2. Depois de um primeiro acesso online, `/pdv` recarrega com o servidor desligado (cache só da rota do PDV).
+  CA3. Outras rotas não são servidas do cache sem rede.
+  CA4. Com venda pendente, mudança de versão não recarrega a página; o aviso "Nova versão disponível" aparece; com a fila vazia, a atualização acontece.
 Tarefas:
-  1. Definir histórias candidatas das fases F1 e F2.
-  2. Anexar cobertura de requisitos no plano.
-Testes automáticos:
-  - Não se aplica.
-Feito quando: plano pronto para revisão do Gate 5.
+  1. `vite-plugin-pwa` com a configuração da arquitetura, seção 4.
+  2. `resources/js/pwa.ts` e fila local mínima no IndexedDB para contar pendências.
+  3. Playwright como dependência de desenvolvimento; testes `e2e/pdv-offline.spec.ts` e `e2e/atualizacao-versao.spec.ts`.
+Testes automáticos: navegador (CA1 a CA4).
+Feito quando: definição de feito + commit `H10: PDV offline e atualização segura`.
 
-### Pré-backlog inicial (paralelo ao bloqueio D-07)
+#### H11 Tempo real local: canal da cozinha por loja
+Requisitos: RF-02 (comanda na cozinha), RNF-14, RT-07.
+Depende de: H09.
+Como cozinheiro, quero receber o pedido sem recarregar a tela, só da minha loja.
+Critérios de aceite:
+  CA1. Usuário com vínculo ativo na loja A assina `loja.{A}.cozinha`.
+  CA2. Usuário da loja A não assina `loja.{B}.cozinha` (recusa).
+  CA3. Evento de pedido confirmado é transmitido no canal da própria loja, com payload mínimo.
+  CA4. Frontend usa uma camada única de atualização (`resources/js/tempo-real.ts`).
+Tarefas:
+  1. Canais em `src/routes/channels.rs`; evento `PedidoConfirmado`. 2. Camada única no frontend com Echo/Reverb local.
+Testes automáticos: integração (autorização do canal, `broadcast::fake`).
+Feito quando: definição de feito + commit `H11: canal da cozinha por loja`.
 
-F1 — Criar loja, login e configuração inicial:
-- H06 Criar loja por autoatendimento com validações mínimas de cadastro. (em andamento: migration e model iniciais criados em laravel-rust-prova)
-- H07 Criar usuário proprietário inicial e sessão autenticada.
-- H08 Configurar dados básicos da loja (nome fiscal, endereço, telefone, timezone).
-- H09 Garantir isolamento de tenant no onboarding da loja.
-- H10 Tela de confirmação de ambiente pronto para operar.
+#### H12 Fila de impressão e agente com impressora simulada
+Requisitos: RF-06 (CA4), RF-18 (CA4), RNF-06, INT-05, R-03.
+Depende de: H08.
+Como operador, quero que uma comanda não se perca quando a impressora falha.
+Critérios de aceite:
+  CA1. Documento de impressão nasce na fila com UUID, loja, tipo, conteúdo e estado `pendente`.
+  CA2. O agente autenticado por token da loja busca só documentos da própria loja.
+  CA3. A impressora simulada grava o ESC/POS em arquivo; sucesso marca `impresso`.
+  CA4. Falha marca `falha`, mantém o documento na fila para nova tentativa e conta tentativas.
+  CA5. Documento repetido (mesmo UUID) não imprime duas vezes no agente.
+Tarefas:
+  1. Tabelas `agentes_impressao` (token com hash) e `documentos_impressao` com RLS. 2. Rotas `/agente/*`. 3. Binário `src/bin/agente_impressao.rs` com saída em arquivo.
+Testes automáticos: integração (CA1 a CA4), unidade do agente (CA3, CA5).
+Feito quando: definição de feito + commit `H12: fila de impressão e agente simulado`.
 
-F2 — Usuários, perfis e permissões:
-- H11 Convidar usuário por email com token de aceitação.
-- H12 Aceitar convite e vincular usuário à loja.
-- H13 Perfis base (proprietário, gerente, operador de caixa).
-- H14 Regras de autorização por ação crítica (caixa, estorno, catálogo, relatórios).
+#### H13 Adaptadores fiscal e Pix/link com provedor falso
+Requisitos: RF-11 (interface), RF-14 (interface), D-06, RT-07.
+Depende de: H08.
+Como responsável técnico, quero trocar provedor fiscal ou de pagamento sem mexer em venda, caixa ou estoque.
+Critérios de aceite:
+  CA1. Traits `ProvedorFiscal` (autorizar, cancelar, inutilizar, consultar) e `ProvedorPagamento` (criar cobrança, consultar, cancelar, verificar webhook).
+  CA2. Provedores falsos determinísticos implementam os traits sem rede.
+  CA3. Cobrança repetida com a mesma chave de idempotência devolve a mesma cobrança.
+  CA4. Nenhuma credencial real é lida; o provedor ativo vem da configuração e o padrão é o falso.
+Tarefas:
+  1. `src/adapters/fiscal`, `src/adapters/pagamentos`. 2. Testes de contrato que rodam contra o provedor falso.
+Testes automáticos: unidade (CA1 a CA4).
+Feito quando: definição de feito + commit `H13: adaptadores fiscal e Pix com provedor falso`.
+
+#### H14 Sincronização idempotente de eventos do aparelho
+Requisitos: RF-23 (CA3, CA5), D-07, D-09.
+Depende de: H09.
+Como operador, quero que a venda feita sem internet seja enviada uma vez só quando a conexão voltar.
+Critérios de aceite:
+  CA1. `POST /sync/eventos` recebe lote com UUID, tipo, aparelho, sequência e dados; responde o estado de cada evento.
+  CA2. Evento com UUID repetido devolve o resultado anterior sem novo efeito.
+  CA3. Evento de tipo desconhecido fica `rejeitado` com motivo; nenhum evento é descartado em silêncio.
+  CA4. Evento de outra loja ou sem sessão é recusado.
+Tarefas:
+  1. Tabela `eventos_sincronizacao` com RLS. 2. Serviço de aplicação por tipo (tipos entram nas fases seguintes). 3. Cliente no PDV que envia a fila local.
+Testes automáticos: integração (CA1 a CA4).
+Feito quando: definição de feito + commit `H14: sincronização idempotente`.
+
+#### H15 Dados de demonstração: duas lojas e usuários de cada perfil
+Requisitos: fundação (RF-19 CA1, RF-01); pedido do usuário.
+Depende de: H08, H09.
+Como usuário que vai testar, quero entrar com usuários prontos de cada perfil em duas lojas.
+Critérios de aceite:
+  CA1. `laravel db:seed` cria "Lancheria do Zé" e "Hamburgueria Centro" com proprietário, gerente, vendedor e contador em cada uma; o contador é o mesmo login nas duas.
+  CA2. O seeder pode rodar duas vezes sem duplicar.
+Tarefas: seeder em `database/seeders/`, ampliado a cada fase com os dados novos.
+Testes automáticos: integração (CA1, CA2).
+Feito quando: definição de feito + commit `H15: dados de demonstração`.
+
+## Fase F1 — Criar loja, login e configuração inicial
+Objetivo: proprietário cria a própria loja, escolhe um modelo pronto e ajusta a configuração (RF-01, UC-01).
+O que o usuário verá: tela de cadastro, escolha entre "Só delivery", "Balcão + mesas" e "Hamburgueria completa", configurações da loja e o botão de instalar o aplicativo.
+O que os testes automáticos não cobrem: instalação em Safari iPhone/iPad e Android real (RNF-15).
+Riscos e resposta: o conteúdo de cada modelo não está detalhado nos requisitos → mapeamento registrado como [A] em `docs/decisoes.md`, alterável depois pelo proprietário (RF-01 CA3).
+Concluída quando: histórias feitas, suíte verde, revisão independente, tag `fase-1`.
+
+### Épico: Autoatendimento
+
+#### H16 Proprietário cria conta e loja com modelo pronto
+Requisitos: RF-01 (CA1, CA2, erro), RN-02, UC-01.
+Depende de: F0.
+Como proprietário, quero criar minha loja sozinho escolhendo um modelo pronto.
+Critérios de aceite:
+  CA1. Cadastro cria usuário, loja com identificador público não sequencial, vínculo de proprietário e os quatro perfis padrão, tudo numa transação.
+  CA2. O modelo escolhido aplica a configuração inicial (módulos ativáveis e valores padrão).
+  CA3. Erro em qualquer passo não deixa loja, usuário ou vínculo pela metade; e-mail já cadastrado é recusado no campo.
+  CA4. A loja nova não enxerga dados de outra loja (cruzamento).
+Tarefas: rotas `/cadastro`, serviço `lojas::criar`, página `Cadastro/Create`.
+Testes automáticos: integração CA1 a CA4; navegador: cadastro completo.
+Feito quando: definição de feito + commit `H16: criar loja com modelo pronto (RF-01)`.
+
+#### H17 Proprietário altera configuração e reaplica modelo sem duplicar
+Requisitos: RF-01 (CA3).
+Depende de: H16.
+Como proprietário, quero mudar a configuração inicial depois.
+Critérios de aceite:
+  CA1. Proprietário altera nome, telefone e módulos ativáveis (mesa, WhatsApp, cardápio, impressão, Pix, link, delivery, fiscal, perfis personalizados, cozinha por estação).
+  CA2. Reaplicar um modelo altera a configuração sem duplicar perfis nem registros.
+  CA3. Gerente, vendedor e contador recebem 403 na configuração geral (RN-14).
+Tarefas: `/configuracoes`, `/configuracoes/modelo`, página `Configuracoes/Edit`.
+Testes automáticos: integração CA1 a CA3.
+Feito quando: definição de feito + commit `H17: alterar configuração da loja (RF-01)`.
+
+#### H18 Instalar o aplicativo e painel inicial com estados
+Requisitos: RF-01 (entrega da fase), RNF-15.
+Depende de: H10, H16.
+Como proprietário, quero instalar o sistema no computador do caixa e ver por onde começar.
+Critérios de aceite:
+  CA1. Quando o navegador oferece instalação, o painel mostra "Instalar o Lancheiro"; instalado, o botão some.
+  CA2. Painel mostra o próximo passo quando a loja não tem produtos (estado vazio) e o nome da loja ativa.
+Tarefas: componente de instalação; painel `Painel/Index` com estados.
+Testes automáticos: integração (props do painel); navegador (botão de instalação com evento simulado, estado vazio).
+Feito quando: definição de feito + commit `H18: instalação e painel inicial (RF-01)`.
+
+## Fase F2 — Usuários, perfis e permissões
+Objetivo: convites, perfis padrão e personalizados, limites e autorização sensível na hora (RF-19, RN-02 a RN-04).
+O que o usuário verá: lista de usuários, convite por e-mail (registrado no log em desenvolvimento), perfis editáveis, segundo fator do proprietário.
+O que os testes automáticos não cobrem: entrega real de e-mail (transporte `log` em desenvolvimento).
+Riscos e resposta: matriz de permissões extensa → um único ponto de verificação no Rust, testado por perfil.
+Concluída quando: histórias feitas, suíte verde, revisão independente, tag `fase-2`.
+
+#### H19 Perfis padrão e matriz de permissões no servidor
+Requisitos: RF-19 (CA1), RNF-03, matriz de permissões.
+Depende de: H16.
+Como proprietário, quero que cada perfil só faça o que a matriz permite.
+Critérios de aceite:
+  CA1. Loja nova tem Proprietário, Gerente, Vendedor e Contador com as permissões da matriz.
+  CA2. Toda rota de loja verifica a permissão no servidor; sem permissão, 403 sem dados.
+  CA3. Permissões chegam à página só como conveniência para esconder botões.
+Testes automáticos: unidade (matriz por perfil), integração (403 por perfil em rotas existentes).
+Feito quando: definição de feito + commit `H19: perfis padrão e permissões (RF-19)`.
+
+#### H20 Convite por e-mail e aceite
+Requisitos: RF-19 (comportamento, erro).
+Depende de: H19.
+Como proprietário, quero convidar uma pessoa e atribuir um perfil.
+Critérios de aceite:
+  CA1. Proprietário convida por e-mail com perfil; token aleatório com validade; e-mail enviado pela fila.
+  CA2. Aceite com token válido cria ou vincula o usuário à loja com o perfil.
+  CA3. Token inválido, vencido ou usado é recusado.
+  CA4. Gerente só convida vendedor; vendedor e contador não convidam (403).
+Testes automáticos: integração CA1 a CA4 (`mail::fake`).
+Feito quando: definição de feito + commit `H20: convite e aceite (RF-19)`.
+
+#### H21 Convite de contador para várias lojas
+Requisitos: RF-19 (CA3).
+Depende de: H20.
+Como contador, quero usar o mesmo login para atender várias lojas.
+Critérios de aceite:
+  CA1. Convite de contador aceito por login já existente vincula a nova loja sem criar outro usuário.
+  CA2. O contador troca de loja e só vê a loja ativa.
+Testes automáticos: integração CA1, CA2.
+Feito quando: definição de feito + commit `H21: contador em várias lojas (RF-19)`.
+
+#### H22 Perfis personalizados e limites
+Requisitos: RF-19 (CA2), RN-04.
+Depende de: H19.
+Como proprietário, quero criar perfis com ações e limites próprios.
+Critérios de aceite:
+  CA1. Proprietário cria perfil escolhendo permissões e limite de desconto percentual.
+  CA2. Usuário com perfil personalizado só faz o que o perfil permite.
+  CA3. Módulo "perfis personalizados" desligado impede criar perfil novo.
+Testes automáticos: integração CA1 a CA3.
+Feito quando: definição de feito + commit `H22: perfis personalizados (RF-19)`.
+
+#### H23 Gestão de usuários e último proprietário
+Requisitos: RF-19, RN-02.
+Depende de: H20.
+Como proprietário, quero mudar o perfil ou remover um usuário sem deixar a loja sem dono.
+Critérios de aceite:
+  CA1. Proprietário altera perfil e desativa vínculo de usuário.
+  CA2. O último proprietário não pode ser removido nem rebaixado.
+  CA3. Gerente cria e edita vendedores, mas não gerentes ou proprietários.
+Testes automáticos: integração CA1 a CA3.
+Feito quando: definição de feito + commit `H23: gestão de usuários e último proprietário (RF-19, RN-02)`.
+
+#### H24 Autorização sensível na hora com registro do autorizador
+Requisitos: RF-19 (CA4), RN-03, RNF-04.
+Depende de: H19.
+Como vendedor, quero pedir a senha do gerente na hora para uma ação acima do meu limite.
+Critérios de aceite:
+  CA1. Autorização exige e-mail e senha de Gerente ou Proprietário ativo da mesma loja, no momento da ação.
+  CA2. Auditoria registra ação, usuário, autorizador, motivo e data/hora.
+  CA3. Autorizador sem perfil adequado, de outra loja ou com senha errada é recusado e não deixa auditoria de sucesso.
+Tarefas: serviço `autorizacao::sensivel`; tabela `auditorias` com RLS; componente de autorização em painel lateral (sem janela modal no PDV).
+Testes automáticos: integração CA1 a CA3.
+Feito quando: definição de feito + commit `H24: autorização sensível (RF-19, RN-03)`.
+
+#### H25 Segundo fator opcional para o proprietário
+Requisitos: RNF-12 (RF-19).
+Depende de: H09.
+Como proprietário, quero ativar um segundo fator no meu login.
+Critérios de aceite:
+  CA1. Proprietário ativa código de aplicativo autenticador (TOTP) confirmando um código válido.
+  CA2. Com o fator ativo, o login pede o código e recusa código errado.
+  CA3. Outros perfis não são obrigados a usar o fator.
+Testes automáticos: integração CA1 a CA3 (código gerado no teste a partir do segredo).
+Feito quando: definição de feito + commit `H25: segundo fator do proprietário (RNF-12)`.
+
+## Fase F3 — Produtos, categorias, adicionais e combos
+Objetivo: catálogo completo com opções e combos, versionado para o PDV (RF-03, RF-04, RF-12).
+O que o usuário verá: cadastro de categorias, produtos, grupos de opções e combos.
+O que os testes automáticos não cobrem: uso em tablet real.
+Riscos e resposta: composição complexa → validação central no serviço de catálogo.
+Concluída quando: histórias feitas, suíte verde, revisão independente, tag `fase-3`.
+
+#### H26 Categorias
+Requisitos: RF-12 (CA1).
+Depende de: F2.
+Como gerente, quero organizar produtos em categorias.
+Critérios de aceite:
+  CA1. Proprietário e gerente criam, editam e ordenam categorias; vendedor e contador só veem.
+  CA2. Categoria com produto não pode ser excluída.
+Testes automáticos: integração CA1, CA2, cruzamento.
+Feito quando: definição de feito + commit `H26: categorias (RF-12)`.
+
+#### H27 Produtos com categoria, preço e disponibilidade
+Requisitos: RF-12 (CA1).
+Depende de: H26.
+Como gerente, quero cadastrar produtos com preço e disponibilidade.
+Critérios de aceite:
+  CA1. Produto exige categoria da mesma loja, nome e preço maior ou igual a zero.
+  CA2. Produto pode ficar indisponível para venda.
+  CA3. Produto apontando para categoria de outra loja é recusado.
+Testes automáticos: integração CA1 a CA3.
+Feito quando: definição de feito + commit `H27: produtos (RF-12)`.
+
+#### H28 Grupos de opções: obrigatórias, adicionais pagos e grátis
+Requisitos: RF-03 (CA1 a CA3, erro), RN-05.
+Depende de: H27.
+Como gerente, quero configurar ponto da carne, extras pagos e grátis por produto.
+Critérios de aceite:
+  CA1. Grupo tem mínimo e máximo de escolhas; mínimo maior que zero torna o grupo obrigatório.
+  CA2. Opção tem preço adicional (zero para grátis).
+  CA3. Grupo com mínimo maior que o máximo ou com menos opções que o mínimo impede publicar o produto.
+  CA4. Serviço de preço: adicional pago altera o preço do item; grátis não altera.
+Testes automáticos: unidade (validação e preço), integração.
+Feito quando: definição de feito + commit `H28: grupos de opções (RF-03)`.
+
+#### H29 Combos com itens, escolhas e preço próprio
+Requisitos: RF-04 (CA1, CA3, erro).
+Depende de: H28.
+Como gerente, quero vender lanche, porção e bebida como combo.
+Critérios de aceite:
+  CA1. Combo tem itens fixos e grupos de escolha com produtos da loja e preço próprio.
+  CA2. Escolha obrigatória do combo é validada; combo incompleto não confirma.
+  CA3. Preço do combo vale para o conjunto; adicionais pagos dentro do combo somam.
+Testes automáticos: unidade (validação e preço do combo), integração.
+Feito quando: definição de feito + commit `H29: combos (RF-04)`.
+
+#### H30 Catálogo versionado para o PDV
+Requisitos: RF-03 (CA4), RF-23 (catálogo carregado), D-07.
+Depende de: H29, H14.
+Como operador, quero o catálogo guardado no aparelho para vender sem esperar o servidor.
+Critérios de aceite:
+  CA1. Toda alteração de catálogo aumenta a versão da loja.
+  CA2. `GET /sync/catalogo?versao=N` devolve o catálogo completo quando há versão mais nova e 204 quando não há.
+  CA3. Catálogo de uma loja nunca contém itens de outra.
+Testes automáticos: integração CA1 a CA3.
+Feito quando: definição de feito + commit `H30: catálogo versionado (RF-03, RF-23)`.
+
+## Fase F4 — PDV de balcão
+Objetivo: venda rápida por busca ou catálogo, com opções, observações e comanda na cozinha (RF-02, RF-03 CA4, RF-04 CA2).
+O que o usuário verá: PDV no layout da `docs/design.md` 6.1 e a tela da cozinha recebendo o pedido.
+O que os testes automáticos não cobrem: cronometragem de 30 vendas no piloto (RNF-05).
+Riscos e resposta: resposta em menos de 200 ms → PDV grava primeiro no aparelho.
+Concluída quando: histórias feitas, suíte verde, revisão independente, tag `fase-4`.
+
+#### H31 PDV: busca e catálogo a partir do catálogo local
+Requisitos: RF-02 (CA1), RNF-07.
+Depende de: H30, H10.
+Como vendedor, quero achar o produto pela busca ou pela categoria.
+Critérios de aceite:
+  CA1. Busca por nome filtra os produtos carregados no aparelho; categorias filtram a grade.
+  CA2. Tocar no produto sem opções coloca o item na comanda do pedido imediatamente.
+  CA3. Produto indisponível aparece desativado com o motivo.
+Testes automáticos: navegador CA1 a CA3.
+Feito quando: definição de feito + commit `H31: PDV busca e catálogo (RF-02)`.
+
+#### H32 PDV: opções obrigatórias, adicionais, combos e observação
+Requisitos: RF-02 (CA2, CA3), RF-03 (CA1, CA4), RF-04 (CA1, CA2).
+Depende de: H31.
+Como vendedor, quero montar o lanche com as opções do cliente sem esquecer o obrigatório.
+Critérios de aceite:
+  CA1. Produto com grupo obrigatório abre painel lateral; "Adicionar" fica desativado até completar.
+  CA2. Adicionais pagos somam ao item; grátis aparecem sem valor.
+  CA3. Observação do item aparece na comanda do pedido.
+  CA4. Combo pede as escolhas e mostra o conteúdo escolhido.
+Testes automáticos: navegador CA1 a CA4.
+Feito quando: definição de feito + commit `H32: PDV opções e combos (RF-02, RF-03, RF-04)`.
+
+#### H33 Confirmar venda: grava no aparelho e sincroniza
+Requisitos: RF-02, RF-23 (CA3), RF-03 (CA1 no servidor), RF-04 (CA1 no servidor).
+Depende de: H32, H14.
+Como vendedor, quero confirmar o pedido e seguir para o próximo cliente.
+Critérios de aceite:
+  CA1. Confirmar grava a venda no aparelho com UUID e número de exibição (prefixo do aparelho + sequência) e enfileira `venda_criada`.
+  CA2. O servidor valida opções obrigatórias e preços pelo catálogo da versão informada; venda inválida fica `rejeitada` com motivo.
+  CA3. Venda aceita é gravada com itens, opções, observações e preço congelado; reenvio não duplica.
+Testes automáticos: integração CA2, CA3; navegador CA1.
+Feito quando: definição de feito + commit `H33: confirmar venda (RF-02, RF-23)`.
+
+#### H34 Comanda na cozinha em tempo real
+Requisitos: RF-02 (CA3), RF-04 (CA2), RNF-14.
+Depende de: H33, H11.
+Como cozinheiro, quero ver o pedido com observações assim que é confirmado.
+Critérios de aceite:
+  CA1. Venda aceita gera comanda de cozinha (documento de impressão) e evento no canal da loja.
+  CA2. Tela da cozinha (esquema escuro) lista pedidos do mais antigo para o mais novo com itens, opções e observações; "Pronto" tira o pedido da fila.
+  CA3. Usuário de outra loja não vê a cozinha desta loja.
+Testes automáticos: integração CA1, CA3; navegador CA2.
+Feito quando: definição de feito + commit `H34: comanda na cozinha (RF-02, RF-04)`.
+
+#### H35 Produto indisponível e tempo de lançamento
+Requisitos: RF-02 (erro), RN-11, RNF-05.
+Depende de: H33.
+Como vendedor, quero que um produto indisponível não entre sem perder o pedido aberto.
+Critérios de aceite:
+  CA1. Produto marcado indisponível depois de carregado não entra no pedido; o pedido aberto continua.
+  CA2. Teste de navegador mede venda simples (1 item) abaixo de 10 s e venda típica (3 itens com adicional) abaixo de 20 s em ambiente local.
+Testes automáticos: navegador CA1, CA2.
+Feito quando: definição de feito + commit `H35: indisponível e tempo de lançamento (RF-02, RN-11)`.
+
+## Fase F5 — Caixa e recebimento local
+Objetivo: abertura, movimentos, recebimento e fechamento por forma de pagamento (RF-09, RF-10).
+O que o usuário verá: abrir caixa, receber em dinheiro com troco, cartão manual e misto, sangria, suprimento e fechamento com diferença.
+O que os testes automáticos não cobrem: conferência física de dinheiro.
+Riscos e resposta: valores → `NUMERIC(12,2)` e `Decimal`, nunca ponto flutuante.
+Concluída quando: histórias feitas, suíte verde, revisão independente, tag `fase-5`.
+
+#### H36 Abrir caixa
+Requisitos: RF-09 (CA1, erro de segunda abertura), UC-02.
+Depende de: F4.
+Como vendedor, quero abrir o caixa com o valor inicial.
+Critérios de aceite:
+  CA1. Abertura registra usuário, aparelho, data/hora e valor inicial.
+  CA2. Caixa já aberto no aparelho recusa segunda abertura.
+  CA3. Abertura exige conexão (rota de servidor).
+Testes automáticos: integração CA1 a CA3.
+Feito quando: definição de feito + commit `H36: abrir caixa (RF-09)`.
+
+#### H37 Sangria e suprimento
+Requisitos: RF-09 (CA2, CA3), RF-23 (CA3).
+Depende de: H36.
+Como vendedor, quero registrar retirada e reforço de dinheiro com motivo.
+Critérios de aceite:
+  CA1. Sangria e suprimento exigem valor positivo e motivo, registram usuário.
+  CA2. Funcionam pela fila do aparelho (`movimento_caixa`) sem duplicar.
+  CA3. Caixa fechado recusa movimento.
+Testes automáticos: integração CA1 a CA3.
+Feito quando: definição de feito + commit `H37: sangria e suprimento (RF-09)`.
+
+#### H38 Receber venda: dinheiro com troco, cartão manual e misto
+Requisitos: RF-10 (CA1 a CA4, erro), UC-04.
+Depende de: H36, H33.
+Como vendedor, quero receber em uma ou mais formas e ver o troco.
+Critérios de aceite:
+  CA1. Pagamento misto soma exatamente o total; diferente não fecha a venda.
+  CA2. Cartão manual registra crédito ou débito e bandeira informada, sem TEF.
+  CA3. Dinheiro acima do total mostra e registra o troco.
+  CA4. Pagamento parcial deixa a venda pendente até completar ou cancelar.
+  CA5. Caixa fechado rejeita recebimento.
+Testes automáticos: unidade (regra de pagamento), integração CA1 a CA5, navegador (receber com teclado numérico).
+Feito quando: definição de feito + commit `H38: receber venda (RF-10)`.
+
+#### H39 Fechar caixa com conferência e diferença
+Requisitos: RF-09 (CA4, CA5), RNF-08, UC-03.
+Depende de: H38, H37.
+Como vendedor, quero fechar o caixa conferindo cada forma de pagamento.
+Critérios de aceite:
+  CA1. Fechamento mostra valor registrado e pede valor conferido por forma.
+  CA2. Diferença positiva ou negativa fica registrada por forma.
+  CA3. Conferência incompleta impede o fechamento; fila de eventos do aparelho precisa estar vazia.
+Testes automáticos: unidade (cálculo), integração CA1 a CA3.
+Feito quando: definição de feito + commit `H39: fechar caixa (RF-09)`.
+
+#### H40 Vendedor só opera o caixa atribuído
+Requisitos: RF-09, matriz (Caixa: apenas caixa atribuído).
+Depende de: H36.
+Como gerente, quero que o vendedor só mexa no caixa que abriu.
+Critérios de aceite:
+  CA1. Vendedor não movimenta, recebe nem fecha caixa de outro usuário; gerente e proprietário podem.
+  CA2. Contador não opera caixa.
+Testes automáticos: integração CA1, CA2.
+Feito quando: definição de feito + commit `H40: caixa atribuído (RF-09)`.
+
+## Fase F6 — Impressão de comanda, pontos e estações
+Objetivo: impressoras, pontos, documentos ativos, estações, fila e reimpressão (RF-06, RF-07, RF-08, RF-18).
+O que o usuário verá: configuração de impressão, comanda separada por estação, aviso de falha e reimpressão.
+O que os testes automáticos não cobrem: impressão física (PU-012).
+Riscos e resposta: duplicidade entre caminhos → UUID por documento.
+Concluída quando: histórias feitas, suíte verde, revisão independente, tag `fase-6`.
+
+#### H41 Impressoras e pontos de impressão
+Requisitos: RF-06 (CA1, CA3), RN-14.
+Depende de: H12, F5.
+Como gerente, quero cadastrar impressoras de 58 e 80 mm e ligá-las a caixa, balcão e cozinha.
+Critérios de aceite:
+  CA1. Impressora tem nome, conexão (USB ou rede), endereço e largura (58 ou 80 mm).
+  CA2. Ponto (caixa, balcão, cozinha) usa uma impressora; cupom fiscal vai para térmica não fiscal do caixa.
+  CA3. Proprietário e gerente editam; vendedor e contador recebem 403; isso não dá acesso à configuração geral.
+Testes automáticos: integração CA1 a CA3, cruzamento.
+Feito quando: definição de feito + commit `H41: impressoras e pontos (RF-06)`.
+
+#### H42 Documentos ativos por ponto
+Requisitos: RF-06 (CA2), RF-18 (CA1, CA2).
+Depende de: H41.
+Como proprietário, quero escolher quais documentos cada ponto imprime.
+Critérios de aceite:
+  CA1. Caixa: fiscal, pagamento, fechamento, sangria e suprimento, cada um ativável.
+  CA2. Balcão: ficha, retirada e pré-conta, cada um ativável.
+  CA3. Documento só é gerado para o ponto em que está ativo.
+Testes automáticos: integração CA1 a CA3.
+Feito quando: definição de feito + commit `H42: documentos por ponto (RF-06, RF-18)`.
+
+#### H43 Estações e comanda separada por categoria
+Requisitos: RF-07 (CA1 a CA5, erro), RF-18 (CA3), RN-07, RN-08.
+Depende de: H42, H34.
+Como dono, quero que a chapa receba só o que é da chapa.
+Critérios de aceite:
+  CA1. Separação começa desligada; desligada, sai uma comanda única.
+  CA2. Ligada, itens vão para a estação da categoria; categoria sem estação vai para a estação padrão.
+  CA3. Cada estação recebe apenas seus itens; duas estações podem usar a mesma impressora.
+  CA4. Comanda traz estação, número do pedido, mesa/comanda e observações.
+  CA5. Estação sem impressora mantém o documento na fila.
+Testes automáticos: unidade (separação), integração CA1 a CA5.
+Feito quando: definição de feito + commit `H43: comanda por estação (RF-07)`.
+
+#### H44 Pareamento do agente e os dois caminhos sem duplicar
+Requisitos: RF-06, RF-18, D-08.
+Depende de: H12, H41.
+Como gerente, quero ligar o programa de impressão do caixa à loja.
+Critérios de aceite:
+  CA1. Gerente gera código de pareamento de uso único; o agente troca o código por token; o servidor guarda só o hash.
+  CA2. Token revogado deixa de funcionar.
+  CA3. Documento recebido pelo caminho local e pelo servidor imprime uma vez.
+Testes automáticos: integração CA1, CA2; unidade do agente CA3.
+Feito quando: definição de feito + commit `H44: pareamento do agente (RF-06)`.
+
+#### H45 Falha de impressão: aviso e fila
+Requisitos: RF-06 (CA4, erro), RF-18 (CA4), RN-09, RNF-06.
+Depende de: H44.
+Como operador, quero ser avisado quando a comanda não sai.
+Critérios de aceite:
+  CA1. Falha deixa o documento em `falha` na fila e aparece no PDV com "Tentar de novo".
+  CA2. Documento falho só sai da fila por impressão ou descarte autorizado com motivo.
+Testes automáticos: integração CA1, CA2; navegador (aviso no PDV).
+Feito quando: definição de feito + commit `H45: falha e fila de impressão (RF-06, RF-18)`.
+
+#### H46 Reimpressão auditada
+Requisitos: RF-08 (CA1, CA2, erro), RF-18 (CA5).
+Depende de: H45.
+Como vendedor, quero imprimir de novo um documento meu.
+Critérios de aceite:
+  CA1. Reimpressão cria documento novo ligado ao original e registra usuário e data/hora.
+  CA2. Documento falho pode voltar para a fila.
+  CA3. Vendedor só reimprime documentos próprios; contador recebe recusa.
+Testes automáticos: integração CA1 a CA3.
+Feito quando: definição de feito + commit `H46: reimpressão (RF-08, RF-18)`.
+
+## Fase F7 — Cliente e correções de venda
+Objetivo: cadastro de cliente e correções de venda com efeito em caixa e auditoria (RF-24, RF-25).
+O que o usuário verá: clientes com endereços, vínculo na venda, cancelamento, estorno, devolução e reabertura com motivo e autorização.
+O que os testes automáticos não cobrem: efeito fiscal (Fase 13, adiada).
+Riscos e resposta: dupla reversão → estado da venda e trava na transação.
+Concluída quando: histórias feitas, suíte verde, revisão independente, tag `fase-7`.
+
+#### H47 Cadastro de cliente com telefone e CPF/CNPJ validados
+Requisitos: RF-25 (CA1, CA2, erro).
+Depende de: F2.
+Critérios de aceite:
+  CA1. Cliente tem nome e telefone obrigatórios; CPF ou CNPJ opcional.
+  CA2. Telefone, CPF ou CNPJ inválido impede salvar e mostra erro no campo.
+Testes automáticos: unidade (validação de CPF/CNPJ/telefone), integração, cruzamento.
+Feito quando: definição de feito + commit `H47: cadastro de cliente (RF-25)`.
+
+#### H48 Vários endereços por cliente
+Requisitos: RF-25 (CA3).
+Depende de: H47.
+Critérios de aceite:
+  CA1. Cliente tem um ou mais endereços (logradouro, número, bairro, cidade, referência).
+  CA2. Endereço de cliente de outra loja não é acessível.
+Testes automáticos: integração CA1, CA2.
+Feito quando: definição de feito + commit `H48: endereços do cliente (RF-25)`.
+
+#### H49 Cliente na venda e histórico
+Requisitos: RF-25 (CA4, CA5), RN-10.
+Depende de: H48, H33.
+Critérios de aceite:
+  CA1. Venda registra o cliente vinculado (no PDV e na sincronização).
+  CA2. Histórico do cliente lista compras sem qualquer indicação de fiado.
+  CA3. Vendedor vê clientes, mas o histórico mostra só as vendas que ele pode ver.
+Testes automáticos: integração CA1 a CA3.
+Feito quando: definição de feito + commit `H49: cliente na venda (RF-25)`.
+
+#### H50 Exportar e excluir dados do cliente com rastreio
+Requisitos: RNF-10 (RF-25).
+Depende de: H49.
+Critérios de aceite:
+  CA1. Proprietário exporta os dados de um cliente em JSON.
+  CA2. Exclusão anonimiza nome, telefone, documento e endereços, mantém as vendas para a obrigação fiscal e registra a ação em auditoria.
+Testes automáticos: integração CA1, CA2.
+Feito quando: definição de feito + commit `H50: LGPD do cliente (RNF-10, RF-25)`.
+
+#### H51 Cancelar, estornar, devolver e reabrir venda
+Requisitos: RF-24 (CA1, CA2, CA3, CA6, erro), RN-03, UC-09.
+Depende de: H24, H38.
+Critérios de aceite:
+  CA1. As quatro ações exigem motivo; vendedor precisa de autorização na hora de gerente ou proprietário.
+  CA2. Cancelamento e estorno lançam no caixa a saída correspondente por forma de pagamento; devolução lança o valor dos itens devolvidos.
+  CA3. Reabertura volta a venda para aberta e desfaz o efeito no caixa.
+  CA4. Auditoria registra usuário, motivo, autorizador, data/hora e estado anterior.
+  CA5. Venda já revertida não é processada de novo; a ação exige conexão.
+Testes automáticos: unidade (efeitos), integração CA1 a CA5.
+Feito quando: definição de feito + commit `H51: correções de venda (RF-24)`.
+
+## Fase F8 — Estoque, fornecedores, compras e ficha técnica
+Objetivo: compras com custo, ficha técnica com baixa automática, perdas, ajustes, inventário e mínimo (RF-12, RF-13, RF-24 CA4).
+O que o usuário verá: insumos, fichas técnicas, fornecedores, compras, movimentos e alertas.
+O que os testes automáticos não cobrem: contagem física de inventário.
+Riscos e resposta: quantidades → `NUMERIC(12,3)`.
+Concluída quando: histórias feitas, suíte verde, revisão independente, tag `fase-8`.
+
+#### H52 Insumos e ficha técnica
+Requisitos: RF-13 (base), RF-12.
+Depende de: F3.
+Critérios de aceite:
+  CA1. Insumo tem nome, unidade, custo médio, saldo e estoque mínimo.
+  CA2. Produto e opção têm ficha técnica com insumo e quantidade.
+Testes automáticos: integração, cruzamento.
+Feito quando: definição de feito + commit `H52: insumos e ficha técnica (RF-13)`.
+
+#### H53 Fornecedores
+Requisitos: RF-12 (CA2).
+Depende de: F2.
+Critérios de aceite:
+  CA1. Proprietário e gerente cadastram fornecedor com nome, documento opcional e contato; vendedor não acessa.
+Testes automáticos: integração, cruzamento.
+Feito quando: definição de feito + commit `H53: fornecedores (RF-12)`.
+
+#### H54 Compra e entrada de mercadoria
+Requisitos: RF-12 (CA2 a CA4, erro).
+Depende de: H52, H53.
+Critérios de aceite:
+  CA1. Compra liga itens (insumo, quantidade, custo unitário) a um fornecedor.
+  CA2. Confirmar a entrada soma ao saldo e recalcula o custo médio ponderado.
+  CA3. Quantidade ou custo menor ou igual a zero impede confirmar.
+Testes automáticos: unidade (custo médio), integração CA1 a CA3.
+Feito quando: definição de feito + commit `H54: compras e entrada (RF-12)`.
+
+#### H55 Baixa por ficha técnica e reversão
+Requisitos: RF-13 (CA1), RF-24 (CA4).
+Depende de: H54, H51.
+Critérios de aceite:
+  CA1. Venda aceita baixa os insumos do produto e de cada adicional escolhido.
+  CA2. Cancelamento ou devolução reverte a baixa dos itens afetados.
+  CA3. Venda sem internet baixa mesmo com saldo insuficiente e gera alerta (arquitetura 8.6).
+Testes automáticos: integração CA1 a CA3.
+Feito quando: definição de feito + commit `H55: baixa por ficha técnica (RF-13, RF-24)`.
+
+#### H56 Perdas e ajustes
+Requisitos: RF-13 (CA2, CA3).
+Depende de: H52.
+Critérios de aceite:
+  CA1. Perda registra motivo, quantidade e usuário.
+  CA2. Ajuste registra saldo anterior, novo saldo e usuário.
+Testes automáticos: integração CA1, CA2.
+Feito quando: definição de feito + commit `H56: perdas e ajustes (RF-13)`.
+
+#### H57 Inventário
+Requisitos: RF-13 (CA4).
+Depende de: H56.
+Critérios de aceite:
+  CA1. Inventário registra a contagem por insumo e gera a diferença por item; ao concluir, ajusta os saldos.
+Testes automáticos: integração.
+Feito quando: definição de feito + commit `H57: inventário (RF-13)`.
+
+#### H58 Estoque mínimo e estoque insuficiente
+Requisitos: RF-13 (CA5, erro).
+Depende de: H55.
+Critérios de aceite:
+  CA1. Saldo abaixo do mínimo gera alerta visível na retaguarda.
+  CA2. Configuração da loja escolhe bloquear ou avisar quando o estoque é insuficiente em venda online.
+Testes automáticos: integração CA1, CA2.
+Feito quando: definição de feito + commit `H58: mínimo e insuficiente (RF-13)`.
+
+## Fase F9 — Operação com internet instável
+Objetivo: endurecer a operação sem internet já construída (RF-23, RNF-13, RNF-16).
+O que o usuário verá: trilho com "Sem internet" e vendas a sincronizar; operações de servidor desativadas com motivo; reconciliação sem duplicar.
+O que os testes automáticos não cobrem: Safari/Firefox (PU-007), aparelho real (PU-008, PU-009).
+Riscos e resposta: dados locais apagados pelo navegador → armazenamento persistente e aviso.
+Concluída quando: histórias feitas, suíte verde, revisão independente, tag `fase-9`.
+
+#### H59 Trilho de conexão e operações que exigem servidor
+Requisitos: RF-23 (CA1, CA4, CA6), RNF-07, RNF-13.
+Depende de: F5.
+Critérios de aceite:
+  CA1. Todo toque no PDV tem resposta visual em menos de 200 ms com a rede lenta (medido no navegador).
+  CA2. Sem internet, o trilho mostra "Sem internet" e o número de vendas a sincronizar.
+  CA3. Abrir/fechar caixa, cancelar, estornar, reabrir, desconto acima do limite, Pix, link e NFC-e aparecem desativados com o motivo.
+Testes automáticos: navegador CA1 a CA3.
+Feito quando: definição de feito + commit `H59: trilho e operações de servidor (RF-23)`.
+
+#### H60 Limites da operação sem internet
+Requisitos: RF-23, D-07 (limites [H] 12 h ou 500 eventos).
+Depende de: H59.
+Critérios de aceite:
+  CA1. Aviso a 80% do limite de eventos pendentes ou de horas sem sincronizar.
+  CA2. No limite, novas vendas ficam bloqueadas até sincronizar.
+Testes automáticos: navegador (limites reduzidos por configuração de teste).
+Feito quando: definição de feito + commit `H60: limites sem internet (RF-23)`.
+
+#### H61 Conflitos visíveis antes de retomar
+Requisitos: RF-23 (CA6), arquitetura 8.6.
+Depende de: H33.
+Critérios de aceite:
+  CA1. Venda feita com preço antigo é aceita pelo preço do catálogo usado e marcada para revisão.
+  CA2. Produto desativado durante a queda: venda aceita e marcada para revisão.
+  CA3. Evento recusado por permissão fica em `conflito`, visível para gerente e proprietário.
+Testes automáticos: integração CA1 a CA3.
+Feito quando: definição de feito + commit `H61: conflitos de sincronização (RF-23)`.
+
+#### H62 Venda sem rede de ponta a ponta
+Requisitos: RF-23 (CA2, CA3, CA5), RNF-13.
+Depende de: H59, H38, H45.
+Critérios de aceite:
+  CA1. Com o servidor desligado, o operador lança, recebe em dinheiro e gera a comanda.
+  CA2. Ao reconectar, vendas, pagamentos e movimentos são aplicados uma vez; reenviar o lote não duplica.
+Testes automáticos: navegador CA1, CA2; integração (reenvio do lote).
+Feito quando: definição de feito + commit `H62: venda sem rede (RF-23)`.
+
+#### H63 Atualização de versão com o PDV real
+Requisitos: RNF-16, RF-23.
+Depende de: H62.
+Critérios de aceite:
+  CA1. Com venda aberta ou evento pendente no PDV real, nova versão não recarrega a página.
+  CA2. Com a fila vazia, "Atualizar agora" aplica a versão nova sem perder dados.
+Testes automáticos: navegador CA1, CA2.
+Feito quando: definição de feito + commit `H63: atualização com PDV real (RNF-16)`.
+
+## Fase F10 — Cardápio digital e delivery próprio
+Objetivo: pedido público por link/QR e delivery próprio (RF-05, RF-15).
+O que o usuário verá: cardápio no celular, carrinho em formato de comanda, taxa de entrega, painel de entregas.
+O que os testes automáticos não cobrem: leitura do QR por câmera real.
+Riscos e resposta: abuso do pedido público → limite de requisições por IP e por loja.
+Concluída quando: histórias feitas, suíte verde, revisão independente, tag `fase-10`.
+
+#### H64 Publicar cardápio por link e QR
+Requisitos: RF-15 (CA1).
+Depende de: F3.
+Critérios de aceite:
+  CA1. Proprietário ou gerente publica o cardápio; o link usa o identificador público da loja e o QR aponta para ele.
+  CA2. O cardápio mostra só produtos disponíveis da própria loja; identificador inexistente responde 404.
+Testes automáticos: integração CA1, CA2.
+Feito quando: definição de feito + commit `H64: publicar cardápio (RF-15)`.
+
+#### H65 Cliente monta o pedido no cardápio
+Requisitos: RF-15 (CA2, CA4, erro), UC-06.
+Depende de: H64.
+Critérios de aceite:
+  CA1. Cliente escolhe adicionais, complementos, combos e observações.
+  CA2. Opção obrigatória incompleta impede confirmar.
+  CA3. Produto indisponível não pode ser escolhido nem confirmado (validado no servidor).
+Testes automáticos: navegador CA1, CA2; integração CA2, CA3.
+Feito quando: definição de feito + commit `H65: pedido no cardápio (RF-15)`.
+
+#### H66 Pedido público entra no fluxo interno
+Requisitos: RF-15 (CA3), RF-17 (CA3 base).
+Depende de: H65, H34.
+Critérios de aceite:
+  CA1. Pedido confirmado vira venda interna com canal "cardápio", sem digitação.
+  CA2. Gera comanda na cozinha e documento de impressão como o balcão.
+  CA3. Limite de requisições por IP e por loja na criação do pedido.
+Testes automáticos: integração CA1 a CA3.
+Feito quando: definição de feito + commit `H66: pedido do cardápio no fluxo (RF-15)`.
+
+#### H67 Taxa de entrega fixa, por bairro e por distância
+Requisitos: RF-05 (CA2), RN-06.
+Depende de: H64.
+Critérios de aceite:
+  CA1. Loja escolhe a regra ativa: fixa, por bairro ou por faixa de distância.
+  CA2. A taxa calculada aparece ao cliente antes da confirmação.
+  CA3. Bairro não atendido ou distância fora das faixas impede confirmar o delivery.
+Testes automáticos: unidade (cálculo), integração CA2, CA3.
+Feito quando: definição de feito + commit `H67: taxa de entrega (RF-05)`.
+
+#### H68 Delivery: endereço, estimativa, entregador e status
+Requisitos: RF-05 (CA1, CA3 a CA6, erro), UC-07.
+Depende de: H67, H66.
+Critérios de aceite:
+  CA1. Delivery exige endereço completo; retirada não exige endereço nem entregador.
+  CA2. Tempo estimado aparece ao operador e ao cliente.
+  CA3. Entregador cadastrado é associado ao pedido.
+  CA4. Status (recebido, em preparo, saiu para entrega, entregue, retirado) é consultado e atualizado; o cliente consulta pelo link do pedido.
+Testes automáticos: integração CA1 a CA4.
+Feito quando: definição de feito + commit `H68: delivery próprio (RF-05)`.
+
+#### H69 Delivery lançado no PDV
+Requisitos: RF-05 (CA1), RF-02 (delivery no PDV).
+Depende de: H68.
+Critérios de aceite:
+  CA1. No PDV, o canal delivery pede cliente e endereço antes de confirmar; retirada não pede.
+Testes automáticos: navegador.
+Feito quando: definição de feito + commit `H69: delivery no PDV (RF-05)`.
+
+## Fase F11 — Mesa e WhatsApp
+Objetivo: mesa opcional com comanda e divisão, e modos de WhatsApp (RF-16, RF-17).
+O que o usuário verá: mapa de mesas, garçom no celular, divisão de conta, entrada de pedido por WhatsApp.
+O que os testes automáticos não cobrem: API oficial do WhatsApp real (provedor falso).
+Riscos e resposta: mesa exige conexão (D-07).
+Concluída quando: histórias feitas, suíte verde, revisão independente, tag `fase-11`.
+
+#### H70 Mesas livres e ocupadas
+Requisitos: RF-16 (CA1, erro).
+Depende de: F4.
+Critérios de aceite:
+  CA1. Com o módulo mesa ligado, a loja cadastra mesas; mapa mostra livre ou ocupada com a palavra escrita.
+  CA2. Mesa ocupada não abre de novo; módulo desligado esconde e recusa as rotas.
+Testes automáticos: integração CA1, CA2, cruzamento.
+Feito quando: definição de feito + commit `H70: mesas (RF-16)`.
+
+#### H71 Garçom lança itens na comanda da mesa
+Requisitos: RF-16 (CA2).
+Depende de: H70.
+Critérios de aceite:
+  CA1. Garçom (vendedor) lança itens com opções na comanda da mesa pelo celular, online.
+  CA2. Itens lançados geram comanda na cozinha.
+Testes automáticos: integração CA1, CA2; navegador em tela de celular.
+Feito quando: definição de feito + commit `H71: garçom na mesa (RF-16)`.
+
+#### H72 Comanda da mesa ou da pessoa
+Requisitos: RF-16 (CA3).
+Depende de: H71.
+Critérios de aceite:
+  CA1. Comanda pertence à mesa ou a uma pessoa identificada na mesa.
+Testes automáticos: integração.
+Feito quando: definição de feito + commit `H72: comanda por pessoa (RF-16)`.
+
+#### H73 Dividir a conta
+Requisitos: RF-16 (CA4).
+Depende de: H72, H38.
+Critérios de aceite:
+  CA1. Divisão igual reparte o total em partes que somam o total (centavos restantes na primeira parte).
+  CA2. Divisão por item e por pessoa calculam cada parte pelos itens.
+  CA3. Cada parte é recebida pelas regras do RF-10; a mesa libera quando tudo é pago.
+Testes automáticos: unidade (divisões), integração CA3.
+Feito quando: definição de feito + commit `H73: divisão da conta (RF-16)`.
+
+#### H74 Modos de WhatsApp
+Requisitos: RF-17 (CA1 a CA4, erro).
+Depende de: H66.
+Critérios de aceite:
+  CA1. Modo desligado recusa pedido externo.
+  CA2. Modo manual: operador lança no PDV com canal WhatsApp.
+  CA3. Modo link: mensagem pronta com o link do cardápio; o pedido entra pelo cardápio com canal WhatsApp.
+  CA4. Modo API oficial: adaptador `ProvedorWhatsApp` com provedor falso cria pedido automático; falha mantém o pedido pendente.
+Testes automáticos: integração CA1 a CA4.
+Feito quando: definição de feito + commit `H74: WhatsApp (RF-17)`.
+
+## Fase F12 — Pix e link de pagamento em sandbox (adiada: Q-04)
+Objetivo: cobrança Pix/link com reconciliação idempotente (RF-11). A interface e o provedor falso já existem pela H13.
+O que os testes automáticos não cobrem: sandbox real do provedor.
+Concluída quando: Q-04 resolvida, histórias feitas com sandbox, tag `fase-12`.
+
+#### H75 Criar cobrança Pix ou link por loja
+Requisitos: RF-11 (CA1).
+Depende de: H13, H38, PU-003.
+Critérios de aceite: CA1. Venda cria cobrança com credencial da própria loja; nenhuma credencial é compartilhada.
+Testes automáticos: integração com provedor falso e sandbox.
+Feito quando: definição de feito + commit `H75: cobrança Pix/link (RF-11)`.
+
+#### H76 Webhook assinado baixa a venda uma vez
+Requisitos: RF-11 (CA2, CA3).
+Depende de: H75.
+Critérios de aceite: CA1. Webhook com assinatura válida baixa a venda; replay e reconexão não criam segundo pagamento.
+Testes automáticos: integração (assinatura, replay, idempotência).
+Feito quando: definição de feito + commit `H76: webhook de pagamento (RF-11)`.
+
+#### H77 Falha e expiração mantêm a venda pendente
+Requisitos: RF-11 (CA4, erro).
+Depende de: H76.
+Critérios de aceite: CA1. Expirado ou rejeitado não baixa; operador é avisado.
+Testes automáticos: integração.
+Feito quando: definição de feito + commit `H77: falha de pagamento (RF-11)`.
+
+## Fase F13 — NFC-e em sandbox (adiada: Q-03 e Q-08)
+Objetivo: emissão fiscal por adaptador (RF-14, RF-24 CA5). Interface e provedor falso pela H13.
+Concluída quando: Q-03 resolvida para sandbox, histórias feitas, tag `fase-13`.
+
+#### H78 Dados fiscais e certificado por loja
+Requisitos: RF-14 (CA1). Depende de: H13, PU-002.
+Critérios de aceite: CA1. Certificado e dados fiscais cifrados e isolados por loja; só o proprietário edita.
+Testes automáticos: integração, cruzamento. Feito quando: commit `H78: dados fiscais (RF-14)`.
+
+#### H79 Emissão com XML guardado
+Requisitos: RF-14 (CA2), UC-05. Depende de: H78.
+Critérios de aceite: CA1. Emissão aprovada guarda XML e protocolo em disco privado; vendedor emite na venda.
+Testes automáticos: integração. Feito quando: commit `H79: emissão NFC-e (RF-14)`.
+
+#### H80 Rejeição mantém pendente
+Requisitos: RF-14 (CA3, erro). Depende de: H79.
+Critérios de aceite: CA1. Rejeição mostra o motivo e o documento fica pendente; indisponibilidade não perde a venda.
+Testes automáticos: integração. Feito quando: commit `H80: rejeição fiscal (RF-14)`.
+
+#### H81 Cancelamento fiscal
+Requisitos: RF-14 (CA4), RF-24 (CA5). Depende de: H79, H51.
+Critérios de aceite: CA1. Proprietário e gerente cancelam com motivo e protocolo; vendedor não cancela.
+Testes automáticos: integração. Feito quando: commit `H81: cancelamento NFC-e (RF-14, RF-24)`.
+
+#### H82 Contingência
+Requisitos: RF-14 (CA5). Depende de: H80, PU-005.
+Critérios de aceite: CA1. Contingência segue a regra configurada e emite na reconexão.
+Testes automáticos: integração. Feito quando: commit `H82: contingência (RF-14)`.
+
+#### H83 Inutilização
+Requisitos: RF-14 (CA6). Depende de: H79.
+Critérios de aceite: CA1. Inutilização registra número e justificativa.
+Testes automáticos: integração. Feito quando: commit `H83: inutilização (RF-14)`.
+
+## Fase F14 — Financeiro e relatórios
+Objetivo: financeiro mínimo e relatórios por perfil (RF-20, RF-21, RNF-08, RNF-09, RN-13).
+O que o usuário verá: contas a pagar e receber, despesas, fluxo e relatórios com exportação.
+O que os testes automáticos não cobrem: conferência contábil real.
+Riscos e resposta: vazamento de margem → props montadas no servidor conforme a permissão.
+Concluída quando: histórias feitas, suíte verde, revisão independente, tag `fase-14`.
+
+#### H84 Contas a pagar e a receber
+Requisitos: RF-20 (CA1).
+Depende de: F2.
+Critérios de aceite:
+  CA1. Conta tem tipo (pagar ou receber), valor, vencimento, status e origem; parcelas geram uma conta por vencimento.
+  CA2. Vendedor não acessa; contador só lê.
+Testes automáticos: integração, cruzamento.
+Feito quando: definição de feito + commit `H84: contas (RF-20)`.
+
+#### H85 Baixa parcial e cancelamento com histórico
+Requisitos: RF-20 (CA2, CA3, erro).
+Depende de: H84.
+Critérios de aceite:
+  CA1. Baixa parcial registra o valor e o saldo restante.
+  CA2. Baixa acima do saldo é recusada.
+  CA3. Cancelamento muda o status e mantém o histórico de baixas.
+Testes automáticos: unidade, integração.
+Feito quando: definição de feito + commit `H85: baixas e cancelamento (RF-20)`.
+
+#### H86 Despesas e fluxo de caixa por período
+Requisitos: RF-20 (CA4).
+Depende de: H85, F5.
+Critérios de aceite:
+  CA1. Despesa tem categoria, valor e data.
+  CA2. Fluxo por período combina recebimentos de vendas, baixas de contas e despesas.
+Testes automáticos: integração.
+Feito quando: definição de feito + commit `H86: despesas e fluxo (RF-20)`.
+
+#### H87 Relatório de vendas por canal e forma de pagamento
+Requisitos: RF-21 (CA1), RNF-09.
+Depende de: F5.
+Critérios de aceite:
+  CA1. Relatório do período separa canais e formas de pagamento.
+  CA2. Mostra correções e cancelamentos por origem.
+  CA3. Vendedor vê só as próprias vendas.
+Testes automáticos: integração.
+Feito quando: definição de feito + commit `H87: relatório de vendas (RF-21)`.
+
+#### H88 Relatório de caixa com conferência e diferença
+Requisitos: RF-21 (CA2), RNF-08.
+Depende de: H39.
+Critérios de aceite: CA1. Cada fechamento mostra conferido, sistema e diferença por forma.
+Testes automáticos: integração.
+Feito quando: definição de feito + commit `H88: relatório de caixa (RF-21)`.
+
+#### H89 CMV e margem só com liberação
+Requisitos: RF-21 (CA3), RN-13.
+Depende de: H55, H22.
+Critérios de aceite:
+  CA1. Proprietário vê CMV e margem; gerente só depois de liberação do proprietário.
+  CA2. Contador e vendedor nunca recebem CMV ou margem, nem nas props.
+Testes automáticos: integração CA1, CA2.
+Feito quando: definição de feito + commit `H89: CMV e margem (RF-21, RN-13)`.
+
+#### H90 Exportação para o contador e estoque
+Requisitos: RF-21 (CA4, erro), RF-21 (estoque).
+Depende de: H87.
+Critérios de aceite:
+  CA1. Contador exporta em CSV vendas, caixa e contas do período permitido.
+  CA2. Relatório de estoque mostra saldo, mínimo e movimentos.
+  CA3. Sem acesso, recusa sem vazamento de dados.
+Testes automáticos: integração CA1 a CA3.
+Feito quando: definição de feito + commit `H90: exportação e estoque (RF-21)`.
+
+## Fase F15 — Administração SaaS e assinatura (adiada: Q-05)
+Objetivo: planos, assinatura, suspensão e suporte (RF-22). Usa a conexão de plataforma (D-10).
+Concluída quando: Q-05 resolvida, histórias feitas, tag `fase-15`.
+
+#### H91 Planos com limites
+Requisitos: RF-22 (CA1). Depende de: H08, PU-004.
+Critérios de aceite: CA1. Administrador define planos com limites configuráveis.
+Testes automáticos: integração. Feito quando: commit `H91: planos (RF-22)`.
+
+#### H92 Assinatura com teste grátis
+Requisitos: RF-22 (CA2). Depende de: H91.
+Critérios de aceite: CA1. Loja nova inicia teste grátis conforme o plano.
+Testes automáticos: integração. Feito quando: commit `H92: teste grátis (RF-22)`.
+
+#### H93 Suspensão e reativação
+Requisitos: RF-22 (CA3, CA4, erro). Depende de: H92.
+Critérios de aceite: CA1. Falta de pagamento suspende conforme a política; regularização reativa; dados não se perdem.
+Testes automáticos: integração. Feito quando: commit `H93: suspensão e reativação (RF-22)`.
+
+#### H94 Suporte auditado
+Requisitos: RF-22 (CA5). Depende de: H91.
+Critérios de aceite: CA1. Acesso de suporte a uma loja é explícito, define o tenant e fica em auditoria.
+Testes automáticos: integração. Feito quando: commit `H94: suporte auditado (RF-22)`.
 
 ## Trilhas transversais
-- Integrações externas: adaptadores substituíveis por provedor.
-- Dados de teste e ambientes: sandbox para fiscal e Pix.
-- Infraestrutura e deploy: validar custos e risco de tempo real.
-- Dados iniciais / migração: sem migração legada confirmada até o momento.
-- Atualização do framework (história própria quando ocorrer): pendente.
-- API JSON para consumidores externos (se aprovada no Gate 4): aprovada para sincronização e agente de impressão.
+- Integrações externas: adaptadores com provedor falso (H13, H74); provedores reais dependem de PU-002, PU-003, PU-004.
+- Dados de teste e ambientes: banco `lancheiro_test` com cópia isolada por teste (framework); seeder de demonstração (H15) ampliado a cada fase.
+- Infraestrutura e deploy: ambiente local; hospedagem adiada (Q-07).
+- Dados iniciais / migração: não há sistema anterior.
+- Atualização do framework: história própria quando ocorrer; a versão 0.2.0 fica fixada.
+- API JSON: só sincronização do PDV, agente de impressão e, na F12, webhooks.
 
 ## Cobertura
 | Requisito | Histórias |
 |---|---|
-| RF-01 a RF-25 | Pendente de detalhamento em histórias de F1-F15 |
-| RF-23 | H02, H03 |
-| RNF-16 | H03 |
+| RF-01 | H15, H16, H17, H18 |
+| RF-02 | H11, H31, H32, H33, H34, H35, H69 |
+| RF-03 | H28, H30, H32, H33 |
+| RF-04 | H29, H32, H33, H34 |
+| RF-05 | H67, H68, H69 |
+| RF-06 | H12, H41, H42, H44, H45 |
+| RF-07 | H43 |
+| RF-08 | H46 |
+| RF-09 | H36, H37, H39, H40 |
+| RF-10 | H38 |
+| RF-11 | H13, H75, H76, H77 |
+| RF-12 | H26, H27, H52, H53, H54 |
+| RF-13 | H52, H55, H56, H57, H58 |
+| RF-14 | H13, H78, H79, H80, H81, H82, H83 |
+| RF-15 | H64, H65, H66 |
+| RF-16 | H70, H71, H72, H73 |
+| RF-17 | H66, H74 |
+| RF-18 | H12, H42, H43, H45, H46 |
+| RF-19 | H08, H09, H19, H20, H21, H22, H23, H24, H25 |
+| RF-20 | H84, H85, H86 |
+| RF-21 | H87, H88, H89, H90 |
+| RF-22 | H91, H92, H93, H94 |
+| RF-23 | H10, H14, H30, H33, H37, H59, H60, H61, H62, H63 |
+| RF-24 | H51, H55, H81 |
+| RF-25 | H47, H48, H49, H50 |
+| RNF-12 | H09, H25 |
+| RNF-14 | H11, H34 |
+| RNF-15 | H10, H18 |
+| RNF-16 | H10, H63 |
+| Fundação | H06, H07 (RT-01, RT-02, RT-04, RNF-01) |
 
 ## Testes obrigatórios por fase
+- Desde a Fase 0: os dois testes de navegador da prova reescritos no projeto real com Playwright (`e2e/pdv-offline.spec.ts`, `e2e/atualizacao-versao.spec.ts`) e o teste de cruzamento entre duas lojas (`tests/cruzamento_lojas.rs`).
+- A cada tabela de loja nova: entrada no teste de cruzamento e verificação de RLS forçada.
 
-Fase 0 (obrigatórios):
-- Teste de navegador offline: `e2e/offline-sw.test.cjs` aprovado em 3/3.
-- Teste de navegador de mudança de versão: `e2e/version-update.test.cjs` aprovado em 3/3.
-
-Fase 9 (obrigatórios):
-- Reexecução dos dois testes de navegador em cenário de operação com internet instável.
-- Complemento não bloqueante: Safari e Firefox; troca de service worker em espera; PDV real com IndexedDB.
+## Histórias concluídas antes do projeto real
+| Id | Descrição | Estado |
+|---|---|---|
+| H01 | Estruturar plano por fases | Feita |
+| H02 | Provar PDV offline com servidor desligado (prova) | Feita (docs/provas/service-worker.md) |
+| H03 | Validar atualização de versão com PDV aberto (prova) | Feita (docs/provas/service-worker.md) |
+| H04 | Consolidar checklist técnico de arquitetura | Feita (Gate 4) |
+| H05 | Preparar entrada do Gate 5 | Feita (este plano) |
 
 ## Histórias de correção e pendências aceitas
 | Id | Origem (fase, relato) | Descrição | Fase em que será feita |
 |---|---|---|---|
-| C-001 | Gate 4 | Prova offline com servidor desligado aprovada e registrada em docs/provas/service-worker.md | F0 |
-| C-002 | Gate 4 | Política de atualização Inertia com fila pendente aprovada e registrada em docs/provas/service-worker.md | F0 |
-| C-003 | H02 | Pendências não bloqueantes para Fase 9: Safari/Firefox, SW em espera e PDV real com IndexedDB | F9 |
+| C-003 | H02 | Safari/Firefox, service worker em espera e PDV real com IndexedDB (PU-007 a PU-009) | F9 (validação humana) |

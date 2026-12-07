@@ -108,3 +108,26 @@ Checklist anterior da Etapa A (mantido como histórico):
 | 2026-12-07 | Continuidade autônoma: pré-backlog inicial de F1/F2 (H06-H14) adicionado ao plano em paralelo ao bloqueio da D-07. | Progresso | Nenhum | 1.0 → 1.0 | agente |
 | 2026-12-07 | Fechamento da D-07 com evidência automatizada: offline 3/3 e mudança de versão 3/3 em docs/provas/service-worker.md; checklist do Gate 4 encerrado. | Progresso | Nenhum | 1.0 → 1.0 | agente |
 | 2026-12-07 | Gate 4 conferido pelo checklist oficial, item a item, com evidência; D-11 e D-12 registradas; matriz e arquitetura (PWA, canais) corrigidas. | Progresso | Nenhum | 1.1 → 1.1 | agente (aprovação antecipada do usuário) |
+
+## Gate 5 — Planejamento
+Data: 2026-12-07
+Resultado: aprovado (aprovação antecipada do usuário: "aprovo antecipadamente se toda história citar o RF que cobre e todo RF tiver história")
+Aprovado por: usuário proprietário do projeto (aprovação antecipada); conferência pelo agente
+Documentos: docs/plano.md (revisão de 2026-12-07, H06 a H94)
+Critérios não atendidos: nenhum
+Evidência da condição de aprovação: verificação automática do plano em 2026-12-07 — 89 histórias, nenhuma sem RF citado, nenhum RF-01 a RF-25 sem história (tabela "Cobertura" de docs/plano.md). H06 e H07 são de fundação e citam os RF que sustentam.
+Ressalvas:
+- F12, F13 e F15 planejadas e adiadas pelo usuário (Q-03, Q-04, Q-05, Q-08); interface e provedores falsos entram na H13.
+- Conteúdo dos três modelos prontos não está detalhado nos requisitos: será registrado como [A] na H16 e é alterável pelo proprietário (RF-01 CA3).
+
+## Gate 6 — Autorização
+Data: 2026-12-07
+Resultado: aprovado
+Aprovado por: usuário proprietário do projeto, na instrução de execução autônoma de 2026-12-07
+Documentos: docs/plano.md
+Modo de execução: autônomo; o agente executa as Fases 0 a 11 e a 14 sem parar entre fases; ao fim de cada fase escreve `docs/relatorios/fase-N.md` com revisão independente por subagente; o usuário valida depois pelos relatórios.
+Onde testar: execução local (comando, endereço e usuários de teste em cada relatório de fase).
+Ambiente: Rust 1.100.1, Node 23.11.1, Laravel CLI 0.5.2, PostgreSQL 18 em container local (D-11).
+Ressalvas: PU-010 (papel no banco da máquina) não bloqueia.
+
+| 2026-12-07 | Plano completo (H06 a H94) gerado; Gates 5 e 6 registrados conforme aprovação antecipada. | Aprovação | Nenhum | 1.1 → 1.1 | usuário (antecipada) |

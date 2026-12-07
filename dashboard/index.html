@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "07/12/2026 às 20:53",
+  "atualizado_em": "07/12/2026 às 20:57",
   "agora": {
-    "titulo": "Arquitetura fechada. Próximo passo: plano de histórias.",
-    "resumo": "O Gate 4 foi conferido item a item pela lista oficial, com evidência. A D-07 está resolvida. O banco de desenvolvimento roda em um container próprio, porque a senha informada não funcionou no banco da máquina (pendência PU-010)."
+    "titulo": "Plano aprovado. Começando a Fase 0 no sistema real.",
+    "resumo": "O plano tem 89 histórias, da H06 à H94, cada uma com critérios de aceite e testes. Todo requisito funcional tem história. As Fases 12, 13 e 15 ficam planejadas e adiadas até as contas de teste dos provedores."
   },
   "etapas": [
     {
@@ -41,13 +41,13 @@
     },
     {
       "nome": "Plano de histórias",
-      "estado": "andamento",
-      "obs": "Etapa B em andamento"
+      "estado": "feita",
+      "obs": "Gates 5 e 6 aprovados; H06 a H94"
     },
     {
       "nome": "Programação",
-      "estado": "pendente",
-      "obs": "Começa na Fase 0, no projeto real"
+      "estado": "andamento",
+      "obs": "Fase 0 em andamento"
     }
   ],
   "trabalho": {
@@ -112,10 +112,10 @@
   "fases": [
     {
       "numero": 0,
-      "nome": "Prova técnica",
-      "cobre": "Riscos principais e estratégia offline",
+      "nome": "Fundação e prova técnica",
+      "cobre": "RT-06, RT-07, RF-23, RNF-12, RNF-15, RNF-16",
       "estado": "andamento",
-      "detalhe": "Validação offline e de atualização concluídas; restam validações não bloqueantes para Fase 9 (Safari/Firefox, SW em espera e PDV real com IndexedDB)."
+      "detalhe": "H06 a H15"
     },
     {
       "numero": 1,
@@ -425,6 +425,10 @@
     }
   ],
   "registro": [
+    {
+      "quando": "07/12 20:57",
+      "o_que": "Plano completo gravado (H06 a H94). Gates 5 e 6 registrados conforme a aprovação antecipada."
+    },
     {
       "quando": "07/12 20:53",
       "o_que": "Gate 4 conferido pela lista oficial, item a item, com evidência. Matriz e arquitetura corrigidas (PWA e canais de tempo real). Decisões D-11 e D-12 registradas."
