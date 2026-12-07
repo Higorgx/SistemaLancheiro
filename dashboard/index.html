@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "07/12/2026 às 17:56",
+  "atualizado_em": "07/12/2026 às 18:59",
   "agora": {
-    "titulo": "Gate 4 aprovado. Gate 5 iniciado com plano de fases criado.",
-    "resumo": "Descoberta, requisitos, PRD e arquitetura estão aprovados. O plano inicial de desenvolvimento (docs/plano.md) foi criado na H01. Na H02, a prova offline mostrou bloqueio: service worker ativo com escopo /build, sem controle da rota raiz /."
+    "titulo": "Gate 4 aprovado. H02 retestada e D-07 segue bloqueada.",
+    "resumo": "Descoberta, requisitos, PRD e arquitetura estão aprovados. Na H02, os três pontos foram tratados (escopo em /, cache separado HTML/X-Inertia, ordem de ativação com controller), mas a recarga offline falhou em 3/3 tentativas com ERR_CONNECTION_REFUSED. Em paralelo, o pré-backlog de F1/F2 (H06-H14) foi adicionado para seguir avanço não bloqueado."
   },
   "etapas": [
     {
@@ -76,7 +76,7 @@
       {
         "nome": "Funcionar sem internet (service worker)",
         "estado": "bloqueada",
-        "detalhe": "Teste executado: com servidor desligado, recarga em / retornou ERR_CONNECTION_REFUSED. Registro mostrou service worker ativo apenas em /build/." 
+        "detalhe": "Roda 2 concluída: service worker ativo em / e controlador confirmado. Porém, cache de navegação da rota / não apareceu; com servidor desligado, recarga offline falhou em 3/3 com ERR_CONNECTION_REFUSED." 
       },
       {
         "nome": "Atualização de versão sem perder vendas",
@@ -403,6 +403,14 @@
   ],
   "registro": [
     {
+      "quando": "07/12 18:59",
+      "o_que": "Continuidade autônoma: pré-backlog F1/F2 (H06-H14) registrado em docs/plano.md enquanto D-07 permanece bloqueada."
+    },
+    {
+      "quando": "07/12 18:58",
+      "o_que": "H02 retestada após correções dos 3 pontos: SW em / ativo, cache separado para HTML e X-Inertia, controller confirmado. Resultado offline: falha 3/3 com net::ERR_CONNECTION_REFUSED."
+    },
+    {
       "quando": "07/12 17:56",
       "o_que": "H02 iniciada: teste offline executado e bloqueio identificado no escopo do service worker (/build/ sem controle da rota /)."
     },
@@ -475,7 +483,7 @@
   ],
   "testes": {
     "passando": 4,
-    "texto": "testes automáticos passando, todos na pasta de prova. A suíte do sistema ainda não existe; ela começa na Fase 0."
+    "texto": "testes automáticos de isolamento seguem passando na pasta de prova. Prova offline H02 executada com controlador ativo, mas recarga sem servidor falhou em 3/3 (ERR_CONNECTION_REFUSED)."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }

@@ -57,15 +57,15 @@ Feito quando: plano inicial versionado e consistente com status/gates.
 #### H02 Provar comportamento offline com servidor desligado
 Requisitos: RF-23.
 Depende de: build frontend com service worker.
-Estado: em andamento (bloqueada por escopo atual do service worker).
+Estado: em andamento (bloqueada na D-07 por cache de navegação do HTML).
 Como operador de caixa, quero abrir a tela essencial sem internet para não parar venda no pico.
 Critérios de aceite:
   CA1. Primeiro acesso com servidor ativo instala os assets.
   CA2. Reabertura com servidor desligado retorna tela utilizável de prova.
 Tarefas:
-  1. Corrigir escopo de controle do service worker para incluir a rota `/`.
-  2. Validar estratégia de servidor para entrega dos assets PWA.
-  3. Executar prova e registrar evidência no painel e docs técnicos.
+  1. Escopo corrigido para raiz (`/sw.js` com `scope: /`) e registro legado de `/build` removido.
+  2. Runtime cache configurado para navegação HTML (`NetworkFirst`) e cache separado para respostas Inertia (`X-Inertia`).
+  3. Reexecutar prova com ordem controlada: controlador ativo e 3 recargas offline.
 Testes automáticos:
   - Check de build frontend.
 Feito quando: evidência de prova offline registrada.
@@ -112,6 +112,21 @@ Testes automáticos:
   - Não se aplica.
 Feito quando: plano pronto para revisão do Gate 5.
 
+### Pré-backlog inicial (paralelo ao bloqueio D-07)
+
+F1 — Criar loja, login e configuração inicial:
+- H06 Criar loja por autoatendimento com validações mínimas de cadastro.
+- H07 Criar usuário proprietário inicial e sessão autenticada.
+- H08 Configurar dados básicos da loja (nome fiscal, endereço, telefone, timezone).
+- H09 Garantir isolamento de tenant no onboarding da loja.
+- H10 Tela de confirmação de ambiente pronto para operar.
+
+F2 — Usuários, perfis e permissões:
+- H11 Convidar usuário por email com token de aceitação.
+- H12 Aceitar convite e vincular usuário à loja.
+- H13 Perfis base (proprietário, gerente, operador de caixa).
+- H14 Regras de autorização por ação crítica (caixa, estorno, catálogo, relatórios).
+
 ## Trilhas transversais
 - Integrações externas: adaptadores substituíveis por provedor.
 - Dados de teste e ambientes: sandbox para fiscal e Pix.
@@ -132,4 +147,4 @@ Feito quando: plano pronto para revisão do Gate 5.
 |---|---|---|---|
 | C-001 | Gate 4 | Prova offline com servidor desligado ainda pendente | F0 |
 | C-002 | Gate 4 | Revisão final da política de atualização Inertia | F0 |
-| C-003 | H02 | Service worker registrado em `/build/` não controla a rota `/` | F0 |
+| C-003 | H02 | Mesmo com SW ativo em `/`, cache de navegação da rota `/` não foi populado; offline falhou 3/3 | F0 |

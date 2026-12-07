@@ -74,3 +74,5 @@ Checklist parcial da Etapa A (baseado em references/gates.md):
 | 2026-12-07 | Gate 4 aprovado antecipadamente em modo autônomo; decisões D-01 a D-04 e D-06 a D-09 consolidadas como [D]. | Aprovação | Nenhum | 1.0 → 1.0 | usuário |
 | 2026-12-07 | Início do Gate 5 com criação de docs/plano.md e definição inicial de histórias da Fase 0. | Progresso | Nenhum | 1.0 → 1.0 | agente |
 | 2026-12-07 | H02 testada: recarga com servidor desligado retornou erro de conexão; service worker registrado com escopo `/build/` e sem controle da rota raiz. | Progresso | Nenhum | 1.0 → 1.0 | agente |
+| 2026-12-07 | H02 retestada após correções: escopo do SW em `/` com controlador ativo, runtime cache separado para HTML e `X-Inertia`, porém cache de navegação da rota `/` não foi populado; offline falhou 3/3 com `net::ERR_CONNECTION_REFUSED` e `chrome-error://chromewebdata/`. | Progresso | Nenhum | 1.0 → 1.0 | agente |
+| 2026-12-07 | Continuidade autônoma: pré-backlog inicial de F1/F2 (H06-H14) adicionado ao plano em paralelo ao bloqueio da D-07. | Progresso | Nenhum | 1.0 → 1.0 | agente |
