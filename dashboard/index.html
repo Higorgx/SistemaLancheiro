@@ -390,11 +390,13 @@
     "ultimasAcoes": [
       "Skill frontend-design instalada e integrada ao fluxo ideia-ao-codigo.",
       "Skill web-design-guidelines instalada e integrada para revisao de tela.",
-      "Dashboard refeito com bloco de dados separado e layout offline."
+      "Dashboard refeito com bloco de dados separado e layout offline.",
+      "Ambiente local ajustado para SESSION_DRIVER=file e CACHE_STORE=memory para destravar execucao sem migracao de schema."
     ],
     "errosCorrecoes": [
       "Falha de commit por identidade Git ausente; corrigido com git config local.",
-      "Servidor de prova retornou 500 por sessoes ausentes; investigacao em andamento."
+      "Servidor de prova retornou 500 por sessoes ausentes; corrigido no ambiente local para validacao com resposta 200 na rota /.",
+      "Tentativa de migrate bloqueada por permissao no schema public; pendente ajuste de privilegio no banco para migracoes oficiais."
     ]
   },
   "testes": {
