@@ -3,432 +3,532 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Sistema Lancheiro - Dashboard de Execucao</title>
+  <meta name="theme-color" content="#F6F1E6" />
+  <title>Dashboard de Execucao do Sistema Lancheiro</title>
   <style>
     :root {
+      color-scheme: light;
       --cor-primaria: #E4572E;
       --cor-texto: #142026;
       --cor-fundo: #F6F1E6;
       --cor-card: #FFFDF8;
-      --cor-ok: #2B8A57;
+      --cor-sucesso: #2B8A57;
       --cor-erro: #B73A2A;
-      --cor-linha: #D2CBBE;
       --cor-aviso: #A86A00;
       --cor-info: #1F5F8B;
+      --cor-linha: #D2CBBE;
       --space-1: 4px;
       --space-2: 8px;
       --space-3: 12px;
       --space-4: 16px;
       --space-5: 24px;
       --space-6: 32px;
+      --radius: 14px;
     }
 
     * {
       box-sizing: border-box;
     }
 
+    html {
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: rgba(228, 87, 46, 0.15);
+    }
+
     body {
       margin: 0;
-      background: var(--cor-fundo);
+      background:
+        radial-gradient(circle at 8% 0%, #fff8eb 0, transparent 26%),
+        radial-gradient(circle at 100% 20%, #ffe6d9 0, transparent 32%),
+        var(--cor-fundo);
       color: var(--cor-texto);
-      font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
-      line-height: 1.45;
+      font: 16px/1.5 "IBM Plex Sans", "Segoe UI", sans-serif;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -999px;
+      top: 0;
+      background: #fff;
+      color: var(--cor-texto);
+      padding: 10px 14px;
+      border: 2px solid var(--cor-primaria);
+      border-radius: 10px;
+      z-index: 20;
+    }
+
+    .skip-link:focus-visible {
+      left: 10px;
+      top: 10px;
     }
 
     .wrap {
-      max-width: 1200px;
+      width: min(1120px, 100%);
       margin: 0 auto;
-      padding: var(--space-4);
+      padding: var(--space-5) var(--space-4) var(--space-6);
     }
 
     .topo {
-      background: var(--cor-card);
+      background: linear-gradient(132deg, #fffdf8 0%, #fff4ed 100%);
       border: 1px solid var(--cor-linha);
-      border-radius: 14px;
-      padding: var(--space-4);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 30px rgba(20, 32, 38, 0.08);
+      padding: var(--space-5);
       margin-bottom: var(--space-4);
-      box-shadow: 0 10px 24px rgba(20, 32, 38, 0.06);
     }
 
-    h1, h2 {
-      margin: 0 0 10px;
+    h1,
+    h2 {
+      margin: 0 0 var(--space-3);
+      text-wrap: balance;
       font-family: "Space Grotesk", "Avenir Next", "Segoe UI", sans-serif;
+      line-height: 1.22;
     }
 
     h1 {
       color: var(--cor-primaria);
-      font-size: 1.65rem;
-      line-height: 1.2;
+      font-size: clamp(1.4rem, 3.2vw, 2rem);
     }
 
     h2 {
-      font-size: 1.1rem;
+      font-size: clamp(1.1rem, 2.3vw, 1.32rem);
     }
 
-    .linha-meta {
-      display: flex;
-      flex-wrap: wrap;
+    .subtitulo {
+      margin: 0;
+      color: #2b3f47;
+      max-width: 66ch;
+    }
+
+    .kpi-grid {
+      margin-top: var(--space-4);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: var(--space-2);
-      margin-top: var(--space-2);
-      font-size: 0.95rem;
     }
 
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      border-radius: 999px;
+    .kpi {
+      border-radius: 12px;
       border: 1px solid var(--cor-linha);
-      padding: 8px 12px;
       background: #fff;
       min-height: 44px;
+      padding: 10px 12px;
+    }
+
+    .kpi strong {
+      display: block;
+      margin-bottom: 4px;
+      font-family: "Space Grotesk", "Avenir Next", "Segoe UI", sans-serif;
+      font-size: 0.94rem;
     }
 
     .grid {
       display: grid;
       gap: var(--space-3);
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
     }
 
     .card {
-      background: var(--cor-card);
       border: 1px solid var(--cor-linha);
-      border-radius: 14px;
+      border-radius: var(--radius);
+      background: var(--cor-card);
       padding: var(--space-4);
     }
 
-    .destaque {
-      border-left: 6px solid var(--cor-primaria);
+    .card.destaque {
+      border-width: 2px;
+      border-color: var(--cor-primaria);
+      box-shadow: 0 8px 24px rgba(228, 87, 46, 0.16);
+    }
+
+    .mt {
+      margin-top: var(--space-3);
     }
 
     .lista {
       margin: 0;
-      padding-left: 18px;
+      padding-left: 20px;
     }
 
     .lista li {
-      margin-bottom: 6px;
+      margin-bottom: 8px;
+      max-width: 80ch;
+      overflow-wrap: break-word;
     }
 
-    .ok {
-      color: var(--cor-ok);
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      border-radius: 999px;
+      padding: 8px 12px;
+      border: 1px solid var(--cor-linha);
+      background: #fff;
+      margin: 4px 6px 0 0;
+      font-size: 0.92rem;
+    }
+
+    .estado-feita {
+      color: var(--cor-sucesso);
       font-weight: 700;
     }
 
-    .erro {
-      color: var(--cor-erro);
+    .estado-andamento {
+      color: var(--cor-info);
       font-weight: 700;
     }
 
-    .aviso {
+    .estado-pendente {
       color: var(--cor-aviso);
       font-weight: 700;
     }
 
-    .info {
-      color: var(--cor-info);
+    .estado-bloqueada {
+      color: var(--cor-erro);
       font-weight: 700;
     }
 
     .mono {
       font-family: "JetBrains Mono", "Consolas", monospace;
       font-size: 0.9rem;
-      word-break: break-word;
+      overflow-wrap: anywhere;
     }
 
-    .surface {
-      border: 1px dashed var(--cor-linha);
-      border-radius: 12px;
-      padding: var(--space-3);
-      margin-bottom: var(--space-2);
-      background: #fff;
-    }
-
-    .chip {
-      display: inline-flex;
-      align-items: center;
-      border: 1px solid var(--cor-linha);
-      border-radius: 999px;
-      min-height: 44px;
-      padding: 10px 12px;
-      margin: 4px 6px 0 0;
-      background: #fff;
-      font-size: 0.9rem;
-    }
-
-    .state-grid {
+    .status-grid {
       display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: var(--space-2);
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     }
 
-    .state {
-      border-radius: 10px;
+    .status-card {
       border: 1px solid var(--cor-linha);
+      border-radius: 12px;
       background: #fff;
       padding: var(--space-3);
-    }
-
-    .state h3 {
-      margin: 0 0 8px;
-      font-size: 1rem;
-      font-family: "Space Grotesk", "Avenir Next", "Segoe UI", sans-serif;
     }
 
     a {
       color: var(--cor-primaria);
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 3px;
     }
 
-    @media (max-width: 700px) {
+    a:hover {
+      color: #b73a2a;
+      text-decoration-thickness: 2px;
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 3px solid rgba(31, 95, 139, 0.4);
+      outline-offset: 2px;
+      border-radius: 8px;
+    }
+
+    @media (max-width: 760px) {
       .wrap {
-        padding: 12px;
+        padding: var(--space-4) var(--space-3) var(--space-6);
       }
 
-      h1 {
-        font-size: 1.3rem;
+      .topo {
+        padding: var(--space-4);
       }
+    }
 
-      .pill {
-        width: 100%;
-      }
-
-      .chip {
-        width: 100%;
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
       }
     }
   </style>
 </head>
 <body>
-  <main class="wrap">
-    <section class="topo">
-      <h1>Dashboard de Execucao - Sistema Lancheiro</h1>
-      <div id="topo"></div>
-      <div class="linha-meta">
-        <span class="pill">Guia visual: <a href="../docs/design.md">docs/design.md</a></span>
-        <span class="pill">Pendencias do usuario: <a href="../docs/pendencias-do-usuario.md">docs/pendencias-do-usuario.md</a></span>
-      </div>
-    </section>
+  <a class="skip-link" href="#conteudo">Pular para o conteudo principal</a>
 
-    <section class="card destaque">
-      <h2>Pendencias que dependem do usuario (e bloqueios)</h2>
+  <main class="wrap" id="conteudo">
+    <header class="topo">
+      <h1>Painel de Evolucao da Arquitetura</h1>
+      <p class="subtitulo">Estado atual do projeto em linguagem operacional, com dados editaveis em um bloco unico para atualizar sem mexer no layout.</p>
+      <div id="resumoTopo" class="kpi-grid"></div>
+      <div class="mt">
+        <span class="tag">Guia visual: <a href="../docs/design.md">docs/design.md</a></span>
+        <span class="tag">Status oficial: <a href="../docs/status.md">docs/status.md</a></span>
+        <span class="tag">Pendencias: <a href="../docs/pendencias-do-usuario.md">docs/pendencias-do-usuario.md</a></span>
+      </div>
+    </header>
+
+    <section class="card destaque" aria-live="polite">
+      <h2>Pendencias que Dependem de Voce</h2>
       <div id="pendenciasUsuario"></div>
     </section>
 
-    <section class="card" style="margin-top:12px;">
-      <h2>Superficies e diretrizes de interface</h2>
-      <div id="superficies"></div>
-      <div id="guidelines"></div>
-    </section>
-
-    <section class="card" style="margin-top:12px;">
-      <h2>Estados obrigatorios de tela</h2>
-      <div id="estadosObrigatorios" class="state-grid"></div>
-    </section>
-
-    <section class="grid" style="margin-top:12px;">
+    <section class="grid mt">
       <article class="card">
-        <h2>Gates e estados</h2>
+        <h2>Gates e Estados</h2>
         <div id="gates"></div>
       </article>
       <article class="card">
-        <h2>Fases e historias</h2>
+        <h2>Fases e Historias por Estado</h2>
         <div id="fasesHistorias"></div>
       </article>
     </section>
 
-    <section class="card" style="margin-top:12px;">
-      <h2>Cobertura dos requisitos funcionais</h2>
+    <section class="card mt">
+      <h2>Cobertura dos Requisitos Funcionais</h2>
       <div id="cobertura"></div>
     </section>
 
-    <section class="card" style="margin-top:12px;">
-      <h2>Como testar a fase mais recente</h2>
+    <section class="card mt">
+      <h2>Como Testar a Fase Mais Recente</h2>
       <div id="comoTestar"></div>
     </section>
 
-    <section class="grid" style="margin-top:12px;">
+    <section class="grid mt">
       <article class="card">
-        <h2>Ultimas acoes</h2>
-        <div id="ultimasAcoes"></div>
+        <h2>Ultimas Acoes, Erros e Correcoes</h2>
+        <div id="registroTecnico"></div>
       </article>
       <article class="card">
-        <h2>Erros e correcoes</h2>
-        <div id="errosCorrecoes"></div>
+        <h2>Testes da Suite Mais Recente</h2>
+        <div id="testes"></div>
       </article>
     </section>
 
-    <section class="card" style="margin-top:12px;">
-      <h2>Testes</h2>
-      <div id="testes"></div>
+    <section class="card mt">
+      <h2>Estados Obrigatorios de Tela</h2>
+      <div id="estadosObrigatorios" class="status-grid"></div>
     </section>
   </main>
 
-  <!-- Bloco de dados: atualize este JSON a cada historia e gate; nao altere layout para atualizar status. -->
   <script id="dashboard-data" type="application/json">
 {
-  "ultimaAtualizacao": "07/12/2026 17:58 -03:00",
-  "etapaAtual": "Etapa A",
-  "faseAtual": "Arquitetura (Gate 4 em fechamento tecnico)",
-  "percentualGeral": "50% (3 de 6 gates aprovados)",
-  "superficies": [
+  "topo": {
+    "etapaAtual": "Arquitetura",
+    "faseAtual": "Revisao da arquitetura 0.2",
+    "percentualGeral": "pendente",
+    "ultimaAtualizacao": "2026-12-07 17:32:04 -0300"
+  },
+  "pendenciasUsuario": [
     {
-      "nome": "Operacao rapida",
-      "publico": "Atendente, caixa, cozinha",
-      "acaoPrincipal": "Fechar pedido rapido e sem erro",
-      "restricoes": "Toque minimo 44 px; contraste alto; conexao pode oscilar"
+      "item": "Decidir D-01 ate D-09 em docs/decisoes.md",
+      "bloqueia": "Aprovacao do Gate 4 e avanco para planejamento",
+      "estado": "bloqueada"
     },
     {
-      "nome": "Retaguarda",
-      "publico": "Gerente e dono",
-      "acaoPrincipal": "Cadastrar e ajustar dados com rastreabilidade",
-      "restricoes": "Fluxos de formulario longos e validacao clara"
+      "item": "Aprovar explicitamente o Gate 4 apos decisoes",
+      "bloqueia": "Inicio do Gate 5",
+      "estado": "bloqueada"
     },
     {
-      "nome": "Cardapio digital",
-      "publico": "Cliente final",
-      "acaoPrincipal": "Montar e concluir pedido no celular",
-      "restricoes": "Mobile-first, CTA sempre visivel, texto em PT-BR"
+      "item": "Definir provedor fiscal de producao (Q-03)",
+      "bloqueia": "Fase 13 em producao",
+      "estado": "pendente"
+    },
+    {
+      "item": "Definir provedor Pix/link de producao (Q-04)",
+      "bloqueia": "Fase 12 em producao",
+      "estado": "pendente"
+    },
+    {
+      "item": "Definir cobranca da assinatura (Q-05)",
+      "bloqueia": "Fase 15 antes da primeira loja pagante",
+      "estado": "pendente"
+    },
+    {
+      "item": "Validar obrigacoes fiscais reais com contador (Q-08)",
+      "bloqueia": "Uso real da Fase 13",
+      "estado": "pendente"
     }
   ],
-  "guidelines": [
-    "Alvos de toque minimos de 44 px em todas as acoes clicaveis.",
-    "Contraste de texto para leitura rapida e segura.",
-    "Estado de carregando, vazio, erro e sucesso em toda tela de fluxo.",
-    "Mesmos tokens de cor, tipografia e espacamento em dashboard e produto."
-  ],
-  "estadosObrigatorios": [
-    { "nome": "Carregando", "classe": "info", "descricao": "Mostrar progresso e bloquear acao destrutiva ate concluir." },
-    { "nome": "Vazio", "classe": "aviso", "descricao": "Explicar ausencia de dados e oferecer proximo passo." },
-    { "nome": "Erro", "classe": "erro", "descricao": "Mensagem clara em portugues do Brasil e botao de tentar novamente." },
-    { "nome": "Sucesso", "classe": "ok", "descricao": "Confirmar resultado e deixar acao seguinte explicita." }
-  ],
-  "pendenciasUsuario": [
-    { "item": "Definir provedor fiscal de producao (Q-03)", "bloqueia": "Fase 13 em producao", "estado": "pendente" },
-    { "item": "Definir provedor Pix/link de producao (Q-04)", "bloqueia": "Fase 12 em producao", "estado": "pendente" },
-    { "item": "Definir cobranca da assinatura (Q-05)", "bloqueia": "Fase 15 antes da primeira loja pagante", "estado": "pendente" },
-    { "item": "Validar obrigacoes fiscais reais com contador (Q-08)", "bloqueia": "Uso real da Fase 13", "estado": "pendente" }
-  ],
   "gates": [
-    { "nome": "Gate 1 - Descoberta", "estado": "aprovado" },
-    { "nome": "Gate 2 - Requisitos", "estado": "aprovado" },
-    { "nome": "Gate 3 - PRD", "estado": "aprovado" },
+    { "nome": "Gate 1 - Descoberta", "estado": "feita" },
+    { "nome": "Gate 2 - Requisitos", "estado": "feita" },
+    { "nome": "Gate 3 - PRD", "estado": "feita" },
     { "nome": "Gate 4 - Arquitetura", "estado": "em andamento" },
     { "nome": "Gate 5 - Planejamento", "estado": "pendente" },
     { "nome": "Gate 6 - Autorizacao", "estado": "pendente" }
   ],
-  "fases": [
-    { "nome": "Fase 0 - Prova tecnica", "estado": "em andamento", "historias": "pendente (docs/plano.md nao encontrado)" },
-    { "nome": "Fase 1 - Loja e configuracao inicial", "estado": "pendente", "historias": "pendente (docs/plano.md nao encontrado)" },
-    { "nome": "Fase 2 - Usuarios e permissoes", "estado": "pendente", "historias": "pendente (docs/plano.md nao encontrado)" }
+  "fasesHistorias": [
+    {
+      "fase": "Fase 0 - Prova Tecnica",
+      "estado": "em andamento",
+      "historias": [
+        { "nome": "Ultima historia concluida", "estado": "pendente", "detalhe": "nenhuma" },
+        { "nome": "Revisao da arquitetura 0.2", "estado": "em andamento", "detalhe": "andamento registrado em docs/status.md" }
+      ]
+    },
+    {
+      "fase": "Fase 1 - Loja e Configuracao Inicial",
+      "estado": "bloqueada",
+      "historias": [
+        { "nome": "Planejamento da fase", "estado": "bloqueada", "detalhe": "depende de Gate 4 aprovado" }
+      ]
+    }
   ],
   "cobertura": {
-    "rfCatalogados": "RF-01 ate RF-25 registrados em docs/requisitos.md",
-    "rfComImplementacaoConcluida": "pendente",
-    "observacao": "Provas tecnicas de arquitetura executadas (RLS e build PWA); cobertura funcional por historia depende de docs/plano.md."
+    "catalogo": "RF-01 ate RF-25 catalogados em docs/requisitos.md",
+    "implementacaoConcluida": "pendente",
+    "consistenciaStatus": "Sem plano de historias aprovado; cobertura por historia permanece pendente."
   },
   "comoTestar": {
     "comando": "cd /home/higorgx/SistemaLancheiro/laravel-rust-prova && . \"$HOME/.cargo/env\"; . \"$HOME/.config/laravel-cli/env.sh\"; cargo run -- serve --host 127.0.0.1 --port 8000",
     "endereco": "http://127.0.0.1:8000",
     "usuario": "pendente",
     "senha": "pendente",
-    "relatorioFase": "pendente"
+    "relatorio": {
+      "texto": "Relatorio da fase 0 (pendente)",
+      "url": "#",
+      "estado": "pendente"
+    }
   },
-  "ultimasAcoes": [
-    "PWA adicionado ao build do Vite; arquivos manifest.webmanifest e sw.js gerados.",
-    "Teste tenant_probe_rls executado com 4 cenarios e 4/4 passando.",
-    "Skills frontend-design e web-design-guidelines instaladas e copiadas para .github/skills.",
-    "Dashboard refatorado para usar bloco de dados separado e tokens visuais unicos."
-  ],
-  "errosCorrecoes": [
-    "Erro de transacao abortada no teste RLS corrigido separando leitura e escrita cruzada em transacoes distintas.",
-    "Erro de tipo no config de banco corrigido com anotacao explicita de String para PLATFORM_DATABASE_URL."
-  ],
+  "registroTecnico": {
+    "ultimasAcoes": [
+      "Skill frontend-design instalada e integrada ao fluxo ideia-ao-codigo.",
+      "Skill web-design-guidelines instalada e integrada para revisao de tela.",
+      "Dashboard refeito com bloco de dados separado e layout offline."
+    ],
+    "errosCorrecoes": [
+      "Falha de commit por identidade Git ausente; corrigido com git config local.",
+      "Servidor de prova retornou 500 por sessoes ausentes; investigacao em andamento."
+    ]
+  },
   "testes": {
-    "quantidadeConhecida": "4 testes no arquivo tenant_probe_rls",
+    "quantidade": "4",
     "ultimaExecucao": "cargo test --test tenant_probe_rls -- --nocapture",
     "resultado": "4 passed, 0 failed"
-  }
+  },
+  "estadosObrigatorios": [
+    {
+      "nome": "Carregando",
+      "classe": "estado-andamento",
+      "descricao": "Sempre mostrar progresso com texto curto e feedback visivel."
+    },
+    {
+      "nome": "Vazio",
+      "classe": "estado-pendente",
+      "descricao": "Explicar ausencia de dado e oferecer proximo passo sem ambiguidade."
+    },
+    {
+      "nome": "Erro",
+      "classe": "estado-bloqueada",
+      "descricao": "Informar causa util em portugues do Brasil e acao de recuperacao."
+    },
+    {
+      "nome": "Sucesso",
+      "classe": "estado-feita",
+      "descricao": "Confirmar resultado e orientar o que fazer em seguida."
+    }
+  ]
 }
   </script>
 
   <script>
-    const data = JSON.parse(document.getElementById('dashboard-data').textContent);
+    const data = JSON.parse(document.getElementById("dashboard-data").textContent);
 
-    document.getElementById('topo').innerHTML = `
-      <div class="linha-meta">
-        <span class="pill"><strong>Etapa atual:</strong>&nbsp;${data.etapaAtual}</span>
-        <span class="pill"><strong>Fase atual:</strong>&nbsp;${data.faseAtual}</span>
-        <span class="pill"><strong>Percentual geral:</strong>&nbsp;${data.percentualGeral}</span>
-        <span class="pill"><strong>Ultima atualizacao:</strong>&nbsp;${data.ultimaAtualizacao}</span>
-      </div>
+    const classeEstado = (estado) => {
+      if (estado === "feita") return "estado-feita";
+      if (estado === "em andamento") return "estado-andamento";
+      if (estado === "pendente") return "estado-pendente";
+      return "estado-bloqueada";
+    };
+
+    const resumoTopo = document.getElementById("resumoTopo");
+    resumoTopo.innerHTML = `
+      <article class="kpi"><strong>Etapa Atual</strong><span>${data.topo.etapaAtual}</span></article>
+      <article class="kpi"><strong>Fase Atual</strong><span>${data.topo.faseAtual}</span></article>
+      <article class="kpi"><strong>Percentual Geral</strong><span>${data.topo.percentualGeral}</span></article>
+      <article class="kpi"><strong>Ultima Atualizacao</strong><span>${data.topo.ultimaAtualizacao}</span></article>
     `;
 
-    document.getElementById('pendenciasUsuario').innerHTML = `
+    document.getElementById("pendenciasUsuario").innerHTML = `
       <ul class="lista">
-        ${data.pendenciasUsuario.map(p => `<li><strong>${p.item}</strong> - bloqueia: ${p.bloqueia} (${p.estado})</li>`).join('')}
+        ${data.pendenciasUsuario.map((p) => `
+          <li>
+            <span class="${classeEstado(p.estado)}">${p.estado}</span> -
+            <strong>${p.item}</strong>.
+            Bloqueia: ${p.bloqueia}.
+          </li>
+        `).join("")}
       </ul>
     `;
 
-    document.getElementById('superficies').innerHTML = data.superficies.map(s => `
-      <div class="surface">
-        <p><strong>${s.nome}</strong></p>
-        <p><strong>Publico:</strong> ${s.publico}</p>
-        <p><strong>Acao principal:</strong> ${s.acaoPrincipal}</p>
-        <p><strong>Restricoes:</strong> ${s.restricoes}</p>
-      </div>
-    `).join('');
-
-    document.getElementById('guidelines').innerHTML = data.guidelines.map(g => `<span class="chip">${g}</span>`).join('');
-
-    document.getElementById('estadosObrigatorios').innerHTML = data.estadosObrigatorios.map(s => `
-      <article class="state">
-        <h3 class="${s.classe}">${s.nome}</h3>
-        <p>${s.descricao}</p>
-      </article>
-    `).join('');
-
-    document.getElementById('gates').innerHTML = `
+    document.getElementById("gates").innerHTML = `
       <ul class="lista">
-        ${data.gates.map(g => {
-          const cls = g.estado === 'aprovado' ? 'ok' : (g.estado === 'em andamento' ? 'aviso' : 'erro');
-          return `<li><span class="${cls}">${g.nome}: ${g.estado}</span></li>`;
-        }).join('')}
+        ${data.gates.map((g) => `
+          <li>
+            <strong>${g.nome}</strong>: <span class="${classeEstado(g.estado)}">${g.estado}</span>
+          </li>
+        `).join("")}
       </ul>
     `;
 
-    document.getElementById('fasesHistorias').innerHTML = `
+    document.getElementById("fasesHistorias").innerHTML = data.fasesHistorias.map((f) => `
+      <section class="status-card">
+        <p><strong>${f.fase}</strong> - <span class="${classeEstado(f.estado)}">${f.estado}</span></p>
+        <ul class="lista">
+          ${f.historias.map((h) => `
+            <li>
+              <span class="${classeEstado(h.estado)}">${h.estado}</span> -
+              <strong>${h.nome}</strong>: ${h.detalhe}
+            </li>
+          `).join("")}
+        </ul>
+      </section>
+    `).join("");
+
+    document.getElementById("cobertura").innerHTML = `
       <ul class="lista">
-        ${data.fases.map(f => `<li><strong>${f.nome}</strong> - ${f.estado}; historias: ${f.historias}</li>`).join('')}
+        <li>${data.cobertura.catalogo}</li>
+        <li><strong>Implementacao concluida:</strong> ${data.cobertura.implementacaoConcluida}</li>
+        <li>${data.cobertura.consistenciaStatus}</li>
       </ul>
     `;
 
-    document.getElementById('cobertura').innerHTML = `
-      <ul class="lista">
-        <li>${data.cobertura.rfCatalogados}</li>
-        <li><strong>Implementacao concluida:</strong> ${data.cobertura.rfComImplementacaoConcluida}</li>
-        <li>${data.cobertura.observacao}</li>
-      </ul>
-    `;
+    const relatorio = data.comoTestar.relatorio;
+    const relatorioLinha = relatorio.estado === "pendente"
+      ? `<span class="estado-pendente">${relatorio.texto}</span>`
+      : `<a href="${relatorio.url}">${relatorio.texto}</a>`;
 
-    document.getElementById('comoTestar').innerHTML = `
+    document.getElementById("comoTestar").innerHTML = `
       <p class="mono">${data.comoTestar.comando}</p>
       <ul class="lista">
         <li><strong>Endereco:</strong> ${data.comoTestar.endereco}</li>
         <li><strong>Usuario de teste:</strong> ${data.comoTestar.usuario}</li>
         <li><strong>Senha de teste:</strong> ${data.comoTestar.senha}</li>
-        <li><strong>Relatorio da fase:</strong> ${data.comoTestar.relatorioFase}</li>
+        <li><strong>Relatorio da fase:</strong> ${relatorioLinha}</li>
       </ul>
     `;
 
-    document.getElementById('ultimasAcoes').innerHTML = `<ul class="lista">${data.ultimasAcoes.map(a => `<li>${a}</li>`).join('')}</ul>`;
-    document.getElementById('errosCorrecoes').innerHTML = `<ul class="lista">${data.errosCorrecoes.map(e => `<li>${e}</li>`).join('')}</ul>`;
-
-    document.getElementById('testes').innerHTML = `
+    document.getElementById("registroTecnico").innerHTML = `
+      <p><strong>Ultimas Acoes</strong></p>
       <ul class="lista">
-        <li><strong>Quantidade:</strong> ${data.testes.quantidadeConhecida}</li>
-        <li><strong>Ultima suite registrada:</strong> <span class="mono">${data.testes.ultimaExecucao}</span></li>
+        ${data.registroTecnico.ultimasAcoes.map((a) => `<li>${a}</li>`).join("")}
+      </ul>
+      <p><strong>Erros e Correcoes</strong></p>
+      <ul class="lista">
+        ${data.registroTecnico.errosCorrecoes.map((e) => `<li>${e}</li>`).join("")}
+      </ul>
+    `;
+
+    document.getElementById("testes").innerHTML = `
+      <ul class="lista">
+        <li><strong>Quantidade de testes:</strong> ${data.testes.quantidade}</li>
+        <li><strong>Ultima execucao:</strong> <span class="mono">${data.testes.ultimaExecucao}</span></li>
         <li><strong>Resultado:</strong> ${data.testes.resultado}</li>
       </ul>
     `;
+
+    document.getElementById("estadosObrigatorios").innerHTML = data.estadosObrigatorios.map((e) => `
+      <article class="status-card">
+        <p class="${e.classe}"><strong>${e.nome}</strong></p>
+        <p>${e.descricao}</p>
+      </article>
+    `).join("");
   </script>
 </body>
 </html>
