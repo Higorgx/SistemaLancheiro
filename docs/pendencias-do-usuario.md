@@ -6,7 +6,7 @@ Atualizado em: 2026-12-07
 
 | Id | Pendencia | Bloqueia | Estado |
 |---|---|---|---|
-| PU-001 | Skill frontend-design nao encontrada em .github/skills/; diretriz aplicada via docs/design.md | Nenhum bloqueio tecnico imediato | Aberta |
+| PU-001 | Skill frontend-design e web-design-guidelines nao estavam no projeto; instaladas e copiadas para .github/skills em 2026-12-07 | Resolvida | Fechada |
 | PU-002 | Definir provedor fiscal de producao (Q-03) | Fase 13 em producao (sandbox segue) | Pendente |
 | PU-003 | Definir provedor Pix/link de producao (Q-04) | Fase 12 em producao (sandbox segue) | Pendente |
 | PU-004 | Definir provedor de cobranca da assinatura (Q-05) | Fase 15 antes da primeira loja pagante | Pendente |

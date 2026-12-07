@@ -66,6 +66,8 @@ Arquitetura, tecnologias e banco foram definidos e aprovados?
 - [ ] Todo requisito que dependia de recurso não confirmado, anunciado ou documentado com ressalva tem decisão `[D]` do usuário.
 - [ ] O usuário foi informado de que o Laravel Rust está em beta e aceitou o risco; a versão está fixada no projeto real planejado.
 - [ ] O projeto segue o caminho padrão do framework: um repositório, Inertia com React, TypeScript, Vite e Tailwind CSS, sem troca das peças que o projeto gerado traz.
+- [ ] `docs/design.md` existe e segue a skill `frontend-design`.
+- [ ] Tokens de cor, tipografia e espacamento ficam em um unico lugar e sao reutilizados pelas telas.
 - [ ] O banco foi escolhido com os critérios de `arquitetura.md` respondidos e os requisitos de integridade verificados.
 - [ ] Autenticação, autorização, troca de loja e o comportamento de P-05 em várias lojas estão definidos com base na documentação.
 - [ ] A lista `multi-loja.md` passou por completo: tenant em cada entidade, chave composta ou equivalente, RLS, jobs, webhooks, broadcast, admin cross-loja e teste de cruzamento.
@@ -104,6 +106,11 @@ O usuário autorizou o início do desenvolvimento?
 ## Gates de fase (durante a execução)
 
 Ao fim de cada fase, o critério é a definição de feito de fase em `planejamento.md`. A aprovação é a resposta "fase X ok" do usuário depois de testar. Ver `execucao.md`.
+
+Checklist minimo de cada fase:
+
+- [ ] Telas criadas ou alteradas foram revisadas com `web-design-guidelines`.
+- [ ] `dashboard/index.html` foi atualizado mantendo a mesma identidade visual definida em `docs/design.md`.
 
 ## Controle de mudança
 

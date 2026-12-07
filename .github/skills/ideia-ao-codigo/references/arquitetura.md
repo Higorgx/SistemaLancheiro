@@ -15,18 +15,24 @@ Tudo isso é o que o projeto criado pelo framework já traz. Seguir o caminho pa
 
 ## Ordem de trabalho
 
+Antes do passo 1: se `frontend-design` e `web-design-guidelines` nao estiverem instaladas no projeto, instale com:
+
+- `npx skills add anthropics/skills --skill frontend-design -a claude-code -y`
+- `npx skills add vercel-labs/agent-skills --skill web-design-guidelines -a claude-code -y`
+
 1. Faça a verificação de `laravel-rust.md` e monte a matriz de capacidades. O framework está em beta: registre o risco e leve ao usuário.
 2. Crie um projeto Laravel Rust descartável em pasta temporária. Confirme versão, estrutura gerada, `Cargo.toml`, `Cargo.lock`, `package.json` e recursos críticos da arquitetura. Não use código desse projeto como justificativa sem também registrar o que foi observado nele.
 3. Cruze requisitos com capacidades; resolva conflitos com o usuário.
 4. Modele o domínio; execute a lista `multi-loja.md` antes de aprovar isolamento, RLS, contexto de tenant e RLS em jobs/webhooks.
-5. Escolha o banco e prove o mecanismo crítico em transação no projeto descartável.
-6. Defina autenticação, autorização, troca de loja e propriedade por loja.
-7. Defina rotas web, rotas externas legítimas, consumidores de impressão/sync e canais de tempo real por tenant.
-8. Escreva o mapa de rotas e páginas somente para a fase 0 e as fases seguintes que já possam ser decididas.
-9. Defina estrutura, ambientes, pipeline e deploy.
-10. Liste riscos técnicos e como cada um será reduzido.
-11. Marque cada decisão `[D]` somente depois de registrar quem aprovou e a data. Decisões dependentes de fase 0 são `[A]` até serem comprovadas.
-12. Peça o Gate 4.
+5. Gere `docs/design.md` com `frontend-design`, cobrindo: superfícies, publico, acao principal, restricoes, paleta, tipografia, wireframes ASCII, detalhe diferenciador e componentes base.
+6. Escolha o banco e prove o mecanismo crítico em transação no projeto descartável.
+7. Defina autenticação, autorização, troca de loja e propriedade por loja.
+8. Defina rotas web, rotas externas legítimas, consumidores de impressão/sync e canais de tempo real por tenant.
+9. Escreva o mapa de rotas e páginas somente para a fase 0 e as fases seguintes que já possam ser decididas.
+10. Defina estrutura, ambientes, pipeline e deploy.
+11. Liste riscos técnicos e como cada um será reduzido.
+12. Marque cada decisão `[D]` somente depois de registrar quem aprovou e a data. Decisões dependentes de fase 0 são `[A]` até serem comprovadas.
+13. Peça o Gate 4.
 
 ## Separação dentro do projeto
 

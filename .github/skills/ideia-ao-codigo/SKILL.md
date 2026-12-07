@@ -14,6 +14,17 @@ O método nasceu de um fluxo real (um sistema operacional construído por um age
 - Na etapa de arquitetura, crie um projeto Laravel Rust descartável em pasta temporária antes de fechar qualquer decisão que dependa da versão do framework.
 - Confirme `Cargo.toml`, `Cargo.lock`, `package.json`, estrutura gerada e recursos críticos nesse projeto. Não transforme pendência de framework em decisão `[D]` sem a prova.
 - Para sistemas multi-loja, aplique `assets/templates/multi-loja.md` antes do Gate 4. O checklist cobre tenant central, RLS, jobs, webhooks, broadcasts, P-05, chaves compostas e testes de cruzamento.
+- Se `frontend-design` e `web-design-guidelines` não estiverem instaladas no projeto, instale antes da etapa de arquitetura com:
+  - `npx skills add anthropics/skills --skill frontend-design -a claude-code -y`
+  - `npx skills add vercel-labs/agent-skills --skill web-design-guidelines -a claude-code -y`
+- Na etapa de arquitetura, carregue `frontend-design` para gerar `docs/design.md` com: superfícies, público, ação principal, restrições, paleta, tipografia, wireframes ASCII, detalhe diferenciador e componentes base.
+
+## Regras extras de implementação de tela
+
+- Em toda história que cria ou altera tela, carregue `frontend-design` antes de codar a interface.
+- Ao concluir cada tela, revise com `web-design-guidelines` e registre achados e correções no status da história.
+- Em modo normal (não autônomo), apresente paleta, tipografia e wireframes, e aguarde aprovação antes de codar interface.
+- Em modo autônomo, grave `docs/design.md`, registre no dashboard e siga para implementação.
 
 ## A ideia central
 
@@ -43,10 +54,10 @@ Tudo o que vem antes (entrevista, requisitos) existe para que o PRD seja verdade
 | 1. Descoberta | Entrevista adaptativa sobre problema, usuários, funcionalidades, regras, restrições | `references/entrevista.md` | `docs/descoberta.md` | 1 |
 | 2. Requisitos | Organiza o que foi dito em requisitos rastreáveis com critérios de aceite | `references/requisitos.md` | `docs/requisitos.md` | 2 |
 | 3. PRD | Consolida a fonte de verdade | `references/prd.md` | `docs/prd.md` | 3 |
-| 4. Arquitetura | Verificação do Laravel Rust, banco, autenticação, mapa de rotas e páginas | `references/arquitetura.md`, `references/laravel-rust.md`, `references/react-frontend.md`, `references/engenharia.md` | `docs/arquitetura.md`, `docs/rotas-e-paginas.md`, `docs/laravel-rust-capacidades.md` | 4 |
+| 4. Arquitetura | Verificação do Laravel Rust, banco, autenticação, mapa de rotas e páginas | `references/arquitetura.md`, `references/laravel-rust.md`, `references/react-frontend.md`, `references/engenharia.md`, `frontend-design` | `docs/arquitetura.md`, `docs/design.md`, `docs/rotas-e-paginas.md`, `docs/laravel-rust-capacidades.md` | 4 |
 | 5. Planejamento | Fases, épicos, histórias, tarefas, dependências | `references/planejamento.md` | `docs/plano.md` | 5 |
 | 6. Autorização | Usuário libera o início | `references/gates.md` | registro em `docs/gates.md` | 6 |
-| 7. Execução | Ciclo fase → testes → validação humana → próxima fase | `references/execucao.md` | código, `status.md`, `decisoes.md`, `erros.md`, painel | um por fase |
+| 7. Execução | Ciclo fase → testes → validação humana → próxima fase | `references/execucao.md`, `frontend-design`, `web-design-guidelines` | código, `status.md`, `decisoes.md`, `erros.md`, painel | um por fase |
 
 Leia o arquivo de referência da etapa quando entrar nela, não todos de uma vez. Os modelos de cada documento estão em `assets/templates/` (os de `status.md`, `gates.md`, `decisoes.md` e `erros.md` estão juntos em `registros.md`); copie e preencha, sem remover seções (seção que não se aplica recebe "Não se aplica" e o motivo).
 
@@ -61,6 +72,7 @@ O projeto é um repositório só: aplicação Laravel Rust com o frontend dentro
     requisitos.md
     prd.md               # fonte de verdade
     arquitetura.md
+    design.md            # identidade visual e wireframes
     laravel-rust-capacidades.md
     rotas-e-paginas.md   # o que cada handler entrega a cada página
     plano.md
