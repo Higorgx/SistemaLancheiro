@@ -1,6 +1,6 @@
 # Rotas e páginas — Sistema Lancheiro
 
-Referente ao PRD v1.0 · Arquitetura 2026-12-07
+Referente ao PRD v1.1 · Arquitetura 0.2 (revisão de 2026-12-07)
 
 O que liga backend e frontend: cada rota entrega uma página Inertia e props tipadas ou executa uma ação validada no Rust.
 
@@ -18,55 +18,53 @@ O que liga backend e frontend: cada rota entrega uma página Inertia e props tip
 | Sem autenticação | redirect para login para navegador; 401 para consumidor JSON |
 | Sem permissão | 403, sem confirmação do recurso; dados da outra loja chegam como não encontrado ou proibido |
 
-## Fase 0 — Base operacional e segurança
+## Fase 0 — Fundação e prova técnica
 
-Objetivo da fase: subir arquitetura mínima operável com autenticação, contexto de loja, isolamento, cache, filas e trilha de teste.
+Objetivo da fase: projeto real com login, contexto de loja com RLS, PWA com o PDV abrindo sem servidor, canal de tempo real por loja, fila de impressão com agente simulado, adaptadores com provedor falso e sincronização idempotente.
+
+Tipos TypeScript em `resources/js/types/`, escritos à mão com os mesmos nomes de campo das structs Rust.
+
+Dados compartilhados (todas as páginas autenticadas): `auth.usuario { id, nome, email }`, `auth.loja { id, nome, public_id } | null`, `auth.lojas: { id, nome }[]`, `auth.permissoes: string[]`, `flash.success | flash.error`.
 
 ### Rotas de página da fase 0
 
-| Método e caminho | Handler | Página | Props tipadas mínimas | Perfis | Requisitos |
+| Método e caminho | Handler | Página | Props tipadas | Perfis | Requisitos |
 |---|---|---|---|---|---|
-| GET `/` | dashboard::index | Dashboard/Index | tenant, usuario, caixa_aberto, alertas_iniciais | P-01, P-02, P-03 | RF-09, RN-01 |
-| GET `/login` | auth::login_form | Auth/Login | tenant_candidates | público | RNF-12 |
-| GET `/caixa` | caixa::index | Caixa/Index | caixa_atual, movimentos_recentes, permissoes | P-01, P-02, P-03 atribuído | RF-09 |
+| GET `/login` | sessions::create | Auth/Login | `status: string \| null` | público | RNF-12 |
+| GET `/` | painel::index | Painel/Index | compartilhadas | P-01 a P-04 | RN-01 |
+| GET `/pdv` | pdv::index | PDV/Index | `loja: LojaResumo`, `operador: string` | P-01, P-02, P-03 | RF-23, RNF-15, RNF-16 |
+| GET `/lojas` | lojas_ativas::index | Lojas/Escolher | `lojas: { id: number; nome: string }[]` | usuário com vínculo | RN-01 |
 
 ### Rotas de ação da fase 0
 
 | Método e caminho | Handler | Entrada validada | Sucesso | Erro esperado | Requisitos |
 |---|---|---|---|---|---|
-| POST `/login` | auth::login | email, senha, loja opcional | sessão criada | 429, credencial inválida | RNF-12 |
-| POST `/logout` | auth::logout | sessão ativa | sessão encerrada | sessão inválida | RNF-12 |
-| POST `/lojas/{loja}/trocar` | lojas::switch | loja vinculada | contexto trocado | loja sem vínculo | RN-01 |
-| POST `/caixa/abrir` | caixa::open | valor_inicial | caixa aberto | caixa já aberto | RF-09 |
-| POST `/caixa/movimentos` | caixa::movement | tipo, valor, motivo | movimento auditado | caixa fechado, motivo ausente | RF-09 |
-| POST `/caixa/fechar` | caixa::close | conferencia por forma | fechamento registrado | diferença sem justificativa | RF-09, RNF-08 |
-| POST `/pix/webhook/{loja}` | pix::webhook | assinatura, payload, id_externo | idempotência registrada | assinatura inválida, replay | RF-11 |
+| POST `/login` | sessions::store | email, password | sessão criada, redirect `/` | erro de campo em `email`; 429 após 5 falhas por minuto | RNF-12 |
+| POST `/logout` | sessions::destroy | sessão | sessão encerrada, redirect `/login` | — | RNF-12 |
+| POST `/lojas/ativa` | lojas_ativas::store | loja_id | loja ativa trocada, redirect `/` | 404 para loja sem vínculo | RN-01 |
+| POST `/sync/eventos` (JSON) | sync_eventos::store | lote de eventos com UUID, tipo, aparelho, sequência, dados | estado por evento: `confirmado`, `conflito`, `rejeitado` | 401 sem sessão; 422 lote inválido | RF-23 |
+| POST `/broadcasting/auth` | framework (canais em `src/routes/channels.rs`) | canal | autorizado | 403 canal de outra loja | RNF-14 |
+| POST `/agente/documentos/consulta` (JSON, token do agente) | agente_documentos::index | — | documentos pendentes da loja do token | 401 token inválido | RF-18, RNF-06 |
+| POST `/agente/documentos/{id}/resultado` (JSON, token do agente) | agente_resultados::store | `impresso` ou `falha` + motivo | estado do documento atualizado | 404 documento de outra loja | RF-06, RNF-06 |
 
-## Fase 1 — Cadastro e catálogo base
+## Fase 1 — Criar loja, login e configuração inicial
 
-Objetivo da fase: permitir operação inicial com produtos, clientes e listagens essenciais para abrir venda.
-
-### Rotas de página da fase 1
-
-| Método e caminho | Handler | Página | Props tipadas mínimas | Perfis | Requisitos |
+| Método e caminho | Handler | Página | Props tipadas | Perfis | Requisitos |
 |---|---|---|---|---|---|
-| GET `/produtos` | produtos::index | Produtos/Index | produtos, categorias, paginacao | P-01, P-02, P-03 leitura | RF-03, RF-04 |
-| GET `/produtos/novo` | produtos::create | Produtos/Create | categorias, adicionais, combos | P-01, P-02 | RF-03, RF-04 |
-| GET `/produtos/{produto}/editar` | produtos::edit | Produtos/Edit | produto, categorias, opcoes | P-01, P-02 | RF-03, RF-04 |
-| GET `/clientes` | clientes::index | Clientes/Index | clientes, paginacao | P-01, P-02, P-03 próprio | RF-25 |
-| GET `/clientes/novo` | clientes::create | Clientes/Create | enderecos, preferencias | P-01, P-02, P-03 | RF-25 |
-
-### Rotas de ação da fase 1
+| GET `/cadastro` | cadastros::create | Cadastro/Create | `modelos: { chave: string; nome: string; descricao: string }[]` | público | RF-01 |
+| GET `/configuracoes` | configuracoes::edit | Configuracoes/Edit | `loja: LojaConfiguracao`, `modelos: ModeloResumo[]` | P-01 | RF-01 |
 
 | Método e caminho | Handler | Entrada validada | Sucesso | Erro esperado | Requisitos |
 |---|---|---|---|---|---|
-| POST `/produtos` | produtos::store | nome, preco, categoria, opcoes | produto criado | validacao, composicao inválida | RF-03, RF-04 |
-| POST `/clientes` | clientes::store | nome, telefone, cpf_cnpj opcional, enderecos | cliente criado | duplicidade, dado inválido | RF-25 |
-| POST `/estoque/ajustes` | estoque::adjust | produto, quantidade, motivo | ajuste auditado | saldo inválido, sem permissão | RF-13 |
+| POST `/cadastro` | cadastros::store | nome, email, password, nome_loja, modelo | usuário, loja, perfis padrão e configuração do modelo criados; sessão aberta; redirect `/` | e-mail já cadastrado; modelo inválido; nenhuma linha criada em erro | RF-01 |
+| PUT `/configuracoes` | configuracoes::update | nome da loja, telefone, módulos ativáveis | configuração salva | 403 para quem não é P-01 | RF-01 |
+| POST `/configuracoes/modelo` | modelos_aplicados::store | modelo | configuração do modelo reaplicada sem duplicar dados | 403 para quem não é P-01 | RF-01 |
+
+As fases seguintes acrescentam suas rotas aqui, na história que as cria.
 
 ## API JSON para consumidores externos
 
-Não existe API JSON própria no núcleo do MVP. Inertia atende o frontend.
+Não existe API JSON pública. Inertia atende as telas. As rotas JSON técnicas são só as da D-03: sincronização do PDV (`/sync/*`), agente de impressão (`/agente/*`) e, na Fase 12, webhooks.
 
 Exceções futuras:
 - Webhook Pix será endpoint HTTP externo assinado, mas não será contrato público para browser/app;
@@ -79,3 +77,4 @@ Exceções futuras:
 |---|---|---|---|
 | 2026-12-07 | Documento inicial | Arquitetura do MVP registrada | antes da fase 0 |
 | 2026-12-07 | Recorte por fase 0 e fase 1 | Documento refeito para Gate 4 com foco em props tipadas e ações mínimas | Etapa A |
+| 2026-12-07 | Fases 0 e 1 | Reescritas conforme as fases do PRD 1.1 (fundação; criar loja) | Gate 4 |

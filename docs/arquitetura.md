@@ -146,12 +146,12 @@ Requisitos atendidos: RF-15, RF-23, RNF-02.
  
 ## 3. Laravel Rust
  
-- Versão do framework: não instalada; documentação oficial consultada na versão 0.x em 2026-12-07.
-- Projeto instalado: não.
-- Versão Rust/local: rustc 1.100.1.
+- Versão do framework: Laravel for Rust 0.2.0, confirmada no projeto de prova (`laravel-rust-prova/`) em 2026-12-07. No sistema real fica fixada como `laravel-rust = "=0.2.0"`.
+- Documentação: a que vem empacotada no crate `laravel-rust` da versão instalada (pasta `docs/` do crate) e https://laravel.com/rust/docs.
+- Versão Rust/local: rustc 1.100.1 (mínimo do framework: 1.99).
 - Laravel CLI: 0.5.2.
-- PostgreSQL instalado no ambiente: 18.6.
-- Versão exata do framework no projeto e APIs contra o projeto ainda são `[P]` até o projeto ser criado na Fase 0.
+- PostgreSQL: 18 (prova em 18.6; ambiente desta máquina em 18.7, ver D-11 em `docs/decisoes.md`).
+- Projeto real: criado na raiz do repositório na Fase 0, com `laravel new --rust` em pasta temporária e cópia para a raiz.
  
 O projeto deve seguir o modelo padrão confirmado pela matriz:
 - Inertia com React, TypeScript, Vite e Tailwind.
@@ -193,15 +193,33 @@ Teste obrigatório:
  
 ### PWA
 
-- Configuração aprovada (evidência em docs/provas/service-worker.md): `navigateFallback` nulo, `sw.js` gerado na raiz (`public/sw.js`) e servido em `/sw.js`.
-- Navegação offline usa `NetworkFirst` para HTML com cache dedicado; respostas `X-Inertia` ficam `NetworkOnly` (sem cache).
-- `skipWaiting` permanece falso para respeitar RNF-16; atualização é controlada por fluxo explícito e só aplica com fila vazia.
-- `clientsClaim` fica ativo para assumir controle após instalação sem exigir nova abertura manual.
-- Para o sistema real: limitar cache de HTML à rota do PDV, ligar verificação de vendas pendentes à fila real no IndexedDB e hospedar fontes localmente para entrarem no precache.
-- O gancho `window.lancheiroPwa` é exclusivo da prova automatizada e não entra na aplicação final.
+Configuração aprovada, provada em `laravel-rust-prova/` (evidência e saída bruta em `docs/provas/service-worker.md`). O sistema real reescreve esta configuração; não copia código da prova.
+
+Geração (`vite-plugin-pwa`, Workbox):
+- `injectRegister: false` e `registerType: 'prompt'`: o registro é feito pelo código da aplicação.
+- `outDir: 'public'`: o build gera `public/sw.js`, servido em `/sw.js` pelo servidor de arquivos estáticos do framework, com escopo `/`. Nenhuma rota Rust nem cópia manual é necessária.
+- `inlineWorkboxRuntime: true`: um arquivo só, sem `workbox-*.js` solto.
+- `globPatterns` cobre `build/assets/**/*.{js,css,svg,webp,woff2}` e o ícone; `modifyURLPrefix` deixa as URLs absolutas. O manifesto web gerado em `public/build/` recebe o caminho `/build/...` no precache.
+- `navigateFallback: null`: sem isso o Workbox falha ao registrar as rotas e todo `runtimeCaching` é perdido em silêncio.
+- `skipWaiting: false` e `clientsClaim: true`: a primeira instalação assume a página aberta; uma versão nova fica em espera até a página pedir a troca (RNF-16).
+
+Cache em execução:
+- Navegação (`request.mode === 'navigate'`) usa `NetworkFirst` com cache próprio (`paginas-html`), tempo limite de rede de 3 s e um filtro que só guarda resposta 200 com `text/html`. No sistema real, o filtro aceita somente a rota do PDV (D-07): as demais telas falham sem rede em vez de mostrar HTML antigo.
+- Visitas Inertia (`X-Inertia: true`) são `NetworkOnly`: JSON antigo traria versão e props antigas.
+
+Atualização segura (RNF-16):
+- `resources/js/pwa.ts` registra `/sw.js` com escopo `/`, detecta versão nova em espera e escuta `inertia:location`. Quando `detail.versionChange` é verdadeiro e há venda pendente, cancela o evento e marca "nova versão disponível".
+- `applyUpdate()` recusa enquanto houver venda aberta ou evento pendente. Com fila vazia, envia `SKIP_WAITING` ao service worker em espera ou recarrega a página.
+- A verificação de pendências é ligada à fila real de eventos no IndexedDB (seção 8). Uma venda aberta e não confirmada também conta como pendente.
+- O gancho `window.lancheiroPwa` existiu só na prova e não entra no sistema real. Os testes de navegador usam a interface visível (aviso e botão) ou um gancho exposto somente no build de teste.
+
+Outros pontos:
+- `.gitignore` ignora `/public/sw.js` e `/public/manifest.webmanifest`, gerados no build.
+- Fonte Archivo empacotada no build (`@fontsource-variable/archivo`), para entrar no precache.
+- Testes de navegador com Playwright como dependência de desenvolvimento do projeto: abrir o PDV com o servidor desligado e adiar a atualização com vendas pendentes. Rodam na suíte desde a Fase 0.
 - Recomenda-se instalar o PWA na estação de caixa, pois a janela instalada preserva melhor o estado local e facilita o acesso rápido.
-- Notificações push ficam fora do MVP e serão avaliadas em versão futura.
- 
+- Notificações push ficam fora do MVP.
+
 ## 5. Modelo de domínio
  
 Convenções:
@@ -456,6 +474,13 @@ Estimativa [H]: 7 conexões por loja no pico (caixa 2, cozinha 2, garçom 2, age
 | Consulta periódica de 2 a 3 s | 2 a 3 s | nenhum além da aplicação | exige relaxar o RNF-14 | viável |
  
 O frontend usa uma camada única de atualização, para que trocar entre conexão permanente e consulta periódica não altere as telas.
+
+Canais e autorização (valem para qualquer opção da D-05):
+- Canal privado por loja e área: `loja.{tenant_id}.cozinha`, `loja.{tenant_id}.pedidos` e `loja.{tenant_id}.impressao`.
+- A autorização do canal confere, no servidor, que o usuário tem vínculo ativo com a loja do canal e que a loja é a loja ativa da sessão. O agente de impressão usa o próprio token, ligado a uma loja.
+- O payload leva só identificadores e o mínimo para a tela; a tela busca o resto pelo servidor.
+- Teste obrigatório: usuário da loja A não assina canal da loja B.
+- Desenvolvimento local: Reverb local, conforme decisão do usuário de 2026-12-07 enquanto a D-05 segue em aberto.
  
 O caminho mais sensível ao tempo é a comanda impressa, não a tela. Ela depende do agente de impressão (seção 10), que na estação de caixa recebe o documento pela rede local.
  
@@ -480,6 +505,10 @@ Decisão aprovada (D-08).
  
 Limitação a provar na Fase 0: uma página em HTTPS só consegue chamar com segurança o agente que roda na mesma máquina. Chamar um agente em outro computador da rede local esbarra em bloqueios do navegador. Por isso a impressão sem internet vale para a estação de caixa onde o agente está instalado, o que coincide com o alcance da seção 8.
  
+### Onde mora o código do agente
+
+O agente é um segundo binário do mesmo pacote Rust (`src/bin/`), no mesmo repositório, para reaproveitar tipos de documento e o formato ESC/POS. Na falta de impressora, ele grava o ESC/POS em arquivo (impressora simulada), que é o modo usado nos testes. Registro em `docs/decisoes.md` (D-12).
+
 ### Pareamento e autenticação
  
 1. O proprietário ou gerente gera um código de pareamento na configuração de impressão.

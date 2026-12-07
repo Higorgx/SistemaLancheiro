@@ -47,17 +47,46 @@ Ressalvas:
 |---|---|---|---|---|---|
 | 2026-12-07 | Registro da aprovação do Gate 3. | Aprovação | Nenhum | não criado | usuário |
 
-## Gate 4 — Arquitetura (checklist técnico da Etapa A)
+## Gate 4 — Arquitetura
 Data: 2026-12-07
-Resultado: aprovado antecipadamente (modo autônomo)
-Aprovado por: usuário proprietário do projeto
-Documentos: docs/arquitetura.md v0.2, docs/laravel-rust-capacidades.md, docs/rotas-e-paginas.md
-Critérios não atendidos: nenhum bloqueante
+Resultado: aprovado (aprovação antecipada do usuário, condicionada a todos os itens passarem, exceto os que dependem de itens adiados)
+Aprovado por: usuário proprietário do projeto (aprovação antecipada); conferência item a item pelo agente em 2026-12-07
+Documentos: docs/arquitetura.md v0.2 (revisão de 2026-12-07), docs/decisoes.md (D-01 a D-12), docs/laravel-rust-capacidades.md, docs/rotas-e-paginas.md, docs/design.md, docs/provas/service-worker.md
+Critérios não atendidos: nenhum bloqueante. Dois itens dependem de itens adiados pelo usuário (D-05 e Q-07) e estão marcados assim.
 Ressalvas:
-- Laravel Rust está em beta 0.x; risco de mudanças de API permanece aceito no plano de execução.
-- D-05 (tempo real) permanece [A] para decisão após Fase 0, sem bloquear o Gate 5.
+- Laravel Rust em beta 0.x; risco aceito pelo usuário (R-01). Versão fixada em 0.2.0.
+- D-05 (tempo real em produção) segue [A], adiada pelo usuário; desenvolvimento usa Reverb local.
+- Custos de hospedagem dependem da Q-07, adiada pelo usuário.
 
-Checklist da Etapa A (fechado):
+Checklist oficial (references/gates.md), conferido em 2026-12-07:
+
+| # | Item | Resultado | Evidência |
+|---|---|---|---|
+| 1 | Documentação oficial consultada; versão e data registradas | Atendido | `docs/laravel-rust-capacidades.md`, cabeçalho: Laravel for Rust 0.2.0, consulta em 2026-12-07; URLs por recurso na matriz |
+| 2 | Projeto descartável criado com `laravel new`; `Cargo.toml`, `Cargo.lock`, `package.json` e estrutura registrados | Atendido | `laravel-rust-prova/` (Cargo.toml, Cargo.lock, package.json, src/, database/); matriz, seções "Resultado da prova descartável" e "Resultado da terceira prova descartável" |
+| 3 | Recursos críticos provados no projeto descartável e no banco | Atendido | RLS e duas conexões: `laravel-rust-prova/tests/tenant_probe_rls.rs` (4 testes); PWA offline e atualização: `docs/provas/service-worker.md` (3/3 e 3/3) |
+| 4 | RLS provada com models, query builder e SQL direto usando `set_config(..., $1, true)` em transação | Atendido | `tenant_probe_rls.rs`: `set_config` por SQL direto (`db::query!(tx, ...)` com parâmetro vinculado), leitura por query builder do model (`TenantProbe::query()`), escrita por model (`create!`) recusada pela RLS, falha fechada sem tenant e tenant não herdado entre transações. O sistema real repete a prova na H08, incluindo leitura por SQL direto sob RLS |
+| 5 | Matriz cobre todos os recursos; nenhum "Não verificado" sem decisão `[D]` | Atendido | Itens "Não verificado" da matriz e a decisão que os cobre: `task::background` → D-04 (fila persistente); tipos TS → arquitetura seção 3 (tipos manuais); webhooks → arquitetura 11.2 (rota sem sessão, verificação no adaptador, D-06); XML fiscal → Fase 13 adiada; escopo global por tenant → D-02; pt-BR → localização explícita no código (matriz); feature flags, OpenAPI e workflows → não usados (sem requisito) |
+| 6 | Requisito dependente de recurso não confirmado ou com ressalva tem `[D]` do usuário | Atendido, exceto item adiado | Tempo real (RNF-14, "Documentado com ressalva") depende da D-05, adiada pelo usuário em 2026-12-07 com instrução de usar Reverb local atrás de camada única no frontend |
+| 7 | Usuário informado do beta e aceitou; versão fixada no projeto real | Atendido | PRD R-01; ressalva do Gate 4 original; projeto real fixa `laravel-rust = "=0.2.0"` (arquitetura seção 3) |
+| 8 | Caminho padrão do framework: um repositório, Inertia + React + TypeScript + Vite + Tailwind | Atendido | Arquitetura seções 1, 3 e 4; RT-01 e RT-02; projeto real gerado por `laravel new --rust` |
+| 9 | `docs/design.md` existe e segue `frontend-design` | Atendido | `docs/design.md` (paleta, tipografia Archivo, comanda, trilho, wireframes, componentes) |
+| 10 | Tokens de cor, tipografia e espaço em um único lugar | Atendido (regra); implementação na H07 | `docs/design.md` seção 7; arquivo único `resources/css/app.css` (`@theme`), definido na H07 |
+| 11 | Banco escolhido com critérios respondidos | Atendido | D-01 |
+| 12 | Autenticação, autorização, troca de loja e P-05 definidos | Atendido | Arquitetura seções 6.4 e 7; D-03; D-10 |
+| 13 | Lista `multi-loja.md` passou por completo | Atendido | Tenant e RLS: arquitetura 6.1 a 6.4; chave composta ou validação no serviço: seção 5; jobs e webhooks: 6.4; tempo real por loja: seção 9 (canais privados por loja e teste negativo); admin cross-loja: 6.4; testes de cruzamento: 6.3 |
+| 14 | Offline não contradiz Inertia | Atendido | D-07; arquitetura 8.1 a 8.6 (estado local permitido, servidor como autoridade) |
+| 15 | Consumidores externos com autenticação de dispositivo, rotas próprias e decisão de hospedagem do código | Atendido | Sincronização: arquitetura 8.4; agente: seção 10 (pareamento, token com hash) e D-12 (binário do mesmo pacote) |
+| 16 | `docs/rotas-e-paginas.md` cobre fases 0 e 1 com props tipadas | Atendido | `docs/rotas-e-paginas.md`, revisão de 2026-12-07 alinhada às fases do PRD |
+| 17 | Rotas públicas com identificador seguro da loja | Atendido | D-09; arquitetura 6.4 (cardápio público) |
+| 18 | Webhooks sem CSRF, com segredo por loja e idempotência | Atendido | Arquitetura 11.2 e 6.4 |
+| 19 | Tempo real com canal, autorização por loja e teste negativo | Atendido (definição); prova na H11 | Arquitetura seção 9, "Canais e autorização" |
+| 20 | API JSON tem consumidor externo que a justifica | Atendido | Sincronização do PDV e agente de impressão (D-03) |
+| 21 | Cada decisão registra alternativas, motivo, aprovador e data | Atendido | `docs/decisoes.md` D-01 a D-12 |
+| 22 | Cada elemento aponta para o requisito que o justifica | Atendido | "Requisitos atendidos" em cada decisão; seção 5 da arquitetura (coluna Regras) |
+| 23 | Custos estimados cabem no orçamento | Depende de item adiado | Q-07 (hospedagem) e D-05 adiadas pelo usuário; arquitetura seção 13 lista o que compõe o custo |
+
+Checklist anterior da Etapa A (mantido como histórico):
 - [x] Documentação oficial consultada com fonte de bind parametrizado no db::query!.
 - [x] Projeto Laravel Rust de prova existente com Cargo.toml, Cargo.lock, package.json e estrutura gerada.
 - [x] Provas críticas executadas com testes automáticos para RLS + set_config em transação.
@@ -78,3 +107,4 @@ Checklist da Etapa A (fechado):
 | 2026-12-07 | H02 retestada após correções: escopo do SW em `/` com controlador ativo, runtime cache separado para HTML e `X-Inertia`, porém cache de navegação da rota `/` não foi populado; offline falhou 3/3 com `net::ERR_CONNECTION_REFUSED` e `chrome-error://chromewebdata/`. | Progresso | Nenhum | 1.0 → 1.0 | agente |
 | 2026-12-07 | Continuidade autônoma: pré-backlog inicial de F1/F2 (H06-H14) adicionado ao plano em paralelo ao bloqueio da D-07. | Progresso | Nenhum | 1.0 → 1.0 | agente |
 | 2026-12-07 | Fechamento da D-07 com evidência automatizada: offline 3/3 e mudança de versão 3/3 em docs/provas/service-worker.md; checklist do Gate 4 encerrado. | Progresso | Nenhum | 1.0 → 1.0 | agente |
+| 2026-12-07 | Gate 4 conferido pelo checklist oficial, item a item, com evidência; D-11 e D-12 registradas; matriz e arquitetura (PWA, canais) corrigidas. | Progresso | Nenhum | 1.1 → 1.1 | agente (aprovação antecipada do usuário) |

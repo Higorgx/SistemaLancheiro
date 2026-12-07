@@ -13,7 +13,7 @@ Sistema operacional: Ubuntu 26.04
 Estado da versão do framework contra projeto instalado: verificado no projeto de prova
 Estado das APIs e recursos dependentes do projeto: verificado parcialmente no projeto de prova
 Consulta feita em: 2026-12-07
-Por: GitHub Copilot
+Por: GitHub Copilot; revisado por Claude Code em 2026-12-07 (Gate 4)
 Skills oficiais para agentes encontradas: não verificadas no ambiente local
 
 Estados: Documentado · Documentado com ressalva · Anunciado · Não confirmado · Não verificado
@@ -83,18 +83,21 @@ O framework permanece beta na série 0.x. APIs podem mudar antes da 1.0; a vers�
 
 ## Recursos não confirmados ou pendentes
 
-- Versão exata do Laravel Rust instalada.
-- Versão mínima e ativa de Rust.
-- Código real do projeto, estrutura de módulos e configuração gerada.
-- Autenticação implementada no projeto real.
-- Políticas implementadas no projeto real.
-- Driver de banco selecionado.
-- Driver de fila selecionado.
-- Implementação real de Reverb/Broadcasting.
-- Implementação real de storage.
-- Implementação real de agendamento.
-- Geração de tipos das props.
-- Deploy recomendado pela versão instalada.
+Atualizado em 2026-12-07, ao fechar o Gate 4.
+
+Confirmados desde a primeira versão desta lista:
+- Versão do framework: Laravel for Rust 0.2.0 (`laravel-rust` 0.2 no `Cargo.toml` da prova). No sistema real a versão fica fixada com `=0.2.0`.
+- Rust mínimo 1.99 (`rust-version` do projeto gerado); ativo 1.100.1.
+- Estrutura gerada, driver PostgreSQL (`database-postgres`), fila em banco, cache em banco e CSRF: confirmados no projeto de prova.
+- RLS com `set_config` em transação, duas conexões com papéis distintos e PWA/atualização: confirmados no projeto de prova.
+
+Ainda a confirmar no projeto real, na história que primeiro usar o recurso (regra de validação documental):
+- Autenticação por sessão, bloqueio por tentativas e políticas (Fase 0 e Fase 2).
+- Implementação real de Reverb/Broadcasting (Fase 4, cozinha), com Reverb local; produção depende da D-05.
+- Storage privado (Fase 13, adiada).
+- Agendamento (quando houver tarefa agendada aprovada).
+- Geração de tipos das props: segue manual (arquitetura, seção 3).
+- Deploy recomendado pela versão instalada: depende da Q-07 (hospedagem, adiada).
 
 ## Próximas alternativas para recursos não confirmados
 
@@ -124,16 +127,16 @@ Nenhum código temporário foi copiado para o repositório real.
 | Ambiente de ferramentas | Confirmado: Laravel CLI 0.5.2, cargo 1.100.1, rustc 1.100.1 e npm 11.21.3 |
 | Versão exata do framework no projeto | Confirmado: Laravel for Rust 0.2.0; laravel-rust 0.2 no Cargo.toml; rust-version 1.99 |
 | Criação e limpeza em `/tmp` | Confirmado: projeto criado e removido |
-| Matriz linha por linha contra projeto gerado | Parcial: recursos básicos confirmados; recursos dependentes de RLS, PWA e atualização não confirmados |
+| Matriz linha por linha contra projeto gerado | Parcial nesta rodada. **Superado em 2026-12-07:** confirmado depois em `laravel-rust-prova/` (ver "Evidências da Etapa A" acima e `docs/provas/service-worker.md`). Registro original: recursos básicos confirmados; recursos dependentes de RLS, PWA e atualização não confirmados |
 | Build Vite | Confirmado: `npm run build` passou; 646 módulos transformados; manifest.json e assets gerados |
 | Compilação Rust | Confirmado: `cargo check` passou |
 | Comandos gerados | Confirmado: cache, db, feature, key, migrations, queue, route, schema, schedule e workflow existem |
 | CSRF | Confirmado no código gerado: `PreventRequestForgery` existe e a rota exclui CSRF explicitamente em `src/routes/web.rs` |
 | Cache | Confirmado no código gerado: cache database configurado, tabela criada por migration e comandos cache:* disponíveis |
-| Service worker no build do Vite | Não confirmado: build gerou assets e manifest.json do Vite, mas nenhum service worker, PWA manifest, Workbox ou plugin PWA |
-| Tratamento de mudança de versão pelo Inertia | Não confirmado: o gerado usa Inertia e Laravel Vite refresh, mas não demonstra espera por fila vazia antes de reload |
-| `set_config` com ORM e RLS dentro de transação | Não confirmado: não apareceu API confirmada no código/pacote; a tentativa PostgreSQL parou na autenticação |
-| Duas conexões com papéis diferentes de banco | Não confirmado: `psql -U postgres` recebeu Peer authentication failed; nenhum papel foi criado para contornar |
+| Service worker no build do Vite | **Superado em 2026-12-07:** confirmado depois em `laravel-rust-prova/` (ver "Evidências da Etapa A" acima e `docs/provas/service-worker.md`). Registro original: Não confirmado: build gerou assets e manifest.json do Vite, mas nenhum service worker, PWA manifest, Workbox ou plugin PWA |
+| Tratamento de mudança de versão pelo Inertia | **Superado em 2026-12-07:** confirmado depois em `laravel-rust-prova/` (ver "Evidências da Etapa A" acima e `docs/provas/service-worker.md`). Registro original: Não confirmado: o gerado usa Inertia e Laravel Vite refresh, mas não demonstra espera por fila vazia antes de reload |
+| `set_config` com ORM e RLS dentro de transação | **Superado em 2026-12-07:** confirmado depois em `laravel-rust-prova/` (ver "Evidências da Etapa A" acima e `docs/provas/service-worker.md`). Registro original: Não confirmado: não apareceu API confirmada no código/pacote; a tentativa PostgreSQL parou na autenticação |
+| Duas conexões com papéis diferentes de banco | **Superado em 2026-12-07:** confirmado depois em `laravel-rust-prova/` (ver "Evidências da Etapa A" acima e `docs/provas/service-worker.md`). Registro original: Não confirmado: `psql -U postgres` recebeu Peer authentication failed; nenhum papel foi criado para contornar |
 
 Falha que encerrou as provas: `psql -U postgres -d postgres` recebeu Peer authentication failed. Nenhum banco, papel ou configuração foi criado para contornar.
 
@@ -148,8 +151,8 @@ Diretório temporário removido. Nenhum código temporário entrou no repositór
 - `cargo check` passou.
 - CSRF confirmado no código gerado: `PreventRequestForgery` existe e `src/routes/web.rs` exclui CSRF explicitamente no fallback.
 - Cache confirmado no gerado: cache database configurado, migration cria tabelas e comandos `cache:*` existem.
-- PWA/service worker não confirmado: nenhum plugin PWA, service worker ou manifest PWA apareceu no projeto gerado/build.
-- Inertia não confirmou espera por fila vazia antes de reload: o projeto usa Laravel Vite refresh e `router.reload()` no bootstrap.
+- (Superado em 2026-12-07; ver `docs/provas/service-worker.md`.) PWA/service worker não confirmado nesta rodada: nenhum plugin PWA, service worker ou manifest PWA apareceu no projeto gerado/build.
+- (Superado em 2026-12-07; ver `docs/provas/service-worker.md`, seção 5.) Inertia não confirmou espera por fila vazia antes de reload: o projeto usa Laravel Vite refresh e `router.reload()` no bootstrap.
 
 Falha encerrante da prova RLS:
 

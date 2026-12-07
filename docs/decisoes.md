@@ -158,3 +158,36 @@ Requisitos atendidos: RNF-02, RNF-03, RN-01.
 
 Aprovador: usuário.
 Data: 2026-12-07.
+
+## D-11 [A] PostgreSQL local em container na porta 55432
+
+Contexto: em 2026-12-07 o papel `lancheiro_dev` não autenticou no PostgreSQL de 127.0.0.1:5432 desta máquina (falha de autenticação por senha). O usuário pediu para não usar sudo nem o usuário `postgres`.
+
+Decisão: subir um PostgreSQL 18 isolado em container Docker (`lancheiro-pg`, volume `lancheiro-pg-data`, porta 127.0.0.1:55432). O usuário inicial do container serviu apenas para criar o papel `lancheiro_dev` (LOGIN, CREATEDB, CREATEROLE, sem superusuário). Todo o resto é feito por `lancheiro_dev`. Bancos e papéis criados começam com `lancheiro_`.
+
+Motivo: é a opção mais simples que mantém o ambiente pedido (PostgreSQL 18, papel e senha informados) sem privilégio de administrador na máquina.
+
+Alternativas:
+- Tentar outras senhas no servidor da máquina: descartada, não é credencial fornecida.
+- Parar e esperar o usuário: descartada enquanto houver caminho local isolado.
+- SQLite: descartada; contraria a D-01 e não tem RLS.
+
+Como voltar ao servidor da máquina: trocar `DATABASE_URL`, `PLATFORM_DATABASE_URL` e `MIGRATION_DATABASE_URL` no `.env` para a porta 5432 depois de corrigir o papel (pendência PU-010).
+
+Afeta comportamento visível? Não.
+Data: 2026-12-07. Registrada por: agente, em modo autônomo.
+
+## D-12 [A] Agente de impressão como segundo binário do mesmo pacote
+
+Contexto: o Gate 4 exige decisão de onde fica o código dos consumidores externos. A D-08 aprovou o agente local; o repositório é único (RT-01).
+
+Decisão: o agente é um binário em `src/bin/` do mesmo pacote Rust, no mesmo repositório. Na ausência de impressora física, grava o ESC/POS em arquivo (impressora simulada), que é o modo usado nos testes.
+
+Motivo: reaproveita os tipos de documento e o formato ESC/POS sem criar outro repositório nem outro pacote.
+
+Alternativas:
+- Repositório próprio para o agente: duplica tipos e pipeline.
+- Workspace Cargo com dois pacotes: mais configuração sem ganho no MVP.
+
+Afeta comportamento visível? Não.
+Data: 2026-12-07. Registrada por: agente, em modo autônomo.

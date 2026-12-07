@@ -1,35 +1,35 @@
-# Pendencias do usuario
+# Pendências do usuário
 
 Atualizado em: 2026-12-07
 
-## Pendencias abertas
+O que depende do usuário. O agente segue no que não depende destes itens.
 
-| Id | Pendencia | Bloqueia | Estado |
+## Pendências abertas
+
+| Id | Pendência | O que bloqueia | Estado |
 |---|---|---|---|
-| PU-001 | Skill frontend-design e web-design-guidelines nao estavam no projeto; instaladas e copiadas para .github/skills em 2026-12-07 | Resolvida | Fechada |
-| PU-002 | Definir provedor fiscal de producao (Q-03) | Fase 13 em producao (sandbox segue) | Pendente |
-| PU-003 | Definir provedor Pix/link de producao (Q-04) | Fase 12 em producao (sandbox segue) | Pendente |
-| PU-004 | Definir provedor de cobranca da assinatura (Q-05) | Fase 15 antes da primeira loja pagante | Pendente |
-| PU-005 | Validar obrigacoes fiscais reais com contador (Q-08) | Uso real da Fase 13 | Pendente |
-| PU-006 | D-07 bloqueada: prova offline com service worker nao sustentou recarga da rota `/` com servidor desligado (falha 3/3) | Fase 0 e Gate 5 (H02) | Fechada |
-| PU-007 | Validar PWA offline no Safari e Firefox | Nao bloqueia; valida cobertura cross-browser da Fase 9 | Pendente |
-| PU-008 | Validar troca de service worker em espera com fila vazia e fila pendente | Nao bloqueia; valida RNF-16 em cenarios de update na Fase 9 | Pendente |
-| PU-009 | Validar fluxo com PDV real e IndexedDB (fila de vendas pendentes) | Nao bloqueia; validacao operacional da Fase 9 | Pendente |
+| PU-002 | Definir provedor fiscal de produção (Q-03) e conta sandbox | Fase 13 com provedor real; o adaptador e o provedor falso seguem | Pendente |
+| PU-003 | Definir provedor Pix/link de produção (Q-04) e conta sandbox | Fase 12 com provedor real; o adaptador e o provedor falso seguem | Pendente |
+| PU-004 | Definir provedor de cobrança da assinatura (Q-05) | Fase 15 antes da primeira loja pagante | Pendente |
+| PU-005 | Validar obrigações fiscais reais com contador (Q-08) | Uso real da Fase 13 | Pendente |
+| PU-007 | Validar PWA offline no Safari e no Firefox | Não bloqueia; cobertura entre navegadores da Fase 9 | Pendente |
+| PU-008 | Validar troca de service worker em espera com fila vazia e com fila pendente em aparelho real | Não bloqueia; RNF-16 em uso real | Pendente |
+| PU-009 | Validar o PDV real com IndexedDB em aparelho de loja | Não bloqueia; validação operacional da Fase 9 | Pendente |
+| PU-010 | O papel `lancheiro_dev` com a senha informada não autenticou no PostgreSQL de 127.0.0.1:5432 desta máquina. O agente subiu um PostgreSQL 18 próprio em container (`lancheiro-pg`, porta 55432), com o mesmo papel e senha (D-11). Para usar o servidor da máquina, corrija o papel e troque as URLs no `.env` | Não bloqueia | Pendente |
+| PU-011 | A pasta `laravel-rust-prova/` está versionada desde o commit `728d901` ("a"), embora o combinado fosse mantê-la fora do Git. O agente não reescreve histórico; decida se ela deve sair do repositório em um commit novo | Não bloqueia | Pendente |
+| PU-012 | Impressora térmica física (58 mm USB e 80 mm rede) para a prova física do agente | Não bloqueia; o agente é testado com impressora simulada que grava ESC/POS em arquivo | Pendente |
+| PU-013 | Medição do RNF-14 (pedido na cozinha em menos de 1 s) em piloto, decisão da D-05 e hospedagem (Q-07) | Produção; desenvolvimento usa Reverb local | Adiada pelo usuário |
 
-## Itens adiados por decisao
+## Pendências fechadas
 
-- Tempo real em producao (D-05) permanece decisao em aberto apos Fase 0.
-- Homologacao de iFood e apps externos (INT-04) fica fora do MVP.
+| Id | Pendência | Como fechou |
+|---|---|---|
+| PU-001 | Skills frontend-design e web-design-guidelines | Instaladas em 2026-12-07 em `.claude/skills/` e `.github/skills/` |
+| PU-006 | D-07: prova offline com service worker | Resolvida em 2026-12-07: recarga offline 3/3 e atualização adiada 3/3 (`docs/provas/service-worker.md`) |
 
-## Evidencia de fechamento da PU-006 (D-07)
+## Itens adiados por decisão do usuário
 
-- Fonte oficial: docs/provas/service-worker.md.
-- Prova offline da rota `/` passou em 3 de 3, com `status=200` e `fromServiceWorker=true` apos primeiro acesso online.
-- Prova de mudanca de versao com controle de fila pendente passou em 3 de 3.
-- O bloqueio deixa de impedir Fase 0 e Gate 5.
-
-## Itens nao bloqueantes para Fase 9
-
-- PU-007: Safari e Firefox.
-- PU-008: troca de service worker em espera.
-- PU-009: PDV real com IndexedDB.
+- Integrações reais de NFC-e (Fase 13), Pix e link (Fase 12) e cobrança da assinatura (Fase 15): o agente implementa a interface do adaptador e um provedor falso para os testes.
+- Impressora física: agente, fila e os dois caminhos de entrega, testados com impressora simulada.
+- Medição do RNF-14 em piloto, decisão da D-05 e hospedagem.
+- Homologação de iFood e apps externos (INT-04): fora do MVP.

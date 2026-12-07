@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "07/12/2026 às 19:16",
+  "atualizado_em": "07/12/2026 às 20:53",
   "agora": {
-    "titulo": "Gate 4 fechado. Etapa C pausada no início da H06.",
-    "resumo": "Descoberta, requisitos, PRD e arquitetura estão aprovados. D-07 foi resolvida com prova oficial (offline 3/3 e mudança de versão 3/3). A Etapa C iniciou H06 com scaffold inicial de loja (migration + model) e foi pausada neste ponto."
+    "titulo": "Arquitetura fechada. Próximo passo: plano de histórias.",
+    "resumo": "O Gate 4 foi conferido item a item pela lista oficial, com evidência. A D-07 está resolvida. O banco de desenvolvimento roda em um container próprio, porque a senha informada não funcionou no banco da máquina (pendência PU-010)."
   },
   "etapas": [
     {
@@ -37,17 +37,17 @@
     {
       "nome": "Arquitetura",
       "estado": "feita",
-      "obs": "Gate 4 aprovado antecipadamente"
+      "obs": "Gate 4 aprovado; checklist oficial conferido"
     },
     {
       "nome": "Plano de histórias",
       "estado": "andamento",
-        "obs": "Gate 5 em preparação (H01 concluída)"
+      "obs": "Etapa B em andamento"
     },
     {
       "nome": "Programação",
-        "estado": "andamento",
-      "obs": "H06 iniciada e pausada (migration + model)"
+      "estado": "pendente",
+      "obs": "Começa na Fase 0, no projeto real"
     }
   ],
   "trabalho": {
@@ -76,7 +76,7 @@
       {
         "nome": "Funcionar sem internet (service worker)",
         "estado": "feita",
-        "detalhe": "Prova oficial aprovada: recarga offline da rota / passou em 3/3 com fromServiceWorker=true (docs/provas/service-worker.md)." 
+        "detalhe": "Prova oficial aprovada: recarga offline da rota / passou em 3/3 com fromServiceWorker=true (docs/provas/service-worker.md)."
       },
       {
         "nome": "Atualização de versão sem perder vendas",
@@ -404,9 +404,31 @@
       "nome": "Identificadores gerados no aparelho",
       "aprovada": true,
       "detalhe": ""
+    },
+    {
+      "id": "D-10",
+      "nome": "Duas conexões de banco com permissões diferentes",
+      "aprovada": true,
+      "detalhe": ""
+    },
+    {
+      "id": "D-11",
+      "nome": "Banco de desenvolvimento em container próprio",
+      "aprovada": false,
+      "detalhe": "Tomada pelo agente: a senha informada não funcionou no banco da máquina."
+    },
+    {
+      "id": "D-12",
+      "nome": "Programa de impressão no mesmo repositório",
+      "aprovada": false,
+      "detalhe": "Tomada pelo agente: segundo programa do mesmo pacote."
     }
   ],
   "registro": [
+    {
+      "quando": "07/12 20:53",
+      "o_que": "Gate 4 conferido pela lista oficial, item a item, com evidência. Matriz e arquitetura corrigidas (PWA e canais de tempo real). Decisões D-11 e D-12 registradas."
+    },
     {
       "quando": "07/12 19:16",
       "o_que": "Etapa C iniciada e pausada no começo da H06: scaffold inicial de loja criado (migration + model)."
