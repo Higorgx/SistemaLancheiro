@@ -72,3 +72,4 @@ Checklist parcial da Etapa A (baseado em references/gates.md):
 |---|---|---|---|---|---|
 | 2026-12-07 | Registro do andamento técnico do Gate 4 com evidências da Etapa A. | Progresso | Nenhum | 1.0 → 1.0 | pendente |
 | 2026-12-07 | Gate 4 aprovado antecipadamente em modo autônomo; decisões D-01 a D-04 e D-06 a D-09 consolidadas como [D]. | Aprovação | Nenhum | 1.0 → 1.0 | usuário |
+| 2026-12-07 | Início do Gate 5 com criação de docs/plano.md e definição inicial de histórias da Fase 0. | Progresso | Nenhum | 1.0 → 1.0 | agente |
