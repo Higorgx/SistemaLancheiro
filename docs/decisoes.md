@@ -2,7 +2,7 @@
  
 Referente ao PRD v1.0 · Arquitetura rascunho 0.2 · 2026-12-07
  
-Nenhuma decisão deste arquivo está aprovada. D-05 permanece [A] até aprovação explícita do usuário. Aprovador e data ficam pendentes.
+Decisões D-01 a D-04 e D-06 a D-09 estão aprovadas em 2026-12-07. D-05 permanece [A] para fechamento após a Fase 0.
  
 ## D-01 [D] PostgreSQL como banco principal
  
@@ -156,5 +156,5 @@ Alternativas descartadas:
 
 Requisitos atendidos: RNF-02, RNF-03, RN-01.
 
-Aprovador: pendente.
-Data: pendente.
+Aprovador: usuário.
+Data: 2026-12-07.

@@ -120,12 +120,15 @@ Ao iniciar ou retomar uma sessão: leia `status.md`, depois `gates.md`, depois a
 
 Mantenha `dashboard/index.html` no repositório: uma página HTML estática, sem dependências externas, que o usuário abre no navegador para ver o andamento sem ler Markdown. No fluxo de origem, era por ela que o autor acompanhava o trabalho.
 
+Modelo obrigatório: `assets/templates/dashboard-index.html`.
+
 Conteúdo: fase atual e percentual de histórias concluídas; lista de fases e histórias com estado (feita, em andamento, por fazer, bloqueada) e os critérios de aceite de cada uma ao expandir; estado dos gates; últimas ações; erros e correções (de `erros.md`); decisões tomadas sem consulta; o que se espera do usuário, em destaque (por exemplo, "Aguardando seu teste da fase 2").
 
 Regras:
 
 - A fonte de verdade são `status.md`, `plano.md`, `gates.md` e `erros.md`. O painel é gerado a partir deles e nunca é editado à mão; se divergir, regenere.
 - Regenere ao concluir cada história e ao parar.
+- Preserve o layout e o script de renderização do painel; altere somente o bloco JSON `script#dados`.
 - Crie o painel na fase 0. Um script pequeno que lê os Markdown e escreve o HTML evita reescrever a página inteira a cada vez.
 - O painel é um arquivo de acompanhamento, não uma tela do produto: não o sirva pela aplicação nem o publique junto com ela.
 - Se o usuário disser que não quer o painel, não o mantenha.

@@ -2,7 +2,7 @@
  
 Referente ao PRD v1.0 · Versão 0.2 (rascunho) · Data: 2026-12-07
  
-Nenhuma decisão deste documento está aprovada. D-01 a D-09 permanecem [A] até aprovação explícita do usuário.
+Decisões D-01 a D-04 e D-06 a D-09 aprovadas em 2026-12-07. D-05 permanece [A] para fechamento após a Fase 0.
  
 ## 1. Visão geral
  
@@ -360,7 +360,7 @@ Matriz de permissões:
  
 ## 8. Offline e sincronização
  
-Proposta [A], registrada como D-07. A decisão final é do usuário.
+Decisão [D], registrada como D-07.
  
 ### 8.1 Alcance
  
@@ -460,7 +460,7 @@ Recomendação: decidir depois da Fase 0, com a latência medida e o preço da h
  
 ## 10. Impressão local
  
-Decisão em aberto (D-08). A escolha é do usuário.
+Decisão aprovada (D-08).
  
 ### Alternativas
  
@@ -711,4 +711,4 @@ Só cria uma interface Rust quando houver duas implementações ou um limite ext
 - Custo mensal de hospedagem (aplicação, banco, armazenamento, tempo real) em pelo menos duas opções: não verificado; levantar nas páginas de preço antes de decidir a D-05 e a Q-07.
 - Região no Brasil no Laravel Cloud: não verificado.
 - Dois papéis de banco no framework (seção 6.4): provar na Fase 0.
-- Decisões do usuário: D-07 (alcance do offline), D-08 (impressão) e limites da seção 8.7.
+- Limites operacionais da seção 8.7 permanecem hipótese [H] até medição de piloto.

@@ -18,6 +18,8 @@ O método nasceu de um fluxo real (um sistema operacional construído por um age
   - `npx skills add anthropics/skills --skill frontend-design -a claude-code -y`
   - `npx skills add vercel-labs/agent-skills --skill web-design-guidelines -a claude-code -y`
 - Na etapa de arquitetura, carregue `frontend-design` para gerar `docs/design.md` com: superfícies, público, ação principal, restrições, paleta, tipografia, wireframes ASCII, detalhe diferenciador e componentes base.
+- Use `assets/templates/design.md` como modelo-base obrigatório do guia visual (paleta, tipografia Archivo empacotada no build, comanda, trilho e regras de texto em PT-BR).
+- Use `assets/templates/dashboard-index.html` como modelo-base obrigatório do painel; durante a execução, atualize somente o bloco JSON `script#dados`.
 
 ## Regras extras de implementação de tela
 
@@ -25,6 +27,7 @@ O método nasceu de um fluxo real (um sistema operacional construído por um age
 - Ao concluir cada tela, revise com `web-design-guidelines` e registre achados e correções no status da história.
 - Em modo normal (não autônomo), apresente paleta, tipografia e wireframes, e aguarde aprovação antes de codar interface.
 - Em modo autônomo, grave `docs/design.md`, registre no dashboard e siga para implementação.
+- Em modo autônomo, preserve o layout do dashboard e altere somente o bloco `script#dados` a cada história e a cada gate.
 
 ## A ideia central
 

@@ -24,7 +24,7 @@ Antes do passo 1: se `frontend-design` e `web-design-guidelines` nao estiverem i
 2. Crie um projeto Laravel Rust descartável em pasta temporária. Confirme versão, estrutura gerada, `Cargo.toml`, `Cargo.lock`, `package.json` e recursos críticos da arquitetura. Não use código desse projeto como justificativa sem também registrar o que foi observado nele.
 3. Cruze requisitos com capacidades; resolva conflitos com o usuário.
 4. Modele o domínio; execute a lista `multi-loja.md` antes de aprovar isolamento, RLS, contexto de tenant e RLS em jobs/webhooks.
-5. Gere `docs/design.md` com `frontend-design`, cobrindo: superfícies, publico, acao principal, restricoes, paleta, tipografia, wireframes ASCII, detalhe diferenciador e componentes base.
+5. Gere `docs/design.md` com `frontend-design` usando `assets/templates/design.md` como base, cobrindo: superfícies, público, ação principal, restrições, paleta, tipografia Archivo empacotada no build, wireframes ASCII, detalhe diferenciador, componentes base, regra de botão mostarda único, comanda e trilho.
 6. Escolha o banco e prove o mecanismo crítico em transação no projeto descartável.
 7. Defina autenticação, autorização, troca de loja e propriedade por loja.
 8. Defina rotas web, rotas externas legítimas, consumidores de impressão/sync e canais de tempo real por tenant.

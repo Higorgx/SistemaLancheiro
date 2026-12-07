@@ -1,107 +1,138 @@
-# Design de Interface - <nome-do-projeto>
+# Design de interface — <nome do projeto>
 
 Atualizado em: AAAA-MM-DD
-Escopo: guia visual para telas novas e alteradas.
+Vale para: todas as telas do sistema e para o painel do projeto (`dashboard/index.html`).
 
-## 1) Base do produto
+## 1. De onde vem a identidade
 
-- Superficies:
-  - <superficie-1>
-  - <superficie-2>
-  - <superficie-3>
-- Publico principal:
-- Acao principal por superficie:
-- Restricoes de uso (ambiente, conectividade, dispositivos):
+- Contexto operacional real:
+- Três superfícies:
+  - Operação
+  - Retaguarda
+  - Cardápio digital
 
-## 2) Paleta de cores (tokens)
+## 2. Cores
 
-- `--cor-primaria`:
-- `--cor-texto`:
-- `--cor-fundo`:
-- `--cor-card`:
-- `--cor-sucesso`:
-- `--cor-erro`:
-- `--cor-aviso`:
+| Token | Valor | Papel |
+|---|---|---|
+| `--balcao` | | Fundo principal |
+| `--papel` | | Superfície de conteúdo |
+| `--chapa` | | Texto principal e trilho |
+| `--chapa-suave` | | Texto de apoio |
+| `--linha` | | Bordas e divisórias |
+| `--mostarda` | | Ação principal e andamento |
+| `--mostarda-escura` | | Aviso em texto |
+| `--ketchup` | | Erro e bloqueio |
+| `--alface` | | Concluído |
+| `--azulejo` | | Foco e informação neutra |
 
-Regra: tokens de cor ficam centralizados em um unico arquivo ou bloco reutilizavel.
+Regras:
 
-## 3) Tipografia (tokens)
+- Um único botão mostarda por tela.
+- Estado nunca só por cor.
+- Mostarda não é texto/link sobre fundo claro.
 
-- Familia de titulos:
-- Familia de interface:
-- Familia mono:
-- Escala de tamanho:
-- Peso por papel:
+## 3. Tipografia
 
-Regra: manter contraste e legibilidade em PT-BR.
+Fonte obrigatória: Archivo variável, empacotada no build via `@fontsource-variable/archivo`.
 
-## 4) Espaçamento e tamanho de toque
+| Uso | Largura | Peso | Tamanho/entrelinha |
+|---|---|---|---|
+| Título/preço/senha | 75% | 800 | |
+| Título de seção | 75% | 800 | |
+| Nome de produto/botão | 100% | 700 | |
+| Texto corrido | 100% | 400 | |
+| Texto de apoio | 100% | 400 | |
 
-- Escala de espacamento: 4, 8, 12, 16, 24, 32
-- Alvo minimo de toque: 44 px (altura e largura)
-- Regras de densidade por superficie:
+Regras:
 
-## 5) Wireframes em ASCII
+- Sem caixa alta para rótulos.
+- Números com `font-variant-numeric: tabular-nums`.
+- Português do Brasil com acentuação correta.
 
-### 5.1 <superficie-1>
+## 4. Espaço, toque e forma
+
+- Escala: 4, 8, 12, 16, 24, 32, 48.
+- Alvo mínimo: 44 x 44 px.
+- Operação: botão de produto/pagamento >= 56 px.
+- Cantos quase retos (raio de 3 px).
+- Sem sombra decorativa.
+
+## 5. Elementos exclusivos
+
+### 5.1 Comanda
+
+- Usar apenas para pedido e fila.
+- Nunca usar em formulário/cadastro/relatório.
+
+### 5.2 Trilho
+
+Faixa fixa no topo da operação, sempre nesta ordem:
+
+1. Loja e caixa em uso
+2. Conexão
+3. Vendas não sincronizadas
+4. Operador logado
+
+## 6. Wireframes em ASCII
+
+### 6.1 Operação (PDV)
 
 ```text
-+--------------------------------------------------+
-| topo                                             |
-+--------------------------------------------------+
-| area principal                                   |
-|                                                  |
-+--------------------------------------------------+
-| acoes                                            |
-+--------------------------------------------------+
++-----------------------------------------------+
+| trilho                                        |
++-----------------------------------------------+
+| busca | produtos | comanda fixa               |
++-----------------------------------------------+
+| pagamentos                   | botão mostarda |
++-----------------------------------------------+
 ```
 
-### 5.2 <superficie-2>
+### 6.2 Retaguarda
 
 ```text
-+--------------------------------------------------+
-| topo                                             |
-+--------------------------------------------------+
-| lista / formulario                               |
-+--------------------------------------------------+
-| acoes                                            |
-+--------------------------------------------------+
++-----------------------------------------------+
+| menu                                           |
++-----------------------------------------------+
+| formulário em coluna única                     |
++-----------------------------------------------+
+| botão principal à esquerda                     |
++-----------------------------------------------+
 ```
 
-### 5.3 <superficie-3>
+### 6.3 Cardápio digital
 
 ```text
-+------------------------------+
-| topo mobile                  |
-+------------------------------+
-| cards/lista                  |
-+------------------------------+
-| CTA fixa                     |
-+------------------------------+
++-------------------------------+
+| cabeçalho loja                |
++-------------------------------+
+| lista produtos                |
++-------------------------------+
+| barra fixa de pedido (mostarda)|
++-------------------------------+
 ```
 
-## 6) Detalhe diferenciador
+## 7. Componentes base
 
-- Elemento visual/funcional que diferencia produto:
-- Como aplicar sem quebrar acessibilidade:
+- Botão principal (mostarda)
+- Botão secundário
+- Botão destrutivo
+- Botão de produto
+- Campo com rótulo e erro
+- Selo de estado
+- Comanda
+- Trilho
+- Aviso com borda lateral de estado
 
-## 7) Componentes base
+## 8. Estados obrigatórios
 
-- Botao primario
-- Botao secundario
-- Campo de entrada com erro
-- Card de resumo
-- Tag de status
-- Aviso de estado (carregando, vazio, erro, sucesso)
+- Carregando
+- Vazio
+- Erro
+- Sucesso
+- Sem internet (operação)
 
-## 8) Estados obrigatorios
+## 9. Modo de trabalho
 
-- Carregando:
-- Vazio:
-- Erro:
-- Sucesso:
-
-## 9) Modo de trabalho
-
-- Modo normal: apresentar paleta, tipografia e wireframes; aguardar aprovacao antes de codar interface.
-- Modo autonomo: gravar este documento, atualizar dashboard e seguir para implementacao.
+- Modo normal: apresentar paleta, tipografia e wireframes; aguardar aprovação antes de codar interface.
+- Modo autônomo: gravar este documento, atualizar `dashboard/index.html` e seguir para implementação.

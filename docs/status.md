@@ -1,20 +1,21 @@
 # Status — Sistema Lancheiro
 Atualizado em: 2026-12-07
 
-Etapa atual: arquitetura
-Versão da arquitetura: 0.2 — rascunho não aprovado
-Último gate aprovado: Gate 3 em 2026-12-07
-Última história concluída: nenhuma
-Em andamento: Revisão da arquitetura 0.2
+Etapa atual: planejamento
+Versão da arquitetura: 0.2 — aprovada antecipadamente no Gate 4
+Último gate aprovado: Gate 4 em 2026-12-07
+Última história concluída: Consolidação das decisões D-01 a D-04 e D-06 a D-09 como [D]
+Em andamento: Preparação do plano de histórias (Gate 5)
 Bloqueios:
-- D-01 a D-09 permanecem em [A]
-- Arquitetura aguarda suas decisões explícitas
+- D-05 permanece em [A] (tempo real), com decisão após Fase 0
+- Prova operacional offline (PWA + servidor desligado) ainda pendente
 Aguardando do usuário:
-- Decisão sobre D-01 a D-09
-- Aprovação explícita do Gate 4 após as decisões
+- Definir provedor fiscal de produção (Q-03)
+- Definir provedor Pix/link de produção (Q-04)
+- Definir provedor de cobrança da assinatura (Q-05)
+- Validar obrigações fiscais reais com contador (Q-08)
 Próximos passos:
-  1. Revisar `docs/arquitetura.md` completo na versão 0.2
-  2. Revisar e decidir D-01 a D-09 em `docs/decisoes.md`
-  3. Recriar `docs/rotas-e-paginas.md` somente após aprovação da arquitetura
-  4. Não criar projeto descartável, plano, rotas ou código sem autorização posterior
-Versões: PRD 1.0 · arquitetura 0.2 rascunho · framework não confirmado
+  1. Fechar `docs/plano.md` com fases, histórias e critérios de aceite
+  2. Concluir prova offline em Fase 0 e registrar evidência
+  3. Atualizar dashboard em cada história e gate
+Versões: PRD 1.0 · arquitetura 0.2 aprovada · framework 0.2.0 confirmado em prova

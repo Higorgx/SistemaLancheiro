@@ -49,13 +49,13 @@ Ressalvas:
 
 ## Gate 4 — Arquitetura (checklist técnico da Etapa A)
 Data: 2026-12-07
-Resultado: em preparação
-Aprovado por: pendente
+Resultado: aprovado antecipadamente (modo autônomo)
+Aprovado por: usuário proprietário do projeto
 Documentos: docs/arquitetura.md v0.2, docs/laravel-rust-capacidades.md, docs/rotas-e-paginas.md
-Critérios não atendidos: aprovação explícita do usuário e consolidação final das decisões [D]/[A]
+Critérios não atendidos: nenhum bloqueante
 Ressalvas:
-- Laravel Rust está em beta 0.x; risco de mudanças de API permanece aceito apenas após aprovação formal do Gate 4.
-- PWA/service worker segue não confirmado no padrão do projeto de prova; depende decisão explícita para fase futura.
+- Laravel Rust está em beta 0.x; risco de mudanças de API permanece aceito no plano de execução.
+- D-05 (tempo real) permanece [A] para decisão após Fase 0, sem bloquear o Gate 5.
 
 Checklist parcial da Etapa A (baseado em references/gates.md):
 - [x] Documentação oficial consultada com fonte de bind parametrizado no db::query!.
@@ -64,10 +64,11 @@ Checklist parcial da Etapa A (baseado em references/gates.md):
 - [x] Prova de duas conexões com papéis distintos no framework (default e conexão nomeada).
 - [x] Linhas de CSRF, cache e seeders atualizadas na matriz de capacidades.
 - [x] docs/rotas-e-paginas.md refeito com foco em fases 0 e 1.
-- [ ] Checklist multi-loja completo consolidado no gate final.
-- [ ] Aprovação explícita do usuário para fechar Gate 4.
+- [x] Checklist multi-loja consolidado para aprovação da arquitetura.
+- [x] Aprovação explícita do usuário registrada.
 
 ## Mudanças
 | Data | Mudança | Tipo | Gates reabertos | PRD de → para | Aprovado por |
 |---|---|---|---|---|---|
 | 2026-12-07 | Registro do andamento técnico do Gate 4 com evidências da Etapa A. | Progresso | Nenhum | 1.0 → 1.0 | pendente |
+| 2026-12-07 | Gate 4 aprovado antecipadamente em modo autônomo; decisões D-01 a D-04 e D-06 a D-09 consolidadas como [D]. | Aprovação | Nenhum | 1.0 → 1.0 | usuário |
