@@ -115,7 +115,7 @@ Feito quando: plano pronto para revisão do Gate 5.
 ### Pré-backlog inicial (paralelo ao bloqueio D-07)
 
 F1 — Criar loja, login e configuração inicial:
-- H06 Criar loja por autoatendimento com validações mínimas de cadastro.
+- H06 Criar loja por autoatendimento com validações mínimas de cadastro. (em andamento: migration e model iniciais criados em laravel-rust-prova)
 - H07 Criar usuário proprietário inicial e sessão autenticada.
 - H08 Configurar dados básicos da loja (nome fiscal, endereço, telefone, timezone).
 - H09 Garantir isolamento de tenant no onboarding da loja.
