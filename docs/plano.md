@@ -57,13 +57,15 @@ Feito quando: plano inicial versionado e consistente com status/gates.
 #### H02 Provar comportamento offline com servidor desligado
 Requisitos: RF-23.
 Depende de: build frontend com service worker.
+Estado: em andamento (bloqueada por escopo atual do service worker).
 Como operador de caixa, quero abrir a tela essencial sem internet para não parar venda no pico.
 Critérios de aceite:
   CA1. Primeiro acesso com servidor ativo instala os assets.
   CA2. Reabertura com servidor desligado retorna tela utilizável de prova.
 Tarefas:
-  1. Validar estratégia de servidor para entrega dos assets PWA.
-  2. Executar prova e registrar evidência no painel e docs técnicos.
+  1. Corrigir escopo de controle do service worker para incluir a rota `/`.
+  2. Validar estratégia de servidor para entrega dos assets PWA.
+  3. Executar prova e registrar evidência no painel e docs técnicos.
 Testes automáticos:
   - Check de build frontend.
 Feito quando: evidência de prova offline registrada.
@@ -130,3 +132,4 @@ Feito quando: plano pronto para revisão do Gate 5.
 |---|---|---|---|
 | C-001 | Gate 4 | Prova offline com servidor desligado ainda pendente | F0 |
 | C-002 | Gate 4 | Revisão final da política de atualização Inertia | F0 |
+| C-003 | H02 | Service worker registrado em `/build/` não controla a rota `/` | F0 |
