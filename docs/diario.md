@@ -2,6 +2,10 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-08 — Fase 3
+
+- H26 categorias: tabela `categorias` com RLS forçada e no teste de cruzamento; `/categorias` lista para quem vê produtos e cria, renomeia, ordena (`PUT /categorias/ordem`) e exclui para quem edita; seeder dá à Lancheria do Zé Lanches, Porções, Bebidas e Sobremesas; item Categorias no grupo Catálogo do menu. Teste do CA2 com a H27 (D-30). Testes: `tests/categorias.rs` (3).
+
 ## 2026-12-08 — Fase 2
 
 - Cadência nova (pedido do usuário): por história, só os testes da história e dos módulos tocados, `cargo check`, `cargo fmt --check` e tipos; suíte completa, revisão, status, dashboard e relatório no fim da fase. Compilação: o rustc 1.100 já liga com `rust-lld` e o `profile.dev` já usa `debug = "line-tables-only"`; sem outro ganho possível sem pacote de sistema.

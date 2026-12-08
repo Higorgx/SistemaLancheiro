@@ -17,6 +17,7 @@ import {
     KeyRound,
     ShoppingBasket,
     Sun,
+    Tags,
     Users,
     Wifi,
     WifiOff,
@@ -55,6 +56,13 @@ const ITENS: Item[] = [
         icone: ShoppingBasket,
         grupo: 'Operação',
         permissao: 'vendas_criar',
+    },
+    {
+        href: '/categorias',
+        rotulo: 'Categorias',
+        icone: Tags,
+        grupo: 'Catálogo',
+        permissao: 'produtos_ver',
     },
     {
         href: '/usuarios',

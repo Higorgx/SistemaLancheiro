@@ -3,8 +3,8 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    cadastro, codigos_de_login, configuracoes, convites, convites_aceitos, lojas, lojas_ativas, modelos_aplicados,
-    painel, pdv, perfis, seguranca, sessions, sync_eventos, usuarios,
+    cadastro, categorias, codigos_de_login, configuracoes, convites, convites_aceitos, lojas, lojas_ativas,
+    modelos_aplicados, ordem_das_categorias, painel, pdv, perfis, seguranca, sessions, sync_eventos, usuarios,
 };
 use crate::http::middleware::exigir_loja;
 
@@ -43,6 +43,11 @@ pub fn routes(route: &mut Router) {
             route.post("/seguranca/segundo-fator", seguranca::store);
             route.get("/perfis", perfis::index);
             route.post("/perfis", perfis::store);
+            route.get("/categorias", categorias::index);
+            route.post("/categorias", categorias::store);
+            route.put("/categorias/ordem", ordem_das_categorias::update);
+            route.put("/categorias/{categoria}", categorias::update);
+            route.delete("/categorias/{categoria}", categorias::destroy);
         });
     });
 

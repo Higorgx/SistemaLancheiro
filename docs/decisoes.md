@@ -447,3 +447,18 @@ Alternativas:
 Afeta comportamento visível? Sim: a tela de perfis só oferece essas permissões.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
 
+
+## D-30 [A] Teste da H26 CA2 entra com a tabela de produtos (H27)
+
+Contexto: a H26 CA2 pede que categoria com produto não seja excluída, mas a tabela de produtos só nasce na H27.
+
+Decisão:
+- A H26 já trata a recusa: a exclusão que bate em chave estrangeira mostra "Essa categoria tem produtos".
+- A chave estrangeira `produtos.categoria_id` com `ON DELETE RESTRICT` e o teste do CA2 entram no commit da H27, em `tests/produtos.rs`.
+
+Alternativas:
+- Criar a tabela de produtos na H26: adianta a H27 e mistura duas histórias num commit.
+- Conferir produtos no código antes de excluir: duplica a regra que a chave estrangeira já garante.
+
+Afeta comportamento visível? Não: a mensagem já aparece na H26; só o teste espera a H27.
+Data: 2026-12-08. Registrada por: agente, em modo autônomo.

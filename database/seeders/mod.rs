@@ -52,6 +52,9 @@ pub async fn database() -> laravel::Result<()> {
             };
             vincular(loja, pessoa.id as i64, perfil).await?;
         }
+        if nome_loja == "Lancheria do Zé" {
+            cardapio(loja).await?;
+        }
     }
 
     Ok(())
@@ -132,6 +135,27 @@ async fn configuracao(loja: i64) -> laravel::Result<()> {
         )
         .insert()
         .await?;
+        Ok(())
+    })
+    .await
+}
+
+/// Categorias do cardápio de exemplo da Lancheria do Zé (D-22). Cresce a cada história da Fase 3.
+pub const CATEGORIAS_DO_ZE: [&str; 4] = ["Lanches", "Porções", "Bebidas", "Sobremesas"];
+
+async fn cardapio(loja: i64) -> laravel::Result<()> {
+    em_loja(loja, async |tx| {
+        for (ordem, nome) in CATEGORIAS_DO_ZE.into_iter().enumerate() {
+            let ordem = ordem as i32;
+            db::query!(
+                tx,
+                "INSERT INTO categorias (tenant_id, nome, ordem, created_at, updated_at)
+                 VALUES ({loja}, {nome}, {ordem}, now(), now())
+                 ON CONFLICT (tenant_id, nome) DO NOTHING"
+            )
+            .insert()
+            .await?;
+        }
         Ok(())
     })
     .await
