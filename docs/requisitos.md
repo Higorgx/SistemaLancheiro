@@ -282,14 +282,25 @@ Origem: descoberta.md, Configuração da loja.
 ### RF-17 [C] Receber pedido pelo WhatsApp
 Objetivo: operar modos de WhatsApp configurados pela loja.
 Perfis: P-01, P-02, P-03.
-Comportamento: modo pode ser desligado, manual, link ou API oficial.
+Comportamento: modo pode ser desligado, manual, link, API oficial ou conexão por QR Code (não oficial). O modo por QR Code usa um serviço próprio de WhatsApp (D-17) atrás do mesmo adaptador de canal da API oficial; os dois modos são intercambiáveis.
 Critérios de aceite:
 - CA1. Modo desligado não recebe pedido externo.
 - CA2. Modo manual permite operador lançar pedido da conversa.
 - CA3. Link envia pedido criado pelo cardápio digital.
 - CA4. API oficial cria pedido automático pela integração homologada.
-Erros: falha externa mantém conversa ou pedido pendente sem perder pedido.
-Origem: descoberta.md, Configuração da loja.
+- CA5. Antes de ativar a conexão por QR Code, a tela mostra um aviso e exige confirmação: a conexão é não oficial, pode cair ou levar ao bloqueio do número, e o cardápio por link continua funcionando sem ela. O aceite fica em auditoria.
+- CA6. Só o Proprietário conecta, lendo o QR Code na tela de configuração, e pode desconectar a qualquer momento.
+- CA7. Mensagem recebida de cliente aparece no sistema, vinculada ao cliente pelo telefone.
+- CA8. Resposta automática com o link do cardápio digital para quem escreveu, configurável e desligável.
+- CA9. Aviso de status do pedido (confirmado, saiu para entrega, pronto para retirada) somente para o cliente daquele pedido.
+- CA10. Proibido por construção: envio para quem não escreveu nem tem pedido em andamento, e qualquer envio em massa. Não existe tela nem rota para isso, nem no serviço nem no backend.
+- CA11. Intervalo mínimo e variável entre envios automáticos e limite de mensagens por minuto por loja.
+- CA12. Estado da conexão visível na configuração e no trilho da operação: conectado, reconectando, desconectado. Queda de sessão gera aviso e não trava pedido nenhum.
+- CA13. Com o serviço de WhatsApp fora do ar, o sistema segue funcionando e as mensagens a enviar ficam em fila com prazo de validade.
+- CA14. Sessão, credenciais e webhook separados por loja; webhook autenticado com segredo e idempotente; mensagem da loja A nunca aparece na loja B (teste de cruzamento).
+- CA15. Conteúdo de mensagem guardado pelo mínimo necessário, conforme o RNF-10.
+Erros: falha externa mantém conversa ou pedido pendente sem perder pedido. Queda da sessão por QR Code passa o estado a "desconectado" e avisa a loja.
+Origem: descoberta.md, Configuração da loja. CA5 a CA15 e o modo por QR Code: pedido do usuário em 2026-12-07 (D-17).
 
 ### RF-18 [C] Emitir ficha e documentos por ponto
 Objetivo: imprimir cada documento no ponto configurado.
@@ -430,7 +441,7 @@ Origem: descoberta.md, Dados; Cadastros e fiado.
 ## Restrições técnicas
 | Id | Estado | Restrição | Como é verificada |
 |---|---|---|---|
-| RT-01 | [D] | Laravel Rust full-stack, em projeto único | Revisão do repositório e versão fixada em todas as fases |
+| RT-01 | [D] | Laravel Rust full-stack, em projeto único. Exceção aprovada: serviço interno de WhatsApp em Node/TypeScript na pasta `servicos/whatsapp/` do mesmo repositório, sem regra de negócio (D-17) | Revisão do repositório e versão fixada em todas as fases |
 | RT-02 | [D] | Frontend do framework: Inertia + React + TypeScript + Vite + Tailwind CSS | Revisão do repositório e testes do frontend |
 | RT-03 | [D] | Regra de negócio somente em módulos Rust independentes da camada web | Dependência testada; módulos não importam framework web |
 | RT-04 | [D] | Versão do framework fica fixada; atualização ocorre só em tarefa própria com todos os testes | Pipeline exige suíte completa antes e depois da atualização |
@@ -445,6 +456,7 @@ Origem: descoberta.md, Dados; Cadastros e fiado.
 | INT-03 | [C] | Link de pagamento | Bidirecional | Venda | Mantém pagamento pendente e avisa operador |
 | INT-04 | [P] | iFood e apps futuros | Bidirecional | Canal | Mantém pedido pendente ou aplica regra homologada futura |
 | INT-05 | [C] | Impressora térmica | Saída | Sistema local | Documento entra em fila e operador é avisado |
+| INT-06 | [D] | WhatsApp por QR Code (não oficial, serviço próprio com Baileys, D-17) | Bidirecional | Cliente escreve ou pedido muda de status | Estado "desconectado", aviso à loja; mensagens a enviar ficam em fila com prazo de validade; pedidos seguem |
 
 ## Dependências e riscos
 | Id | Descrição | Probabilidade | Impacto | Resposta |
@@ -452,6 +464,7 @@ Origem: descoberta.md, Dados; Cadastros e fiado.
 | R-01 | Framework em beta pode mudar | Alta | Alto | Fixar versão e atualizar em tarefa própria |
 | R-02 | Integração fiscal depende de provedor homologado | Média | Alto | Adaptador substituível e contingência fiscal |
 | R-03 | Impressão USB/rede depende de conexão local | Média | Médio | Agente local ou equivalente decidido na arquitetura |
+| R-04 | Conexão de WhatsApp por QR Code é não oficial: pode cair ou levar ao bloqueio do número | Média | Médio | Aviso com aceite auditado, sem envio em massa nem a quem não escreveu, limites por loja, cardápio por link independente |
 
 ## Rastreabilidade
 | Requisito | Origem | Regras | Casos de uso | Histórias |

@@ -32,7 +32,7 @@ Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de
 | F8 | Estoque, fornecedores, compras e ficha técnica | H52–H58 | Compras, ficha técnica, baixa automática, perdas, inventário | A fazer |
 | F9 | Operação com internet instável | H59–H63 | Venda sem internet reconciliada sem duplicar | A fazer |
 | F10 | Cardápio digital e delivery próprio | H64–H69 | Cardápio por link/QR e delivery com taxa e status | A fazer |
-| F11 | Mesa e WhatsApp | H70–H74 | Mesas, comandas, divisão de conta e modos de WhatsApp | A fazer |
+| F11 | Mesa e WhatsApp | H70–H74, H95–H98 | Mesas, comandas, divisão de conta e modos de WhatsApp, inclusive conexão por QR Code | A fazer |
 | F12 | Pix e link de pagamento em sandbox | H75–H77 | Cobrança Pix/link com baixa automática | Adiada (Q-04) |
 | F13 | NFC-e em sandbox | H78–H83 | Emissão, cancelamento, contingência e inutilização | Adiada (Q-03, Q-08) |
 | F14 | Financeiro e relatórios | H84–H90 | Contas, fluxo e relatórios por perfil | A fazer |
@@ -847,9 +847,9 @@ Testes automáticos: navegador.
 Feito quando: definição de feito + commit `H69: delivery no PDV (RF-05)`.
 
 ## Fase F11 — Mesa e WhatsApp
-Objetivo: mesa opcional com comanda e divisão, e modos de WhatsApp (RF-16, RF-17).
+Objetivo: mesa opcional com comanda e divisão, e modos de WhatsApp, inclusive a conexão por QR Code (RF-16, RF-17, D-17).
 O que o usuário verá: mapa de mesas, garçom no celular, divisão de conta, entrada de pedido por WhatsApp.
-O que os testes automáticos não cobrem: API oficial do WhatsApp real (provedor falso).
+O que os testes automáticos não cobrem: API oficial do WhatsApp real (provedor falso) e conexão real ao WhatsApp por QR Code (Baileys simulado nos testes; leitura de QR com celular fica para teste manual).
 Riscos e resposta: mesa exige conexão (D-07).
 Concluída quando: histórias feitas, suíte verde, revisão independente, tag `fase-11`.
 
@@ -899,6 +899,60 @@ Critérios de aceite:
   CA4. Modo API oficial: adaptador `ProvedorWhatsApp` com provedor falso cria pedido automático; falha mantém o pedido pendente.
 Testes automáticos: integração CA1 a CA4.
 Feito quando: definição de feito + commit `H74: WhatsApp (RF-17)`.
+
+As histórias H95 a H98 entraram em 2026-12-07 por pedido do usuário (RF-17 CA5 a CA15, D-17) e rodam depois da H74, na ordem abaixo.
+
+#### H95 Serviço interno de WhatsApp por QR Code
+Requisitos: RF-17 (CA10, CA14, erro), INT-06, D-17.
+Depende de: H74.
+Como responsável técnico, quero um serviço mínimo que só conecte, informe estado, envie uma mensagem e desconecte, para o backend decidir tudo.
+Critérios de aceite:
+  CA1. `servicos/whatsapp/` em Node com TypeScript, Baileys com versão fixada; a API tem só quatro operações por loja: abrir sessão (devolve o QR Code), estado, enviar uma mensagem a um número, encerrar. Não existe operação de envio em lote.
+  CA2. Escuta só em endereço local e recusa chamada sem o segredo compartilhado.
+  CA3. Sessão de cada loja guardada cifrada; reinício do serviço reabre a sessão sem novo QR Code; nenhum dado de sessão em texto puro no disco.
+  CA4. Reconexão automática com espera crescente; sessão encerrada pelo WhatsApp passa o estado a `desconectado` e avisa o Lancheiro pelo webhook.
+  CA5. Mensagem recebida é repassada ao webhook da loja com id da mensagem, telefone e texto, assinada com o segredo da loja.
+Tarefas: 1. Projeto Node em `servicos/whatsapp/`. 2. Testes com o Baileys simulado. 3. Testes do serviço entram em `scripts/suite.sh`.
+Testes automáticos: unidade e integração do serviço com Baileys simulado (CA1 a CA5).
+Feito quando: definição de feito + commit `H95: serviço de WhatsApp por QR Code (RF-17, D-17)`.
+
+#### H96 Canal WhatsApp por QR Code no backend e mensagens recebidas
+Requisitos: RF-17 (CA7, CA14, CA15), RNF-10.
+Depende de: H95.
+Como operador, quero ver a mensagem do cliente no sistema, ligada ao cadastro dele.
+Critérios de aceite:
+  CA1. Adaptador do modo QR Code implementa a mesma interface de canal da API oficial (H74); os dois modos trocam pela configuração.
+  CA2. Webhook do serviço por loja, autenticado com o segredo da loja e idempotente pelo id da mensagem.
+  CA3. Mensagem recebida aparece no sistema vinculada ao cliente pelo telefone.
+  CA4. Tabelas de sessão e mensagens com `tenant_id` e RLS forçada, no teste de cruzamento: mensagem da loja A nunca aparece na loja B.
+  CA5. Conteúdo de mensagem guardado pelo mínimo necessário: prazo de retenção definido e testado.
+Testes automáticos: integração CA1 a CA5, cruzamento.
+Feito quando: definição de feito + commit `H96: canal WhatsApp por QR Code (RF-17)`.
+
+#### H97 Conectar e desconectar pelo QR Code
+Requisitos: RF-17 (CA5, CA6, CA12).
+Depende de: H96.
+Como Proprietário, quero conectar o WhatsApp da loja lendo um QR Code e desconectar quando quiser.
+Critérios de aceite:
+  CA1. Antes de ativar, a tela mostra o aviso (não oficial, pode cair ou levar ao bloqueio do número, cardápio por link segue sem ela) e exige confirmação; o aceite fica em auditoria.
+  CA2. Só o Proprietário vê e usa conectar e desconectar; outros perfis recebem 403.
+  CA3. A tela de configuração mostra o QR Code e o estado; o trilho da operação mostra conectado, reconectando ou desconectado em texto.
+  CA4. Queda da sessão gera aviso e não trava pedido nenhum.
+Testes automáticos: integração CA1, CA2, CA4; navegador CA1, CA3.
+Feito quando: definição de feito + commit `H97: conectar WhatsApp por QR Code (RF-17)`.
+
+#### H98 Respostas e avisos automáticos com limites
+Requisitos: RF-17 (CA8 a CA11, CA13).
+Depende de: H97.
+Como Proprietário, quero que o cliente receba o link do cardápio e o status do próprio pedido, sem risco de envio indevido.
+Critérios de aceite:
+  CA1. Resposta automática com o link do cardápio digital para quem escreveu; configurável e desligável.
+  CA2. Aviso de status (confirmado, saiu para entrega, pronto para retirada) só para o cliente daquele pedido.
+  CA3. O único caminho de envio exige que o número tenha escrito ou tenha pedido em andamento; não existe tela, rota nem função de envio em massa (teste varre rotas do backend e do serviço).
+  CA4. Intervalo mínimo e variável entre envios automáticos e limite de mensagens por minuto por loja.
+  CA5. Com o serviço fora do ar, o sistema segue e as mensagens ficam na fila até o prazo de validade; vencidas não são enviadas.
+Testes automáticos: unidade (limites), integração CA1 a CA5.
+Feito quando: definição de feito + commit `H98: respostas e avisos de WhatsApp (RF-17)`.
 
 ## Fase F12 — Pix e link de pagamento em sandbox (adiada: Q-04)
 Objetivo: cobrança Pix/link com reconciliação idempotente (RF-11). A interface e o provedor falso já existem pela H13.
@@ -1082,7 +1136,7 @@ Testes automáticos: integração. Feito quando: commit `H94: suporte auditado (
 | RF-14 | H13, H78, H79, H80, H81, H82, H83 |
 | RF-15 | H64, H65, H66 |
 | RF-16 | H70, H71, H72, H73 |
-| RF-17 | H66, H74 |
+| RF-17 | H66, H74, H95, H96, H97, H98 |
 | RF-18 | H12, H42, H43, H45, H46 |
 | RF-19 | H08, H09, H19, H20, H21, H22, H23, H24, H25 |
 | RF-20 | H84, H85, H86 |

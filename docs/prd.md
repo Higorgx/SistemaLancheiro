@@ -1,6 +1,6 @@
 # PRD — Sistema Lancheiro
 
-Versão: 1.1 · Data: 2026-12-07 · Aprovado por: usuário proprietário do projeto
+Versão: 1.2 · Data: 2026-12-07 (1.2: RF-17 ganha a conexão por QR Code, D-17) · Aprovado por: usuário proprietário do projeto
 
 Estados: `[C]` confirmado, `[D]` decisão aprovada, `[H]` hipótese, `[P]` pendência, `[A]` decisão em aberto.
 
@@ -137,7 +137,7 @@ Depende de: Fases 3, 4, 7 e 9.
 
 ### Fase 11 — Mesa e WhatsApp
 RF cobertos: RF-16, RF-17.
-Entrega: loja ativa mesa, comanda e divisão configurável e opera WhatsApp desligado, manual, por link ou API oficial.
+Entrega: loja ativa mesa, comanda e divisão configurável e opera WhatsApp desligado, manual, por link, API oficial ou conexão por QR Code (não oficial).
 Pronto quando: ocupação, comanda, divisão e cada modo de WhatsApp passam em testes automáticos.
 Depende de: Fases 1, 3, 4 e 10.
 
@@ -185,7 +185,7 @@ Os critérios completos permanecem em `docs/requisitos.md` e cada requisito abai
 - RF-14 Emitir NFC-e: P-01 e P-02 emitam e cancelem; P-03 pode emitir na venda, mas não cancelar.
 - RF-15 Publicar cardápio digital: link ou QR, opções, observações e conversão automática em pedido.
 - RF-16 Operar mesa opcional: ocupação, garçom, comanda e divisão.
-- RF-17 Receber pedido pelo WhatsApp: desligado, manual, link ou API oficial.
+- RF-17 Receber pedido pelo WhatsApp: desligado, manual, link, API oficial ou conexão por QR Code (não oficial, serviço próprio, D-17).
 - RF-18 Emitir ficha e documentos por ponto: caixa, balcão e cozinha recebem documentos ativados.
 - RF-19 Convidar usuários e gerenciar perfis: convites, perfis padrão e personalizados.
 - RF-20 Registrar financeiro mínimo: contas, baixas parciais e fluxo mínimo.

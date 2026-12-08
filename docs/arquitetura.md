@@ -1,6 +1,6 @@
 # Arquitetura — Sistema Lancheiro
  
-Referente ao PRD v1.0 · Versão 0.2 (rascunho) · Data: 2026-12-07
+Referente ao PRD v1.2 · Versão 0.3 (rascunho) · Data: 2026-12-07 (0.3: serviço de WhatsApp por QR Code, seção 11.4 e D-17)
  
 Decisões D-01 a D-04 e D-06 a D-09 aprovadas em 2026-12-07. D-05 permanece [A] para fechamento após a Fase 0.
  
@@ -575,6 +575,31 @@ Webhook:
  
 O webhook é uma rota do grupo sem sessão. A verificação de assinatura é feita no adaptador de cada provedor e não depende de recurso nativo do framework.
  
+### 11.4 WhatsApp por QR Code (D-17)
+
+Componente: serviço próprio em Node com TypeScript e a biblioteca Baileys, em `servicos/whatsapp/` no mesmo repositório. Versão do Baileys fixada; atualização só em tarefa própria.
+
+O serviço faz só quatro coisas:
+- abrir a sessão da loja e entregar o QR Code;
+- informar o estado da conexão (conectado, reconectando, desconectado);
+- enviar uma mensagem a um número;
+- encerrar a sessão.
+
+Mensagens recebidas são repassadas ao Lancheiro por webhook. O serviço não tem regra de negócio: quem decide o que responder e para quem é o backend em Rust.
+
+Limites:
+- API interna, acessível só pelo backend: escuta em endereço local e exige segredo compartilhado. Nunca exposta ao navegador nem à internet.
+- Uma sessão por loja; dados da sessão guardados cifrados, para a loja não ler o QR Code a cada reinício do serviço.
+- Reconexão automática com espera crescente. Sessão encerrada pelo WhatsApp passa o estado a "desconectado" e a loja é avisada.
+- Sessão, credenciais e segredo do webhook separados por loja. Webhook autenticado e idempotente pelo id da mensagem.
+- Não existe operação de envio em massa nem de envio a número que não escreveu ou não tem pedido em andamento, nem no serviço nem no backend.
+
+Lado do Lancheiro:
+- O adaptador de canal em Rust tem a mesma interface prevista para a API oficial (H74); o modo por QR Code é outra implementação dela.
+- Mensagens a enviar ficam numa fila persistente por loja com prazo de validade, intervalo mínimo e variável entre envios automáticos e limite por minuto por loja. Com o serviço fora do ar, o sistema segue e a fila espera até o prazo.
+- Conteúdo de mensagem guardado pelo mínimo necessário (RNF-10).
+- Estado da conexão aparece na configuração e no trilho da operação; queda gera aviso e não trava pedido.
+
 ### 11.3 Assinatura SaaS
  
 P-05 administra plano e estado da loja. Q-05 permanece hipótese até a Fase 15; Asaas ou provedor equivalente será escolhido por adaptador substituível.
@@ -715,6 +740,8 @@ resources/
   views/
 tests/
 docs/
+servicos/
+  whatsapp/      # serviço interno em Node/TypeScript com Baileys (D-17)
 ```
  
 Só cria uma interface Rust quando houver duas implementações ou um limite externo substituível. Handlers pequenos chamam serviços; regras de domínio não conhecem Inertia ou HTTP.
@@ -751,3 +778,4 @@ Só cria uma interface Rust quando houver duas implementações ou um limite ext
 - Região no Brasil no Laravel Cloud: não verificado.
 - Dois papéis de banco no framework (seção 6.4): provar na Fase 0.
 - Limites operacionais da seção 8.7 permanecem hipótese [H] até medição de piloto.
+- Valores do intervalo entre envios e do limite por minuto do WhatsApp por QR Code (seção 11.4): definir na Fase 11 e revisar no piloto.

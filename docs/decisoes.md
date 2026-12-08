@@ -179,6 +179,8 @@ Data: 2026-12-07. Registrada por: agente, em modo autônomo.
 
 ## D-12 [A] Agente de impressão como segundo binário do mesmo pacote
 
+Substituída pela D-16 em 2026-12-07: o agente virou exemplo do Cargo, porque o CLI `laravel` aceita um binário só.
+
 Contexto: o Gate 4 exige decisão de onde fica o código dos consumidores externos. A D-08 aprovou o agente local; o repositório é único (RT-01).
 
 Decisão: o agente é um binário em `src/bin/` do mesmo pacote Rust, no mesmo repositório. Na ausência de impressora física, grava o ESC/POS em arquivo (impressora simulada), que é o modo usado nos testes.
@@ -251,3 +253,19 @@ Alternativas:
 
 Afeta comportamento visível? Não.
 Data: 2026-12-07. Registrada por: agente, em modo autônomo.
+
+## D-17 [D] WhatsApp por QR Code com serviço próprio em Node e Baileys
+
+Decisão: o modo "Conexão por QR Code (não oficial)" do RF-17 usa um serviço próprio em Node com TypeScript e a biblioteca Baileys, na pasta `servicos/whatsapp/` do repositório, com a versão do Baileys fixada. O serviço só abre sessão e entrega o QR Code, informa o estado, envia uma mensagem a um número e encerra a sessão; mensagens recebidas vão ao Lancheiro por webhook. Não tem regra de negócio, só aceita chamadas do backend (endereço local e segredo compartilhado) e guarda a sessão de cada loja cifrada. Do lado do Lancheiro, um adaptador de canal em Rust com a mesma interface da API oficial (arquitetura, seção 11.4).
+
+Motivo: integração leve, sob controle do projeto, sem recursos de disparo.
+
+Alternativas descartadas:
+- Evolution API pronta: mais pesada, exige Docker e banco próprio, e traz recursos de disparo que não queremos.
+
+Requisitos atendidos: RF-17 (CA5 a CA15), INT-06, R-04, RNF-10.
+
+Observação: o usuário chamou esta decisão de "D-10". O número D-10 já identifica "Duas conexões nomeadas com papéis distintos", citada no código e nos testes; por isso esta recebeu o próximo número livre.
+
+Aprovador: usuário.
+Data: 2026-12-07.
