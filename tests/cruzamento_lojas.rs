@@ -40,6 +40,12 @@ const TABELAS: &[TabelaDeLoja] = &[
                           now() + interval '1 day', (SELECT max(id) FROM users), now(), now())",
     },
     TabelaDeLoja {
+        nome: "auditorias",
+        inserir: "INSERT INTO auditorias (tenant_id, acao, usuario_id, autorizador_id, motivo, created_at, updated_at)
+                  VALUES ($1, 'cancelamento', (SELECT max(id) FROM users), (SELECT max(id) FROM users),
+                          'Auditoria de cruzamento', now(), now())",
+    },
+    TabelaDeLoja {
         nome: "agentes_impressao",
         inserir: "INSERT INTO agentes_impressao (tenant_id, nome, segredo_hash, created_at, updated_at)
                   VALUES ($1, 'Agente de cruzamento', repeat('0', 64), now(), now())",

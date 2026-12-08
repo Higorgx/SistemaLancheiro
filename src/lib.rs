@@ -1,6 +1,7 @@
 pub mod acesso;
 pub mod adapters;
 mod app;
+pub mod autorizacao;
 pub mod config;
 mod console;
 pub mod convites;

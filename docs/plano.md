@@ -1235,3 +1235,4 @@ Testes automáticos: integração. Feito quando: commit `H94: suporte auditado (
 | C-005 | Revisão F0 (F16) | A cópia do `/pdv` guardada para uso sem internet mantém nome e e-mail do último operador quando a sessão expira sem sair; sem rede, o próximo operador vê o anterior | F4, com o PDV real |
 | C-006 | H99 | Uma visita parcial do Inertia em voo durante o reinício do servidor deixou o cliente com a versão nova sem recarregar (visto no teste de atualização, corrigido no teste); investigar se acontece num deploy real | F9 |
 | C-007 | H16 | Quem já tem conta não cria outra loja: `/cadastro` é só para visitante (D-28). Rota autenticada de loja nova com `lojas::criar` e o usuário da sessão | F2 |
+| C-008 | H24 | Painel lateral de autorização na hora no PDV (e-mail, senha e motivo de quem autoriza, sem janela modal). O serviço `autorizacao::sensivel` já existe; a tela entra com a primeira ação sensível, o desconto acima do limite | F4 |
