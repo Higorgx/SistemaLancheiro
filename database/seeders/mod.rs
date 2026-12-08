@@ -174,6 +174,15 @@ pub const GRUPOS_DO_ZE: [(&str, &str, i16, i16, &[(&str, i64)]); 2] = [
     ),
 ];
 
+/// Combo de exemplo (D-32): nome, categoria, preço, itens fixos e a escolha da bebida.
+pub const COMBO_DO_ZE: (&str, &str, i64, &[&str], (&str, &[(&str, i64)])) = (
+    "Combo X-Burger",
+    "Lanches",
+    3900,
+    &["X-Burger", "Batata frita"],
+    ("Bebida", &[("Refrigerante lata", 0), ("Suco natural", 200)]),
+);
+
 async fn cardapio(loja: i64) -> laravel::Result<()> {
     em_loja(loja, async |tx| {
         for (ordem, nome) in CATEGORIAS_DO_ZE.into_iter().enumerate() {
@@ -220,7 +229,51 @@ async fn cardapio(loja: i64) -> laravel::Result<()> {
                 .await?;
             }
         }
-        Ok(())
+        combo(tx, loja).await
     })
     .await
+}
+
+async fn combo(tx: &mut db::AnyTransaction<'_>, loja: i64) -> laravel::Result<()> {
+    let (nome, categoria, preco, fixos, (escolha, bebidas)) = COMBO_DO_ZE;
+    let criado = db::query!(
+        tx,
+        "INSERT INTO produtos (tenant_id, categoria_id, nome, preco_centavos, disponivel, combo, created_at, updated_at)
+         SELECT {loja}, id, {nome}, {preco}, true, true, now(), now() FROM categorias WHERE nome = {categoria}
+         ON CONFLICT (tenant_id, nome) DO NOTHING
+         RETURNING id"
+    )
+    .scalar::<i64>()
+    .await?;
+    // Itens e escolha só no combo novo: rodar de novo não duplica nada.
+    let Some(combo_id) = criado else { return Ok(()) };
+    for (ordem, &produto) in fixos.iter().enumerate() {
+        let ordem = ordem as i32;
+        db::query!(
+            tx,
+            "INSERT INTO itens_do_combo (tenant_id, combo_id, produto_id, ordem, created_at, updated_at)
+             SELECT {loja}, {combo_id}, id, {ordem}, now(), now() FROM produtos WHERE nome = {produto}"
+        )
+        .insert()
+        .await?;
+    }
+    let grupo_id = db::query!(
+        tx,
+        "INSERT INTO grupos_de_opcoes (tenant_id, produto_id, nome, minimo, maximo, created_at, updated_at)
+         VALUES ({loja}, {combo_id}, {escolha}, 1, 1, now(), now()) RETURNING id"
+    )
+    .scalar::<i64>()
+    .await?
+    .ok_or_else(|| laravel::Error::msg("grupo do combo sem id"))?;
+    for (ordem, &(produto, acrescimo)) in bebidas.iter().enumerate() {
+        let ordem = ordem as i32;
+        db::query!(
+            tx,
+            "INSERT INTO opcoes (tenant_id, grupo_id, nome, preco_centavos, produto_id, ordem, created_at, updated_at)
+             SELECT {loja}, {grupo_id}, nome, {acrescimo}, id, {ordem}, now(), now() FROM produtos WHERE nome = {produto}"
+        )
+        .insert()
+        .await?;
+    }
+    Ok(())
 }

@@ -480,3 +480,21 @@ Alternativas:
 
 Afeta comportamento visível? Sim: a página do produto lista o que falta para ele ficar disponível.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+
+## D-32 [A] Combo é um produto marcado, com itens fixos e escolhas de produtos
+
+Contexto: o RF-04 pede combo com itens, escolhas e preço próprio, e o PDV, o cardápio e a comanda precisam tratá-lo como algo que se vende.
+
+Decisão:
+- O combo é uma linha de `produtos` com `combo = true`: categoria, preço, disponibilidade e catálogo servem como para qualquer produto.
+- Itens fixos ficam em `itens_do_combo`, com quantidade.
+- Escolhas reaproveitam os grupos de opções (H28): cada opção de grupo de combo aponta para um produto comum da loja (`opcoes.produto_id`), leva o nome dele e pode ter acréscimo.
+- Combo não entra em combo. Combo nasce indisponível e só fica disponível com pelo menos um item fixo ou uma escolha. Combo disponível não pode ficar vazio.
+- O preço do combo vale para o conjunto: acréscimos das escolhas e adicionais pagos somam (`catalogo::preco_do_combo`). As escolhas obrigatórias são conferidas por `catalogo::conferir_escolhas`, que o PDV usa na confirmação (Fase 4).
+
+Alternativas:
+- Tabelas próprias de combo e de escolhas de combo: duplicaria grupos, validação e telas.
+- Combo dentro de combo: sem pedido para isso e complica preço e comanda.
+
+Afeta comportamento visível? Sim: "É um combo" no cadastro e as seções "Itens do combo" e "Escolhas do combo" na página do produto.
+Data: 2026-12-08. Registrada por: agente, em modo autônomo.

@@ -47,7 +47,7 @@ test('H26: o vendedor vê as categorias e os produtos sem formulário de ediçã
         page
             .getByRole('region', { name: 'Produtos por categoria' })
             .getByRole('listitem')
-            .filter({ hasText: 'X-Burger' }),
+            .filter({ hasText: /^X-Burger/ }),
     ).toContainText('R$ 25,00');
     await expect(page.getByRole('heading', { name: 'Novo produto' })).toHaveCount(0);
 });
@@ -84,4 +84,51 @@ test('H28: o dono monta grupos com opção obrigatória e adicional pago', async
     await page.getByRole('button', { name: 'Criar grupo' }).click();
     await expect(page.getByText(/O produto está disponível e ficaria com este grupo inválido/)).toBeVisible();
     await expect(page.getByLabel('Mínimo de escolhas')).toBeFocused();
+});
+
+test('H29: o dono monta um combo com item fixo e escolha de bebida e o deixa disponível', async ({ page }) => {
+    const nome = `Combo Bacon ${Date.now()}`;
+    await entrar(page, USUARIOS.proprietarioZe);
+    await page.goto('/produtos');
+    const novo = page.getByRole('region', { name: 'Novo produto' });
+    await novo.getByLabel('Categoria').selectOption({ label: 'Lanches' });
+    await novo.getByLabel('Nome').fill(nome);
+    await novo.getByLabel('Preço (R$)').fill('41,00');
+    await novo.getByLabel(/É um combo/).check();
+    await novo.getByRole('button', { name: 'Criar produto' }).click();
+
+    await expect(page.getByRole('heading', { level: 1, name: nome })).toBeVisible();
+    await expect(page.getByText('O combo ainda não tem itens nem escolhas.')).toBeVisible();
+
+    const itens = page.getByRole('region', { name: 'Itens do combo' });
+    await itens.getByRole('button', { name: 'Adicionar item' }).click();
+    await itens.getByRole('combobox', { name: /^Item 1/ }).selectOption({ label: 'X-Bacon' });
+    await itens.getByRole('button', { name: 'Salvar itens' }).click();
+    await expect(page.getByText('O combo ainda não tem itens nem escolhas.')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Adicionar escolha' }).click();
+    await page.getByLabel('Nome do grupo').fill('Bebida');
+    await page.getByLabel('Mínimo de escolhas').fill('1');
+    await page.getByRole('button', { name: 'Adicionar opção' }).click();
+    await page.getByLabel('Produto da opção 1').selectOption({ label: 'Refrigerante lata' });
+    await page.getByRole('button', { name: 'Adicionar opção' }).click();
+    await page.getByLabel('Produto da opção 2').selectOption({ label: 'Suco natural' });
+    await page.getByLabel('Acréscimo da opção 2 (R$)').fill('2,00');
+    await page.getByRole('button', { name: 'Criar grupo' }).click();
+    const bebida = page
+        .getByRole('region', { name: 'Escolhas do combo' })
+        .getByRole('listitem')
+        .filter({ hasText: 'Bebida' });
+    await expect(bebida).toContainText('Refrigerante lata, Suco natural (+R$ 2,00)');
+
+    await page.getByLabel('Disponível para venda').check();
+    await page.getByRole('button', { name: 'Salvar produto' }).click();
+    await expect(page.getByRole('button', { name: 'Salvar produto' })).toBeDisabled();
+    await page.goto('/produtos');
+    const linha = page
+        .getByRole('region', { name: 'Produtos por categoria' })
+        .getByRole('listitem')
+        .filter({ hasText: nome });
+    await expect(linha).toContainText('Combo');
+    await expect(linha).not.toContainText('Indisponível');
 });

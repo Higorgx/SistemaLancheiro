@@ -121,7 +121,7 @@ async fn produto_exige_categoria_nome_e_preco(app: Application) -> laravel::Resu
     pagina
         .component("Produtos/Index")
         .equals("pode_editar", true)
-        .has_count("produtos", PRODUTOS_DO_ZE.len() + 2)
+        .has_count("produtos", PRODUTOS_DO_ZE.len() + 1 + 2) // + o combo do seeder e os dois criados aqui
         .has_count("categorias", 4);
 
     // Vendedor vê, mas não cria nem altera.
@@ -174,14 +174,14 @@ async fn produto_fica_indisponivel_e_volta(app: Application) -> laravel::Result<
         .assert_redirect_to(&format!("/produtos/{id}/editar"));
     assert_eq!(produto(ze, "X-Bacon").await?, Some((porcoes, 3300, true)));
 
-    // O Painel conta os produtos da loja.
+    // O Painel conta os produtos da loja: os do seeder e o combo de exemplo.
     app.get("/")
         .with_cookies_from(&ze_dono)
         .await
         .assert_inertia()
         .load_deferred_props()
         .await
-        .equals("situacao.produtos", PRODUTOS_DO_ZE.len());
+        .equals("situacao.produtos", PRODUTOS_DO_ZE.len() + 1);
 
     Ok(())
 }
@@ -253,29 +253,29 @@ async fn categoria_ou_produto_de_outra_loja_e_recusado(app: Application) -> lara
 async fn categoria_com_produto_nao_e_excluida(app: Application) -> laravel::Result<()> {
     app.seed(app::seeders::database).await;
     let ze = loja("Lancheria do Zé").await?;
-    let bebidas = categoria(ze, "Bebidas").await?;
+    let sobremesas = categoria(ze, "Sobremesas").await?;
     let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
 
-    app.delete(&format!("/categorias/{bebidas}"))
+    app.delete(&format!("/categorias/{sobremesas}"))
         .with_cookies_from(&gerente)
         .await
         .assert_invalid(&["categoria"]);
-    assert_eq!(categoria(ze, "Bebidas").await?, bebidas);
-    assert!(produto(ze, "Suco natural").await?.is_some());
+    assert_eq!(categoria(ze, "Sobremesas").await?, sobremesas);
+    assert!(produto(ze, "Pudim").await?.is_some());
 
     // Sem produtos, a mesma categoria sai.
     em_loja(ze, async |tx| {
-        db::query!(tx, "DELETE FROM produtos WHERE categoria_id = {bebidas}")
+        db::query!(tx, "DELETE FROM produtos WHERE categoria_id = {sobremesas}")
             .delete()
             .await
     })
     .await?;
-    app.delete(&format!("/categorias/{bebidas}"))
+    app.delete(&format!("/categorias/{sobremesas}"))
         .with_cookies_from(&gerente)
         .await
         .assert_redirect_to("/categorias");
     let restantes = em_loja(ze, async |tx| {
-        db::query!(tx, "SELECT count(*) FROM categorias WHERE id = {bebidas}")
+        db::query!(tx, "SELECT count(*) FROM categorias WHERE id = {sobremesas}")
             .scalar::<i64>()
             .await
     })

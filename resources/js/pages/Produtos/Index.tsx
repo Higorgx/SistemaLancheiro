@@ -16,6 +16,7 @@ export interface Produto {
     nome: string;
     preco_centavos: number;
     disponivel: boolean;
+    combo: boolean;
 }
 
 interface Props {
@@ -49,6 +50,7 @@ export function FormularioDoProduto({ produto, categorias }: FormularioProps) {
         nome: produto?.nome ?? '',
         preco: produto ? dinheiro(produto.preco_centavos) : '',
         disponivel: produto?.disponivel ?? true,
+        combo: false,
     });
     const enviar = (evento: FormEvent) => {
         evento.preventDefault();
@@ -57,6 +59,7 @@ export function FormularioDoProduto({ produto, categorias }: FormularioProps) {
             nome: dados.nome,
             preco_centavos: centavos(dados.preco),
             disponivel: dados.disponivel,
+            combo: dados.combo,
         }));
         const opcoes = { preserveScroll: true, onSuccess: () => !produto && formulario.reset('nome', 'preco') };
         if (produto) formulario.put(`/produtos/${produto.id}`, opcoes);
@@ -116,6 +119,17 @@ export function FormularioDoProduto({ produto, categorias }: FormularioProps) {
                 />
                 Disponível para venda
             </label>
+            {!produto && (
+                <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                    <input
+                        type="checkbox"
+                        checked={formulario.data.combo}
+                        onChange={(evento) => formulario.setData('combo', evento.target.checked)}
+                        className="size-5 accent-(--color-chapa)"
+                    />
+                    É um combo (lanche, porção e bebida por um preço só)
+                </label>
+            )}
             {erros.disponivel && (
                 <p role="alert" className="text-apoio text-ketchup">
                     {erros.disponivel}
@@ -137,6 +151,7 @@ function LinhaDoProduto({ produto, pode_editar }: { produto: Produto; pode_edita
     const resumo = (
         <>
             <span className="min-w-0 flex-1 truncate font-semibold">{produto.nome}</span>
+            {produto.combo && <Selo estado="feita">Combo</Selo>}
             {!produto.disponivel && <Selo estado="bloqueada">Indisponível</Selo>}
             <span className="numeros font-semibold">{reais(produto.preco_centavos)}</span>
         </>

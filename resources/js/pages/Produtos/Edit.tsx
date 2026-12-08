@@ -12,6 +12,20 @@ interface Opcao {
     id: number;
     nome: string;
     preco_centavos: number;
+    produto_id: number | null;
+}
+
+interface ItemDoCombo {
+    produto_id: number;
+    nome: string;
+    quantidade: number;
+}
+
+/** Produto comum que pode entrar num combo. */
+interface ProdutoParaCombo {
+    id: number;
+    nome: string;
+    preco_centavos: number;
 }
 
 interface Grupo {
@@ -27,7 +41,12 @@ interface Props {
     categorias: Categoria[];
     grupos: Grupo[];
     problemas: string[];
+    itens: ItemDoCombo[];
+    produtos: ProdutoParaCombo[];
 }
+
+const CLASSE_SELECT =
+    'min-h-11 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa hover:border-chapa focus-visible:border-azulejo';
 
 /** "obrigatório, escolher 1" ou "opcional, até 5" (docs/design.md 6.3). */
 function regra(grupo: { minimo: number; maximo: number }) {
@@ -40,17 +59,18 @@ interface OpcaoNoFormulario {
     id: number | null;
     nome: string;
     preco: string;
+    produto_id: number | null;
 }
 
-function FormularioDoGrupo({
-    produtoId,
-    grupo,
-    aoTerminar,
-}: {
+interface FormularioDoGrupoProps {
     produtoId: number;
     grupo?: Grupo;
     aoTerminar: () => void;
-}) {
+    /** Em combo, cada opção é um produto da loja (D-32). */
+    produtosDoCombo?: ProdutoParaCombo[];
+}
+
+function FormularioDoGrupo({ produtoId, grupo, aoTerminar, produtosDoCombo }: FormularioDoGrupoProps) {
     const formulario = useForm({
         nome: grupo?.nome ?? '',
         minimo: String(grupo?.minimo ?? 0),
@@ -59,6 +79,7 @@ function FormularioDoGrupo({
             id: opcao.id,
             nome: opcao.nome,
             preco: dinheiro(opcao.preco_centavos),
+            produto_id: opcao.produto_id,
         })),
     });
     const erros = formulario.errors as Record<string, string>;
@@ -79,6 +100,7 @@ function FormularioDoGrupo({
                 id: opcao.id,
                 nome: opcao.nome,
                 preco_centavos: opcao.preco.trim() === '' ? 0 : centavos(opcao.preco),
+                produto_id: opcao.produto_id,
             })),
         }));
         const opcoesDoEnvio = { preserveScroll: true, onSuccess: aoTerminar };
@@ -93,7 +115,7 @@ function FormularioDoGrupo({
                 rotulo="Nome do grupo"
                 value={formulario.data.nome}
                 onChange={(evento) => formulario.setData('nome', evento.target.value)}
-                placeholder="Ponto da carne, Extras…"
+                placeholder={produtosDoCombo ? 'Bebida, Acompanhamento…' : 'Ponto da carne, Extras…'}
                 maxLength={60}
                 autoComplete="off"
                 required
@@ -125,18 +147,45 @@ function FormularioDoGrupo({
                 {opcoes.length === 0 && <p className="text-apoio text-chapa-suave">Nenhuma opção ainda.</p>}
                 {opcoes.map((opcao, indice) => (
                     <div key={opcao.id ?? `nova-${indice}`} className="flex flex-wrap items-start gap-3">
+                        {produtosDoCombo ? (
+                            <label className="flex min-w-40 flex-1 flex-col gap-1">
+                                <span className="font-semibold">{`Produto da opção ${indice + 1}`}</span>
+                                <select
+                                    value={opcao.produto_id ?? ''}
+                                    required
+                                    onChange={(evento) => {
+                                        const escolhido = produtosDoCombo.find(
+                                            (produto) => produto.id === Number(evento.target.value),
+                                        );
+                                        mudarOpcao(indice, {
+                                            produto_id: escolhido?.id ?? null,
+                                            nome: escolhido?.nome ?? '',
+                                        });
+                                    }}
+                                    className={CLASSE_SELECT}
+                                >
+                                    <option value="">Escolha…</option>
+                                    {produtosDoCombo.map((produto) => (
+                                        <option key={produto.id} value={produto.id}>
+                                            {produto.nome}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                        ) : (
+                            <Campo
+                                rotulo={`Nome da opção ${indice + 1}`}
+                                className="min-w-40 flex-1"
+                                value={opcao.nome}
+                                onChange={(evento) => mudarOpcao(indice, { nome: evento.target.value })}
+                                maxLength={60}
+                                autoComplete="off"
+                                required
+                                erro={erros[`opcoes.${indice}.nome`]}
+                            />
+                        )}
                         <Campo
-                            rotulo={`Nome da opção ${indice + 1}`}
-                            className="min-w-40 flex-1"
-                            value={opcao.nome}
-                            onChange={(evento) => mudarOpcao(indice, { nome: evento.target.value })}
-                            maxLength={60}
-                            autoComplete="off"
-                            required
-                            erro={erros[`opcoes.${indice}.nome`]}
-                        />
-                        <Campo
-                            rotulo={`Preço da opção ${indice + 1} (R$)`}
+                            rotulo={`${produtosDoCombo ? 'Acréscimo' : 'Preço'} da opção ${indice + 1} (R$)`}
                             className="w-36"
                             value={opcao.preco}
                             onChange={(evento) => mudarOpcao(indice, { preco: evento.target.value })}
@@ -162,7 +211,9 @@ function FormularioDoGrupo({
                 ))}
                 <Botao
                     className="self-start"
-                    onClick={() => formulario.setData('opcoes', [...opcoes, { id: null, nome: '', preco: '' }])}
+                    onClick={() =>
+                        formulario.setData('opcoes', [...opcoes, { id: null, nome: '', preco: '', produto_id: null }])
+                    }
                 >
                     <Plus aria-hidden className="size-5" />
                     Adicionar opção
@@ -183,7 +234,15 @@ function FormularioDoGrupo({
     );
 }
 
-function LinhaDoGrupo({ produtoId, grupo }: { produtoId: number; grupo: Grupo }) {
+function LinhaDoGrupo({
+    produtoId,
+    grupo,
+    produtosDoCombo,
+}: {
+    produtoId: number;
+    grupo: Grupo;
+    produtosDoCombo?: ProdutoParaCombo[];
+}) {
     const [editando, setEditando] = useState(false);
     const [excluindo, setExcluindo] = useState(false);
 
@@ -200,7 +259,12 @@ function LinhaDoGrupo({ produtoId, grupo }: { produtoId: number; grupo: Grupo })
                 )}
             </div>
             {editando ? (
-                <FormularioDoGrupo produtoId={produtoId} grupo={grupo} aoTerminar={() => setEditando(false)} />
+                <FormularioDoGrupo
+                    produtoId={produtoId}
+                    grupo={grupo}
+                    produtosDoCombo={produtosDoCombo}
+                    aoTerminar={() => setEditando(false)}
+                />
             ) : (
                 <p className="text-apoio text-chapa-suave">
                     {grupo.opcoes.length === 0
@@ -231,7 +295,103 @@ function LinhaDoGrupo({ produtoId, grupo }: { produtoId: number; grupo: Grupo })
     );
 }
 
-export default function EditarProduto({ produto, categorias, grupos, problemas }: Props) {
+function ItensFixos({
+    comboId,
+    itens,
+    produtos,
+}: {
+    comboId: number;
+    itens: ItemDoCombo[];
+    produtos: ProdutoParaCombo[];
+}) {
+    const formulario = useForm({
+        itens: itens.map((item) => ({ produto_id: item.produto_id, quantidade: String(item.quantidade) })),
+    });
+    const erros = formulario.errors as Record<string, string>;
+    const lista = formulario.data.itens;
+    const mudar = (indice: number, mudanca: Partial<(typeof lista)[number]>) =>
+        formulario.setData(
+            'itens',
+            lista.map((item, outro) => (outro === indice ? { ...item, ...mudanca } : item)),
+        );
+    const enviar = (evento: FormEvent) => {
+        evento.preventDefault();
+        formulario.transform((dados) => ({
+            itens: dados.itens.map((item) => ({ produto_id: item.produto_id, quantidade: Number(item.quantidade) })),
+        }));
+        formulario.put(`/produtos/${comboId}/itens-do-combo`, { preserveScroll: true });
+    };
+
+    return (
+        <form onSubmit={enviar} className="flex flex-col gap-3 bg-papel p-5">
+            <FocoNoPrimeiroErro erros={erros} />
+            {lista.length === 0 && <p className="text-apoio text-chapa-suave">Nenhum item fixo.</p>}
+            {lista.map((item, indice) => (
+                <div key={indice} className="flex flex-wrap items-end gap-3">
+                    <label className="flex min-w-48 flex-1 flex-col gap-1">
+                        <span className="font-semibold">{`Item ${indice + 1}`}</span>
+                        <select
+                            value={item.produto_id}
+                            onChange={(evento) => mudar(indice, { produto_id: Number(evento.target.value) })}
+                            className={CLASSE_SELECT}
+                        >
+                            {produtos.map((produto) => (
+                                <option key={produto.id} value={produto.id}>
+                                    {produto.nome}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <Campo
+                        rotulo={`Quantidade do item ${indice + 1}`}
+                        className="w-28"
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={99}
+                        value={item.quantidade}
+                        onChange={(evento) => mudar(indice, { quantidade: evento.target.value })}
+                        erro={erros[`itens.${indice}.quantidade`]}
+                    />
+                    <Botao
+                        aria-label={`Tirar o item ${indice + 1}`}
+                        className="size-11 px-0"
+                        onClick={() =>
+                            formulario.setData(
+                                'itens',
+                                lista.filter((_, outro) => outro !== indice),
+                            )
+                        }
+                    >
+                        <Trash2 aria-hidden className="size-5" />
+                    </Botao>
+                </div>
+            ))}
+            {erros.itens && (
+                <p role="alert" className="text-apoio text-ketchup">
+                    {erros.itens}
+                </p>
+            )}
+            <div className="flex flex-wrap gap-3">
+                <Botao
+                    disabled={produtos.length === 0}
+                    onClick={() =>
+                        formulario.setData('itens', [...lista, { produto_id: produtos[0]?.id ?? 0, quantidade: '1' }])
+                    }
+                >
+                    <Plus aria-hidden className="size-5" />
+                    Adicionar item
+                </Botao>
+                <Botao type="submit" variante="principal" disabled={!formulario.isDirty || formulario.processing}>
+                    {formulario.processing ? 'Salvando…' : 'Salvar itens'}
+                </Botao>
+            </div>
+        </form>
+    );
+}
+
+export default function EditarProduto({ produto, categorias, grupos, problemas, itens, produtos }: Props) {
+    const produtosDoCombo = produto.combo ? produtos : undefined;
     const [criando, setCriando] = useState(false);
 
     return (
@@ -264,13 +424,31 @@ export default function EditarProduto({ produto, categorias, grupos, problemas }
                         />
                     </div>
                 </section>
+                {produto.combo && (
+                    <section aria-labelledby="itens-do-combo" className="flex flex-col gap-3">
+                        <h2 id="itens-do-combo" className="placa text-secao">
+                            Itens do combo
+                        </h2>
+                        <p className="text-apoio text-chapa-suave">
+                            Vão sempre no combo. O preço do combo vale para o conjunto.
+                        </p>
+                        <ItensFixos
+                            key={itens.map((item) => `${item.produto_id}x${item.quantidade}`).join(',')}
+                            comboId={produto.id}
+                            itens={itens}
+                            produtos={produtos}
+                        />
+                    </section>
+                )}
                 <section aria-labelledby="adicionais-e-opcoes" className="flex flex-col gap-3">
                     <h2 id="adicionais-e-opcoes" className="placa text-secao">
-                        Adicionais e opções
+                        {produto.combo ? 'Escolhas do combo' : 'Adicionais e opções'}
                     </h2>
                     {grupos.length === 0 ? (
                         <Vazio titulo="Nenhum grupo de opções.">
-                            Use grupos para ponto da carne, extras pagos ou molhos grátis.
+                            {produto.combo
+                                ? 'Use escolhas para a bebida ou o acompanhamento que o cliente troca.'
+                                : 'Use grupos para ponto da carne, extras pagos ou molhos grátis.'}
                         </Vazio>
                     ) : (
                         <ul className="flex flex-col bg-papel">
@@ -279,18 +457,23 @@ export default function EditarProduto({ produto, categorias, grupos, problemas }
                                     key={`${grupo.id}-${grupo.nome}-${grupo.minimo}-${grupo.maximo}-${grupo.opcoes.length}`}
                                     produtoId={produto.id}
                                     grupo={grupo}
+                                    produtosDoCombo={produtosDoCombo}
                                 />
                             ))}
                         </ul>
                     )}
                     {criando ? (
                         <div className="bg-papel p-5">
-                            <FormularioDoGrupo produtoId={produto.id} aoTerminar={() => setCriando(false)} />
+                            <FormularioDoGrupo
+                                produtoId={produto.id}
+                                produtosDoCombo={produtosDoCombo}
+                                aoTerminar={() => setCriando(false)}
+                            />
                         </div>
                     ) : (
                         <Botao className="self-start" onClick={() => setCriando(true)}>
                             <Plus aria-hidden className="size-5" />
-                            Adicionar grupo de opções
+                            {produto.combo ? 'Adicionar escolha' : 'Adicionar grupo de opções'}
                         </Botao>
                     )}
                 </section>

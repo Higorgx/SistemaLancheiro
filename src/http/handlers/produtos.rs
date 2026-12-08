@@ -22,6 +22,7 @@ struct Produto {
     nome: String,
     preco_centavos: i64,
     disponivel: bool,
+    combo: bool,
 }
 
 #[laravel::input]
@@ -39,10 +40,28 @@ pub struct DadosDoProduto {
     )]
     preco_centavos: i64,
     disponivel: bool,
+    /// Só vale ao criar: o produto nasce combo ou não (D-32).
+    combo: Option<bool>,
 }
 
 #[derive(Debug, Serialize, serde::Deserialize)]
 struct Opcao {
+    id: i64,
+    nome: String,
+    preco_centavos: i64,
+    /// Produto que a opção põe no combo; vazio em opção de produto comum.
+    produto_id: Option<i64>,
+}
+
+#[derive(Debug, Serialize, db::FromRow)]
+struct ItemDoCombo {
+    produto_id: i64,
+    nome: String,
+    quantidade: i16,
+}
+
+#[derive(Debug, Serialize, db::FromRow)]
+struct ProdutoParaCombo {
     id: i64,
     nome: String,
     preco_centavos: i64,
@@ -70,7 +89,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     let (produtos, categorias) = em_loja(loja, async |tx| {
         let produtos = db::query!(
             tx,
-            "SELECT p.id, p.categoria_id, p.nome, p.preco_centavos, p.disponivel
+            "SELECT p.id, p.categoria_id, p.nome, p.preco_centavos, p.disponivel, p.combo
              FROM produtos p JOIN categorias c ON c.id = p.categoria_id
              ORDER BY c.ordem, c.id, p.nome"
         )
@@ -95,18 +114,21 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
 pub async fn store(Valid(novo): Valid<DadosDoProduto>) -> laravel::Result<Redirect> {
     let loja = loja_ativa()?;
     let nome = novo.nome.trim().to_string();
-    let (categoria, preco, disponivel) = (novo.categoria_id, novo.preco_centavos, novo.disponivel);
+    let combo = novo.combo.unwrap_or(false);
+    // Combo nasce indisponível: sem itens ele não pode ser vendido (D-32).
+    let (categoria, preco, disponivel) = (novo.categoria_id, novo.preco_centavos, novo.disponivel && !combo);
     let criado = em_loja(loja, async |tx| {
         db::query!(
             tx,
-            "INSERT INTO produtos (tenant_id, categoria_id, nome, preco_centavos, disponivel, created_at, updated_at)
-             VALUES ({loja}, {categoria}, {nome}, {preco}, {disponivel}, now(), now())"
+            "INSERT INTO produtos (tenant_id, categoria_id, nome, preco_centavos, disponivel, combo, created_at, updated_at)
+             VALUES ({loja}, {categoria}, {nome}, {preco}, {disponivel}, {combo}, now(), now())
+             RETURNING id"
         )
-        .insert()
+        .scalar::<i64>()
         .await
     })
     .await;
-    match criado {
+    let criado = match criado {
         Err(erro) if db::is_unique_violation(&erro) => invalid!(nome => "Já existe um produto com esse nome."),
         // CA3: a chave composta (loja, categoria) recusa categoria de outra loja.
         Err(erro) if db::is_foreign_key_violation(&erro) => {
@@ -115,6 +137,13 @@ pub async fn store(Valid(novo): Valid<DadosDoProduto>) -> laravel::Result<Redire
         resultado => resultado?,
     };
 
+    if combo && let Some(id) = criado {
+        inertia::flash(
+            "aviso",
+            format!("Combo {nome} criado. Monte os itens e deixe disponível."),
+        )?;
+        return Ok(redirect!(edit, id));
+    }
     inertia::flash("aviso", format!("Produto {nome} criado."))?;
     Ok(redirect!(index))
 }
@@ -126,7 +155,7 @@ pub async fn edit(usuario: Authenticated<User>, Params(id): Params<i64>) -> lara
     let encontrado = em_loja(loja, async |tx| {
         let produto = db::query!(
             tx,
-            "SELECT id, categoria_id, nome, preco_centavos, disponivel FROM produtos WHERE id = {id}"
+            "SELECT id, categoria_id, nome, preco_centavos, disponivel, combo FROM produtos WHERE id = {id}"
         )
         .select_as::<Produto>()
         .await?
@@ -141,24 +170,38 @@ pub async fn edit(usuario: Authenticated<User>, Params(id): Params<i64>) -> lara
         let grupos = db::query!(
             tx,
             "SELECT g.id, g.nome, g.minimo, g.maximo,
-                    coalesce((SELECT jsonb_agg(jsonb_build_object('id', o.id, 'nome', o.nome, 'preco_centavos', o.preco_centavos)
+                    coalesce((SELECT jsonb_agg(jsonb_build_object('id', o.id, 'nome', o.nome, 'preco_centavos', o.preco_centavos, 'produto_id', o.produto_id)
                                                ORDER BY o.ordem, o.id)
                               FROM opcoes o WHERE o.grupo_id = g.id), '[]') AS opcoes
              FROM grupos_de_opcoes g WHERE g.produto_id = {id} ORDER BY g.ordem, g.id"
         )
         .select_as::<Grupo>()
         .await?;
-        let problemas = catalogo::problemas(&catalogo::grupos_do_produto(tx, id).await?);
-        Ok(Some((produto, categorias, grupos, problemas)))
+        let problemas = catalogo::problemas_do_produto(tx, id).await?;
+        // Combo: itens fixos e produtos que podem entrar nele (combo não entra em combo).
+        let itens = db::query!(
+            tx,
+            "SELECT i.produto_id, p.nome, i.quantidade FROM itens_do_combo i JOIN produtos p ON p.id = i.produto_id
+             WHERE i.combo_id = {id} ORDER BY i.ordem, i.id"
+        )
+        .select_as::<ItemDoCombo>()
+        .await?;
+        let produtos = db::query!(
+            tx,
+            "SELECT id, nome, preco_centavos FROM produtos WHERE NOT combo ORDER BY nome"
+        )
+        .select_as::<ProdutoParaCombo>()
+        .await?;
+        Ok(Some((produto, categorias, grupos, problemas, itens, produtos)))
     })
     .await?;
-    let Some((produto, categorias, grupos, problemas)) = encontrado else {
+    let Some((produto, categorias, grupos, problemas, itens, produtos)) = encontrado else {
         laravel::abort!(404);
     };
 
     Ok(inertia::render(
         "Produtos/Edit",
-        props! { produto, categorias, grupos, problemas },
+        props! { produto, categorias, grupos, problemas, itens, produtos },
     ))
 }
 
@@ -169,7 +212,7 @@ pub async fn update(Params(id): Params<i64>, Valid(dados): Valid<DadosDoProduto>
     let alterados = em_loja(loja, async |tx| {
         // H28 CA3: produto com grupo inválido não fica disponível (D-31).
         if disponivel {
-            let problemas = catalogo::problemas(&catalogo::grupos_do_produto(tx, id).await?);
+            let problemas = catalogo::problemas_do_produto(tx, id).await?;
             if !problemas.is_empty() {
                 return Ok(Err(problemas.join(" ")));
             }
