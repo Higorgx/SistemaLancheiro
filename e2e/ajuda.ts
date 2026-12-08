@@ -99,3 +99,35 @@ export async function receberEmDinheiro(page: Page, total: string | RegExp = /^F
     await expect(page.getByRole('region', { name: 'Pagamento' })).toBeVisible();
     await receber.click();
 }
+
+/**
+ * Cria uma loja só deste teste, pelo cadastro, com uma categoria e um produto, e deixa a dona
+ * logada nela. Teste novo de navegador roda assim, sem depender do que outros testes fazem na
+ * Lancheria do Zé (C-011).
+ */
+export async function lojaPropria(page: Page, produto = { nome: 'Refrigerante lata', preco: '7,00' }) {
+    const marca = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+    const email = `dona-${marca}@lojapropria.test`;
+    await page.context().clearCookies();
+    await page.goto('/cadastro');
+    await page.getByLabel('Seu nome').fill('Dona da Loja Própria');
+    await page.getByLabel('E-mail').fill(email);
+    await page.getByLabel('Senha').fill('senha-da-loja');
+    await page.getByLabel('Nome da loja').fill(`Loja ${marca}`);
+    await page.getByRole('button', { name: 'Criar loja' }).click();
+    await expect(page.getByRole('heading', { name: 'Painel' })).toBeVisible();
+
+    await page.goto('/categorias');
+    await page.getByLabel('Nome da categoria').fill('Bebidas');
+    await page.getByRole('button', { name: 'Criar categoria' }).click();
+    await expect(page.getByLabel('Nome da categoria')).toHaveValue('');
+
+    await page.goto('/produtos');
+    const novo = page.getByRole('region', { name: 'Novo produto' });
+    await novo.getByLabel('Categoria').selectOption({ label: 'Bebidas' });
+    await novo.getByLabel('Nome').fill(produto.nome);
+    await novo.getByLabel('Preço (R$)').fill(produto.preco);
+    await novo.getByRole('button', { name: 'Criar produto' }).click();
+    await expect(novo.getByLabel('Nome')).toHaveValue('');
+    return { email };
+}

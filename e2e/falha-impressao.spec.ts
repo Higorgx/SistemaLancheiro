@@ -3,7 +3,7 @@
 
 import { expect, test } from '@playwright/test';
 
-import { abrirCaixa, entrar, receberEmDinheiro, USUARIOS } from './ajuda';
+import { abrirCaixa, lojaPropria, receberEmDinheiro } from './ajuda';
 
 interface Documento {
     id: string;
@@ -12,11 +12,13 @@ interface Documento {
 }
 
 test('a falha de impressão avisa no PDV e volta para a fila com "Tentar de novo"', async ({ page }) => {
-    await entrar(page, USUARIOS.gerenteZe);
+    // Loja própria: o agente pareado aqui não muda o Painel de outros testes (C-011).
+    await lojaPropria(page);
 
-    // Pareia um agente pela tela, como o gerente faria.
+    // Pareia um agente pela tela, como a dona faria.
     await page.goto('/impressoras');
-    await page.getByLabel('Nome do computador').fill(`Caixa e2e ${Date.now()}`);
+    const nome = `Caixa e2e ${Date.now()}`;
+    await page.getByLabel('Nome do computador').fill(nome);
     await page.getByRole('button', { name: 'Gerar código de pareamento' }).click();
     const codigo = (await page
         .getByRole('status')
@@ -77,4 +79,11 @@ test('a falha de impressão avisa no PDV e volta para a fila com "Tentar de novo
         headers: { ...agente, accept: 'application/json' },
     });
     expect(impresso.status()).toBe(204);
+
+    // Desligado pela tela, o agente perde o acesso (H44 CA2).
+    await page.goto('/impressoras');
+    await page.getByRole('button', { name: `Revogar ${nome}` }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Revogar agente' }).click();
+    await expect(page.getByRole('button', { name: `Revogar ${nome}` })).toHaveCount(0);
+    expect((await page.request.get('/agente/documentos', { headers: agente })).status()).toBe(401);
 });
