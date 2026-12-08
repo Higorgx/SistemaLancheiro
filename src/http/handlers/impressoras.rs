@@ -10,6 +10,7 @@ use laravel::validation::{ValidatesRequest, invalid};
 use serde::Serialize;
 
 use crate::acesso::{autorizar, exigir, loja_ativa};
+use crate::http::handlers::estacoes::Estacao;
 use crate::models::User;
 use crate::permissoes::Permissao;
 use crate::tenant::em_loja;
@@ -27,6 +28,13 @@ pub struct Impressora {
 pub struct Ponto {
     pub ponto: String,
     pub impressora_id: i64,
+}
+
+#[derive(Debug, Serialize, db::FromRow)]
+pub struct CategoriaComEstacao {
+    pub id: i64,
+    pub nome: String,
+    pub estacao_id: Option<i64>,
 }
 
 #[laravel::input]
@@ -56,31 +64,52 @@ impl ValidatesRequest for DadosDaImpressora {
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     exigir(usuario.id, Permissao::Impressoras).await?;
     let loja = loja_ativa()?;
-    let (impressoras, pontos, documentos_ativos) = em_loja(loja, async |tx| {
-        let impressoras = db::query!(
-            tx,
-            "SELECT id, nome, conexao, endereco, largura_mm FROM impressoras ORDER BY nome"
-        )
-        .select_as::<Impressora>()
+    let (impressoras, pontos, documentos_ativos, estacoes, categorias, separar_por_estacao) =
+        em_loja(loja, async |tx| {
+            let impressoras = db::query!(
+                tx,
+                "SELECT id, nome, conexao, endereco, largura_mm FROM impressoras ORDER BY nome"
+            )
+            .select_as::<Impressora>()
+            .await?;
+            let pontos = db::query!(
+                tx,
+                "SELECT ponto, impressora_id FROM pontos_de_impressao ORDER BY ponto"
+            )
+            .select_as::<Ponto>()
+            .await?;
+            let documentos_ativos = db::query!(tx, "SELECT documento FROM documentos_ativos ORDER BY documento")
+                .select_as::<(String,)>()
+                .await?
+                .into_iter()
+                .map(|(documento,)| documento)
+                .collect::<Vec<_>>();
+            let estacoes = db::query!(
+                tx,
+                "SELECT id, nome, impressora_id, padrao FROM estacoes ORDER BY padrao DESC, nome"
+            )
+            .select_as::<Estacao>()
+            .await?;
+            let categorias = db::query!(tx, "SELECT id, nome, estacao_id FROM categorias ORDER BY ordem, nome")
+                .select_as::<CategoriaComEstacao>()
+                .await?;
+            let separar_por_estacao = db::query!(tx, "SELECT separar_por_estacao FROM configuracoes_loja")
+                .scalar::<bool>()
+                .await?
+                .unwrap_or(false);
+            Ok((
+                impressoras,
+                pontos,
+                documentos_ativos,
+                estacoes,
+                categorias,
+                separar_por_estacao,
+            ))
+        })
         .await?;
-        let pontos = db::query!(
-            tx,
-            "SELECT ponto, impressora_id FROM pontos_de_impressao ORDER BY ponto"
-        )
-        .select_as::<Ponto>()
-        .await?;
-        let documentos_ativos = db::query!(tx, "SELECT documento FROM documentos_ativos ORDER BY documento")
-            .select_as::<(String,)>()
-            .await?
-            .into_iter()
-            .map(|(documento,)| documento)
-            .collect::<Vec<_>>();
-        Ok((impressoras, pontos, documentos_ativos))
-    })
-    .await?;
     Ok(inertia::render(
         "Impressoras/Index",
-        props! { impressoras, pontos, documentos_ativos },
+        props! { impressoras, pontos, documentos_ativos, estacoes, categorias, separar_por_estacao },
     ))
 }
 

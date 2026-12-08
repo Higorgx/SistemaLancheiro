@@ -15,6 +15,9 @@ pub struct VendaDoAparelho {
     pub catalogo_versao: i64,
     pub itens: Vec<ItemVendido>,
     pub total_centavos: i64,
+    /// Mesa ou comanda do pedido, quando houver; sai na comanda da cozinha (RF-07 CA4).
+    #[serde(default)]
+    pub mesa_ou_comanda: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -216,11 +219,19 @@ pub async fn criar(
         evento.criado_em,
     );
     let total = venda.total_centavos;
+    let mesa = venda
+        .mesa_ou_comanda
+        .as_deref()
+        .map(str::trim)
+        .filter(|mesa| !mesa.is_empty());
+    if mesa.is_some_and(|mesa| mesa.chars().count() > 20) {
+        return Ok(Err("Mesa ou comanda com mais de 20 caracteres.".to_string()));
+    }
     let venda_id = db::query!(
         tx,
         "INSERT INTO vendas (tenant_id, uuid, numero, aparelho, usuario_id, catalogo_versao, total_centavos,
-                             criada_no_aparelho_em, created_at, updated_at)
-         VALUES ({loja}, {uuid}, {numero}, {aparelho}, {usuario_id}, {versao}, {total}, {criada}, now(), now())
+                             mesa_ou_comanda, criada_no_aparelho_em, created_at, updated_at)
+         VALUES ({loja}, {uuid}, {numero}, {aparelho}, {usuario_id}, {versao}, {total}, {mesa}, {criada}, now(), now())
          RETURNING id"
     )
     .scalar::<i64>()
@@ -251,22 +262,87 @@ pub async fn criar(
 
     // Comanda da cozinha (H34 CA1): vai para a fila de impressão e avisa a tela da cozinha. O aviso
     // sai pela fila de transmissão só depois do commit; se a transação desfizer, ele some junto.
-    let comanda = comanda_da_cozinha(numero, &itens);
-    db::query!(
-        tx,
-        "INSERT INTO documentos_impressao (tenant_id, tipo, conteudo, created_at, updated_at)
-         VALUES ({loja}, 'comanda_cozinha', {comanda}, now(), now())"
-    )
-    .insert()
-    .await?;
+    // Com a separação ligada (H43), sai uma comanda por estação, só com os itens dela.
+    for (estacao, nome, itens) in comandas_por_estacao(tx, &itens).await? {
+        let comanda = comanda_da_cozinha(numero, nome.as_deref(), mesa, &itens);
+        db::query!(
+            tx,
+            "INSERT INTO documentos_impressao (tenant_id, tipo, conteudo, estacao_id, created_at, updated_at)
+             VALUES ({loja}, 'comanda_cozinha', {comanda}, {estacao}, now(), now())"
+        )
+        .insert()
+        .await?;
+    }
     PedidoConfirmado::new(loja, uuid, numero).dispatch().await?;
     Ok(Ok(()))
 }
 
-/// Texto da comanda da cozinha: quantidade e nome do item, e embaixo o que vem junto, as opções e a
-/// observação, nunca escondida (docs/design.md, 6.2).
-pub fn comanda_da_cozinha(numero: &str, itens: &[ItemConferido]) -> String {
-    let mut linhas = vec![format!("COZINHA - Pedido {numero}")];
+/// Uma comanda por estação quando a loja separa; senão, uma só, sem estação.
+async fn comandas_por_estacao(
+    tx: &mut AnyTransaction<'_>,
+    itens: &[ItemConferido],
+) -> laravel::Result<Vec<(Option<i64>, Option<String>, Vec<ItemConferido>)>> {
+    let separar = db::query!(tx, "SELECT separar_por_estacao FROM configuracoes_loja")
+        .scalar::<bool>()
+        .await?
+        .unwrap_or(false);
+    if !separar {
+        return Ok(vec![(None, None, itens.to_vec())]);
+    }
+    let da_categoria: std::collections::HashMap<i64, i64> = db::query!(
+        tx,
+        "SELECT p.id, c.estacao_id FROM produtos p JOIN categorias c ON c.id = p.categoria_id
+         WHERE c.estacao_id IS NOT NULL"
+    )
+    .select_as::<(i64, i64)>()
+    .await?
+    .into_iter()
+    .collect();
+    let estacoes: std::collections::HashMap<i64, (String, bool)> =
+        db::query!(tx, "SELECT id, nome, padrao FROM estacoes")
+            .select_as::<(i64, String, bool)>()
+            .await?
+            .into_iter()
+            .map(|(id, nome, padrao)| (id, (nome, padrao)))
+            .collect();
+    let padrao = estacoes.iter().find(|(_, (_, padrao))| *padrao).map(|(id, _)| *id);
+    Ok(
+        separar_por_estacao(itens, |produto| da_categoria.get(&produto).copied(), padrao)
+            .into_iter()
+            .map(|(estacao, itens)| {
+                let nome = estacao.and_then(|id| estacoes.get(&id)).map(|(nome, _)| nome.clone());
+                (estacao, nome, itens)
+            })
+            .collect(),
+    )
+}
+
+/// Agrupa os itens pela estação da categoria; categoria sem estação vai para a padrão (RF-07 CA2).
+/// As estações saem na ordem em que aparecem no pedido.
+pub fn separar_por_estacao(
+    itens: &[ItemConferido],
+    estacao_da_categoria: impl Fn(i64) -> Option<i64>,
+    padrao: Option<i64>,
+) -> Vec<(Option<i64>, Vec<ItemConferido>)> {
+    let mut grupos: Vec<(Option<i64>, Vec<ItemConferido>)> = Vec::new();
+    for item in itens {
+        let estacao = estacao_da_categoria(item.produto_id).or(padrao);
+        match grupos.iter_mut().find(|(outra, _)| *outra == estacao) {
+            Some((_, da_estacao)) => da_estacao.push(item.clone()),
+            None => grupos.push((estacao, vec![item.clone()])),
+        }
+    }
+    grupos
+}
+
+/// Texto da comanda da cozinha: estação (ou COZINHA), pedido e mesa/comanda; depois quantidade e nome
+/// do item, e embaixo o que vem junto, as opções e a observação, nunca escondida (docs/design.md, 6.2).
+pub fn comanda_da_cozinha(numero: &str, estacao: Option<&str>, mesa: Option<&str>, itens: &[ItemConferido]) -> String {
+    let destino = estacao.map_or_else(|| "COZINHA".to_string(), str::to_uppercase);
+    let mut linhas = vec![format!("{destino} - Pedido {numero}")];
+    if let Some(mesa) = mesa {
+        linhas.push(format!("Mesa/comanda: {mesa}"));
+    }
     for item in itens {
         linhas.push(format!("{}x {}", item.quantidade, item.nome));
         if !item.inclui.is_empty() {
@@ -360,6 +436,7 @@ mod tests {
             catalogo_versao: 7,
             itens,
             total_centavos: total,
+            mesa_ou_comanda: None,
         }
     }
 
@@ -389,9 +466,52 @@ mod tests {
         lanche.quantidade = 2;
         let itens = conferir(&catalogo(), &venda(vec![lanche, item(4, 3900, vec![])], 10300)).unwrap();
         assert_eq!(
-            comanda_da_cozinha("A1B2-0001", &itens),
+            comanda_da_cozinha("A1B2-0001", None, None, &itens),
             "COZINHA - Pedido A1B2-0001\n2x X-Salada\n   Ao ponto\n   + Bacon\n   Obs.: sem tomate\n\
              1x Combo\n   Inclui 1 Refrigerante"
+        );
+    }
+
+    // H43 CA2 e CA3: cada item vai para a estação da categoria; sem estação, para a padrão; cada grupo
+    // só com os próprios itens.
+    #[test]
+    fn separa_os_itens_pela_estacao_da_categoria() {
+        let itens = conferir(
+            &catalogo(),
+            &venda(
+                vec![
+                    item(1, 2800, vec![100]),
+                    item(4, 3900, vec![]),
+                    item(1, 2800, vec![100]),
+                ],
+                9500,
+            ),
+        )
+        .unwrap();
+        // Produto 1 na estação 10 (chapa); produto 4 sem estação, vai para a padrão (20).
+        let grupos = separar_por_estacao(&itens, |produto| (produto == 1).then_some(10), Some(20));
+        assert_eq!(grupos.len(), 2);
+        assert_eq!(grupos[0].0, Some(10));
+        assert!(grupos[0].1.iter().all(|item| item.produto_id == 1));
+        assert_eq!(grupos[0].1.len(), 2);
+        assert_eq!(grupos[1].0, Some(20));
+        assert_eq!(grupos[1].1.len(), 1);
+        assert_eq!(grupos[1].1[0].produto_id, 4);
+
+        // Sem estação padrão, o que não tem estação fica num grupo sem estação.
+        let sem_padrao = separar_por_estacao(&itens, |produto| (produto == 1).then_some(10), None);
+        assert_eq!(sem_padrao[1].0, None);
+    }
+
+    // H43 CA4: a comanda traz a estação, o pedido, a mesa/comanda e as observações.
+    #[test]
+    fn comanda_da_estacao_traz_estacao_pedido_mesa_e_observacao() {
+        let mut lanche = item(1, 2800, vec![100]);
+        lanche.observacao = Some("sem cebola".to_string());
+        let itens = conferir(&catalogo(), &venda(vec![lanche], 2800)).unwrap();
+        assert_eq!(
+            comanda_da_cozinha("A1B2-0002", Some("Chapa"), Some("Mesa 4"), &itens),
+            "CHAPA - Pedido A1B2-0002\nMesa/comanda: Mesa 4\n1x X-Salada\n   Ao ponto\n   Obs.: sem cebola"
         );
     }
 

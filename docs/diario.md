@@ -319,3 +319,4 @@ Dúvidas: nenhuma. O CA3 do plano foi ajustado: a exigência de login na página
 - 2026-12-08 H42: documentos do caixa e do balcão ligam e desligam um a um (tabela documentos_ativos, com RLS e no cruzamento); sangria, suprimento, comprovante de pagamento e fechamento só entram na fila quando ativos. Fiscal, ficha, retirada e pré-conta ficam só na chave até as fases que criam esses documentos.
 - 2026-12-08 PU-015: transporte SMTP (lettre, STARTTLS, TLS verificado) e comando email:teste; aguardando a senha de app no .env.
 - 2026-12-08 PU-015: e-mail real pelo Resend (nativo do framework) com a chave do usuário; teste enviado. Domínio próprio ainda pendente.
+- 2026-12-08 H43: estações da cozinha (tabela estacoes com RLS e no cruzamento), estação por categoria e padrão, comanda separada por estação com mesa/comanda; estação sem impressora segura a comanda na fila. D-40.

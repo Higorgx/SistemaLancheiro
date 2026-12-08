@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 
@@ -19,6 +19,16 @@ interface Props {
     impressoras: Impressora[];
     pontos: { ponto: NomeDoPonto; impressora_id: number }[];
     documentos_ativos: string[];
+    estacoes: Estacao[];
+    categorias: { id: number; nome: string; estacao_id: number | null }[];
+    separar_por_estacao: boolean;
+}
+
+interface Estacao {
+    id: number;
+    nome: string;
+    impressora_id: number | null;
+    padrao: boolean;
 }
 
 const PONTOS: [NomeDoPonto, string, string][] = [
@@ -252,7 +262,150 @@ function DocumentosAtivos({ ativos }: { ativos: string[] }) {
     );
 }
 
-export default function Impressoras({ impressoras, pontos, documentos_ativos }: Props) {
+/** Cadastro e edição de uma estação da cozinha (H43). */
+function FormularioDaEstacao({ estacao, impressoras }: { estacao?: Estacao; impressoras: Impressora[] }) {
+    const formulario = useForm({
+        nome: estacao?.nome ?? '',
+        impressora_id: String(estacao?.impressora_id ?? ''),
+        padrao: estacao?.padrao ?? false,
+    });
+    const salvar = (evento: FormEvent) => {
+        evento.preventDefault();
+        formulario.transform((dados) => ({
+            ...dados,
+            impressora_id: dados.impressora_id ? Number(dados.impressora_id) : null,
+        }));
+        const opcoes = { preserveScroll: true, onSuccess: () => !estacao && formulario.reset() };
+        if (estacao) formulario.put(`/estacoes/${estacao.id}`, opcoes);
+        else formulario.post('/estacoes', opcoes);
+    };
+    const rotulo = estacao ? `Estação ${estacao.nome}` : 'Nova estação';
+    return (
+        <form onSubmit={salvar} aria-label={rotulo} className="flex flex-col gap-3 rounded-ui bg-papel p-4">
+            <Campo
+                rotulo="Nome da estação"
+                value={formulario.data.nome}
+                onChange={(evento) => formulario.setData('nome', evento.target.value)}
+                maxLength={40}
+                autoComplete="off"
+                placeholder="Ex.: Chapa"
+                required
+                erro={formulario.errors.nome}
+            />
+            <label className="flex flex-col gap-1">
+                <span className="font-semibold">Impressora da estação</span>
+                <select
+                    value={formulario.data.impressora_id}
+                    onChange={(evento) => formulario.setData('impressora_id', evento.target.value)}
+                    className={classeDoSelect}
+                >
+                    <option value="">Sem impressora (a comanda espera na fila)</option>
+                    {impressoras.map((impressora) => (
+                        <option key={impressora.id} value={impressora.id}>
+                            {impressora.nome}
+                        </option>
+                    ))}
+                </select>
+                {formulario.errors.impressora_id && (
+                    <span role="alert" className="text-apoio text-ketchup">
+                        {formulario.errors.impressora_id}
+                    </span>
+                )}
+            </label>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                <input
+                    type="checkbox"
+                    checked={formulario.data.padrao}
+                    onChange={(evento) => formulario.setData('padrao', evento.target.checked)}
+                    className="size-5 accent-(--color-chapa)"
+                />
+                Estação padrão (recebe as categorias sem estação)
+            </label>
+            <Botao type="submit" className="self-start" disabled={formulario.processing}>
+                {estacao ? 'Salvar estação' : 'Cadastrar estação'}
+            </Botao>
+        </form>
+    );
+}
+
+/** Separação ligada ou não, estações e a estação de cada categoria (H43, RF-07). */
+function CozinhaPorEstacao({ impressoras, estacoes, categorias, separar_por_estacao }: Props) {
+    const separacao = useForm({ separar: separar_por_estacao });
+    const salvarSeparacao = (evento: FormEvent) => {
+        evento.preventDefault();
+        separacao.put('/separacao-por-estacao', { preserveScroll: true });
+    };
+    const ligarCategoria = (categoria: number, estacao: string) =>
+        router.put(
+            `/categorias/${categoria}/estacao`,
+            { estacao_id: estacao ? Number(estacao) : null },
+            { preserveScroll: true },
+        );
+    return (
+        <section aria-labelledby="cozinha-por-estacao" className="flex flex-col gap-4">
+            <h2 id="cozinha-por-estacao" className="text-produto font-bold">
+                Cozinha por estação
+            </h2>
+            <form onSubmit={salvarSeparacao} aria-label="Separação por estação" className="flex flex-col gap-2">
+                <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                    <input
+                        type="checkbox"
+                        checked={separacao.data.separar}
+                        onChange={(evento) => separacao.setData('separar', evento.target.checked)}
+                        className="size-5 accent-(--color-chapa)"
+                    />
+                    Separar a comanda por estação
+                </label>
+                <p className="text-apoio text-chapa-suave">
+                    Desligada, sai uma comanda única no ponto da cozinha. Ligada, cada estação recebe só os itens das
+                    suas categorias.
+                </p>
+                {separacao.errors.separar && (
+                    <p role="alert" className="text-apoio text-ketchup">
+                        {separacao.errors.separar}
+                    </p>
+                )}
+                <Botao type="submit" className="self-start" disabled={separacao.processing}>
+                    Salvar separação
+                </Botao>
+            </form>
+            {estacoes.map((estacao) => (
+                <FormularioDaEstacao
+                    key={`${estacao.id}-${estacao.nome}-${estacao.impressora_id}-${estacao.padrao}`}
+                    estacao={estacao}
+                    impressoras={impressoras}
+                />
+            ))}
+            <FormularioDaEstacao impressoras={impressoras} />
+            {estacoes.length > 0 && (
+                <div className="flex flex-col gap-2">
+                    <h3 className="font-semibold">Estação de cada categoria</h3>
+                    {categorias.map((categoria) => (
+                        <label key={categoria.id} className="flex items-center justify-between gap-3">
+                            <span>{categoria.nome}</span>
+                            <select
+                                aria-label={`Estação de ${categoria.nome}`}
+                                value={String(categoria.estacao_id ?? '')}
+                                onChange={(evento) => ligarCategoria(categoria.id, evento.target.value)}
+                                className={classeDoSelect}
+                            >
+                                <option value="">Estação padrão</option>
+                                {estacoes.map((estacao) => (
+                                    <option key={estacao.id} value={estacao.id}>
+                                        {estacao.nome}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    ))}
+                </div>
+            )}
+        </section>
+    );
+}
+
+export default function Impressoras(props: Props) {
+    const { impressoras, pontos, documentos_ativos } = props;
     const [editando, setEditando] = useState<number | null>(null);
     return (
         <>
@@ -309,16 +462,12 @@ export default function Impressoras({ impressoras, pontos, documentos_ativos }: 
                 </section>
                 <div className="flex flex-col gap-8 self-start">
                     <section className="rounded-ui bg-papel p-4">
-                        <Pontos
-                            key={JSON.stringify(pontos)}
-                            impressoras={impressoras}
-                            pontos={pontos}
-                            documentos_ativos={documentos_ativos}
-                        />
+                        <Pontos key={JSON.stringify(pontos)} {...props} />
                     </section>
                     <section className="rounded-ui bg-papel p-4">
                         <DocumentosAtivos key={documentos_ativos.join()} ativos={documentos_ativos} />
                     </section>
+                    <CozinhaPorEstacao key={String(props.separar_por_estacao)} {...props} />
                 </div>
             </div>
         </>

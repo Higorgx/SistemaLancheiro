@@ -136,6 +136,22 @@ pub async fn impressora_do_documento(
     .next())
 }
 
+/// Impressora (id, nome, largura) de uma estação da cozinha; `None` se ela ainda não tem impressora.
+pub async fn impressora_da_estacao(
+    tx: &mut db::AnyTransaction<'_>,
+    estacao: i64,
+) -> laravel::Result<Option<(i64, String, i16)>> {
+    Ok(db::query!(
+        tx,
+        "SELECT i.id, i.nome, i.largura_mm FROM estacoes e
+         JOIN impressoras i ON i.id = e.impressora_id WHERE e.id = {estacao}"
+    )
+    .select_as::<(i64, String, i16)>()
+    .await?
+    .into_iter()
+    .next())
+}
+
 /// Põe um documento na fila da loja, no estado `pendente` (RN-09: nada se perde se a impressora falhar).
 pub async fn enfileirar(loja: i64, tipo: &str, conteudo: &str) -> laravel::Result<DocumentoImpressao> {
     em_loja(loja, async |_| {
@@ -206,13 +222,16 @@ pub async fn loja_do_agente(token: Option<&str>) -> laravel::Result<i64> {
 }
 
 /// Documentos que a loja ainda precisa imprimir: novos e os que falharam, do mais antigo ao mais novo.
+/// Comanda de estação sem impressora fica retida até a estação ganhar uma (RF-07, erro).
 pub async fn fila_da_loja(loja: i64) -> laravel::Result<Vec<DocumentoParaImprimir>> {
     em_loja(loja, async |tx| {
         db::query!(
             tx,
-            "SELECT id, tipo, conteudo FROM documentos_impressao
-             WHERE estado IN ('pendente', 'falha')
-             ORDER BY created_at, id"
+            "SELECT d.id, d.tipo, d.conteudo FROM documentos_impressao d
+             LEFT JOIN estacoes e ON e.id = d.estacao_id
+             WHERE d.estado IN ('pendente', 'falha')
+               AND (d.estacao_id IS NULL OR e.impressora_id IS NOT NULL)
+             ORDER BY d.created_at, d.id"
         )
         .select_as::<DocumentoParaImprimir>()
         .await

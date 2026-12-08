@@ -615,3 +615,20 @@ Alternativas:
 
 Afeta comportamento visível? Sim: botões do Pix no PDV, lista "Pix a confirmar" no Caixa e campo do Pix no fechamento.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+
+## D-40 [A] Estações da cozinha: padrão, impressora e mesa/comanda
+Contexto: o RF-07 pede a comanda separada por estação, com estação padrão, impressora compartilhável e mesa/comanda na comanda. As vendas ainda não têm mesa (o atendimento em mesa vem numa fase seguinte) e o RF não diz como a estação padrão é escolhida.
+
+Decisão:
+- A separação é uma chave da loja (`configuracoes_loja.separar_por_estacao`), desligada por padrão; só liga com uma estação cadastrada.
+- Uma estação é a padrão por loja: a primeira cadastrada vira padrão, e marcar outra desmarca a anterior. Categoria sem estação vai para a padrão.
+- A estação pode ficar sem impressora; a comanda dela fica pendente na fila e o agente só a recebe quando a estação ganha uma impressora. Separação desligada continua com uma comanda única no ponto da cozinha.
+- A venda aceita `mesa_ou_comanda` (opcional, até 20 caracteres) e a comanda mostra a linha "Mesa/comanda" quando há valor. O PDV passa a mandar esse campo quando o atendimento em mesa existir.
+- A configuração fica na tela Impressoras, com a permissão de impressoras.
+
+Alternativas:
+- Mandar a comanda de estação sem impressora para a impressora da cozinha: o RF diz que ela fica na fila.
+- Esperar a fase de mesas para mostrar mesa/comanda: o CA4 ficaria sem teste.
+
+Afeta comportamento visível? Sim: seção "Cozinha por estação" na tela Impressoras e o cabeçalho da comanda.
+Data: 2026-12-08. Registrada por: agente, em modo autônomo.
