@@ -20,5 +20,6 @@ pub mod segundo_fator;
 pub mod sincronizacao;
 pub mod tenant;
 pub mod testing;
+pub mod vendas;
 
 pub use app::{configure, create};

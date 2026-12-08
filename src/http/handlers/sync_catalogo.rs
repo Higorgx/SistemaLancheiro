@@ -4,9 +4,9 @@ use laravel::auth::Authenticated;
 use laravel::db;
 use laravel::http::StatusCode;
 use laravel::prelude::*;
-use serde::{Deserialize, Serialize};
 
 use crate::acesso::{exigir, loja_ativa};
+use crate::catalogo;
 use crate::models::User;
 use crate::permissoes::Permissao;
 use crate::tenant::em_loja;
@@ -16,58 +16,6 @@ pub struct VersaoDoAparelho {
     /// Versão que o aparelho já tem; sem ela (ou inválida), o aparelho não tem catálogo nenhum.
     #[validate(min_value(0))]
     versao: Option<i64>,
-}
-
-#[derive(Debug, Serialize, db::FromRow)]
-struct Categoria {
-    id: i64,
-    nome: String,
-    ordem: i32,
-}
-
-#[derive(Debug, Serialize, db::FromRow)]
-struct Produto {
-    id: i64,
-    categoria_id: i64,
-    nome: String,
-    preco_centavos: i64,
-    disponivel: bool,
-    combo: bool,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-struct Opcao {
-    id: i64,
-    nome: String,
-    preco_centavos: i64,
-    produto_id: Option<i64>,
-}
-
-#[derive(Debug, Serialize, db::FromRow)]
-struct Grupo {
-    id: i64,
-    produto_id: i64,
-    nome: String,
-    minimo: i16,
-    maximo: i16,
-    #[db(json)]
-    opcoes: Vec<Opcao>,
-}
-
-#[derive(Debug, Serialize, db::FromRow)]
-struct ItemDoCombo {
-    combo_id: i64,
-    produto_id: i64,
-    quantidade: i16,
-}
-
-#[derive(Debug, Serialize)]
-pub struct Catalogo {
-    versao: i64,
-    categorias: Vec<Categoria>,
-    produtos: Vec<Produto>,
-    grupos: Vec<Grupo>,
-    itens_do_combo: Vec<ItemDoCombo>,
 }
 
 /// Catálogo inteiro quando a loja tem versão mais nova que a do aparelho; 204 quando não tem (CA2).
@@ -89,39 +37,18 @@ pub async fn index(
         if versao <= do_aparelho {
             return Ok(None);
         }
-        let categorias = db::query!(tx, "SELECT id, nome, ordem FROM categorias ORDER BY ordem, id")
-            .select_as::<Categoria>()
-            .await?;
-        let produtos = db::query!(
+        let catalogo = catalogo::atual(tx, versao).await?;
+        // Cópia da versão servida: a venda feita com ela é conferida por ela (H33 CA2).
+        let dados = serde_json::to_string(&catalogo)?;
+        db::query!(
             tx,
-            "SELECT id, categoria_id, nome, preco_centavos, disponivel, combo FROM produtos ORDER BY nome, id"
+            "INSERT INTO catalogos_servidos (tenant_id, versao, dados, created_at, updated_at)
+             VALUES ({loja}, {versao}, {dados}::jsonb, now(), now())
+             ON CONFLICT (tenant_id, versao) DO NOTHING"
         )
-        .select_as::<Produto>()
+        .insert()
         .await?;
-        let grupos = db::query!(
-            tx,
-            "SELECT g.id, g.produto_id, g.nome, g.minimo, g.maximo,
-                    coalesce((SELECT jsonb_agg(jsonb_build_object('id', o.id, 'nome', o.nome,
-                                               'preco_centavos', o.preco_centavos, 'produto_id', o.produto_id)
-                                               ORDER BY o.ordem, o.id)
-                              FROM opcoes o WHERE o.grupo_id = g.id), '[]') AS opcoes
-             FROM grupos_de_opcoes g ORDER BY g.produto_id, g.ordem, g.id"
-        )
-        .select_as::<Grupo>()
-        .await?;
-        let itens_do_combo = db::query!(
-            tx,
-            "SELECT combo_id, produto_id, quantidade FROM itens_do_combo ORDER BY combo_id, ordem, id"
-        )
-        .select_as::<ItemDoCombo>()
-        .await?;
-        Ok(Some(Catalogo {
-            versao,
-            categorias,
-            produtos,
-            grupos,
-            itens_do_combo,
-        }))
+        Ok(Some(catalogo))
     })
     .await?;
 

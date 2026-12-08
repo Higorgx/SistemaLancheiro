@@ -498,3 +498,21 @@ Alternativas:
 
 Afeta comportamento visível? Sim: "É um combo" no cadastro e as seções "Itens do combo" e "Escolhas do combo" na página do produto.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+
+## D-33 [A] Venda confirmada no PDV e conferida pela versão do catálogo que o aparelho usou
+
+Contexto: a H33 pede que o servidor confira opções e preços "pelo catálogo da versão informada", mas a versão sobe a cada alteração e o banco só guarda o catálogo atual. O pagamento só chega na Fase 5, e o PDV já tem o botão "Receber".
+
+Decisão:
+- Cada versão que `/sync/catalogo` entrega a um aparelho é guardada em `catalogos_servidos`. A venda é conferida pela cópia da versão que o aparelho usou. Versão que nunca foi entregue rejeita a venda. Assim, venda feita sem internet com o preço da época confere pelo preço da época.
+- Até a Fase 5, "Receber" confirma o pedido sem registrar pagamento: grava a venda no aparelho e enfileira `venda_criada`. Na Fase 5, "Receber" abre o pagamento antes de confirmar.
+- O número da venda é o prefixo do aparelho (4 caracteres, criado na primeira venda e guardado nele) mais a sequência do aparelho, com 4 dígitos.
+- Os itens da venda guardam nome, opções e preço congelados em JSON, sem chave estrangeira para o produto: mudar o catálogo depois não muda a venda.
+
+Alternativas:
+- Conferir pelo catálogo atual: rejeitaria a venda feita sem internet logo antes de uma mudança de preço.
+- Guardar uma cópia a cada alteração do catálogo: grava versões que nenhum aparelho usou.
+- Botão separado "Confirmar pedido": seria um segundo botão principal no PDV, e o desenho (6.1) só tem "Receber".
+
+Afeta comportamento visível? Sim: "Receber" confirma o pedido e mostra "Pedido A1B2-0001 confirmado.".
+Data: 2026-12-08. Registrada por: agente, em modo autônomo.

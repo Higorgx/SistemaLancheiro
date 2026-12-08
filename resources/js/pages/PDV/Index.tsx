@@ -5,7 +5,9 @@ import { useId, useMemo, useState } from 'react';
 import { semAcento, useCatalogo, type Catalogo, type Produto } from '@/catalogo';
 import { useTelaLarga } from '@/components/navegacao';
 import { gruposDe, itensFixos, PainelDeOpcoes, type Escolha, type ItemMontado } from '@/components/painel-de-opcoes';
+import { avisar } from '@/components/retorno';
 import { Botao, Carregando, Comanda, NumeroAnimado, Selo, Vazio } from '@/components/ui';
+import { prefixoDoAparelho, proximaSequencia, registrarEvento } from '@/fila';
 import { reais } from '@/formatos';
 import { naOperacao } from '@/layouts/Operacao';
 
@@ -172,6 +174,49 @@ export default function PDV() {
         });
     }
 
+    const [confirmando, setConfirmando] = useState(false);
+
+    /** Grava a venda no aparelho primeiro e enfileira `venda_criada` (H33 CA1, D-07). */
+    async function confirmar() {
+        const loja = props.auth.loja?.id;
+        const usuario = props.auth.usuario?.id;
+        if (!catalogo || itens.length === 0 || loja === undefined || usuario === undefined || confirmando) return;
+        setConfirmando(true);
+        try {
+            const sequencia = proximaSequencia();
+            const aparelho = prefixoDoAparelho();
+            const numero = `${aparelho}-${String(sequencia).padStart(4, '0')}`;
+            await registrarEvento({
+                id: crypto.randomUUID(),
+                loja,
+                usuario,
+                tipo: 'venda_criada',
+                aparelho,
+                sequencia,
+                estado: 'pendente',
+                criado_em: new Date().toISOString(),
+                dados: {
+                    numero,
+                    catalogo_versao: catalogo.versao,
+                    total_centavos: total,
+                    itens: itens.map((item) => ({
+                        produto_id: item.produto_id,
+                        quantidade: item.quantidade,
+                        preco_centavos: item.preco_centavos,
+                        observacao: item.observacao,
+                        opcoes: item.escolhas.map((escolha) => escolha.opcao_id),
+                    })),
+                },
+            });
+            setItens([]);
+            avisar(`Pedido ${numero} confirmado.`);
+        } catch {
+            avisar('Não deu para gravar o pedido neste aparelho. Tente de novo.', 'erro');
+        } finally {
+            setConfirmando(false);
+        }
+    }
+
     function tocar(produto: Produto) {
         if (!catalogo) return;
         if (gruposDe(catalogo, produto).length > 0) {
@@ -315,7 +360,13 @@ export default function PDV() {
                 >
                     Cancelar pedido
                 </Botao>
-                <Botao variante="principal" atalho="F9" className="min-h-14 md:ml-auto" disabled>
+                <Botao
+                    variante="principal"
+                    atalho="F9"
+                    className="min-h-14 md:ml-auto"
+                    disabled={itens.length === 0 || confirmando}
+                    onClick={() => void confirmar()}
+                >
                     Receber {reais(total)}
                 </Botao>
             </footer>

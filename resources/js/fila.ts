@@ -71,6 +71,44 @@ async function pendentesDa({ loja, usuario }: Sessao): Promise<EventoLocal[]> {
     }
 }
 
+const CHAVE_APARELHO = 'lancheiro:aparelho';
+const CHAVE_SEQUENCIA = 'lancheiro:sequencia';
+
+/** Prefixo deste aparelho no número das vendas, criado na primeira venda e guardado nele. */
+export function prefixoDoAparelho(): string {
+    let prefixo = localStorage.getItem(CHAVE_APARELHO);
+    if (!prefixo) {
+        prefixo = crypto.randomUUID().replace(/-/g, '').slice(0, 4).toUpperCase();
+        localStorage.setItem(CHAVE_APARELHO, prefixo);
+    }
+    return prefixo;
+}
+
+// ponytail: contador no localStorage, sem trava entre abas; duas abas do PDV no mesmo aparelho podem repetir o número.
+/** Próximo número da sequência deste aparelho: ordena os eventos e numera as vendas. */
+export function proximaSequencia(): number {
+    const proxima = Number(localStorage.getItem(CHAVE_SEQUENCIA) ?? '0') + 1;
+    localStorage.setItem(CHAVE_SEQUENCIA, String(proxima));
+    return proxima;
+}
+
+/** Grava o evento no aparelho como pendente e tenta enviar já, se houver internet. */
+export async function registrarEvento(evento: EventoLocal): Promise<void> {
+    const banco = await abrir();
+    try {
+        const transacao = banco.transaction(LOJA_EVENTOS, 'readwrite');
+        transacao.objectStore(LOJA_EVENTOS).put(evento);
+        await new Promise<void>((resolver, rejeitar) => {
+            transacao.oncomplete = () => resolver();
+            transacao.onerror = () => rejeitar(transacao.error);
+        });
+    } finally {
+        banco.close();
+    }
+    await atualizarPendentes();
+    if (sessaoAtual) void enviarPendentes(sessaoAtual);
+}
+
 async function registrarResultados(eventos: EventoLocal[], resultados: ResultadoDoServidor[]) {
     const porId = new Map(resultados.map((resultado) => [resultado.id, resultado]));
     const banco = await abrir();

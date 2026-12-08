@@ -2,6 +2,7 @@
 //! o produto e quanto custa um item com as opções escolhidas.
 
 use laravel::db::{self, AnyTransaction};
+use serde::{Deserialize, Serialize};
 
 /// O que a validação precisa saber de um grupo de opções.
 #[derive(Debug, Clone, PartialEq)]
@@ -128,6 +129,97 @@ pub fn preco_do_combo(preco_do_combo: i64, escolhas: &[EscolhaNoCombo], adiciona
 /// muda nada (H28 CA4, RF-03 CA2 e CA3).
 pub fn preco_do_item(preco_do_produto: i64, opcoes_escolhidas: &[i64]) -> i64 {
     preco_do_produto + opcoes_escolhidas.iter().sum::<i64>()
+}
+
+// Catálogo servido ao PDV (H30) e guardado por versão para conferir a venda (H33).
+
+#[derive(Debug, Clone, Serialize, Deserialize, db::FromRow)]
+pub struct Categoria {
+    pub id: i64,
+    pub nome: String,
+    pub ordem: i32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, db::FromRow)]
+pub struct Produto {
+    pub id: i64,
+    pub categoria_id: i64,
+    pub nome: String,
+    pub preco_centavos: i64,
+    pub disponivel: bool,
+    pub combo: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Opcao {
+    pub id: i64,
+    pub nome: String,
+    pub preco_centavos: i64,
+    pub produto_id: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, db::FromRow)]
+pub struct Grupo {
+    pub id: i64,
+    pub produto_id: i64,
+    pub nome: String,
+    pub minimo: i16,
+    pub maximo: i16,
+    #[db(json)]
+    pub opcoes: Vec<Opcao>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, db::FromRow)]
+pub struct ItemDoCombo {
+    pub combo_id: i64,
+    pub produto_id: i64,
+    pub quantidade: i16,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Catalogo {
+    pub versao: i64,
+    pub categorias: Vec<Categoria>,
+    pub produtos: Vec<Produto>,
+    pub grupos: Vec<Grupo>,
+    pub itens_do_combo: Vec<ItemDoCombo>,
+}
+
+/// Catálogo inteiro da loja da transação, como o PDV guarda no aparelho (H30).
+pub async fn atual(tx: &mut AnyTransaction<'_>, versao: i64) -> laravel::Result<Catalogo> {
+    let categorias = db::query!(tx, "SELECT id, nome, ordem FROM categorias ORDER BY ordem, id")
+        .select_as::<Categoria>()
+        .await?;
+    let produtos = db::query!(
+        tx,
+        "SELECT id, categoria_id, nome, preco_centavos, disponivel, combo FROM produtos ORDER BY nome, id"
+    )
+    .select_as::<Produto>()
+    .await?;
+    let grupos = db::query!(
+        tx,
+        "SELECT g.id, g.produto_id, g.nome, g.minimo, g.maximo,
+                coalesce((SELECT jsonb_agg(jsonb_build_object('id', o.id, 'nome', o.nome,
+                                           'preco_centavos', o.preco_centavos, 'produto_id', o.produto_id)
+                                           ORDER BY o.ordem, o.id)
+                          FROM opcoes o WHERE o.grupo_id = g.id), '[]') AS opcoes
+         FROM grupos_de_opcoes g ORDER BY g.produto_id, g.ordem, g.id"
+    )
+    .select_as::<Grupo>()
+    .await?;
+    let itens_do_combo = db::query!(
+        tx,
+        "SELECT combo_id, produto_id, quantidade FROM itens_do_combo ORDER BY combo_id, ordem, id"
+    )
+    .select_as::<ItemDoCombo>()
+    .await?;
+    Ok(Catalogo {
+        versao,
+        categorias,
+        produtos,
+        grupos,
+        itens_do_combo,
+    })
 }
 
 #[cfg(test)]

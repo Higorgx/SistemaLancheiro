@@ -47,10 +47,17 @@ pub struct ResultadoDoEvento {
     pub motivo: Option<String>,
 }
 
-/// Aplica o efeito do evento na mesma transação. Os tipos entram nas fases seguintes
-/// (`venda_criada`, `pagamento_registrado`, `movimento_caixa`, `impressao_solicitada`).
-async fn aplicar(_tx: &mut AnyTransaction<'_>, evento: &EventoDoAparelho) -> Result<(), String> {
-    Err(format!("Tipo de evento desconhecido: {}", evento.tipo))
+/// Aplica o efeito do evento na mesma transação. Os outros tipos entram nas fases seguintes
+/// (`pagamento_registrado`, `movimento_caixa`, `impressao_solicitada`). `Ok(Err(motivo))` rejeita.
+async fn aplicar(
+    tx: &mut AnyTransaction<'_>,
+    evento: &EventoDoAparelho,
+    usuario_id: i64,
+) -> laravel::Result<Result<(), String>> {
+    match evento.tipo.as_str() {
+        "venda_criada" => crate::vendas::criar(tx, evento, usuario_id).await,
+        tipo => Ok(Err(format!("Tipo de evento desconhecido: {tipo}"))),
+    }
 }
 
 /// Processa o lote em ordem de aparelho e sequência. Todos os eventos devem ser da loja ativa.
@@ -85,7 +92,7 @@ async fn receber_um(loja: i64, usuario_id: i64, evento: &EventoDoAparelho) -> la
         }
 
         // Efeito e registro na mesma transação: se o registro falhar, o efeito é desfeito.
-        let (estado, motivo) = match aplicar(tx, evento).await {
+        let (estado, motivo) = match aplicar(tx, evento, usuario_id).await? {
             Ok(()) => ("confirmado", None),
             Err(motivo) => ("rejeitado", Some(motivo)),
         };

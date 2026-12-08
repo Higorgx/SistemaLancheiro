@@ -1,6 +1,6 @@
 // Fase 4: PDV de balcão (H31 a H35).
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { entrar, sessaoDaPagina, USUARIOS } from './ajuda';
 
@@ -110,4 +110,65 @@ test('H32: opções obrigatórias travam o Adicionar; adicionais, observação e
     await expect(linhaCombo).toContainText('R$ 41,00');
 
     await expect(page.getByRole('button', { name: 'F9 Receber R$ 80,00' })).toBeVisible();
+});
+
+/** Eventos `venda_criada` guardados na fila local do aparelho. */
+const vendasNoAparelho = (page: Page) =>
+    page.evaluate(
+        () =>
+            new Promise<
+                { id: string; estado: string; sequencia: number; dados: { numero: string; total_centavos: number } }[]
+            >((resolver, rejeitar) => {
+                const pedido = indexedDB.open('lancheiro', 1);
+                pedido.onsuccess = () => {
+                    const todos = pedido.result.transaction('eventos').objectStore('eventos').getAll();
+                    todos.onsuccess = () => {
+                        pedido.result.close();
+                        resolver(todos.result.filter((evento) => evento.tipo === 'venda_criada'));
+                    };
+                    todos.onerror = () => rejeitar(todos.error);
+                };
+                pedido.onerror = () => rejeitar(pedido.error);
+            }),
+    );
+
+test('H33: confirmar grava a venda no aparelho com UUID e número do aparelho, e ela sobe quando há internet', async ({
+    page,
+    context,
+}) => {
+    await entrar(page, USUARIOS.vendedorZe);
+    await page.goto('/pdv');
+    const produtos = page.getByRole('list', { name: 'Produtos' });
+    await expect(produtos.getByRole('button', { name: /^Refrigerante lata/ })).toBeVisible();
+    const antes = (await vendasNoAparelho(page)).length;
+
+    // Sem internet: a venda é gravada no aparelho e fica pendente.
+    await context.setOffline(true);
+    await produtos.getByRole('button', { name: /^Refrigerante lata/ }).click();
+    await produtos.getByRole('button', { name: /^Pudim/ }).click();
+    await page.getByRole('button', { name: 'F9 Receber R$ 17,00' }).click();
+    await expect(
+        page.getByRole('region', { name: /^Avisos/ }).getByText(/^Pedido [0-9A-F]{4}-\d{4} confirmado\.$/),
+    ).toBeVisible();
+    await expect(
+        page.getByRole('region', { name: 'Pedido em aberto' }).getByText('Nenhum item no pedido.'),
+    ).toBeVisible();
+
+    const vendas = await vendasNoAparelho(page);
+    expect(vendas).toHaveLength(antes + 1);
+    const venda = vendas.at(-1)!;
+    expect(venda.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(venda.dados.numero).toMatch(new RegExp(`^[0-9A-F]{4}-${String(venda.sequencia).padStart(4, '0')}$`));
+    expect(venda.dados.total_centavos).toBe(1700);
+    expect(venda.estado).toBe('pendente');
+    await expect(page.getByText('1 venda a sincronizar')).toBeVisible();
+
+    // Com a internet de volta, a fila sobe e o servidor confirma.
+    await context.setOffline(false);
+    await expect
+        .poll(async () => (await vendasNoAparelho(page)).find((outra) => outra.id === venda.id)?.estado, {
+            timeout: 15_000,
+        })
+        .toBe('confirmado');
+    await expect(page.getByText('0 vendas a sincronizar')).toBeVisible();
 });
