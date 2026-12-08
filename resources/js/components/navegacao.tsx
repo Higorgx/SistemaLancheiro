@@ -15,6 +15,7 @@ import {
     Monitor,
     Moon,
     Package,
+    Printer,
     QrCode,
     Settings,
     ShieldCheck,
@@ -109,6 +110,13 @@ const ITENS: Item[] = [
         icone: KeyRound,
         grupo: 'Configurações',
         permissao: 'usuarios_gerenciar',
+    },
+    {
+        href: '/impressoras',
+        rotulo: 'Impressoras',
+        icone: Printer,
+        grupo: 'Configurações',
+        permissao: 'impressoras',
     },
     {
         href: '/pix',

@@ -141,6 +141,16 @@ const TABELAS: &[TabelaDeLoja] = &[
         inserir: "INSERT INTO chaves_pix (tenant_id, modo, tipo, chave, recebedor, cidade, created_at, updated_at)
                   VALUES ($1, 'chave', 'email', 'loja@ze.com.br', 'Lancheria do Ze', 'Porto Alegre', now(), now())",
     },
+    TabelaDeLoja {
+        nome: "impressoras",
+        inserir: "INSERT INTO impressoras (tenant_id, nome, conexao, endereco, largura_mm, created_at, updated_at)
+                  VALUES ($1, 'Térmica ' || gen_random_uuid(), 'rede', '192.168.0.50', 80, now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "pontos_de_impressao",
+        inserir: "INSERT INTO pontos_de_impressao (tenant_id, ponto, impressora_id, created_at, updated_at)
+                  VALUES ($1, 'cozinha', (SELECT max(id) FROM impressoras), now(), now())",
+    },
 ];
 
 async fn preparar_duas_lojas() -> laravel::Result<(i64, i64)> {

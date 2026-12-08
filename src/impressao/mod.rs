@@ -67,6 +67,36 @@ pub struct AgenteImpressao {
     pub updated_at: Timestamp,
 }
 
+/// Ponto que imprime cada tipo de documento (H41 CA2, RF-06, RF-18). O cupom fiscal sai na térmica
+/// não fiscal do caixa, como os outros documentos do caixa.
+pub fn ponto_do_documento(tipo: &str) -> Option<&'static str> {
+    match tipo {
+        "cupom_fiscal" | "pagamento" | "fechamento" | "sangria" | "suprimento" | "pix" => Some("caixa"),
+        "ficha" | "retirada" | "pre_conta" => Some("balcao"),
+        "pedido_cozinha" => Some("cozinha"),
+        _ => None,
+    }
+}
+
+/// Impressora (id, nome, largura) do ponto que imprime o documento; `None` se o ponto não tem impressora.
+pub async fn impressora_do_documento(
+    tx: &mut db::AnyTransaction<'_>,
+    tipo: &str,
+) -> laravel::Result<Option<(i64, String, i16)>> {
+    let Some(ponto) = ponto_do_documento(tipo) else {
+        return Ok(None);
+    };
+    Ok(db::query!(
+        tx,
+        "SELECT i.id, i.nome, i.largura_mm FROM pontos_de_impressao p
+         JOIN impressoras i ON i.id = p.impressora_id WHERE p.ponto = {ponto}"
+    )
+    .select_as::<(i64, String, i16)>()
+    .await?
+    .into_iter()
+    .next())
+}
+
 /// Põe um documento na fila da loja, no estado `pendente` (RN-09: nada se perde se a impressora falhar).
 pub async fn enfileirar(loja: i64, tipo: &str, conteudo: &str) -> laravel::Result<DocumentoImpressao> {
     em_loja(loja, async |_| {
@@ -183,4 +213,28 @@ pub async fn registrar_resultado(loja: i64, documento: Uuid, resultado: Resultad
         return Err(laravel::abort(404));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cupom_fiscal_e_documentos_do_caixa_vao_para_o_caixa() {
+        for tipo in [
+            "cupom_fiscal",
+            "pagamento",
+            "fechamento",
+            "sangria",
+            "suprimento",
+            "pix",
+        ] {
+            assert_eq!(ponto_do_documento(tipo), Some("caixa"), "{tipo}");
+        }
+        for tipo in ["ficha", "retirada", "pre_conta"] {
+            assert_eq!(ponto_do_documento(tipo), Some("balcao"), "{tipo}");
+        }
+        assert_eq!(ponto_do_documento("pedido_cozinha"), Some("cozinha"));
+        assert_eq!(ponto_do_documento("outro"), None);
+    }
 }

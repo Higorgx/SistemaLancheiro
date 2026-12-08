@@ -4,9 +4,9 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     cadastro, caixas, categorias, chave_pix, codigos_de_login, configuracoes, convites, convites_aceitos, cozinha,
-    fechamentos_de_caixa, grupos_de_opcoes, impressoes_pix, itens_do_combo, lojas, lojas_ativas, modelos_aplicados,
-    ordem_das_categorias, painel, pdv, pedidos_prontos, perfis, produtos, seguranca, sessions, sync_catalogo,
-    sync_eventos, usuarios,
+    fechamentos_de_caixa, grupos_de_opcoes, impressoes_pix, impressoras, itens_do_combo, lojas, lojas_ativas,
+    modelos_aplicados, ordem_das_categorias, painel, pdv, pedidos_prontos, perfis, pontos_de_impressao, produtos,
+    seguranca, sessions, sync_catalogo, sync_eventos, usuarios,
 };
 use crate::http::middleware::exigir_loja;
 
@@ -44,6 +44,10 @@ pub fn routes(route: &mut Router) {
             route.get("/pix", chave_pix::edit);
             route.put("/pix", chave_pix::update);
             route.post("/pix/impressoes", impressoes_pix::store);
+            route.get("/impressoras", impressoras::index);
+            route.post("/impressoras", impressoras::store);
+            route.put("/impressoras/{impressora}", impressoras::update);
+            route.put("/pontos-de-impressao", pontos_de_impressao::update);
             route.post("/configuracoes/modelo", modelos_aplicados::store);
             route.post("/sync/eventos", sync_eventos::store);
             route.get("/sync/catalogo", sync_catalogo::index);
