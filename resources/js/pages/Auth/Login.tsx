@@ -4,43 +4,68 @@ import { useEffect } from 'react';
 import { Botao, Campo } from '@/components/ui';
 import { esquecerPaginasGuardadas } from '@/pwa';
 
+/** A placa da entrada: a marca em letra de placa de preços, como no balcão (docs/design.md, 1). */
+function Placa() {
+    return (
+        <div className="flex flex-col justify-end gap-6 bg-trilho px-6 pt-16 pb-8 text-trilho-texto lg:p-12">
+            <p translate="no" className="placa text-[clamp(3.5rem,9vw,7.5rem)] leading-[0.9]">
+                Lancheiro
+            </p>
+            <div className="comanda-picote border-trilho-texto/30" />
+            <p className="max-w-[32ch] text-produto">
+                Do balcão à cozinha, o mesmo pedido. Mesmo quando a internet cai.
+            </p>
+        </div>
+    );
+}
+
 export default function Login() {
     // Quem chega ao login não pode abrir offline o PDV de quem estava antes neste aparelho.
     useEffect(() => void esquecerPaginasGuardadas(), []);
 
     return (
-        <main id="conteudo" className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-8 px-6 py-12">
+        <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
             <Head title="Entrar" />
-            <header className="flex flex-col gap-2">
-                <p className="placa text-placa-g">Lancheiro</p>
-                <h1 className="placa text-secao">Entrar na loja</h1>
-            </header>
-            <Form action="/login" method="post" resetOnError={['password']} className="flex flex-col gap-5">
-                {({ errors, processing }) => (
-                    <>
-                        <Campo
-                            rotulo="E-mail"
-                            name="email"
-                            type="email"
-                            autoComplete="username"
-                            spellCheck={false}
-                            required
-                            erro={errors.email}
-                        />
-                        <Campo
-                            rotulo="Senha"
-                            name="password"
-                            type="password"
-                            autoComplete="current-password"
-                            required
-                            erro={errors.password}
-                        />
-                        <Botao type="submit" variante="principal" className="min-h-14 self-start" disabled={processing}>
-                            {processing ? 'Entrando…' : 'Entrar'}
-                        </Botao>
-                    </>
-                )}
-            </Form>
-        </main>
+            <Placa />
+            <main id="conteudo" className="flex animate-tela flex-col justify-center gap-8 px-6 py-12 lg:px-16">
+                <h1 className="placa text-placa">Entrar na loja</h1>
+                <Form
+                    action="/login"
+                    method="post"
+                    resetOnError={['password']}
+                    className="flex w-full max-w-md flex-col gap-5"
+                >
+                    {({ errors, processing }) => (
+                        <>
+                            <Campo
+                                rotulo="E-mail"
+                                name="email"
+                                type="email"
+                                autoComplete="username"
+                                spellCheck={false}
+                                required
+                                erro={errors.email}
+                            />
+                            <Campo
+                                rotulo="Senha"
+                                name="password"
+                                type="password"
+                                autoComplete="current-password"
+                                required
+                                erro={errors.password}
+                            />
+                            <Botao
+                                type="submit"
+                                variante="principal"
+                                className="min-h-14 self-start"
+                                disabled={processing}
+                            >
+                                {processing ? 'Entrando…' : 'Entrar'}
+                            </Botao>
+                        </>
+                    )}
+                </Form>
+            </main>
+        </div>
     );
 }

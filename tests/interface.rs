@@ -71,13 +71,43 @@ fn o_app_css_tem_as_cores_do_design_e_desliga_a_paleta_padrao() {
         ("mostarda", "#f2b705"),
         ("mostarda-escura", "#8a6200"),
         ("ketchup", "#c8281e"),
-        ("alface", "#1e7f4f"),
+        // #1e7f4f dava 4,41:1 sobre o balcão (docs/design.md, 13).
+        ("alface", "#1b7a4b"),
         ("azulejo", "#2f6db5"),
     ] {
         assert!(
             css.contains(&format!("--color-{token}: {valor};")),
             "falta --color-{token}: {valor}"
         );
+    }
+
+    // Tema escuro com os valores de partida de docs/design.md, 13, no mesmo arquivo.
+    let escuro = css
+        .split(":root[data-tema='escuro'] {")
+        .nth(1)
+        .and_then(|resto| resto.split('}').next())
+        .expect("bloco do tema escuro em app.css");
+    for (token, valor) in [
+        ("balcao", "#0f161d"),
+        ("papel", "#18222c"),
+        ("elevada", "#1f2b37"),
+        ("chapa", "#e8edf2"),
+        ("chapa-suave", "#a7b4c0"),
+        ("linha", "#2b3947"),
+    ] {
+        assert!(
+            escuro.contains(&format!("--color-{token}: {valor};")),
+            "tema escuro sem --color-{token}: {valor}"
+        );
+    }
+    for token in [
+        "--duracao-toque",
+        "--duracao-entra",
+        "--duracao-tela",
+        "--ease-toque",
+        "--ease-sai",
+    ] {
+        assert!(css.contains(&format!("{token}:")), "falta o token de movimento {token}");
     }
     assert!(css.contains("@import '@fontsource-variable/archivo/wdth.css';"));
     assert!(!css.contains("http"), "app.css não pode carregar nada de fora");

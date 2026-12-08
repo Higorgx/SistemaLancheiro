@@ -12,16 +12,23 @@ História pronta quando:
 - toda tabela de loja criada tem `tenant_id`, RLS forçada e entra no teste de cruzamento entre duas lojas;
 - `docs/rotas-e-paginas.md`, `docs/status.md`, `docs/diario.md` e o bloco de dados do painel estão atualizados;
 - telas novas ou alteradas seguem `docs/design.md` (carregando, vazio, erro, sucesso) e foram revisadas com `web-design-guidelines`;
+- tela nova usa a estrutura do aplicativo (moldura Retaguarda ou Operação, docs/design.md, 12), funciona nos dois temas, segue a seção de movimento (15) e entra no menu só quando existe, filtrada pelo perfil;
 - um commit `HXX: descrição (RF-xx)`.
 
 Fase pronta quando: todas as histórias feitas, suíte completa passando, revisão independente por subagente registrada em `docs/relatorios/fase-N.md` com correções aplicadas, tag `fase-N`.
+
+Checklist de interface de cada fase (no relatório):
+- [ ] toda tela nova usa a estrutura do aplicativo;
+- [ ] funciona nos dois temas, com capturas em computador e celular salvas em `docs/relatorios/telas/`;
+- [ ] segue a seção de movimento de `docs/design.md` (tokens, menos movimento conferido);
+- [ ] revisada com `web-design-guidelines`, com achados e correções no relatório.
 
 Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de cada fase o agente escreve o relatório e segue para a próxima fase sem esperar validação; o usuário valida depois pelos relatórios.
 
 ## Visão das fases
 | Fase | Objetivo | Histórias | O que o usuário verá | Estado |
 |---|---|---|---|---|
-| F0 | Fundação e prova técnica no projeto real | H06–H15 | Login, PDV abrindo sem servidor, canal da cozinha por loja, fila de impressão simulada | A fazer |
+| F0 | Fundação e prova técnica no projeto real | H06–H15, H99 | Login, PDV abrindo sem servidor, canal da cozinha por loja, fila de impressão simulada | A fazer |
 | F1 | Criar loja, login e configuração inicial | H16–H18 | Cadastro próprio da loja com modelo pronto e configurações | A fazer |
 | F2 | Usuários, perfis e permissões | H19–H25 | Convites, perfis, limites e autorização na hora | A fazer |
 | F3 | Produtos, categorias, adicionais e combos | H26–H30 | Cadastro de produto com opções e combos | A fazer |
@@ -209,6 +216,21 @@ Critérios de aceite:
 Tarefas: seeder em `database/seeders/`, ampliado a cada fase com os dados novos.
 Testes automáticos: integração (CA1, CA2).
 Feito quando: definição de feito + commit `H15: dados de demonstração`.
+
+#### H99 Estrutura do aplicativo, temas e movimento (pedido do usuário)
+Requisitos: pedido do usuário "MUDANÇA DE INTERFACE" de 2026-12-07; D-19; docs/design.md, 12 a 15.
+Depende de: H07, H09.
+Como pessoa da loja, quero uma interface profissional e igual em todas as telas, no tema claro ou escuro.
+Critérios de aceite:
+  CA1. Retaguarda com barra superior fixa (recolher menu, loja com troca, conexão e vendas a sincronizar, tema, menu da pessoa), menu lateral recolhível lembrado por pessoa, em grupos, filtrado por perfil e sem link morto; gaveta no celular.
+  CA2. PDV em modo de operação: só o trilho fixo; o botão Menu do trilho abre a mesma navegação como gaveta.
+  CA3. Temas claro, escuro e seguir o sistema, por pessoa, aplicados antes da primeira pintura; contraste de 4,5:1 nos dois temas.
+  CA4. Painel com indicadores do dia, primeiros passos com progresso, avisos, últimos pedidos e atalho; esqueleto enquanto carrega.
+  CA5. Avisos rápidos, confirmação de ação destrutiva com foco no botão seguro, páginas próprias de erro, "R$" e datas brasileiras.
+  CA6. Movimento por tokens; com menos movimento, nada se desloca: só esmaece.
+  CA7. Dados de exemplo com nomes de pessoa (o cardápio de exemplo entra na F3, D-22).
+Testes automáticos: navegador (CA1 a CA6, capturas nos dois temas em computador e celular), integração (perfil compartilhado, PDV fechado ao contador, seeder).
+Feito quando: definição de feito + commit `H99: estrutura do aplicativo, temas e movimento`.
 
 ## Fase F1 — Criar loja, login e configuração inicial
 Objetivo: proprietário cria a própria loja, escolhe um modelo pronto e ajusta a configuração (RF-01, UC-01).

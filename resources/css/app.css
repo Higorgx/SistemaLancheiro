@@ -1,6 +1,7 @@
 /*
- * Único arquivo de cores, tipografia, espaço e forma do Lancheiro (docs/design.md).
- * Telas usam só as classes geradas destes tokens; nenhum outro arquivo define cor.
+ * Único arquivo de cores, temas, tipografia, espaço, forma e movimento do Lancheiro
+ * (docs/design.md, seções 2 a 4, 13 e 15). Telas usam só as classes geradas destes tokens;
+ * nenhum outro arquivo define cor ou duração.
  */
 @import 'tailwindcss';
 @import '@fontsource-variable/archivo/wdth.css';
@@ -17,14 +18,19 @@
     --color-transparent: transparent;
     --color-balcao: #eef1f4;
     --color-papel: #ffffff;
+    --color-elevada: #ffffff;
     --color-chapa: #16202a;
     --color-chapa-suave: #4a5763;
     --color-linha: #d5dbe1;
     --color-mostarda: #f2b705;
+    --color-sobre-mostarda: #16202a;
     --color-mostarda-escura: #8a6200;
     --color-ketchup: #c8281e;
-    --color-alface: #1e7f4f;
+    --color-sobre-ketchup: #ffffff;
+    --color-alface: #1b7a4b;
     --color-azulejo: #2f6db5;
+    --color-trilho: #16202a;
+    --color-trilho-texto: #ffffff;
 
     --font-*: initial;
     --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
@@ -54,15 +60,110 @@
 
     --shadow-*: initial;
 
+    /* Movimento (docs/design.md, 15). As durações mudam no modo de operação, logo abaixo. */
     --ease-toque: cubic-bezier(0.2, 0, 0, 1);
-    --animate-entra: entra 150ms var(--ease-toque);
+    --ease-sai: cubic-bezier(0.4, 0, 1, 1);
+    --animate-entra: entra var(--duracao-entra) var(--ease-toque);
+    --animate-sai: sai var(--duracao-entra) var(--ease-sai) forwards;
+    --animate-tela: tela var(--duracao-tela) var(--ease-toque);
+    --animate-gaveta-entra: gaveta-entra var(--duracao-entra) var(--ease-toque);
+    --animate-gaveta-sai: gaveta-sai var(--duracao-entra) var(--ease-sai) forwards;
+    --animate-fundo-entra: fundo-entra var(--duracao-entra) var(--ease-toque);
+    --animate-fundo-sai: fundo-sai var(--duracao-entra) var(--ease-sai) forwards;
+    --animate-esqueleto: esqueleto 1.2s var(--ease-toque) infinite alternate;
+    --animate-pulso: pulso var(--duracao-tela) var(--ease-toque);
+    --animate-sobe: sobe var(--duracao-entra) var(--ease-toque);
+}
 
-    @keyframes entra {
-        from {
-            opacity: 0;
-            transform: translateY(-4px);
-        }
+/*
+ * Quadros das animações, fora do @theme de propósito: assim a versão de "menos movimento", no fim
+ * deste arquivo, vem depois e vale quando o sistema pede.
+ */
+@keyframes entra {
+    from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.98);
     }
+}
+@keyframes sai {
+    to {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.98);
+    }
+}
+@keyframes tela {
+    from {
+        opacity: 0;
+    }
+}
+@keyframes gaveta-entra {
+    from {
+        transform: translateX(-100%);
+    }
+}
+@keyframes gaveta-sai {
+    to {
+        transform: translateX(-100%);
+    }
+}
+@keyframes fundo-entra {
+    from {
+        opacity: 0;
+    }
+}
+@keyframes fundo-sai {
+    to {
+        opacity: 0;
+    }
+}
+@keyframes esqueleto {
+    to {
+        opacity: 0.45;
+    }
+}
+@keyframes pulso {
+    50% {
+        opacity: 0.55;
+    }
+}
+@keyframes sobe {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+/* Tema escuro (docs/design.md, 13): os mesmos nomes, outros valores. */
+:root {
+    color-scheme: light;
+    --duracao-toque: 120ms;
+    --duracao-entra: 200ms;
+    --duracao-tela: 280ms;
+}
+
+:root[data-tema='escuro'] {
+    color-scheme: dark;
+    --color-balcao: #0f161d;
+    --color-papel: #18222c;
+    --color-elevada: #1f2b37;
+    --color-chapa: #e8edf2;
+    --color-chapa-suave: #a7b4c0;
+    --color-linha: #2b3947;
+    --color-mostarda-escura: #f2b705;
+    --color-ketchup: #ff8a80;
+    --color-sobre-ketchup: #0f161d;
+    --color-alface: #5cc995;
+    --color-azulejo: #7db0f0;
+    --color-trilho: #080d12;
+    --color-trilho-texto: #e8edf2;
+}
+
+/* Operação: movimento mais curto e discreto; o foco não fica escondido atrás do rodapé de pagamento. */
+[data-modo='operacao'] {
+    scroll-padding-bottom: 6rem;
+    --duracao-toque: 80ms;
+    --duracao-entra: 140ms;
+    --duracao-tela: 160ms;
 }
 
 @utility placa {
@@ -94,12 +195,23 @@
         outline-offset: 2px;
     }
 
+    /* Troca de tema: as cores passam de um tema para o outro (a classe sai sozinha, tema.ts). */
+    .trocando-tema,
+    .trocando-tema *,
+    .trocando-tema *::before,
+    .trocando-tema *::after {
+        transition-property: background-color, border-color, color, fill, stroke !important;
+        transition-duration: var(--duracao-tela) !important;
+        transition-timing-function: var(--ease-toque) !important;
+    }
+
+    /* Menos movimento: nada se desloca, escala ou muda de largura; o que sobra é esmaecer. */
     @media (prefers-reduced-motion: reduce) {
         *,
         *::before,
         *::after {
-            animation-duration: 0.01ms !important;
-            transition-duration: 0.01ms !important;
+            transition-property: opacity, background-color, border-color, color !important;
+            scroll-behavior: auto !important;
         }
     }
 }
@@ -118,7 +230,51 @@
             linear-gradient(#000 0 0) top / 100% calc(100% - var(--dente) / 2) no-repeat;
     }
 
+    /* Controles respondem ao toque com compressão leve (docs/design.md, 15). */
+    .pressiona {
+        transition:
+            transform var(--duracao-toque) var(--ease-toque),
+            background-color var(--duracao-toque) var(--ease-toque),
+            border-color var(--duracao-toque) var(--ease-toque),
+            color var(--duracao-toque) var(--ease-toque);
+    }
+    .pressiona:not(:disabled):active {
+        transform: scale(0.97);
+    }
+
     .comanda-picote {
         border-top: 2px dashed var(--color-linha);
+    }
+}
+
+/*
+ * Menos movimento (docs/design.md, 15): as mesmas animações viram só esmaecimento.
+ * Fora de camada de propósito, para valer sobre os @keyframes do @theme.
+ */
+@media (prefers-reduced-motion: reduce) {
+    @keyframes entra {
+        from {
+            opacity: 0;
+        }
+    }
+    @keyframes sai {
+        to {
+            opacity: 0;
+        }
+    }
+    @keyframes gaveta-entra {
+        from {
+            opacity: 0;
+        }
+    }
+    @keyframes gaveta-sai {
+        to {
+            opacity: 0;
+        }
+    }
+    @keyframes sobe {
+        from {
+            opacity: 0;
+        }
     }
 }

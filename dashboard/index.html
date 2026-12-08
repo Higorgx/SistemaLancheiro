@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "07/12/2026 às 22:20",
+  "atualizado_em": "08/12/2026 às 01:58",
   "agora": {
-    "titulo": "Fase 0: todas as histórias prontas; revisão em andamento.",
-    "resumo": "As histórias H06 a H15 estão feitas e testadas. Agora uma revisão independente confere os testes e o isolamento entre lojas antes da tag fase-0."
+    "titulo": "Fase 0: interface nova pronta (H99); revisão em andamento.",
+    "resumo": "As histórias H06 a H15 e a H99 estão feitas e testadas. Agora vêm as correções da revisão independente e o relatório antes da tag fase-0."
   },
   "etapas": [
     {
@@ -69,6 +69,11 @@
         "detalhe": "Duas lojas, um usuário por perfil, seeder sem duplicar."
       },
       {
+        "nome": "H99 Estrutura do aplicativo, temas e movimento",
+        "estado": "feita",
+        "detalhe": "Menu lateral e gaveta, tema claro e escuro por pessoa, movimento com opção de menos movimento, telas capturadas nos dois temas."
+      },
+      {
         "nome": "Revisão independente da Fase 0",
         "estado": "andamento",
         "detalhe": "Testes por critério, testes enfraquecidos e tabelas de loja sem RLS."
@@ -90,7 +95,7 @@
       "nome": "Fundação e prova técnica",
       "cobre": "RT-06, RT-07, RF-23, RNF-12, RNF-15, RNF-16",
       "estado": "andamento",
-      "detalhe": "H06 a H15"
+      "detalhe": "H06 a H15 e H99"
     },
     {
       "numero": 1,
@@ -433,9 +438,37 @@
       "nome": "Mesma barra superior e menu lateral em todas as telas",
       "aprovada": true,
       "detalhe": "Pedido do usuário em 07/12."
+    },
+    {
+      "id": "D-19",
+      "nome": "Estrutura do aplicativo em duas molduras, com tema claro e escuro",
+      "aprovada": true,
+      "detalhe": "Pedido do usuário em 07/12. Substitui a D-18 no PDV."
+    },
+    {
+      "id": "D-20",
+      "nome": "Bibliotecas da interface: Radix sem estilo, lucide, motion",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]."
+    },
+    {
+      "id": "D-21",
+      "nome": "Tema e menu recolhido guardados por pessoa no próprio aparelho",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]."
+    },
+    {
+      "id": "D-22",
+      "nome": "Dados de exemplo do catálogo ficam para a Fase 3",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 01:58",
+      "o_que": "H99 concluída: estrutura do aplicativo, temas claro e escuro e movimento (76 testes: 49 Rust, 27 de navegador)."
+    },
     {
       "quando": "07/12 22:20",
       "o_que": "Navegação: mesma barra e menu lateral no painel e no PDV (D-18). Próxima: interface profissional com temas e movimento (H99)."
@@ -604,8 +637,8 @@
     }
   ],
   "testes": {
-    "passando": 63,
-    "texto": "testes automáticos do sistema real passando (48 Rust, 15 de navegador) na suíte completa scripts/suite.sh."
+    "passando": 76,
+    "texto": "testes automáticos do sistema real passando (49 Rust, 27 de navegador) na suíte completa scripts/suite.sh."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }

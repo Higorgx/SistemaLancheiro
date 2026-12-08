@@ -283,3 +283,67 @@ Afeta comportamento visível? Sim, aprovado pelo usuário.
 
 Aprovador: usuário.
 Data: 2026-12-07.
+
+## D-19 [D] Estrutura do aplicativo em duas molduras, com tema claro e escuro
+
+Decisão: toda tela logada nasce em uma de duas molduras (docs/design.md, seções 12 a 15).
+- **Retaguarda** (`resources/js/layouts/Retaguarda.tsx`): barra superior fixa (recolher o menu, marca, loja com troca, conexão e vendas a sincronizar, tema, menu da pessoa com nome, perfil e Sair); menu lateral recolhível até os ícones, lembrado por pessoa, em grupos (Operação, Catálogo, Estoque, Clientes, Financeiro, Relatórios, Configurações), filtrado pelo perfil e sem link para tela que ainda não existe; cabeçalho de página com caminho, título e ação principal; conteúdo na largura toda. No celular o menu vira gaveta.
+- **Operação** (`resources/js/layouts/Operacao.tsx`, PDV e depois cozinha): tela cheia com o trilho fixo; o botão Menu do trilho abre a mesma navegação como gaveta, com tema e Sair.
+- Temas claro, escuro e "seguir o sistema" por tokens semânticos em `resources/css/app.css`, aplicados antes da primeira pintura; contraste de 4,5:1 conferido por teste; durações e curvas de movimento como tokens no mesmo arquivo.
+
+Substitui D-18 no que diz respeito ao PDV: o PDV deixa de mostrar a barra superior e o menu lateral, e o caminho de volta ao Painel e o Sair passam para a gaveta aberta pelo trilho.
+
+Motivo: pedido do usuário em 2026-12-07 ("MUDANÇA DE INTERFACE, autorizada por mim"), registrado como H99.
+
+Alternativas descartadas:
+- Manter D-18 (barra e menu também no PDV): tira espaço da tela de venda, que o pedido quer em tela cheia.
+
+Afeta comportamento visível? Sim, pedido pelo usuário.
+Aprovador: usuário.
+Data: 2026-12-07.
+
+## D-20 [A] Bibliotecas da interface: Radix sem estilo, lucide, motion
+
+Contexto: o pedido da H99 autoriza bibliotecas npm empacotadas, com versão fixa, sem CDN e sem kit visual pronto.
+
+Decisão, cada uma com versão exata no `package.json`:
+- `@radix-ui/react-dialog` 1.3.4: diálogo de confirmação e gaveta. Descartado: `<dialog>` nativo (falta animar a saída e prender o foco de forma igual nos navegadores).
+- `@radix-ui/react-dropdown-menu` 2.2.4: troca de loja e menu da pessoa. Descartado: lista feita à mão (navegação por setas, Esc e foco de volta dariam mais código que a biblioteca).
+- `@radix-ui/react-tooltip` 1.4.4: nome do item no menu recolhido. Descartado: atributo `title` (não aparece no foco do teclado).
+- `@radix-ui/react-toast` 1.3.4: avisos rápidos. Descartado: `sonner`, que chegou a ser instalado e foi removido porque traz aparência própria e movimento de 400 ms, acima do limite de 300 ms de docs/design.md, 15.
+- `lucide-react` 1.88.0: único conjunto de ícones, de traço uniforme. Descartado: SVG desenhado à mão para cada ícone.
+- `motion` 15.0.1: indicador do item ativo que desliza (`layoutId`), número que sobe até o valor e, na F4, itens do pedido que entram e saem. Descartado: só CSS (não anima a saída de um item removido da lista nem o deslize entre elementos diferentes).
+
+Não entram agora: TanStack Table, React Hook Form com Zod e Recharts; entram quando a primeira tela precisar de tabela, formulário grande ou gráfico.
+
+Motivo: menor conjunto que entrega acessibilidade de teclado e movimento sob controle dos tokens.
+Afeta comportamento visível? Sim, dentro do pedido H99.
+Data: 2026-12-07. Registrada por: agente, em modo autônomo.
+
+## D-21 [A] Tema e menu recolhido guardados por pessoa no próprio aparelho
+
+Contexto: o tema e o estado do menu precisam ser lembrados por pessoa e aplicados antes da primeira pintura.
+
+Decisão: `localStorage`, com chave por pessoa (`lancheiro.tema.<id>`, `lancheiro.menu.<id>`) e um ponteiro `lancheiro.usuario` para a última pessoa do aparelho. Um script curto no `<head>` de `resources/views/app.html` lê o ponteiro e aplica o tema antes de o CSS pintar.
+
+Motivo: a opção mais simples que aplica sem piscar e não exige coluna nova nem requisição.
+
+Alternativas:
+- Coluna em `users` com o tema: segue a pessoa entre aparelhos, mas o HTML precisaria vir do servidor com o tema escrito e uma requisição a cada troca. Vale se a loja pedir.
+
+Limite conhecido: na primeira página depois que outra pessoa entra no mesmo aparelho, o script usa o tema de quem estava antes até o JavaScript carregar.
+Afeta comportamento visível? Não além do pedido.
+Data: 2026-12-07. Registrada por: agente, em modo autônomo.
+
+## D-22 [A] Dados de exemplo do catálogo ficam para a Fase 3
+
+Contexto: o pedido da H99 quer dados de exemplo com nomes de pessoas e uma loja com categorias, produtos, adicionais e combos.
+
+Decisão: as pessoas de demonstração passam a ter nome de pessoa (José Almeida, Ana Souza, Bruno Lima na Lancheria do Zé; Marina Costa, Rafael Nunes, Júlia Martins na Hamburgueria Centro; Carla Mendes como contadora das duas). O cardápio de exemplo entra no seeder junto com as tabelas de catálogo da Fase 3 (nota já registrada na H26), porque as tabelas ainda não existem.
+
+Alternativas:
+- Criar já as tabelas de categoria e produto só para o exemplo: anteciparia histórias da Fase 3 sem os critérios delas.
+
+Afeta comportamento visível? Sim: o PDV e o Painel aparecem vazios até a Fase 3, com o próximo passo escrito.
+Data: 2026-12-07. Registrada por: agente, em modo autônomo.
+

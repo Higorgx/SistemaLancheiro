@@ -67,6 +67,9 @@ test('com venda pendente a versão nova espera; com a fila vazia ela entra', asy
         await gravarVendaPendente(page);
         await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('1 venda a sincronizar');
         await page.goto(`${BASE_PROPRIA}/`);
+        // Espera a carga adiada do Painel: uma visita parcial em voo durante o deploy simulado
+        // atravessaria o reinício do servidor e tornaria o teste instável.
+        await expect(page.getByText('1 venda a sincronizar neste aparelho.')).toBeVisible();
         const antes = await versao(page);
         await page.evaluate(() => {
             (window as unknown as { marcador: string }).marcador = 'pagina-antiga';
@@ -78,7 +81,10 @@ test('com venda pendente a versão nova espera; com a fila vazia ela entra', asy
         servidor = await ligar();
 
         const conflito = page.waitForResponse((resposta) => resposta.status() === 409);
-        await page.getByRole('link', { name: 'PDV' }).click();
+        await page
+            .getByRole('navigation', { name: 'Menu principal' })
+            .getByRole('link', { name: 'PDV', exact: true })
+            .click();
         await conflito;
 
         await expect(page.getByText('Nova versão disponível.')).toBeVisible();

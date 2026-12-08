@@ -24,17 +24,17 @@ Objetivo da fase: projeto real com login, contexto de loja com RLS, PWA com o PD
 
 Tipos TypeScript em `resources/js/types/` (dados compartilhados em `inertia.d.ts`), escritos à mão com os mesmos nomes de campo das structs Rust.
 
-Dados compartilhados (todas as páginas autenticadas): `auth.usuario { id, nome, email }`, `auth.loja { id, nome, public_id } | null`, `auth.caixa: string | null` (caixa em uso, a partir da Fase 5), `auth.lojas: { id, nome }[]`, `auth.permissoes: string[]`, `flash.success | flash.error`.
+Dados compartilhados (todas as páginas autenticadas): `auth.usuario { id, nome, email }`, `auth.loja { id, nome, public_id } | null`, `auth.caixa: string | null` (caixa em uso, a partir da Fase 5), `auth.lojas: { id, nome }[]`, `auth.perfil: { chave, nome } | null` (perfil na loja ativa; a chave filtra o menu, H99), `auth.permissoes: string[]`, `status`. Aviso rápido por `inertia::flash("aviso", texto)`, mostrado pelo evento `flash` do Inertia.
 
 ### Rotas de página da fase 0
 
-Situação: todas as rotas de página da fase 0 existem desde a H09. `/` e `/pdv` exigem login e loja ativa com vínculo ativo, conferido a cada requisição (middleware `exigir_loja`); sem loja escolhida vão para `/lojas`. `Painel/Index` recebe `perfil: string | null` (perfil do usuário na loja ativa). Página de erro (`Error`) em português para 403, 404, 419, 429, 503 e 500. `auth.permissoes` entra na Fase 2.
+Situação: todas as rotas de página da fase 0 existem desde a H09. `/` e `/pdv` exigem login e loja ativa com vínculo ativo, conferido a cada requisição (middleware `exigir_loja`); sem loja escolhida vão para `/lojas`. `Painel/Index` recebe `hoje { vendas, pedidos, caixa_aberto }` (zerados até a F4/F5) e, adiado (`inertia::defer`), `situacao { impressora_configurada, falhas_de_impressao }`. Páginas usam layout persistente: `Painel/Index` na moldura Retaguarda, `PDV/Index` na moldura Operação (D-19). Página de erro (`Error`) em português para 403, 404, 419, 429, 503 e 500. `auth.permissoes` entra na Fase 2.
 
 | Método e caminho | Handler | Página | Props tipadas | Perfis | Requisitos |
 |---|---|---|---|---|---|
 | GET `/login` | sessions::create | Auth/Login | `status: string \| null` | público | RNF-12 |
-| GET `/` | painel::index | Painel/Index | compartilhadas | P-01 a P-04 | RN-01 |
-| GET `/pdv` | pdv::index | PDV/Index | compartilhadas (o trilho lê `auth.loja`, `auth.caixa` e `auth.usuario`) | P-01, P-02, P-03 | RF-23, RNF-15, RNF-16 |
+| GET `/` | painel::index | Painel/Index | `hoje`, `situacao` (adiada) e compartilhadas | P-01 a P-04 | RN-01 |
+| GET `/pdv` | pdv::index | PDV/Index | compartilhadas (o trilho lê `auth.loja`, `auth.caixa` e `auth.usuario`); 403 para o Contador | P-01, P-02, P-03 | RF-23, RNF-15, RNF-16, matriz |
 | GET `/lojas` | lojas_ativas::index | Lojas/Escolher | `lojas: { id: number; nome: string }[]` | usuário com vínculo | RN-01 |
 
 ### Rotas de ação da fase 0
@@ -43,7 +43,7 @@ Situação: todas as rotas de página da fase 0 existem desde a H09. `/` e `/pdv
 |---|---|---|---|---|---|
 | POST `/login` | sessions::store | email, password | sessão criada, redirect `/` | erro de campo em `email`; 429 após 5 falhas por minuto | RNF-12 |
 | POST `/logout` | sessions::destroy | sessão | sessão encerrada, redirect `/login` | — | RNF-12 |
-| POST `/lojas/ativa` | lojas_ativas::store | loja_id | loja ativa trocada, redirect `/` | 404 para loja sem vínculo | RN-01 |
+| POST `/lojas/ativa` | lojas_ativas::store | loja_id | loja ativa trocada, aviso "Loja trocada para …", redirect `/` | 404 para loja sem vínculo | RN-01 |
 | POST `/sync/eventos` (JSON) | sync_eventos::store | lote de eventos com UUID, tipo, aparelho, sequência, dados | estado por evento: `confirmado`, `conflito`, `rejeitado` | 401 sem sessão; 409 sem loja ativa; 403 evento de outra loja; 422 lote inválido | RF-23 |
 | POST `/broadcasting/auth` | framework (canais em `src/routes/channels.rs`) | canal | autorizado | 403 canal de outra loja | RNF-14 |
 | GET `/agente/documentos` (JSON, token do agente) | agente::documentos::index | — | documentos pendentes da loja do token | 401 token inválido | RF-18, RNF-06 |

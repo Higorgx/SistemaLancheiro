@@ -14,24 +14,34 @@ const PERFIS: [(&str, &str); 4] = [
     ("contador", "Contador"),
 ];
 
+/// Pessoas de cada loja, na ordem de `PERFIS` sem o contador (docs/design.md: nome de pessoa, não de cargo).
+const PESSOAS: [(&str, &str, [&str; 3]); 2] = [
+    (
+        "Lancheria do Zé",
+        "lancheriadoze.test",
+        ["José Almeida", "Ana Souza", "Bruno Lima"],
+    ),
+    (
+        "Hamburgueria Centro",
+        "hamburgueriacentro.test",
+        ["Marina Costa", "Rafael Nunes", "Júlia Martins"],
+    ),
+];
+
 /// Dados de demonstração: duas lojas, um usuário por perfil em cada uma e o mesmo contador nas duas.
 /// Pode rodar de novo sem duplicar nada.
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
-    let contador = usuario("Carla Contadora", "contador@lancheiro.test").await?;
+    let contador = usuario("Carla Mendes", "contador@lancheiro.test").await?;
 
-    for (nome_loja, dominio) in [
-        ("Lancheria do Zé", "lancheriadoze.test"),
-        ("Hamburgueria Centro", "hamburgueriacentro.test"),
-    ] {
+    for (nome_loja, dominio, nomes) in PESSOAS {
         let loja = loja(nome_loja).await?;
-        for (chave, nome_perfil) in PERFIS {
+        for (indice, (chave, nome_perfil)) in PERFIS.into_iter().enumerate() {
             let perfil = perfil(loja, chave, nome_perfil).await?;
             let pessoa = if chave == "contador" {
                 contador.clone()
             } else {
-                let nome = format!("{nome_perfil} da {nome_loja}");
-                usuario(&nome, &format!("{chave}@{dominio}")).await?
+                usuario(nomes[indice], &format!("{chave}@{dominio}")).await?
             };
             vincular(loja, pessoa.id as i64, perfil).await?;
         }
@@ -42,6 +52,14 @@ pub async fn database() -> laravel::Result<()> {
 
 async fn usuario(nome: &str, email: &str) -> laravel::Result<User> {
     if let Some(existente) = User::query().filter(User::email.eq(email)).first().await? {
+        // Quem já tinha os dados antigos ("Vendedor da ...") passa a ter nome de pessoa.
+        let id = existente.id as i64;
+        na_plataforma(async |tx| {
+            db::query!(tx, "UPDATE users SET name = {nome} WHERE id = {id} AND name <> {nome}")
+                .update()
+                .await
+        })
+        .await?;
         return Ok(existente);
     }
     create!(User {

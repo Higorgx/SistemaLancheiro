@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { entrar, SENHA, USUARIOS } from './ajuda';
+import { abrirMenuDaPessoa, entrar, NOMES, sair, SENHA, USUARIOS } from './ajuda';
 
 test('senha errada mostra o erro no campo e não entra', async ({ page }) => {
     await page.goto('/login');
@@ -21,15 +21,34 @@ test('o contador entra, escolhe a loja, troca de loja e sai', async ({ page }) =
     await page.getByRole('button', { name: 'Lancheria do Zé' }).click();
 
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByText('Seu perfil nesta loja: Contador.')).toBeVisible();
-    await expect(page.getByRole('banner').getByText('Lancheria do Zé')).toBeVisible();
+    await abrirMenuDaPessoa(page, NOMES.contador);
+    await expect(page.getByRole('menu')).toContainText('Perfil nesta loja: Contador');
+    await page.keyboard.press('Escape');
 
-    await page.getByRole('link', { name: 'Trocar loja' }).click();
-    await page.getByRole('button', { name: 'Hamburgueria Centro' }).click();
-    await expect(page.getByRole('banner').getByText('Hamburgueria Centro')).toBeVisible();
+    // Troca de loja na própria barra, com aviso rápido.
+    const loja = page.getByRole('button', { name: 'Loja: Lancheria do Zé' });
+    await loja.click();
+    await page.getByRole('menuitemradio', { name: 'Hamburgueria Centro' }).click();
+    await expect(page.getByRole('button', { name: 'Loja: Hamburgueria Centro' })).toBeVisible();
+    await expect(page.getByText('Loja trocada para Hamburgueria Centro.', { exact: true })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Sair' }).click();
-    await expect(page).toHaveURL(/\/login$/);
+    await sair(page, NOMES.contador);
     await page.goto('/pdv');
     await expect(page).toHaveURL(/\/login$/);
+});
+
+test('o contador não vê o PDV no menu e o endereço responde sem permissão', async ({ page }) => {
+    await entrar(page, USUARIOS.contador, SENHA);
+    await page.getByRole('button', { name: 'Lancheria do Zé' }).click();
+    await expect(page).toHaveURL(/\/$/);
+
+    const menu = page.getByRole('navigation', { name: 'Menu principal' });
+    await expect(menu.getByRole('link', { name: 'Painel' })).toBeVisible();
+    await expect(menu.getByRole('link', { name: 'PDV' })).toHaveCount(0);
+    await expect(menu.getByRole('button', { name: 'Operação' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Abrir o PDV' })).toHaveCount(0);
+
+    const resposta = await page.goto('/pdv');
+    expect(resposta?.status()).toBe(403);
+    await expect(page.getByRole('heading', { name: 'Sem permissão' })).toBeVisible();
 });

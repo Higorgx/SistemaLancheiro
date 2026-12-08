@@ -1,13 +1,35 @@
-import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
+import { Link } from '@inertiajs/react';
+import { animate, useReducedMotion } from 'motion/react';
+import {
+    Fragment,
+    useEffect,
+    useId,
+    useRef,
+    type ButtonHTMLAttributes,
+    type InputHTMLAttributes,
+    type ReactNode,
+} from 'react';
 
-type Variante = 'principal' | 'secundario' | 'destrutivo';
+import { reais } from '@/formatos';
+import { duracao } from '@/tema';
+
+type Variante = 'principal' | 'secundario' | 'destrutivo' | 'confirmar-destrutivo';
 
 const VARIANTES: Record<Variante, string> = {
-    // Um botão principal por tela (docs/design.md, 2).
-    principal: 'bg-mostarda text-chapa enabled:hover:brightness-95',
-    secundario: 'bg-papel text-chapa border-[1.5px] border-chapa enabled:hover:bg-balcao',
-    destrutivo: 'bg-papel text-ketchup border-[1.5px] border-ketchup enabled:hover:bg-balcao',
+    // Um botão principal por tela (docs/design.md, 2). Desativado, guarda a borda mostarda para continuar
+    // reconhecível, com o texto legível sobre o fundo.
+    principal: 'bg-mostarda text-sobre-mostarda border-[1.5px] border-mostarda enabled:hover:brightness-95',
+    secundario: 'bg-papel text-chapa border-[1.5px] border-chapa enabled:hover:bg-balcao disabled:border-linha',
+    destrutivo: 'bg-papel text-ketchup border-[1.5px] border-ketchup enabled:hover:bg-balcao disabled:border-linha',
+    // Fundo ketchup só no botão que confirma a ação destrutiva (docs/design.md, 7).
+    'confirmar-destrutivo':
+        'bg-ketchup text-sobre-ketchup border-[1.5px] border-ketchup enabled:hover:brightness-95 disabled:border-linha',
 };
+
+/** Classes do botão, para links e itens que precisam parecer botão sem ser `<button>`. */
+export function classesDeBotao(variante: Variante = 'secundario') {
+    return `pressiona inline-flex min-h-11 items-center justify-center gap-2 rounded-ui px-4 text-produto font-bold ${VARIANTES[variante]} disabled:cursor-not-allowed disabled:bg-balcao disabled:text-chapa-suave disabled:brightness-100`;
+}
 
 interface BotaoProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     variante?: Variante;
@@ -19,7 +41,7 @@ export function Botao({ variante = 'secundario', atalho, className = '', childre
         <button
             type="button"
             data-variante={variante}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-ui px-4 text-produto font-bold disabled:cursor-not-allowed disabled:opacity-55 ${VARIANTES[variante]} ${className}`}
+            className={`${classesDeBotao(variante)} ${className}`}
             {...resto}
         >
             {atalho && <span className="text-apoio font-semibold">{atalho}</span>}
@@ -47,7 +69,7 @@ export function Campo({ rotulo, ajuda, erro, className = '', ...resto }: CampoPr
                 id={id}
                 aria-invalid={erro ? true : undefined}
                 aria-describedby={descricao}
-                className={`min-h-11 rounded-ui border bg-papel px-3 text-corpo disabled:bg-balcao ${erro ? 'border-ketchup' : 'border-linha'}`}
+                className={`min-h-11 rounded-ui border-[1.5px] bg-papel px-3 text-corpo text-chapa transition-[border-color,background-color] duration-(--duracao-toque) ease-toque placeholder:text-chapa-suave hover:border-chapa focus-visible:border-azulejo disabled:bg-balcao disabled:text-chapa-suave ${erro ? 'border-ketchup' : 'border-chapa-suave'}`}
                 {...resto}
             />
             {descricao && (
@@ -63,7 +85,7 @@ export type Estado = 'feita' | 'andamento' | 'pendente' | 'bloqueada' | 'adiada'
 
 const SELOS: Record<Estado, { texto: string; classe: string }> = {
     feita: { texto: 'Feita', classe: 'border-alface text-alface' },
-    andamento: { texto: 'Em andamento', classe: 'border-mostarda bg-mostarda text-chapa' },
+    andamento: { texto: 'Em andamento', classe: 'border-mostarda bg-mostarda text-sobre-mostarda' },
     pendente: { texto: 'Pendente', classe: 'border-dashed border-chapa-suave text-chapa-suave' },
     bloqueada: { texto: 'Bloqueada', classe: 'border-ketchup text-ketchup' },
     adiada: { texto: 'Adiada', classe: 'border-mostarda-escura text-mostarda-escura' },
@@ -140,6 +162,115 @@ export function Carregando({ texto = 'Carregando' }: { texto?: string }) {
     );
 }
 
+/** Lugar do que ainda carrega, com a forma do conteúdo (docs/design.md, 14). Pulsa só na opacidade. */
+export function Esqueleto({ linhas = 3, rotulo = 'Carregando' }: { linhas?: number; rotulo?: string }) {
+    return (
+        <div role="status" aria-label={rotulo} className="flex flex-col gap-3">
+            {Array.from({ length: linhas }, (_, indice) => (
+                <div
+                    key={indice}
+                    className="h-5 animate-esqueleto rounded-ui bg-linha"
+                    style={{ width: `${90 - indice * 18}%` }}
+                />
+            ))}
+        </div>
+    );
+}
+
+interface Trecho {
+    rotulo: string;
+    href?: string;
+}
+
+/** Cabeçalho de toda página da retaguarda: caminho, título e a ação principal (docs/design.md, 12.1). */
+export function CabecalhoPagina({
+    titulo,
+    caminho = [],
+    acao,
+}: {
+    titulo: string;
+    caminho?: Trecho[];
+    acao?: ReactNode;
+}) {
+    return (
+        <header className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex min-w-0 flex-col gap-1">
+                {caminho.length > 0 && (
+                    <nav aria-label="Caminho">
+                        <ol className="flex flex-wrap gap-2 text-apoio text-chapa-suave">
+                            {caminho.map((trecho) => (
+                                <Fragment key={trecho.rotulo}>
+                                    <li>
+                                        {trecho.href ? (
+                                            <Link
+                                                href={trecho.href}
+                                                className="underline underline-offset-4 hover:text-chapa"
+                                            >
+                                                {trecho.rotulo}
+                                            </Link>
+                                        ) : (
+                                            trecho.rotulo
+                                        )}
+                                    </li>
+                                    <li aria-hidden="true">/</li>
+                                </Fragment>
+                            ))}
+                        </ol>
+                    </nav>
+                )}
+                <h1 className="placa text-placa">{titulo}</h1>
+            </div>
+            {acao}
+        </header>
+    );
+}
+
+function formatar(numero: number, formato: 'inteiro' | 'dinheiro') {
+    return formato === 'dinheiro' ? reais(Math.round(numero)) : String(Math.round(numero));
+}
+
+/**
+ * Número que passa do valor anterior ao novo (docs/design.md, 15). Com `dinheiro`, `valor` está em
+ * centavos. `subirUmaVez` faz a contagem a partir de zero só na primeira vez da sessão.
+ */
+export function NumeroAnimado({
+    valor,
+    formato = 'inteiro',
+    subirUmaVez,
+}: {
+    valor: number;
+    formato?: 'inteiro' | 'dinheiro';
+    subirUmaVez?: string;
+}) {
+    const elemento = useRef<HTMLSpanElement>(null);
+    const anterior = useRef<number | null>(null);
+    const reduzir = useReducedMotion();
+
+    useEffect(() => {
+        let inicio = anterior.current;
+        anterior.current = valor;
+        if (inicio === null && subirUmaVez && !sessionStorage.getItem(subirUmaVez)) {
+            sessionStorage.setItem(subirUmaVez, 'sim');
+            inicio = 0;
+        }
+        if (inicio === null || inicio === valor || reduzir) return;
+        const controle = animate(inicio, valor, {
+            duration: duracao('--duracao-tela') / 1000,
+            ease: [0.2, 0, 0, 1],
+            onUpdate: (atual) => {
+                if (elemento.current) elemento.current.textContent = formatar(atual, formato);
+            },
+        });
+        return () => controle.stop();
+    }, [valor, reduzir, subirUmaVez, formato]);
+
+    return (
+        <span ref={elemento} className="numeros">
+            {formatar(valor, formato)}
+        </span>
+    );
+}
+
 /** Link para quem usa teclado pular o menu e o trilho. */
 export function PularParaConteudo() {
     return (
@@ -152,11 +283,13 @@ export function PularParaConteudo() {
     );
 }
 
-export function Vazio({ titulo, children }: { titulo: string; children?: ReactNode }) {
+/** Vazio diz o que falta e, se o perfil puder, traz o botão do próximo passo (docs/design.md, 8). */
+export function Vazio({ titulo, children, acao }: { titulo: string; children?: ReactNode; acao?: ReactNode }) {
     return (
-        <div className="flex max-w-[70ch] flex-col gap-2 py-6">
+        <div className="flex max-w-[70ch] flex-col items-start gap-2 py-6">
             <p className="text-produto font-bold">{titulo}</p>
             {children && <div className="text-chapa-suave">{children}</div>}
+            {acao && <div className="pt-2">{acao}</div>}
         </div>
     );
 }

@@ -1,14 +1,187 @@
-import { Head } from '@inertiajs/react';
+import { Deferred, Head, Link } from '@inertiajs/react';
+import { CircleCheck, Circle, Printer, ShoppingBasket, TriangleAlert } from 'lucide-react';
+import type { ReactNode } from 'react';
 
-import { Vazio } from '@/components/ui';
-import Retaguarda from '@/layouts/Retaguarda';
+import { usePodeAbrir } from '@/components/navegacao';
+import { Aviso, CabecalhoPagina, classesDeBotao, Esqueleto, NumeroAnimado, Vazio } from '@/components/ui';
+import { usePendentes } from '@/fila';
+import { data } from '@/formatos';
+import { naRetaguarda } from '@/layouts/Retaguarda';
 
-export default function Painel({ perfil }: { perfil: string | null }) {
+interface Hoje {
+    vendas: number;
+    pedidos: number;
+    caixa_aberto: boolean;
+}
+
+interface Situacao {
+    impressora_configurada: boolean;
+    falhas_de_impressao: number;
+}
+
+function Indicador({ rotulo, children }: { rotulo: string; children: ReactNode }) {
     return (
-        <Retaguarda titulo="Painel">
-            <Head title="Painel" />
-            {perfil && <p className="text-chapa-suave">Seu perfil nesta loja: {perfil}.</p>}
-            <Vazio titulo="Nenhuma venda hoje.">O resumo do dia aparece aqui quando a loja começar a vender.</Vazio>
-        </Retaguarda>
+        <div className="flex flex-col gap-1 border-l-4 border-linha py-1 pl-4">
+            <dt className="text-apoio text-chapa-suave">{rotulo}</dt>
+            <dd className="placa text-placa">{children}</dd>
+        </div>
     );
 }
+
+function AbrirPdv({ principal = false }: { principal?: boolean }) {
+    return (
+        <Link href="/pdv" className={classesDeBotao(principal ? 'principal' : 'secundario')}>
+            <ShoppingBasket aria-hidden className="size-5" />
+            Abrir o PDV
+        </Link>
+    );
+}
+
+function PrimeirosPassos({ situacao, vende }: { situacao: Situacao; vende: boolean }) {
+    // ponytail: produto, caixa e venda ficam por fazer até existirem as telas da F3, F5 e F4.
+    const passos = [
+        { rotulo: 'Cadastrar o primeiro produto', feito: false },
+        { rotulo: 'Abrir o caixa', feito: false },
+        { rotulo: 'Configurar a impressora', feito: situacao.impressora_configurada },
+        { rotulo: 'Fazer a primeira venda', feito: false, acao: vende ? <AbrirPdv /> : null },
+    ];
+    const feitos = passos.filter((passo) => passo.feito).length;
+
+    return (
+        <section aria-labelledby="primeiros-passos" className="flex flex-col gap-4 bg-papel p-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="primeiros-passos" className="placa text-secao">
+                    Primeiros passos
+                </h2>
+                <p className="numeros text-apoio text-chapa-suave">
+                    {feitos} de {passos.length} feitos
+                </p>
+            </div>
+            <progress
+                value={feitos}
+                max={passos.length}
+                aria-label="Primeiros passos feitos"
+                className="h-2 w-full appearance-none overflow-hidden rounded-ui bg-linha [&::-moz-progress-bar]:bg-alface [&::-webkit-progress-bar]:bg-linha [&::-webkit-progress-value]:bg-alface"
+            />
+            <ol className="flex flex-col">
+                {passos.map((passo) => (
+                    <li
+                        key={passo.rotulo}
+                        data-feito={passo.feito || undefined}
+                        className="flex min-h-12 flex-wrap items-center gap-3 border-b border-linha py-2 last:border-b-0"
+                    >
+                        {passo.feito ? (
+                            <CircleCheck aria-hidden className="size-5 text-alface" />
+                        ) : (
+                            <Circle aria-hidden className="size-5 text-chapa-suave" />
+                        )}
+                        <span className={passo.feito ? 'text-chapa-suave line-through' : 'font-semibold'}>
+                            {passo.rotulo}
+                            <span className="sr-only">{passo.feito ? ', feito' : ', por fazer'}</span>
+                        </span>
+                        {passo.acao && <span className="ml-auto">{passo.acao}</span>}
+                    </li>
+                ))}
+            </ol>
+        </section>
+    );
+}
+
+function Avisos({ situacao }: { situacao: Situacao }) {
+    const pendentes = usePendentes();
+    const avisos: ReactNode[] = [];
+    if (situacao.falhas_de_impressao > 0) {
+        avisos.push(
+            <Aviso key="impressao" tom="erro">
+                <p className="flex items-center gap-2 font-bold">
+                    <Printer aria-hidden className="size-5" />
+                    {situacao.falhas_de_impressao === 1
+                        ? '1 comanda não foi impressa.'
+                        : `${situacao.falhas_de_impressao} comandas não foram impressas.`}
+                </p>
+                <p>Elas continuam na fila e são impressas de novo quando a impressora responder.</p>
+            </Aviso>,
+        );
+    }
+    if (pendentes > 0) {
+        avisos.push(
+            <Aviso key="sincronizar" tom="atencao">
+                <p className="flex items-center gap-2 font-bold">
+                    <TriangleAlert aria-hidden className="size-5" />
+                    {pendentes === 1 ? '1 venda a sincronizar' : `${pendentes} vendas a sincronizar`} neste aparelho.
+                </p>
+                <p>Elas são enviadas sozinhas assim que a internet voltar.</p>
+            </Aviso>,
+        );
+    }
+
+    return avisos.length > 0 ? (
+        <div className="flex flex-col gap-3">{avisos}</div>
+    ) : (
+        <p className="text-chapa-suave">Nenhum aviso agora.</p>
+    );
+}
+
+export default function Painel({ hoje, situacao }: { hoje: Hoje; situacao?: Situacao }) {
+    const vende = usePodeAbrir('/pdv');
+    const ticket = hoje.pedidos > 0 ? Math.round(hoje.vendas / hoje.pedidos) : null;
+    const lojaVazia = hoje.pedidos === 0;
+
+    return (
+        <>
+            <Head title="Painel" />
+            <CabecalhoPagina titulo="Painel" acao={vende ? <AbrirPdv principal /> : undefined} />
+            <section aria-labelledby="resumo-de-hoje" className="flex flex-col gap-4">
+                <h2 id="resumo-de-hoje" className="text-produto font-bold">
+                    Hoje, {data(new Date())}
+                </h2>
+                <dl className="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
+                    <Indicador rotulo="Vendas">
+                        <NumeroAnimado valor={hoje.vendas} formato="dinheiro" subirUmaVez="lancheiro.painel-vendas" />
+                    </Indicador>
+                    <Indicador rotulo="Pedidos">
+                        <NumeroAnimado valor={hoje.pedidos} subirUmaVez="lancheiro.painel-pedidos" />
+                    </Indicador>
+                    <Indicador rotulo="Ticket médio">
+                        {ticket === null ? (
+                            <span aria-label="sem pedidos">—</span>
+                        ) : (
+                            <NumeroAnimado valor={ticket} formato="dinheiro" />
+                        )}
+                    </Indicador>
+                    <Indicador rotulo="Caixa">{hoje.caixa_aberto ? 'Aberto' : 'Fechado'}</Indicador>
+                </dl>
+            </section>
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                <div className="flex flex-col gap-6">
+                    {lojaVazia && (
+                        <Deferred
+                            data="situacao"
+                            fallback={<Esqueleto linhas={5} rotulo="Carregando os primeiros passos" />}
+                        >
+                            {situacao && <PrimeirosPassos situacao={situacao} vende={vende} />}
+                        </Deferred>
+                    )}
+                    <section aria-labelledby="ultimos-pedidos" className="flex flex-col gap-2">
+                        <h2 id="ultimos-pedidos" className="placa text-secao">
+                            Últimos pedidos
+                        </h2>
+                        <Vazio titulo="Nenhum pedido hoje." acao={vende && !lojaVazia ? <AbrirPdv /> : undefined}>
+                            Os pedidos do dia aparecem aqui, do mais recente para o mais antigo.
+                        </Vazio>
+                    </section>
+                </div>
+                <section aria-labelledby="avisos" className="flex flex-col gap-3">
+                    <h2 id="avisos" className="placa text-secao">
+                        Avisos
+                    </h2>
+                    <Deferred data="situacao" fallback={<Esqueleto linhas={2} rotulo="Carregando os avisos" />}>
+                        {situacao && <Avisos situacao={situacao} />}
+                    </Deferred>
+                </section>
+            </div>
+        </>
+    );
+}
+
+Painel.layout = naRetaguarda;

@@ -2,7 +2,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::acesso::{SESSAO_LOJA, lojas_do_usuario};
+use crate::acesso::{SESSAO_LOJA, lojas_do_usuario, perfil_na_loja};
 use crate::models::User;
 
 pub struct HandleInertiaRequests;
@@ -15,7 +15,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let usuario: Option<User> = request.user().await?;
         let Some(usuario) = usuario else {
             return Ok(props! {
-                auth => json!({ "usuario": null, "loja": null, "lojas": [], "caixa": null }),
+                auth => json!({ "usuario": null, "loja": null, "lojas": [], "perfil": null, "caixa": null }),
                 status => status,
             });
         };
@@ -23,12 +23,17 @@ impl inertia::Middleware for HandleInertiaRequests {
         let lojas = lojas_do_usuario(usuario.id).await?;
         let escolhida: Option<i64> = sessao.and_then(|session| session.get(SESSAO_LOJA));
         let loja = escolhida.and_then(|id| lojas.iter().find(|loja| loja.id == id));
+        let perfil = match loja {
+            Some(loja) => perfil_na_loja(loja.id, usuario.id as i64).await?,
+            None => None,
+        };
 
         Ok(props! {
             auth => json!({
                 "usuario": { "id": usuario.id, "nome": usuario.name, "email": usuario.email },
                 "loja": loja,
                 "lojas": lojas,
+                "perfil": perfil,
                 "caixa": null,
             }),
             status => status,

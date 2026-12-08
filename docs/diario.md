@@ -2,6 +2,25 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-07 — H99 Estrutura do aplicativo, temas e movimento (pedido do usuário)
+
+O que foi feito:
+- `docs/design.md`: seções novas 12 (Estrutura do aplicativo, com wireframes de computador e celular), 13 (Temas), 14 (Padrões de listagem, formulário e retorno) e 15 (Movimento); a regra de 150 ms da seção 4 passou a apontar para a 15.
+- `resources/css/app.css`: tema escuro pelos mesmos nomes de token (`:root[data-tema='escuro']`), tokens novos `elevada`, `sobre-mostarda`, `sobre-ketchup`, `trilho` e `trilho-texto`; verde claro de `#1E7F4F` para `#1B7A4B` (4,41:1 sobre o fundo); durações e curvas de movimento como tokens, mais curtas no modo de operação; versão "menos movimento" das animações só com opacidade.
+- Script no `<head>` de `resources/views/app.html` aplica o tema da última pessoa do aparelho antes da primeira pintura; `resources/js/tema.ts` guarda tema e menu recolhido por pessoa e faz a transição de cor na troca.
+- Molduras: `layouts/Retaguarda.tsx` (barra superior, menu lateral recolhível com dica nos ícones, gaveta no celular) e `layouts/Operacao.tsx` (só o trilho, com botão Menu que abre a gaveta), ambas como layout persistente do Inertia, para a barra e o menu ficarem parados entre páginas. Peças em `components/navegacao.tsx` (menu em grupos filtrado por perfil, troca de loja, conexão, tema, menu da pessoa, gaveta) e `components/retorno.tsx` (avisos rápidos e confirmação destrutiva). `components/ui.tsx` ganhou esqueleto, cabeçalho de página, número animado e o botão de confirmação destrutiva; botão desativado sem transparência.
+- Páginas refeitas: login com a placa da marca, Painel (indicadores do dia, primeiros passos com progresso, avisos, últimos pedidos e atalho; avisos e passos carregam depois, com esqueleto), PDV (busca com borda e foco automático só no computador, total em destaque com "R$"), erro e escolha de loja.
+- Servidor: perfil da pessoa na loja ativa compartilhado com as telas (`auth.perfil`); troca de loja manda o aviso "Loja trocada para …"; o PDV responde 403 ao Contador (matriz de permissões: não vende nem opera caixa).
+- Seeder: pessoas com nome de pessoa (José Almeida, Ana Souza, Bruno Lima; Marina Costa, Rafael Nunes, Júlia Martins; Carla Mendes).
+- Bibliotecas com versão fixa: Radix (dialog, dropdown-menu, tooltip, toast), lucide-react, motion. `sonner` foi instalado e removido (movimento de 400 ms e aparência própria).
+- Revisão `web-design-guidelines`: aplicados `theme-color` acompanhando o fundo do tema, foco automático da busca só no computador, foco visível na área de avisos, área segura do celular no rodapé do PDV e nos avisos, `scroll-padding-bottom` no modo de operação por causa do rodapé fixo, rótulo da área de avisos em português, foco de volta ao botão ao fechar a gaveta. Não aplicado: Title Case (o design pede frase normal em português); estado do menu na URL (é preferência da pessoa, não estado de página).
+
+Testes: `e2e/telas.spec.ts` (login, Painel e PDV nos dois temas, em computador e celular, com capturas em `docs/relatorios/telas/`; contraste de 18 pares nos dois temas; tema por pessoa e aplicado sem o JavaScript do aplicativo; movimento visto sem e com "menos movimento"; sair com venda a sincronizar pede confirmação com foco no botão seguro; esqueleto e primeiros passos do Painel), `e2e/interface.spec.ts` e `e2e/acesso.spec.ts` reescritos para a estrutura nova (menu recolhido por pessoa, dica nos ícones, modo de operação com gaveta, troca de loja com aviso, Contador sem PDV), `tests/acesso.rs` (PDV para quem vende e 403 para o Contador; perfil compartilhado), `tests/interface.rs` (tokens do tema escuro e de movimento). Testes de PDV sem servidor e de atualização adiada continuam passando; o de atualização passou a esperar os avisos do Painel carregarem antes do deploy simulado, porque a carga adiada em voo atravessava o reinício do servidor e deixava o teste instável. Suíte completa passou (49 Rust, 27 de navegador).
+
+Decisões: D-19 [D] (pedido do usuário, substitui D-18 no PDV), D-20 [A] (bibliotecas), D-21 [A] (tema e menu guardados no aparelho por pessoa), D-22 [A] (cardápio de exemplo fica para a F3).
+
+Dúvidas: nenhuma.
+
 ## 2026-12-07 — Navegação: mesma barra e menu lateral em todas as telas (D-18)
 
 O que foi feito, a pedido do usuário:

@@ -12,6 +12,14 @@ export interface Loja {
     public_id: string;
 }
 
+/** Chaves de perfil da matriz de permissões (docs/requisitos.md). */
+export type ChavePerfil = 'proprietario' | 'gerente' | 'vendedor' | 'contador';
+
+export interface PerfilNaLoja {
+    chave: ChavePerfil | null;
+    nome: string;
+}
+
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
@@ -19,8 +27,10 @@ declare module '@inertiajs/core' {
                 usuario: Usuario | null;
                 loja: Loja | null;
                 lojas: Loja[];
+                perfil: PerfilNaLoja | null;
                 caixa: string | null;
             };
+            status: string | null;
         };
     }
 }

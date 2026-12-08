@@ -135,7 +135,7 @@ async fn usuario_com_duas_lojas_troca_a_loja_ativa(app: Application) -> laravel:
         .assert_inertia()
         .component("Painel/Index")
         .equals("auth.loja.nome", "Lancheria do Zé")
-        .equals("perfil", "Proprietário");
+        .equals("auth.perfil.nome", "Proprietário");
 
     let no_centro = app
         .post("/lojas/ativa")
@@ -147,7 +147,7 @@ async fn usuario_com_duas_lojas_troca_a_loja_ativa(app: Application) -> laravel:
         .await
         .assert_inertia()
         .equals("auth.loja.nome", "Hamburgueria Centro")
-        .equals("perfil", "Contador");
+        .equals("auth.perfil.nome", "Contador");
 
     Ok(())
 }
@@ -186,6 +186,39 @@ async fn loja_sem_vinculo_responde_404_e_rota_sem_login_vai_para_o_login(app: Ap
         .with_cookies_from(&login)
         .await
         .assert_redirect_to("/lojas");
+
+    Ok(())
+}
+
+// Matriz de permissões: o Contador não vende, então o PDV não abre para ele; quem vende abre.
+#[laravel::test]
+async fn pdv_abre_para_quem_vende_e_nao_para_o_contador(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let ze = app::tenant::na_plataforma(async |tx| {
+        db::query!(tx, "SELECT id FROM lojas WHERE nome = 'Lancheria do Zé'")
+            .scalar::<i64>()
+            .await
+    })
+    .await?
+    .unwrap();
+
+    let contador = entrar(&app, "contador@lancheiro.test", app::seeders::SENHA_DEMONSTRACAO).await;
+    let na_ze = app
+        .post("/lojas/ativa")
+        .with_cookies_from(&contador)
+        .form([("loja_id", ze.to_string())])
+        .await;
+    app.get("/pdv").with_cookies_from(&na_ze).await.assert_forbidden();
+
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test", app::seeders::SENHA_DEMONSTRACAO).await;
+    app.get("/pdv")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("PDV/Index")
+        .equals("auth.usuario.nome", "Bruno Lima")
+        .equals("auth.perfil.chave", "vendedor");
 
     Ok(())
 }

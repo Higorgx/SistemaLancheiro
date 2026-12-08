@@ -71,7 +71,7 @@ Regras:
 - Cantos quase retos: raio de 3 px em botões, campos e selos. Comandas têm canto reto e base serrilhada.
 - Sem sombra decorativa. Separação se faz com espaço, linha fina ou troca de fundo.
 - Conteúdo alinhado à esquerda. Nada centralizado, exceto número dentro de botão.
-- Animação só como resposta a um toque (item entrando no pedido, comanda saindo). Duração de até 150 ms. Respeitar `prefers-reduced-motion`.
+- Movimento: ver a seção 15. As durações e curvas são tokens, no mesmo arquivo das cores.
  
 ## 5. Dois elementos que são só do Lancheiro
  
@@ -247,3 +247,143 @@ Os tokens de cor, tipografia e espaço ficam em um único arquivo no código. Ne
 - Toda imagem informativa com texto alternativo; todo campo com rótulo.
 - Nada depende só de cor, de animação ou de som.
  
+## 12. Estrutura do aplicativo
+
+Toda tela logada nasce dentro de uma de duas molduras. Nenhuma tela monta a própria barra ou o próprio menu.
+
+### 12.1 Retaguarda (Painel, cadastros, relatórios, configurações)
+
+- **Barra superior fixa**, da esquerda para a direita: botão de recolher o menu; marca "Lancheiro"; loja ativa com a troca de loja (lista suspensa, só quando a pessoa tem mais de uma); indicador de conexão e de vendas a sincronizar; escolha de tema; menu da pessoa (nome, perfil nesta loja, Sair).
+- **Menu lateral** à esquerda, recolhível até ficar só com os ícones (com o nome em dica ao passar o mouse ou focar). O estado aberto ou recolhido é lembrado por pessoa, no aparelho.
+- **Grupos do menu**, nesta ordem: Operação, Catálogo, Estoque, Clientes, Financeiro, Relatórios, Configurações. O Painel fica acima dos grupos, sozinho.
+- **Sem link morto:** só aparece item de tela que já existe. Grupo sem item visível não aparece. Os itens são filtrados pelo perfil da pessoa nesta loja (matriz de permissões em `docs/requisitos.md`) e pelos módulos ativos da loja.
+- **Item ativo** com fundo de superfície, texto forte e uma barra mostarda à esquerda que desliza de um item para o outro.
+- **Cabeçalho de página:** caminho (quando a tela não é de primeiro nível), título em letra de placa e, à direita, a ação principal da tela (o único botão mostarda).
+- **Conteúdo** ocupa a largura disponível, com respiro lateral de 24 a 32 px. Texto corrido continua limitado a 70 caracteres por linha; tabelas e grades usam a largura toda.
+- **Celular:** o menu vira gaveta que desliza da esquerda com o fundo escurecido; fecha com Esc, no botão Fechar, tocando fora ou ao escolher um item. A barra mostra só o botão do menu, a marca, a conexão e o menu da pessoa; a loja e o tema passam para dentro do menu da pessoa.
+
+```text
+Computador
++--------------------------------------------------------------------------------------------+
+| [<<] Lancheiro   Lancheria do Zé v        (o) Online · 0 a sincronizar   [Tema v] [Ana v]   |
++-------------------+------------------------------------------------------------------------+
+| > Painel          |  Painel                                              [ Abrir o PDV ]     |
+|                   |                                                                        |
+| Operação          |  Vendas hoje     Pedidos hoje     Ticket médio     Caixa              |
+|   PDV             |  R$ 0,00         0                —                Fechado            |
+|                   |                                                                        |
+| (Catálogo, Esto-  |  Primeiros passos  1 de 4  [====------]      Avisos                    |
+|  que... aparecem  |  [x] Configurar impressora                   Nenhum aviso agora.        |
+|  quando a tela    |  [ ] Cadastrar produto                                                 |
+|  existir)         |  [ ] Abrir caixa                             Últimos pedidos            |
+|                   |  [ ] Primeira venda                          Nenhum pedido hoje.        |
++-------------------+------------------------------------------------------------------------+
+
+Menu recolhido: a coluna da esquerda fica com 64 px, só ícones; o nome aparece em dica.
+
+Celular
++------------------------------------+      +----------------------+-------------+
+| [=] Lancheiro        (o)   [Ana v]  |      | Fechar               |/////////////|
++------------------------------------+      | > Painel             |/ fundo ////|
+| Painel                              |      | Operação             |/ escurecido/|
+| [ Abrir o PDV ]                     |      |   PDV                |/////////////|
+| Vendas hoje      R$ 0,00            |      |                      |/////////////|
+| Pedidos hoje     0                  |      +----------------------+-------------+
+| ...                                 |        gaveta aberta
++------------------------------------+
+```
+
+### 12.2 Operação em tela cheia (PDV; depois cozinha e garçom)
+
+- Sem barra superior da retaguarda e sem menu lateral aberto: a tela inteira é do pedido.
+- O **trilho** (5.2) é a única faixa fixa. Ele ganha, à esquerda, o botão Menu, que abre **a mesma navegação** da retaguarda como gaveta, com o menu da pessoa (tema e Sair) no rodapé da gaveta.
+- A cozinha abre no tema escuro por padrão, mesmo quando a pessoa usa o claro na retaguarda.
+
+```text
++--------------------------------------------------------------------------------------------+
+| [= Menu] | Lancheria do Zé, caixa 02 | Online | 0 vendas a sincronizar | Operador: Ana Souza |
++--------------------------------------------------------------------------------------------+
+| [ Buscar produto ou código ............ ]                  |  Pedido                       |
+| Lanches | Porções | Bebidas | Combos                       |  ...                          |
+| (grade de produtos, botões de 56 px ou mais)               |  Total             R$ 43,00   |
++------------------------------------------------------------+-------------------------------+
+| [ F2 Dinheiro ] [ F3 Cartão ] [ F4 Pix ]  [ Cancelar pedido ]         [ F9 Receber 43,00 ] |
++--------------------------------------------------------------------------------------------+
+```
+
+## 13. Temas
+
+Dois temas completos, claro e escuro, mais a opção "Seguir o sistema". A escolha fica guardada por pessoa no aparelho e é aplicada por um script curto no `<head>` antes da primeira pintura, sem piscar. Ao trocar, as cores fazem uma transição curta (seção 15).
+
+Os nomes dos tokens são os da seção 2 e não mudam entre os temas; muda só o valor. Tudo fica em `resources/css/app.css`.
+
+| Token | Papel | Claro | Escuro |
+|---|---|---|---|
+| `--balcao` | Fundo | `#EEF1F4` | `#0F161D` |
+| `--papel` | Superfície | `#FFFFFF` | `#18222C` |
+| `--elevada` | Superfície elevada (menus suspensos, diálogos, gaveta) | `#FFFFFF` | `#1F2B37` |
+| `--chapa` | Texto | `#16202A` | `#E8EDF2` |
+| `--chapa-suave` | Texto de apoio e borda de campo | `#4A5763` | `#A7B4C0` |
+| `--linha` | Divisórias | `#D5DBE1` | `#2B3947` |
+| `--mostarda` | Ação principal | `#F2B705` | `#F2B705` |
+| `--sobre-mostarda` | Texto sobre mostarda (sempre escuro) | `#16202A` | `#16202A` |
+| `--mostarda-escura` | Aviso em texto | `#8A6200` | `#F2B705` |
+| `--ketchup` | Erro, destrutivo | `#C8281E` | `#FF8A80` |
+| `--sobre-ketchup` | Texto sobre ketchup | `#FFFFFF` | `#0F161D` |
+| `--alface` | Concluído | `#1B7A4B` | `#5CC995` |
+| `--azulejo` | Informação, foco | `#2F6DB5` | `#7DB0F0` |
+| `--trilho` / `--trilho-texto` | Trilho da operação | `#16202A` / `#FFFFFF` | `#080D12` / `#E8EDF2` |
+
+- O verde claro passou de `#1E7F4F` para `#1B7A4B`: o anterior dava 4,41:1 sobre o fundo.
+- Mostarda é a mesma nos dois temas e sempre leva texto escuro por cima.
+- Todo par de texto e fundo usado tem contraste de pelo menos 4,5:1 nos dois temas. Um teste de navegador lê os tokens de cada tema e confere.
+- Borda de campo usa `--chapa-suave` (3:1 ou mais contra a superfície), para o campo ser visto sem foco.
+
+## 14. Padrões de listagem, formulário e retorno
+
+**Listagem** (cadastros, vendas, estoque):
+- cabeçalho de página com a ação principal ("Novo produto");
+- busca com borda visível; filtros ao lado, como listas suspensas com rótulo;
+- tabela em linhas (componente "Lista em linhas"), colunas ordenáveis com seta e `aria-sort`;
+- ações por linha à direita, com texto ("Editar"), e a destrutiva pedindo confirmação;
+- paginação no rodapé com "1–20 de 134";
+- vazio: o que falta e o botão do próximo passo, só se o perfil puder fazê-lo;
+- carregando: esqueleto com a forma das linhas, nunca tela em branco.
+
+**Formulário**:
+- seções com título, uma coluna de leitura, rótulo acima do campo;
+- erro escrito embaixo do campo que errou, e o foco vai para o primeiro campo com erro;
+- barra de salvar presa no rodapé quando o formulário é maior que a tela;
+- sair com alteração não salva pede confirmação.
+
+**Retorno**:
+- aviso rápido (canto inferior) para sucesso e erro, com o mesmo verbo do botão ("Loja trocada", "Produto salvo"); some sozinho e pode ser dispensado; erro fica até ser dispensado;
+- ação destrutiva abre diálogo de confirmação com o botão destrutivo nomeando a ação ("Sair mesmo assim"), e o foco começa no botão seguro;
+- esqueleto pulsando (só opacidade) no lugar do que ainda carrega.
+
+**Formatos**: moeda sempre com "R$" (`R$ 1.234,50`), data `07/12/2026`, hora `14:05`, fuso da loja.
+
+## 15. Movimento
+
+O movimento mostra o que mudou e de onde veio. Nunca segura a próxima ação: um toque no PDV responde na hora, e a animação acontece depois.
+
+**Tokens** (em `resources/css/app.css`, junto das cores):
+
+| Token | Retaguarda | Operação (`data-modo="operacao"`) | Uso |
+|---|---|---|---|
+| `--duracao-toque` | 120 ms | 80 ms | Cursor, pressionar, foco, campo |
+| `--duracao-entra` | 200 ms | 140 ms | Menus suspensos, avisos, diálogos, gaveta, linhas |
+| `--duracao-tela` | 280 ms | 160 ms | Troca de página, menu recolhendo, troca de tema |
+| `--ease-toque` | `cubic-bezier(0.2, 0, 0, 1)` | igual | Entradas e respostas (desacelera no fim) |
+| `--ease-sai` | `cubic-bezier(0.4, 0, 1, 1)` | igual | Saídas (acelera para fora) |
+
+Regras:
+- Só opacidade e transformação. A única exceção é a largura do menu lateral ao recolher, que acontece só no clique da pessoa.
+- Nada linear; nada acima de 300 ms.
+- `prefers-reduced-motion: reduce`: toda animação vira esmaecimento curto ou troca direta; nenhum deslocamento, escala ou largura. Um teste confere.
+
+Onde se aplica:
+- **Navegação:** menu recolhendo e abrindo (largura); grupo abrindo com a seta girando; barra do item ativo deslizando até o novo item; gaveta deslizando com o fundo escurecendo; menus suspensos surgindo a partir do botão; conteúdo novo esmaecendo ao trocar de página enquanto barra e menu ficam parados.
+- **Controles:** cor no cursor; compressão leve ao pressionar (escala 0,97); borda e foco do campo em transição; indicador deslizante na escolha de tema; troca de tema com transição das cores.
+- **Retorno:** avisos entram de baixo e saem esmaecendo; diálogo com escala curta e fundo escurecendo; esqueleto pulsando; linha nova com destaque que se apaga, linha removida recolhendo; indicadores do Painel subindo até o valor uma única vez, na primeira visita.
+- **Operação:** item que entra no pedido desliza e pisca em mostarda; o total troca de número com transição; item removido recolhe; ao receber, a comanda confirma com um sinal claro; ao perder a conexão, o trilho dá um único pulso de cor.

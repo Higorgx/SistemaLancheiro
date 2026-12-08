@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 
 function assinar(avisar: () => void) {
     window.addEventListener('online', avisar);
@@ -16,4 +16,15 @@ export function useOnline(): boolean {
         () => navigator.onLine,
         () => true,
     );
+}
+
+/** Verdadeiro depois que a conexão mudou uma vez: a mudança ganha um único pulso de cor. */
+export function useMudouDeConexao(online: boolean): boolean {
+    const [ultima, setUltima] = useState(online);
+    const [mudou, setMudou] = useState(false);
+    if (ultima !== online) {
+        setUltima(online);
+        setMudou(true);
+    }
+    return mudou;
 }

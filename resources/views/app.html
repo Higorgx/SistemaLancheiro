@@ -3,8 +3,18 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="">
         <link rel="manifest" href="/build/manifest.webmanifest">
         <link rel="icon" href="/icone.svg" type="image/svg+xml">
+        <!-- Tema antes da primeira pintura (docs/design.md, 13); a mesma regra está em resources/js/tema.ts. -->
+        <script>
+            try {
+                var pessoa = localStorage.getItem('lancheiro.usuario');
+                var tema = (pessoa && localStorage.getItem('lancheiro.tema.' + pessoa)) || 'sistema';
+                if (tema === 'sistema') tema = matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro';
+                document.documentElement.dataset.tema = tema;
+            } catch (erro) {}
+        </script>
 
         {{ vite_react_refresh() }}
         {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}

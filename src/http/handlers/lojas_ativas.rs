@@ -26,11 +26,12 @@ pub async fn store(
     Valid(escolha): Valid<EscolherLoja>,
 ) -> laravel::Result<Redirect> {
     let lojas = lojas_do_usuario(usuario.id).await?;
-    if !lojas.iter().any(|loja| loja.id == escolha.loja_id) {
+    let Some(loja) = lojas.iter().find(|loja| loja.id == escolha.loja_id) else {
         laravel::abort!(404);
-    }
+    };
 
     session.put(SESSAO_LOJA, escolha.loja_id);
+    inertia::flash("aviso", format!("Loja trocada para {}.", loja.nome))?;
 
     Ok(redirect!(painel::index))
 }

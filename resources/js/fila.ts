@@ -141,7 +141,7 @@ export async function enviarPendentes(loja: number): Promise<void> {
     }
 }
 
-/** Mantém a fila da loja sendo enviada enquanto a tela de operação está aberta. */
+/** Mantém a fila da loja sendo enviada enquanto qualquer tela logada está aberta. */
 export function useEnvioDaFila(loja: number | undefined) {
     useEffect(() => {
         if (loja === undefined) return;

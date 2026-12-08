@@ -1,0 +1,274 @@
+// H99: estrutura do aplicativo, temas, contraste e movimento (docs/design.md, 12 a 15).
+// As capturas ficam em docs/relatorios/telas/ para o relatório da fase.
+
+import { expect, test, type Page } from '@playwright/test';
+
+import { entrar, NOMES, sair, USUARIOS } from './ajuda';
+
+const TELAS = 'docs/relatorios/telas';
+const LARGURAS = [
+    { nome: 'computador', width: 1366, height: 820 },
+    { nome: 'celular', width: 390, height: 844 },
+] as const;
+const TEMAS = [
+    { nome: 'claro', esquema: 'light' },
+    { nome: 'escuro', esquema: 'dark' },
+] as const;
+
+for (const tema of TEMAS) {
+    for (const largura of LARGURAS) {
+        test(`login, Painel e PDV no tema ${tema.nome}, no ${largura.nome}`, async ({ page }) => {
+            await page.setViewportSize({ width: largura.width, height: largura.height });
+            await page.emulateMedia({ colorScheme: tema.esquema });
+            const captura = (tela: string) =>
+                page.screenshot({ path: `${TELAS}/${tela}-${tema.nome}-${largura.nome}.png`, animations: 'disabled' });
+
+            await page.goto('/login');
+            await expect(page.locator('html')).toHaveAttribute('data-tema', tema.nome);
+            await expect(page.getByRole('heading', { name: 'Entrar na loja' })).toBeVisible();
+            await captura('login');
+
+            await entrar(page, USUARIOS.proprietarioZe);
+            await expect(page.locator('html')).toHaveAttribute('data-tema', tema.nome);
+            await expect(page.getByRole('heading', { level: 1, name: 'Painel' })).toBeVisible();
+            await expect(page.getByRole('heading', { name: 'Primeiros passos' })).toBeVisible();
+            await expect(page.getByText('Nenhum aviso agora.')).toBeVisible();
+            await captura('painel');
+
+            await page.goto('/pdv');
+            await expect(page.getByRole('banner', { name: 'Trilho' })).toBeVisible();
+            await captura('pdv');
+
+            if (largura.nome === 'celular') {
+                await page.getByRole('banner', { name: 'Trilho' }).getByRole('button', { name: 'Menu' }).click();
+                await expect(page.getByRole('dialog', { name: 'Lancheiro' })).toBeVisible();
+                await captura('gaveta');
+            }
+        });
+    }
+}
+
+const PARES: [string, string][] = [
+    ['chapa', 'balcao'],
+    ['chapa', 'papel'],
+    ['chapa', 'elevada'],
+    ['chapa-suave', 'balcao'],
+    ['chapa-suave', 'papel'],
+    ['chapa-suave', 'elevada'],
+    ['ketchup', 'balcao'],
+    ['ketchup', 'papel'],
+    ['ketchup', 'elevada'],
+    ['alface', 'balcao'],
+    ['alface', 'papel'],
+    ['azulejo', 'papel'],
+    ['mostarda-escura', 'balcao'],
+    ['mostarda-escura', 'papel'],
+    ['sobre-mostarda', 'mostarda'],
+    ['sobre-ketchup', 'ketchup'],
+    ['trilho-texto', 'trilho'],
+    ['papel', 'chapa'],
+];
+
+async function contrastes(page: Page) {
+    return page.evaluate((pares) => {
+        const rgb = (token: string) => {
+            const amostra = document.createElement('div');
+            amostra.style.color = `var(--color-${token})`;
+            document.body.append(amostra);
+            const valores = getComputedStyle(amostra)
+                .color.match(/[\d.]+/g)!
+                .map(Number);
+            amostra.remove();
+            return valores.slice(0, 3);
+        };
+        const luminancia = (cor: number[]) => {
+            const [r, g, b] = cor.map((canal) => {
+                const c = canal / 255;
+                return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        return pares.map(([texto, fundo]) => {
+            const [a, b] = [luminancia(rgb(texto)), luminancia(rgb(fundo))].sort((x, y) => y - x);
+            return { par: `${texto} sobre ${fundo}`, razao: Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100 };
+        });
+    }, PARES);
+}
+
+test('todo par de texto e fundo tem contraste de pelo menos 4,5:1 nos dois temas', async ({ page }) => {
+    for (const tema of TEMAS) {
+        await page.emulateMedia({ colorScheme: tema.esquema });
+        await page.goto('/login');
+        await expect(page.locator('html')).toHaveAttribute('data-tema', tema.nome);
+        const fracos = (await contrastes(page)).filter((resultado) => resultado.razao < 4.5);
+        expect(fracos, `tema ${tema.nome}`).toEqual([]);
+    }
+});
+
+test('o tema escolhido fica guardado por pessoa e vale antes de o JavaScript carregar', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await entrar(page, USUARIOS.vendedorZe);
+    await expect(page.locator('html')).toHaveAttribute('data-tema', 'claro');
+
+    const tema = page.getByRole('radiogroup', { name: 'Tema' });
+    await expect(tema.getByRole('radio', { name: 'Seguir o sistema' })).toHaveAttribute('aria-checked', 'true');
+    await tema.getByRole('radio', { name: 'Escuro' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-tema', 'escuro');
+    await expect(tema.getByRole('radio', { name: 'Escuro' })).toHaveAttribute('aria-checked', 'true');
+
+    // Sem o JavaScript do aplicativo, só o script do <head> decide: a página já nasce escura.
+    await page.route('**/build/assets/*.js', (rota) => rota.abort());
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-tema', 'escuro');
+    await page.unroute('**/build/assets/*.js');
+    await page.reload();
+
+    // Outra pessoa no mesmo aparelho segue a própria escolha (aqui, o sistema).
+    await sair(page, NOMES.vendedorZe);
+    await entrar(page, USUARIOS.proprietarioZe);
+    await expect(page.locator('html')).toHaveAttribute('data-tema', 'claro');
+    await sair(page, NOMES.proprietarioZe);
+    await entrar(page, USUARIOS.vendedorZe);
+    await expect(page.locator('html')).toHaveAttribute('data-tema', 'escuro');
+});
+
+// Junta, quadro a quadro, as propriedades que alguma animação ou transição está mexendo.
+async function gravarMovimento(page: Page) {
+    await page.addInitScript(() => {
+        const vistas = new Set<string>();
+        (window as unknown as { movimento: Set<string> }).movimento = vistas;
+        const olhar = () => {
+            for (const animacao of document.getAnimations()) {
+                for (const quadro of (animacao.effect as KeyframeEffect).getKeyframes()) {
+                    for (const propriedade of Object.keys(quadro)) vistas.add(propriedade);
+                }
+            }
+            requestAnimationFrame(olhar);
+        };
+        requestAnimationFrame(olhar);
+    });
+}
+
+const movimentoVisto = (page: Page) =>
+    page.evaluate(() =>
+        [...(window as unknown as { movimento: Set<string> }).movimento].filter(
+            (propriedade) => !['offset', 'computedOffset', 'easing', 'composite'].includes(propriedade),
+        ),
+    );
+
+async function percorrer(page: Page) {
+    // Computador: recolher e abrir o menu, trocar o tema, abrir o menu da pessoa, ir ao PDV.
+    const botao = page.getByRole('button', { name: 'Menu', exact: true });
+    await botao.click();
+    await botao.click();
+    await page.getByRole('radiogroup', { name: 'Tema' }).getByRole('radio', { name: 'Escuro' }).click();
+    await page.getByRole('button', { name: new RegExp(NOMES.vendedorZe) }).click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page
+        .getByRole('navigation', { name: 'Menu principal' })
+        .getByRole('link', { name: 'PDV', exact: true })
+        .click();
+    // Operação: a gaveta abre e fecha.
+    await page.getByRole('banner', { name: 'Trilho' }).getByRole('button', { name: 'Menu' }).click();
+    await expect(page.getByRole('dialog', { name: 'Lancheiro' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Lancheiro' })).toBeHidden();
+}
+
+test('sem preferência de movimento, menu, gaveta e menus suspensos se deslocam', async ({ page }) => {
+    await gravarMovimento(page);
+    await entrar(page, USUARIOS.vendedorZe);
+    await percorrer(page);
+
+    const vistas = await movimentoVisto(page);
+    expect(vistas).toContain('transform');
+    expect(vistas).toContain('width');
+});
+
+test('com menos movimento, nada se desloca, escala ou muda de largura: só esmaece ou troca de cor', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await gravarMovimento(page);
+    await entrar(page, USUARIOS.vendedorZe);
+    await percorrer(page);
+
+    const vistas = await movimentoVisto(page);
+    expect(vistas).toContain('opacity');
+    expect(vistas.filter((propriedade) => !/^opacity$|color$|^fill$|^stroke$/i.test(propriedade))).toEqual([]);
+});
+
+test('sair com venda a sincronizar pede confirmação, com o foco no botão seguro', async ({ page, context }) => {
+    await entrar(page, USUARIOS.vendedorZe);
+    await page.goto('/');
+    const loja = await page.evaluate(
+        () =>
+            (
+                JSON.parse(document.querySelector('script[data-page="app"]')!.textContent!) as {
+                    props: { auth: { loja: { id: number } } };
+                }
+            ).props.auth.loja.id,
+    );
+    await context.setOffline(true);
+    await page.evaluate(
+        (loja) =>
+            new Promise<void>((resolver, rejeitar) => {
+                const pedido = indexedDB.open('lancheiro', 1);
+                pedido.onsuccess = () => {
+                    const transacao = pedido.result.transaction('eventos', 'readwrite');
+                    transacao.objectStore('eventos').put({
+                        id: crypto.randomUUID(),
+                        loja,
+                        tipo: 'venda.registrada',
+                        aparelho: 'aparelho-teste',
+                        sequencia: 1,
+                        estado: 'pendente',
+                        criado_em: new Date().toISOString(),
+                        dados: {},
+                    });
+                    transacao.oncomplete = () => resolver();
+                    transacao.onerror = () => rejeitar(transacao.error);
+                };
+                pedido.onerror = () => rejeitar(pedido.error);
+            }),
+        loja,
+    );
+    await expect(page.getByText('1 venda a sincronizar', { exact: true })).toBeVisible();
+
+    await page.getByRole('button', { name: new RegExp(NOMES.vendedorZe) }).click();
+    await page.getByRole('menuitem', { name: 'Sair' }).click();
+    const dialogo = page.getByRole('alertdialog', { name: 'Sair com vendas a sincronizar?' });
+    await expect(dialogo).toContainText('Ainda há 1 venda a sincronizar neste aparelho.');
+    await expect(dialogo.getByRole('button', { name: 'Continuar conectado' })).toBeFocused();
+    await dialogo.getByRole('button', { name: 'Continuar conectado' }).click();
+    await expect(dialogo).toBeHidden();
+    await expect(page).toHaveURL(/\/$/);
+
+    await page.getByRole('button', { name: new RegExp(NOMES.vendedorZe) }).click();
+    await page.getByRole('menuitem', { name: 'Sair' }).click();
+    await context.setOffline(false);
+    await dialogo.getByRole('button', { name: 'Sair mesmo assim' }).click();
+    await expect(page).toHaveURL(/\/login$/);
+});
+
+test('o Painel mostra esqueleto enquanto carrega os avisos e os primeiros passos com progresso', async ({ page }) => {
+    await entrar(page, USUARIOS.proprietarioZe);
+    await page.route('**/', async (rota) => {
+        if (rota.request().headers()['x-inertia-partial-data']) await new Promise((pronto) => setTimeout(pronto, 800));
+        await rota.continue();
+    });
+    await page.goto('/');
+
+    await expect(page.getByRole('status', { name: 'Carregando os avisos' })).toBeVisible();
+    await expect(page.getByText('Nenhum aviso agora.')).toBeVisible();
+    await expect(page.getByRole('status', { name: 'Carregando os avisos' })).toHaveCount(0);
+
+    const passos = page.getByRole('region', { name: 'Primeiros passos' });
+    await expect(passos).toContainText('0 de 4 feitos');
+    await expect(passos.getByRole('progressbar', { name: 'Primeiros passos feitos' })).toHaveAttribute('value', '0');
+    await expect(passos.getByRole('link', { name: 'Abrir o PDV' })).toBeVisible();
+    await expect(page.getByRole('term').filter({ hasText: 'Vendas' })).toBeVisible();
+    await expect(page.locator('dl')).toContainText('R$ 0,00');
+    await expect(page.locator('dl')).toContainText('Fechado');
+});

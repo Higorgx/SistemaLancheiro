@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 
-import { Aviso } from '@/components/ui';
+import { classesDeBotao } from '@/components/ui';
 
 interface Props {
     error: {
@@ -28,27 +29,28 @@ const PADRAO = {
     texto: 'Tente de novo. Se continuar, avise o suporte com o horário do erro.',
 };
 
+/** Páginas de erro próprias: o número em letra de placa, o que houve e o caminho de volta. */
 export default function Error({ error }: Props) {
     const mensagem = MENSAGENS[error.status] ?? PADRAO;
+    const grave = error.status >= 500;
 
     return (
-        <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col justify-center gap-6 px-6">
+        <main id="conteudo" className="flex min-h-dvh animate-tela flex-col justify-center gap-6 px-6 py-12 md:px-16">
             <Head title={mensagem.titulo} />
-            <p className="placa text-placa-g">{error.status}</p>
-            <h1 className="placa text-placa">{mensagem.titulo}</h1>
-            <Aviso
-                tom={error.status >= 500 ? 'erro' : 'atencao'}
-                acao={
-                    <Link
-                        href="/"
-                        className="inline-flex min-h-11 items-center rounded-ui border-[1.5px] border-chapa bg-papel px-4 font-bold"
-                    >
-                        Voltar ao painel
-                    </Link>
-                }
+            <p
+                aria-hidden
+                className={`placa text-[clamp(5rem,18vw,11rem)] leading-[0.85] ${grave ? 'text-ketchup' : 'text-chapa-suave'}`}
             >
+                {error.status}
+            </p>
+            <h1 className="placa text-placa">{mensagem.titulo}</h1>
+            <p role="status" className="max-w-[60ch] text-produto">
                 {mensagem.texto}
-            </Aviso>
+            </p>
+            <Link href="/" className={`${classesDeBotao('secundario')} self-start`}>
+                <ArrowLeft aria-hidden className="size-5" />
+                Voltar ao painel
+            </Link>
         </main>
     );
 }
