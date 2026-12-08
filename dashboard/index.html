@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 02:05",
+  "atualizado_em": "08/12/2026 às 02:55",
   "agora": {
-    "titulo": "Fase 0: interface nova pronta (H99); revisão em andamento.",
-    "resumo": "As histórias H06 a H15 e a H99 estão feitas e testadas. Agora vêm as correções da revisão independente e o relatório antes da tag fase-0."
+    "titulo": "Fase 0 fechada; Fase 1 começando.",
+    "resumo": "A revisão independente da Fase 0 teve 16 achados: 13 corrigidos com teste, 1 risco aceito (D-25) e 2 pendências com fase marcada. Relatório com usuários, senha e passos em docs/relatorios/fase-0.md. Próxima: H16, cadastro próprio da loja."
   },
   "etapas": [
     {
@@ -47,11 +47,11 @@
     {
       "nome": "Programação",
       "estado": "andamento",
-      "obs": "Fase 0 em andamento"
+      "obs": "Fase 0 feita; Fase 1 em andamento"
     }
   ],
   "trabalho": {
-    "apoio": "Histórias da Fase 0, uma por commit.",
+    "apoio": "Fase 0 fechada; histórias da Fase 1 a seguir, uma por commit.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -75,33 +75,33 @@
       },
       {
         "nome": "Revisão independente da Fase 0",
-        "estado": "andamento",
-        "detalhe": "Testes por critério, testes enfraquecidos e tabelas de loja sem RLS."
+        "estado": "feita",
+        "detalhe": "16 achados: 13 corrigidos com teste, 1 risco aceito (D-25), 2 pendências com fase marcada (C-004, C-005)."
       }
     ]
   },
   "como_testar": {
-    "comando": "",
-    "endereco": "",
-    "usuario": "",
-    "senha": "",
-    "relatorio": "",
-    "vazio_titulo": "Ainda não há sistema para abrir.",
-    "vazio_texto": "O primeiro endereço de teste, com usuário e senha de exemplo, aparece aqui quando a Fase 1 terminar."
+    "comando": "npm run build && cargo run",
+    "endereco": "http://localhost:8000",
+    "usuario": "proprietario@lancheriadoze.test",
+    "senha": "lancheiro123",
+    "relatorio": "docs/relatorios/fase-0.md",
+    "vazio_titulo": "",
+    "vazio_texto": ""
   },
   "fases": [
     {
       "numero": 0,
       "nome": "Fundação e prova técnica",
       "cobre": "RT-06, RT-07, RF-23, RNF-12, RNF-15, RNF-16",
-      "estado": "andamento",
+      "estado": "feita",
       "detalhe": "H06 a H15 e H99"
     },
     {
       "numero": 1,
       "nome": "Criar loja, login e configuração inicial",
       "cobre": "RF-01",
-      "estado": "pendente",
+      "estado": "andamento",
       "detalhe": ""
     },
     {
@@ -468,9 +468,25 @@
       "nome": "Pix em dois modos por loja; modo 1 com BR Code montado no próprio sistema",
       "aprovada": true,
       "detalhe": "Pedido do usuário em 07/12."
+    },
+    {
+      "id": "D-24",
+      "nome": "Fila local do aparelho separada por loja e por pessoa",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]."
+    },
+    {
+      "id": "D-25",
+      "nome": "Permissões do papel de loja fora da RLS aceitas na Fase 0",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]; reavaliar antes da Fase 15."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 02:55",
+      "o_que": "Fase 0 fechada: correções da revisão (F1 a F16), relatório e tag fase-0 (86 testes: 57 Rust, 29 de navegador)."
+    },
     {
       "quando": "08/12 02:05",
       "o_que": "Requisito novo encaixado: Pix em dois modos por loja (RN-15, RN-16, D-23). Pix pela chave na Fase 5 (H100 a H102); PRD 1.3."
@@ -653,8 +669,8 @@
     }
   ],
   "testes": {
-    "passando": 76,
-    "texto": "testes automáticos do sistema real passando (49 Rust, 27 de navegador) na suíte completa scripts/suite.sh."
+    "passando": 86,
+    "texto": "testes automáticos do sistema real passando (57 Rust, 29 de navegador) na suíte completa scripts/suite.sh."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }

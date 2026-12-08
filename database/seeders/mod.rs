@@ -1,3 +1,4 @@
+use laravel::config::app::Environment;
 use laravel::db::{self, seeder};
 use laravel::model::create;
 
@@ -28,10 +29,22 @@ const PESSOAS: [(&str, &str, [&str; 3]); 2] = [
     ),
 ];
 
+/// Senha pública e loja achada pelo nome: em produção o seeder criaria logins de demonstração numa
+/// loja real com o mesmo nome.
+pub fn recusar_em_producao(ambiente: &Environment) -> laravel::Result<()> {
+    if ambiente.is_production() {
+        return Err(laravel::Error::msg(
+            "dados de demonstração não rodam em produção (APP_ENV=production)",
+        ));
+    }
+    Ok(())
+}
+
 /// Dados de demonstração: duas lojas, um usuário por perfil em cada uma e o mesmo contador nas duas.
 /// Pode rodar de novo sem duplicar nada.
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
+    recusar_em_producao(&laravel::config().app.env)?;
     let contador = usuario("Carla Mendes", "contador@lancheiro.test").await?;
 
     for (nome_loja, dominio, nomes) in PESSOAS {

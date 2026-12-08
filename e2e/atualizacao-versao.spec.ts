@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 import { expect, test, type Page } from '@playwright/test';
 
-import { SENHA, USUARIOS } from './ajuda';
+import { SENHA, USUARIOS, gravarPendente } from './ajuda';
 import { BASE_PROPRIA, desligar, ligar } from './servidor';
 
 const MANIFESTO_VITE = 'public/build/manifest.json';
@@ -12,28 +12,6 @@ const versao = (page: Page) =>
         () =>
             (JSON.parse(document.querySelector('script[data-page="app"]')!.textContent!) as { version: string })
                 .version,
-    );
-
-// Grava direto na fila local do aparelho, como o PDV fará ao registrar uma venda sem internet.
-const gravarVendaPendente = (page: Page) =>
-    page.evaluate(
-        () =>
-            new Promise<void>((resolver, rejeitar) => {
-                const pedido = indexedDB.open('lancheiro', 1);
-                pedido.onsuccess = () => {
-                    const transacao = pedido.result.transaction('eventos', 'readwrite');
-                    transacao.objectStore('eventos').put({
-                        id: crypto.randomUUID(),
-                        tipo: 'venda_registrada',
-                        estado: 'pendente',
-                        criado_em: new Date().toISOString(),
-                        dados: {},
-                    });
-                    transacao.oncomplete = () => resolver();
-                    transacao.onerror = () => rejeitar(transacao.error);
-                };
-                pedido.onerror = () => rejeitar(pedido.error);
-            }),
     );
 
 const esvaziarFila = (page: Page) =>
@@ -64,7 +42,9 @@ test('com venda pendente a versão nova espera; com a fila vazia ela entra', asy
 
         await page.goto(`${BASE_PROPRIA}/pdv`);
         await page.evaluate(() => navigator.serviceWorker.ready);
-        await gravarVendaPendente(page);
+        // O envio da fila falha neste teste: a venda continua pendente com o servidor no ar.
+        await page.route('**/sync/eventos', (rota) => rota.abort());
+        await gravarPendente(page);
         await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('1 venda a sincronizar');
         await page.goto(`${BASE_PROPRIA}/`);
         // Espera a carga adiada do Painel: uma visita parcial em voo durante o deploy simulado
@@ -88,7 +68,11 @@ test('com venda pendente a versão nova espera; com a fila vazia ela entra', asy
         await conflito;
 
         await expect(page.getByText('Nova versão disponível.')).toBeVisible();
-        await page.waitForTimeout(1500);
+        // Outra visita recebe outro 409 e continua adiada: a página antiga segue no ar.
+        const outroConflito = page.waitForResponse((resposta) => resposta.status() === 409);
+        await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Painel' }).click();
+        await outroConflito;
+        await expect(page.getByText('Nova versão disponível.')).toBeVisible();
         expect(await page.evaluate(() => (window as unknown as { marcador?: string }).marcador)).toBe('pagina-antiga');
 
         await page.getByRole('button', { name: 'Atualizar agora' }).click();

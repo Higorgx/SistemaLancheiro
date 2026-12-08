@@ -26,8 +26,7 @@ const TABELAS: &[TabelaDeLoja] = &[
     TabelaDeLoja {
         nome: "vinculos_loja_usuario",
         inserir: "INSERT INTO vinculos_loja_usuario (tenant_id, usuario_id, perfil_id, created_at, updated_at)
-                  SELECT $1, (SELECT max(id) FROM users), p.id, now(), now()
-                  FROM perfis p WHERE p.tenant_id = $1 ORDER BY p.id LIMIT 1",
+                  VALUES ($1, (SELECT max(id) FROM users), (SELECT max(id) FROM perfis), now(), now())",
     },
     TabelaDeLoja {
         nome: "agentes_impressao",
@@ -102,14 +101,14 @@ async fn sql_direto_da_loja_a_nao_le_nem_altera_nem_apaga_a_loja_b(_app: Applica
             "{nome}: loja A alterou ou apagou linhas da B"
         );
 
+        // Todo INSERT é por VALUES: a linha chega à política e é a RLS (WITH CHECK) que recusa.
         let inserir_na_b = em_loja(a, async |tx| {
-            Ok(tx.query(tabela.inserir).bind(b).insert().await?.rows_affected())
+            tx.query(tabela.inserir).bind(b).insert().await?;
+            Ok(())
         })
-        .await;
-        match inserir_na_b {
-            Ok(linhas) => assert_eq!(linhas, 0, "{nome}: loja A inseriu linha na B"),
-            Err(erro) => assert!(erro_de_rls(&erro.to_string()), "{nome}: {erro}"),
-        }
+        .await
+        .expect_err("inserir linha na outra loja deve falhar");
+        assert!(erro_de_rls(&inserir_na_b.to_string()), "{nome}: {inserir_na_b}");
 
         let mover_para_b = em_loja(a, async |tx| {
             let mover = format!("UPDATE {nome} SET tenant_id = $1 WHERE tenant_id = $2");

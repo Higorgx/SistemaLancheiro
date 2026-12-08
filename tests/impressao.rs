@@ -104,6 +104,13 @@ async fn token_invalido_nao_acessa_a_fila(app: Application) -> laravel::Result<(
     .await?;
     app.get("/agente/documentos").token(&token).await.assert_unauthorized();
 
+    // Sem token, o resultado é recusado antes de o corpo ser validado: 401, não 422 com os campos.
+    let documento = impressao::enfileirar(ze, "pedido_cozinha", "Pedido do Zé").await?;
+    app.post(&format!("/agente/documentos/{}/resultado", documento.id))
+        .json(json!({ "resultado": "falha" }))
+        .await
+        .assert_unauthorized();
+
     Ok(())
 }
 
@@ -236,4 +243,86 @@ fn mesmo_documento_nao_imprime_duas_vezes() {
     let reiniciado = Agente::abrir(ImpressoraArquivo { saida: saida.clone() }, pasta.join("dados")).unwrap();
     assert_eq!(reiniciado.imprimir(&documento).unwrap(), Entrega::Repetido);
     assert_eq!(fs::read(&saida).unwrap(), escpos::renderizar("Pedido 5"));
+}
+
+// CA4 no agente: um arquivo corrompido (queda de energia no meio da gravação) não trava a fila.
+#[test]
+fn arquivo_corrompido_nao_trava_a_fila_local() {
+    let pasta = pasta_de_teste("corrompido");
+    let saida = pasta.join("impressora.bin");
+    let agente = Agente::abrir(ImpressoraArquivo { saida: saida.clone() }, pasta.join("dados")).unwrap();
+    fs::write(
+        pasta.join("dados/fila/0195f4a0-0000-7000-8000-00000000000a.json"),
+        b"{\"id\": \"0195",
+    )
+    .unwrap();
+    let documento = DocumentoParaImprimir {
+        id: laravel::str::Uuid::parse_str("0195f4a0-0000-7000-8000-00000000000b").unwrap(),
+        tipo: "pedido_cozinha".into(),
+        conteudo: "Pedido 8".into(),
+    };
+    agente.guardar_local(&documento).unwrap();
+
+    let resultados = agente.processar_fila_local().unwrap();
+
+    assert_eq!(resultados.len(), 1);
+    assert_eq!(resultados[0].1.as_ref().unwrap(), &Entrega::Impresso);
+    assert_eq!(fs::read(&saida).unwrap(), escpos::renderizar("Pedido 8"));
+    assert_eq!(agente.fila_local().unwrap(), 0);
+    assert!(
+        pasta
+            .join("dados/fila/invalidos/0195f4a0-0000-7000-8000-00000000000a.json")
+            .exists()
+    );
+    assert!(
+        !pasta
+            .join("dados/fila/0195f4a0-0000-7000-8000-00000000000b.tmp")
+            .exists()
+    );
+}
+
+// CA5: se o registro do que foi impresso falhar, o documento não é impresso de novo.
+#[test]
+fn falha_ao_registrar_o_impresso_nao_imprime_de_novo() {
+    let pasta = pasta_de_teste("registro-falha");
+    let saida = pasta.join("impressora.bin");
+    let agente = Agente::abrir(ImpressoraArquivo { saida: saida.clone() }, pasta.join("dados")).unwrap();
+    // Um diretório no lugar do arquivo faz a gravação de impressos.txt falhar.
+    fs::create_dir_all(pasta.join("dados/impressos.txt")).unwrap();
+    let documento = DocumentoParaImprimir {
+        id: laravel::str::Uuid::parse_str("0195f4a0-0000-7000-8000-00000000000c").unwrap(),
+        tipo: "pedido_cozinha".into(),
+        conteudo: "Pedido 9".into(),
+    };
+
+    assert_eq!(agente.imprimir(&documento).unwrap(), Entrega::Impresso);
+    assert_eq!(agente.imprimir(&documento).unwrap(), Entrega::Repetido);
+    assert_eq!(fs::read(&saida).unwrap(), escpos::renderizar("Pedido 9"));
+}
+
+// O mesmo UUID de documento em duas lojas não colide (a chave inclui a loja).
+#[laravel::test]
+async fn mesmo_uuid_de_documento_em_outra_loja_nao_colide(_app: Application) -> laravel::Result<()> {
+    let ze = criar_loja("Lancheria do Zé").await?.id;
+    let centro = criar_loja("Hamburgueria Centro").await?.id;
+    let id = laravel::str::Uuid::parse_str("0195f4a0-0000-7000-8000-00000000000d").unwrap();
+
+    for loja in [ze, centro] {
+        let linhas = app::tenant::em_loja(loja, async |tx| {
+            Ok(tx
+                .query(
+                    "INSERT INTO documentos_impressao (id, tenant_id, tipo, conteudo, created_at, updated_at)
+                     VALUES ($1, $2, 'pedido_cozinha', 'Pedido 1', now(), now())",
+                )
+                .bind(id)
+                .bind(loja)
+                .insert()
+                .await?
+                .rows_affected())
+        })
+        .await?;
+        assert_eq!(linhas, 1);
+    }
+
+    Ok(())
 }

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { entrar, NOMES, sair, USUARIOS } from './ajuda';
+import { entrar, gravarPendente, NOMES, sair, USUARIOS } from './ajuda';
 
 test.describe('base visual', () => {
     test('a fonte Archivo vem do próprio servidor, sem nenhum endereço externo', async ({ page, baseURL }) => {
@@ -180,6 +180,23 @@ test.describe('base visual', () => {
         await page.goto('/');
         const abrir = page.getByRole('main').getByRole('link', { name: 'Abrir o PDV' }).first();
         expect(await abrir.evaluate((link) => getComputedStyle(link).backgroundColor)).toBe('rgb(242, 183, 5)');
+    });
+
+    test('selo e aviso aparecem no Painel com o estado em texto e a cor do tom', async ({ page }) => {
+        await entrar(page, USUARIOS.vendedorZe);
+        await page.goto('/');
+        await page.route('**/sync/eventos', (rota) => rota.abort());
+        await gravarPendente(page);
+
+        const passo = page.getByRole('region', { name: 'Primeiros passos' }).getByRole('listitem').first();
+        const selo = passo.locator('[data-estado]');
+        await expect(selo).toHaveText('Por fazer');
+        await expect(selo).toHaveAttribute('data-estado', 'pendente');
+        expect(await selo.evaluate((elemento) => getComputedStyle(elemento).borderTopStyle)).toBe('dashed');
+
+        const aviso = page.getByRole('status').filter({ hasText: '1 venda a sincronizar neste aparelho.' });
+        await expect(aviso).toHaveAttribute('data-tom', 'atencao');
+        expect(await aviso.evaluate((elemento) => getComputedStyle(elemento).borderLeftColor)).toBe('rgb(242, 183, 5)');
     });
 
     test('a página de erro explica em português e oferece o caminho de volta', async ({ page }) => {

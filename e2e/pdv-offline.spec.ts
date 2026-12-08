@@ -40,6 +40,11 @@ test('depois do primeiro acesso, o PDV recarrega com o servidor desligado e o re
         await page.reload();
         expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
         await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('Lancheria do Zé');
+        // O painel também é aberto por navegação completa com o worker no controle: se ele passasse
+        // a guardar toda navegação, o painel estaria no cache e o fim do teste falharia.
+        await page.goto(`${BASE_PROPRIA}/`);
+        expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+        await page.goto(`${BASE_PROPRIA}/pdv`);
 
         await desligar(servidor);
 

@@ -35,3 +35,44 @@ export async function entrar(page: Page, email: string, senha = SENHA) {
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page).not.toHaveURL(/\/login$/);
 }
+
+/** Loja ativa e pessoa da página aberta por navegação completa (lidas do `data-page` inicial). */
+export const sessaoDaPagina = (page: Page) =>
+    page.evaluate(() => {
+        const { auth } = (
+            JSON.parse(document.querySelector('script[data-page="app"]')!.textContent!) as {
+                props: { auth: { loja: { id: number }; usuario: { id: number } } };
+            }
+        ).props;
+        return { loja: auth.loja.id, usuario: auth.usuario.id };
+    });
+
+/** Grava um evento pendente na fila local, como o PDV fará ao registrar uma venda sem internet. */
+export async function gravarPendente(page: Page, evento: Record<string, unknown> = {}) {
+    const completo = {
+        id: await page.evaluate(() => crypto.randomUUID()),
+        ...(await sessaoDaPagina(page)),
+        tipo: 'venda_registrada',
+        aparelho: 'aparelho-teste',
+        sequencia: 1,
+        estado: 'pendente',
+        criado_em: new Date().toISOString(),
+        dados: {},
+        ...evento,
+    };
+    await page.evaluate(
+        (evento) =>
+            new Promise<void>((resolver, rejeitar) => {
+                const pedido = indexedDB.open('lancheiro', 1);
+                pedido.onsuccess = () => {
+                    const transacao = pedido.result.transaction('eventos', 'readwrite');
+                    transacao.objectStore('eventos').put(evento);
+                    transacao.oncomplete = () => resolver();
+                    transacao.onerror = () => rejeitar(transacao.error);
+                };
+                pedido.onerror = () => rejeitar(pedido.error);
+            }),
+        completo,
+    );
+    return completo;
+}

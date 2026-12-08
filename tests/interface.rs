@@ -19,9 +19,22 @@ fn define_cor(linha: &str) -> bool {
         let resto: String = linha[i + 1..].chars().take_while(char::is_ascii_hexdigit).collect();
         matches!(resto.len(), 3 | 4 | 6 | 8)
     });
-    hex || ["rgb(", "rgba(", "hsl(", "oklch("]
-        .iter()
-        .any(|funcao| linha.contains(funcao))
+    // ponytail: cores por nome (red, white...) não são pegas; a lista de nomes colide com texto comum.
+    hex || [
+        "rgb(",
+        "rgba(",
+        "hsl(",
+        "hsla(",
+        "hwb(",
+        "lab(",
+        "lch(",
+        "oklab(",
+        "oklch(",
+        "color(",
+        "color-mix(",
+    ]
+    .iter()
+    .any(|funcao| linha.contains(funcao))
 }
 
 #[test]
@@ -118,6 +131,10 @@ fn a_deteccao_de_cor_reconhece_os_formatos() {
     assert!(define_cor("color: #fff;"));
     assert!(define_cor("className=\"text-[#1b1b18]\""));
     assert!(define_cor("background: rgb(0 0 0)"));
+    assert!(define_cor("color: hsla(0 0% 0% / 1)"));
+    assert!(define_cor("color: hwb(0 0% 0%)"));
+    assert!(define_cor("color: lab(50% 0 0)"));
+    assert!(define_cor("background: color-mix(in srgb, white 50%, black)"));
     assert!(!define_cor("<a href=\"#conteudo\">"));
     assert!(!define_cor("className=\"bg-mostarda text-chapa\""));
 }

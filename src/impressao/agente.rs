@@ -74,12 +74,22 @@ impl Agente {
 
         self.impressora.imprimir(&escpos::renderizar(&documento.conteudo))?;
 
-        OpenOptions::new()
+        // Já saiu no papel: daqui em diante é Impresso mesmo se o registro em disco falhar,
+        // senão a falha viraria "tente de novo" e o documento sairia duas vezes.
+        impressos.insert(documento.id);
+        let registro = OpenOptions::new()
             .create(true)
             .append(true)
-            .open(self.pasta.join("impressos.txt"))?
-            .write_all(format!("{}\n", documento.id).as_bytes())?;
-        impressos.insert(documento.id);
+            .open(self.pasta.join("impressos.txt"))
+            .and_then(|mut arquivo| arquivo.write_all(format!("{}\n", documento.id).as_bytes()));
+        if let Err(erro) = registro {
+            // ponytail: a lista em memória segura até o agente reiniciar; se o disco seguir falhando
+            // e o agente reiniciar, o documento pode sair de novo.
+            eprintln!(
+                "impresso {}, mas não foi possível registrar em impressos.txt: {erro}",
+                documento.id
+            );
+        }
         Ok(Entrega::Impresso)
     }
 
@@ -88,16 +98,45 @@ impl Agente {
     }
 
     /// Caminho local: guarda em disco antes de imprimir, para tentar de novo depois de uma falha.
+    /// Grava num arquivo temporário e renomeia: uma queda de energia não deixa JSON pela metade na fila.
     pub fn guardar_local(&self, documento: &DocumentoParaImprimir) -> io::Result<()> {
-        fs::write(self.arquivo_na_fila(documento.id), serde_json::to_vec(documento)?)
+        let destino = self.arquivo_na_fila(documento.id);
+        let temporario = destino.with_extension("tmp");
+        fs::write(&temporario, serde_json::to_vec(documento)?)?;
+        fs::rename(temporario, destino)
+    }
+
+    fn documentos_na_fila(&self) -> io::Result<Vec<PathBuf>> {
+        let mut caminhos = Vec::new();
+        for entrada in fs::read_dir(self.pasta.join("fila"))? {
+            let caminho = entrada?.path();
+            if caminho.extension().is_some_and(|extensao| extensao == "json") {
+                caminhos.push(caminho);
+            }
+        }
+        Ok(caminhos)
     }
 
     /// Tenta imprimir tudo o que está na fila local; o que imprime sai da fila, o que falha fica.
+    /// Arquivo ilegível vai para `fila/invalidos/` e não trava os outros.
     pub fn processar_fila_local(&self) -> io::Result<Vec<(Uuid, io::Result<Entrega>)>> {
         let mut resultados = Vec::new();
-        for entrada in fs::read_dir(self.pasta.join("fila"))? {
-            let caminho = entrada?.path();
-            let documento: DocumentoParaImprimir = serde_json::from_slice(&fs::read(&caminho)?)?;
+        for caminho in self.documentos_na_fila()? {
+            let lido =
+                fs::read(&caminho).and_then(|bytes| Ok(serde_json::from_slice::<DocumentoParaImprimir>(&bytes)?));
+            let documento = match lido {
+                Ok(documento) => documento,
+                Err(erro) => {
+                    eprintln!(
+                        "documento ilegível na fila local, separado: {}: {erro}",
+                        caminho.display()
+                    );
+                    let invalidos = self.pasta.join("fila").join("invalidos");
+                    fs::create_dir_all(&invalidos)?;
+                    fs::rename(&caminho, invalidos.join(caminho.file_name().unwrap_or_default()))?;
+                    continue;
+                }
+            };
             let resultado = self.imprimir(&documento);
             if resultado.is_ok() {
                 fs::remove_file(&caminho)?;
@@ -108,7 +147,7 @@ impl Agente {
     }
 
     pub fn fila_local(&self) -> io::Result<usize> {
-        Ok(fs::read_dir(self.pasta.join("fila"))?.count())
+        Ok(self.documentos_na_fila()?.len())
     }
 
     pub fn pasta(&self) -> &Path {
@@ -186,15 +225,25 @@ struct Local {
 
 /// Caminho sem internet: o PDV na mesma máquina manda o documento para `POST /imprimir`
 /// com o segredo no cabeçalho `x-lancheiro-segredo`. Só a origem do sistema pode chamar.
-pub fn rotas_locais(agente: Arc<Agente>, segredo: &str, origem: &str) -> Router {
+/// Origem inválida recusa a partida: cair em `null` liberaria páginas em iframe isolado.
+pub fn rotas_locais(agente: Arc<Agente>, segredo: &str, origem: &str) -> io::Result<Router> {
+    let origem = Some(origem)
+        .filter(|origem| origem.starts_with("https://") || origem.starts_with("http://"))
+        .and_then(|origem| HeaderValue::from_str(origem).ok())
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                format!("LANCHEIRO_ORIGEM inválida: {origem:?} (ex.: https://app.lancheiro.com.br)"),
+            )
+        })?;
     let estado = Local {
         agente,
         segredo: segredo.into(),
-        origem: HeaderValue::from_str(origem).unwrap_or(HeaderValue::from_static("null")),
+        origem,
     };
-    Router::new()
+    Ok(Router::new()
         .route("/imprimir", post(imprimir_local).options(preflight))
-        .with_state(estado)
+        .with_state(estado))
 }
 
 fn cors(local: &Local, mut resposta: Response) -> Response {

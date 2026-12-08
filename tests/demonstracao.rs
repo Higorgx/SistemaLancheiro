@@ -122,3 +122,13 @@ async fn seeder_roda_duas_vezes_sem_duplicar(app: Application) -> laravel::Resul
 
     Ok(())
 }
+
+// Os dados de demonstração (senha pública) nunca entram num banco de produção.
+#[test]
+fn seeder_de_demonstracao_recusa_producao() {
+    use laravel::config::app::Environment;
+
+    let erro = seeders::recusar_em_producao(&Environment::Production).expect_err("o seeder não roda em produção");
+    assert!(erro.to_string().contains("produção"), "{erro}");
+    seeders::recusar_em_producao(&Environment::Local).unwrap();
+}

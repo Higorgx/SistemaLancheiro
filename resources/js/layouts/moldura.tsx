@@ -11,7 +11,7 @@ import { useTema } from '@/tema';
 export function Moldura({ children }: { children: ReactNode }) {
     const { props } = usePage();
     useTema(props.auth.usuario?.id);
-    useEnvioDaFila(props.auth.loja?.id);
+    useEnvioDaFila(props.auth.loja?.id, props.auth.usuario?.id);
 
     return (
         <MotionConfig reducedMotion="user">

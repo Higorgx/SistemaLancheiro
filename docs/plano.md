@@ -28,8 +28,8 @@ Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de
 ## Visão das fases
 | Fase | Objetivo | Histórias | O que o usuário verá | Estado |
 |---|---|---|---|---|
-| F0 | Fundação e prova técnica no projeto real | H06–H15, H99 | Login, PDV abrindo sem servidor, canal da cozinha por loja, fila de impressão simulada | A fazer |
-| F1 | Criar loja, login e configuração inicial | H16–H18 | Cadastro próprio da loja com modelo pronto e configurações | A fazer |
+| F0 | Fundação e prova técnica no projeto real | H06–H15, H99 | Login, PDV abrindo sem servidor, canal da cozinha por loja, fila de impressão simulada | Feita (tag fase-0, relatório em docs/relatorios/fase-0.md) |
+| F1 | Criar loja, login e configuração inicial | H16–H18 | Cadastro próprio da loja com modelo pronto e configurações | Em andamento |
 | F2 | Usuários, perfis e permissões | H19–H25 | Convites, perfis, limites e autorização na hora | A fazer |
 | F3 | Produtos, categorias, adicionais e combos | H26–H30 | Cadastro de produto com opções e combos | A fazer |
 | F4 | PDV de balcão | H31–H35 | Venda rápida com opções, observação e comanda na cozinha | A fazer |
@@ -1231,3 +1231,6 @@ Testes automáticos: integração. Feito quando: commit `H94: suporte auditado (
 | Id | Origem (fase, relato) | Descrição | Fase em que será feita |
 |---|---|---|---|
 | C-003 | H02 | Safari/Firefox, service worker em espera e PDV real com IndexedDB (PU-007 a PU-009) | F9 (validação humana) |
+| C-004 | Revisão F0 (F10) | Teste automático do caminho do `sw.js` novo em espera (`SKIP_WAITING` e `controllerchange`) com venda pendente; hoje só o caminho do 409 do Inertia é testado | F9 |
+| C-005 | Revisão F0 (F16) | A cópia do `/pdv` guardada para uso sem internet mantém nome e e-mail do último operador quando a sessão expira sem sair; sem rede, o próximo operador vê o anterior | F4, com o PDV real |
+| C-006 | H99 | Uma visita parcial do Inertia em voo durante o reinício do servidor deixou o cliente com a versão nova sem recarregar (visto no teste de atualização, corrigido no teste); investigar se acontece num deploy real | F9 |

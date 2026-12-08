@@ -113,6 +113,7 @@ async fn contrato_pagamento(provedor: &impl ProvedorPagamento, assinatura_valida
         "segredo-da-loja"
     ));
     assert!(!provedor.verificar_webhook(corpo, &assinatura, ""));
+    assert!(!provedor.verificar_webhook(corpo, &assinatura[1..], "segredo-da-loja"));
 }
 
 #[tokio::test]
@@ -195,4 +196,13 @@ async fn provedor_real_ainda_nao_e_aceito(_app: Application) -> laravel::Result<
     assert!(erro.to_string().contains("focus_nfe"));
     assert!(pagamentos::provedor_configurado(&provedores).is_err());
     Ok(())
+}
+
+// Corpos binários diferentes (não UTF-8) não compartilham assinatura.
+#[test]
+fn assinatura_do_falso_cobre_os_bytes_do_corpo() {
+    let primeiro = PagamentoFalso::assinar(&[0xff, 0x01], "segredo-da-loja");
+    let segundo = PagamentoFalso::assinar(&[0xfe, 0x01], "segredo-da-loja");
+    assert_ne!(primeiro, segundo);
+    assert!(!PagamentoFalso::default().verificar_webhook(&[0xfe, 0x01], &primeiro, "segredo-da-loja"));
 }

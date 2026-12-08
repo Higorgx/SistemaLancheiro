@@ -71,9 +71,38 @@ async fn cinco_falhas_bloqueiam_a_proxima_tentativa(app: Application) -> laravel
     Ok(())
 }
 
-// CA3: a sessão expira conforme SESSION_LIFETIME e o logout encerra a sessão.
+fn app_atras_de_balanceador() -> Application {
+    app::testing::configure()
+        .with_env("PROXIES_CONFIAVEIS", "10.0.0.0/8")
+        .create()
+}
+
+// CA2 atrás de um balanceador: o bloqueio é do cliente de verdade, não do IP do balanceador.
+#[laravel::test(app = app_atras_de_balanceador)]
+async fn atras_do_balanceador_o_bloqueio_vale_so_para_quem_errou(app: Application) -> laravel::Result<()> {
+    let usuario = criar_usuario_com_senha("Ana", "ana@lancheria.test").await?;
+    let tentar = |cliente: &'static str, senha: &'static str| {
+        app.post("/login")
+            .with_ip([10, 0, 0, 5])
+            .header("x-forwarded-for", cliente)
+            .form([("email", "ana@lancheria.test"), ("password", senha)])
+    };
+
+    for _ in 0..5 {
+        tentar("203.0.113.7", "senha-errada").await.assert_redirect();
+    }
+    tentar("203.0.113.7", SENHA).await.assert_status(429);
+    tentar("198.51.100.9", SENHA)
+        .await
+        .assert_redirect()
+        .assert_authenticated_as(&usuario);
+
+    Ok(())
+}
+
+// CA3: o logout encerra a sessão no servidor: o cookie antigo deixa de valer.
 #[laravel::test]
-async fn sessao_expira_e_logout_encerra(app: Application) -> laravel::Result<()> {
+async fn logout_encerra_a_sessao_no_servidor(app: Application) -> laravel::Result<()> {
     let usuario = criar_usuario_com_senha("Ana", "ana@lancheria.test").await?;
     let loja = criar_loja("Lancheria do Zé").await?;
     vincular(&usuario, loja.id, "Vendedor").await?;
@@ -81,22 +110,40 @@ async fn sessao_expira_e_logout_encerra(app: Application) -> laravel::Result<()>
     let login = entrar(&app, &usuario.email, SENHA).await;
     app.get("/").with_cookies_from(&login).await.assert_ok();
 
-    let saida = app.post("/logout").with_cookies_from(&login).await;
-    saida.assert_redirect_to("/login").assert_guest();
-    app.get("/")
-        .with_cookies_from(&saida)
+    app.post("/logout")
+        .with_cookies_from(&login)
         .await
-        .assert_redirect_to("/login");
-
-    let login = entrar(&app, &usuario.email, SENHA).await;
-    let minutos: i64 = laravel::config().session.lifetime.as_secs() as i64 / 60;
-    app.travel((minutos - 1).minutes());
-    app.get("/").with_cookies_from(&login).await.assert_ok();
-    app.travel(2.minutes());
+        .assert_redirect_to("/login")
+        .assert_guest();
     app.get("/")
         .with_cookies_from(&login)
         .await
         .assert_redirect_to("/login");
+
+    Ok(())
+}
+
+// CA3: a sessão expira depois de SESSION_LIFETIME minutos sem uso; usar renova o prazo.
+#[laravel::test]
+async fn sessao_expira_por_inatividade_e_uso_renova(app: Application) -> laravel::Result<()> {
+    let usuario = criar_usuario_com_senha("Ana", "ana@lancheria.test").await?;
+    let loja = criar_loja("Lancheria do Zé").await?;
+    vincular(&usuario, loja.id, "Vendedor").await?;
+    let minutos: i64 = laravel::config().session.lifetime.as_secs() as i64 / 60;
+
+    let parada = entrar(&app, &usuario.email, SENHA).await;
+    let em_uso = entrar(&app, &usuario.email, SENHA).await;
+
+    app.travel((minutos - 1).minutes());
+    let renovada = app.get("/").with_cookies_from(&em_uso).await;
+    renovada.assert_ok();
+    app.travel(2.minutes());
+
+    app.get("/")
+        .with_cookies_from(&parada)
+        .await
+        .assert_redirect_to("/login");
+    app.get("/").with_cookies_from(&renovada).await.assert_ok();
 
     Ok(())
 }

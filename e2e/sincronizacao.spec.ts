@@ -1,39 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { USUARIOS, entrar } from './ajuda';
+import { USUARIOS, entrar, gravarPendente, sessaoDaPagina } from './ajuda';
 
 interface Evento {
     id: string;
     estado: string;
     motivo?: string | null;
 }
-
-const lojaAtiva = (page: Page) =>
-    page.evaluate(
-        () =>
-            (
-                JSON.parse(document.querySelector('script[data-page="app"]')!.textContent!) as {
-                    props: { auth: { loja: { id: number } } };
-                }
-            ).props.auth.loja.id,
-    );
-
-// Grava na fila local como o PDV fará ao registrar uma ação sem internet.
-const gravarPendente = (page: Page, evento: Record<string, unknown>) =>
-    page.evaluate(
-        (evento) =>
-            new Promise<void>((resolver, rejeitar) => {
-                const pedido = indexedDB.open('lancheiro', 1);
-                pedido.onsuccess = () => {
-                    const transacao = pedido.result.transaction('eventos', 'readwrite');
-                    transacao.objectStore('eventos').put(evento);
-                    transacao.oncomplete = () => resolver();
-                    transacao.onerror = () => rejeitar(transacao.error);
-                };
-                pedido.onerror = () => rejeitar(pedido.error);
-            }),
-        evento,
-    );
 
 const lerEvento = (page: Page, id: string) =>
     page.evaluate(
@@ -55,17 +28,11 @@ test('o PDV envia a fila local e guarda o estado que o servidor devolve, mesmo n
     await page.goto('/pdv');
     const trilho = page.getByRole('banner', { name: 'Trilho' });
 
-    const evento = {
-        id: await page.evaluate(() => crypto.randomUUID()),
-        loja: await lojaAtiva(page),
+    const evento = await gravarPendente(page, {
         tipo: 'tipo_de_teste',
         aparelho: 'caixa-e2e',
-        sequencia: 1,
-        estado: 'pendente',
-        criado_em: new Date().toISOString(),
         dados: { numero: 'A-0001' },
-    };
-    await gravarPendente(page, evento);
+    });
 
     await expect(trilho).toContainText('1 venda a sincronizar');
     await expect.poll(async () => (await lerEvento(page, evento.id)).estado, { timeout: 15_000 }).not.toBe('pendente');
@@ -79,4 +46,22 @@ test('o PDV envia a fila local e guarda o estado que o servidor devolve, mesmo n
     await gravarPendente(page, { ...evento, tipo: 'outro_tipo' });
     await expect.poll(async () => (await lerEvento(page, evento.id)).estado, { timeout: 15_000 }).not.toBe('pendente');
     expect((await lerEvento(page, evento.id)).motivo).toBe('Tipo de evento desconhecido: tipo_de_teste');
+});
+
+test('evento de outra loja ou de outra pessoa fica guardado no aparelho: não conta nem sobe nesta sessão', async ({
+    page,
+}) => {
+    await entrar(page, USUARIOS.vendedorZe);
+    await page.goto('/pdv');
+    const trilho = page.getByRole('banner', { name: 'Trilho' });
+    const { loja, usuario } = await sessaoDaPagina(page);
+
+    const deOutraLoja = await gravarPendente(page, { loja: loja + 1000, tipo: 'tipo_de_teste' });
+    const deOutraPessoa = await gravarPendente(page, { usuario: usuario + 1000, tipo: 'tipo_de_teste' });
+    const desta = await gravarPendente(page, { tipo: 'tipo_de_teste' });
+
+    await expect.poll(async () => (await lerEvento(page, desta.id)).estado, { timeout: 15_000 }).not.toBe('pendente');
+    await expect(trilho).toContainText('0 vendas a sincronizar');
+    expect((await lerEvento(page, deOutraLoja.id)).estado).toBe('pendente');
+    expect((await lerEvento(page, deOutraPessoa.id)).estado).toBe('pendente');
 });

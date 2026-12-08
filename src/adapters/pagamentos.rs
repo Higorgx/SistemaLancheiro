@@ -6,6 +6,8 @@ use std::sync::Mutex;
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
+use sha2::{Digest, Sha256};
+
 use super::{provedor_desconhecido, resumo};
 use crate::config::services::Provedores;
 
@@ -59,8 +61,14 @@ pub struct PagamentoFalso {
 
 impl PagamentoFalso {
     /// Assinatura que o provedor falso põe nos webhooks que simula.
+    /// O resumo cobre os bytes do corpo como chegaram: corpos diferentes nunca dão a mesma assinatura.
     pub fn assinar(corpo: &[u8], segredo: &str) -> String {
-        resumo(&["webhook", segredo, &String::from_utf8_lossy(corpo)])
+        let mut hash = Sha256::new();
+        hash.update(b"webhook\0");
+        hash.update(segredo.as_bytes());
+        hash.update([0]);
+        hash.update(corpo);
+        hex::encode(hash.finalize())
     }
 
     fn alterar(
@@ -130,7 +138,7 @@ impl ProvedorPagamento for PagamentoFalso {
     }
 
     fn verificar_webhook(&self, corpo: &[u8], assinatura: &str, segredo: &str) -> bool {
-        !segredo.is_empty() && Self::assinar(corpo, segredo) == assinatura
+        !segredo.is_empty() && iguais_em_tempo_constante(&Self::assinar(corpo, segredo), assinatura)
     }
 }
 
@@ -140,4 +148,13 @@ pub fn provedor_configurado(provedores: &Provedores) -> laravel::Result<Pagament
         "falso" => Ok(PagamentoFalso::default()),
         outro => Err(provedor_desconhecido("de pagamento", outro)),
     }
+}
+
+/// Compara sem parar no primeiro byte diferente, para o tempo não revelar quanto da assinatura acertou.
+fn iguais_em_tempo_constante(a: &str, b: &str) -> bool {
+    a.len() == b.len()
+        && a.bytes()
+            .zip(b.bytes())
+            .fold(0, |diferenca, (x, y)| diferenca | (x ^ y))
+            == 0
 }

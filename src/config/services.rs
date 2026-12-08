@@ -14,3 +14,11 @@ pub struct Provedores {
     #[env("PAGAMENTO_PROVEDOR", default = "falso")]
     pub pagamento: String,
 }
+
+/// Endereços dos balanceadores na frente da aplicação, separados por vírgula (`10.0.0.0/8`).
+/// Sem eles, o IP de quem acessa seria o do balanceador e o bloqueio de login valeria para todos.
+#[derive(Debug, Clone, Section)]
+pub struct Rede {
+    #[env("PROXIES_CONFIAVEIS", separator = ",", default = Vec::new())]
+    pub proxies_confiaveis: Vec<String>,
+}

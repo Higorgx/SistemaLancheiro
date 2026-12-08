@@ -2,6 +2,20 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-08 — Fechamento da Fase 0: correções da revisão independente
+
+O que foi feito: a revisão independente da Fase 0 apontou 16 achados (F1 a F16); o resultado completo está em `docs/relatorios/fase-0.md`.
+- Agente de impressão: gravação atômica da fila local, arquivo ilegível separado em `fila/invalidos/`, documento impresso marcado mesmo se o disco falhar, origem inválida recusa a partida.
+- Servidor: resultado do agente autentica antes de validar; `documentos_impressao` com chave `(tenant_id, id)`; `PROXIES_CONFIAVEIS` para o bloqueio de login atrás de balanceador; seeder de demonstração recusa produção; assinatura do provedor falso sobre os bytes, comparada em tempo constante.
+- Aparelho: fila contada e enviada por loja e por pessoa (D-24); o selo marca os primeiros passos do Painel.
+- Testes fortalecidos: cruzamento exige o erro da RLS no INSERT, políticas e acesso da plataforma conferidos tabela a tabela, logout pelo cookie antigo, expiração por inatividade e renovação, PDV sem servidor com o Painel aberto pelo worker (mutação conferida), atualização adiada sem espera fixa.
+
+Testes: `tests/impressao.rs` (+3), `tests/agente_impressao.rs` (+1), `tests/acesso.rs` (+2), `tests/demonstracao.rs` (+1), `tests/adaptadores.rs` (+1), `tests/isolamento.rs`, `tests/cruzamento_lojas.rs`, `tests/interface.rs`, `e2e/sincronizacao.spec.ts` (+1), `e2e/interface.spec.ts` (+1), `e2e/pdv-offline.spec.ts`, `e2e/atualizacao-versao.spec.ts`. Suíte completa passou (57 Rust, 29 de navegador).
+
+Decisões: D-24 [A] (fila por loja e pessoa), D-25 [A] (permissões do papel de loja fora da RLS aceitas na Fase 0). Pendências aceitas C-004 a C-006 no plano.
+
+Dúvidas: nenhuma.
+
 ## 2026-12-08 — Requisito novo: Pix em dois modos por loja (pedido do usuário)
 
 O que foi feito, com autorização do usuário para editar requisitos, PRD, arquitetura e decisões só neste item:

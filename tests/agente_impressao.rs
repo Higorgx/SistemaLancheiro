@@ -124,7 +124,7 @@ async fn caminho_local_exige_o_segredo_e_imprime() {
     let pasta = pasta_de_teste("local");
     let saida = pasta.join("impressora.bin");
     let agente = Arc::new(Agente::abrir(ImpressoraArquivo { saida: saida.clone() }, pasta.join("dados")).unwrap());
-    let base = servir(rotas_locais(agente.clone(), "segredo-local", "https://lancheiro.test")).await;
+    let base = servir(rotas_locais(agente.clone(), "segredo-local", "https://lancheiro.test").unwrap()).await;
     let http = reqwest::Client::new();
     let pedido = documento(9, "Pedido 9");
 
@@ -161,4 +161,26 @@ async fn caminho_local_exige_o_segredo_e_imprime() {
     }
     assert_eq!(fs::read(&saida).unwrap(), escpos::renderizar("Pedido 9"));
     assert_eq!(agente.fila_local().unwrap(), 0);
+}
+
+// Origem inválida não vira `null` (que liberaria iframes isolados): o agente não sobe.
+#[test]
+fn origem_invalida_impede_a_partida_do_caminho_local() {
+    let pasta = pasta_de_teste("origem-invalida");
+    let agente = Arc::new(
+        Agente::abrir(
+            ImpressoraArquivo {
+                saida: pasta.join("impressora.bin"),
+            },
+            pasta.join("dados"),
+        )
+        .unwrap(),
+    );
+
+    for origem in ["", "null", "lancheiro.test", "https://lancheiro.test\n"] {
+        assert!(
+            rotas_locais(agente.clone(), "segredo-local", origem).is_err(),
+            "{origem:?} deveria ser recusada"
+        );
+    }
 }

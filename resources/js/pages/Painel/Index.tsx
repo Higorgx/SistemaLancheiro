@@ -3,7 +3,7 @@ import { CircleCheck, Circle, Printer, ShoppingBasket, TriangleAlert } from 'luc
 import type { ReactNode } from 'react';
 
 import { usePodeAbrir } from '@/components/navegacao';
-import { Aviso, CabecalhoPagina, classesDeBotao, Esqueleto, NumeroAnimado, Vazio } from '@/components/ui';
+import { Aviso, CabecalhoPagina, classesDeBotao, Esqueleto, NumeroAnimado, Selo, Vazio } from '@/components/ui';
 import { usePendentes } from '@/fila';
 import { data } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
@@ -77,8 +77,8 @@ function PrimeirosPassos({ situacao, vende }: { situacao: Situacao; vende: boole
                         )}
                         <span className={passo.feito ? 'text-chapa-suave line-through' : 'font-semibold'}>
                             {passo.rotulo}
-                            <span className="sr-only">{passo.feito ? ', feito' : ', por fazer'}</span>
                         </span>
+                        <Selo estado={passo.feito ? 'feita' : 'pendente'}>{passo.feito ? 'Feito' : 'Por fazer'}</Selo>
                         {passo.acao && <span className="ml-auto">{passo.acao}</span>}
                     </li>
                 ))}

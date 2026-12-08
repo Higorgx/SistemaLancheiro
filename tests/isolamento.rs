@@ -4,6 +4,7 @@ use app::models::{Perfil, Vinculo};
 use app::tenant::{em_loja, na_plataforma};
 use comum::*;
 use laravel::db;
+use laravel::db::sqlx::AssertSqlSafe;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -83,6 +84,31 @@ async fn toda_tabela_com_tenant_tem_rls_forcada(_app: Application) -> laravel::R
 
     assert!(nomes.is_empty(), "tabelas de loja sem RLS forçada: {nomes:?}");
 
+    // Nenhuma política a mais abre a tabela: `loja_atual` é só do papel de loja, e a única exceção
+    // declarada é a da plataforma em vínculos (CA5).
+    let politicas = db::query!(
+        "SELECT p.tablename::text || '.' || p.policyname::text || ' ' || p.permissive::text || ' ' || p.roles::text AS politica
+         FROM pg_policies p
+         JOIN pg_class c ON c.relname = p.tablename
+         JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = p.schemaname
+         JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped
+         WHERE p.schemaname = 'public'
+         ORDER BY 1"
+    )
+    .select()
+    .await?;
+    let politicas: Vec<String> = politicas
+        .iter()
+        .map(|l| l.try_get("politica"))
+        .collect::<Result<_, _>>()?;
+    let mut esperadas: Vec<String> = tabelas
+        .iter()
+        .map(|tabela| format!("{tabela}.loja_atual PERMISSIVE {{lancheiro_app_loja}}"))
+        .collect();
+    esperadas.push("vinculos_loja_usuario.plataforma PERMISSIVE {lancheiro_app_plataforma}".into());
+    esperadas.sort();
+    assert_eq!(politicas, esperadas);
+
     Ok(())
 }
 
@@ -134,13 +160,19 @@ async fn a_plataforma_le_vinculos_e_nao_le_outras_tabelas_de_loja(_app: Applicat
     .await?;
     assert_eq!(vinculos, 2);
 
-    let erro = na_plataforma(async |tx| {
-        db::query!(tx, "SELECT * FROM perfis").select().await?;
-        Ok(())
-    })
-    .await
-    .expect_err("a plataforma não lê perfis");
-    assert!(erro.to_string().contains("permission denied"), "{erro}");
+    for tabela in tabelas_com_tenant().await? {
+        if tabela == "vinculos_loja_usuario" {
+            continue;
+        }
+        let sql = format!("SELECT * FROM {tabela}");
+        let erro = na_plataforma(async |tx| {
+            tx.query(AssertSqlSafe(sql)).select().await?;
+            Ok(())
+        })
+        .await
+        .expect_err("a plataforma não lê tabelas de loja além de vínculos");
+        assert!(erro.to_string().contains("permission denied"), "{tabela}: {erro}");
+    }
 
     Ok(())
 }

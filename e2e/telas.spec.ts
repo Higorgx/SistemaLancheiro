@@ -3,7 +3,7 @@
 
 import { expect, test, type Page } from '@playwright/test';
 
-import { entrar, NOMES, sair, USUARIOS } from './ajuda';
+import { entrar, gravarPendente, NOMES, sair, USUARIOS } from './ajuda';
 
 const TELAS = 'docs/relatorios/telas';
 const LARGURAS = [
@@ -202,38 +202,8 @@ test('com menos movimento, nada se desloca, escala ou muda de largura: só esmae
 test('sair com venda a sincronizar pede confirmação, com o foco no botão seguro', async ({ page, context }) => {
     await entrar(page, USUARIOS.vendedorZe);
     await page.goto('/');
-    const loja = await page.evaluate(
-        () =>
-            (
-                JSON.parse(document.querySelector('script[data-page="app"]')!.textContent!) as {
-                    props: { auth: { loja: { id: number } } };
-                }
-            ).props.auth.loja.id,
-    );
     await context.setOffline(true);
-    await page.evaluate(
-        (loja) =>
-            new Promise<void>((resolver, rejeitar) => {
-                const pedido = indexedDB.open('lancheiro', 1);
-                pedido.onsuccess = () => {
-                    const transacao = pedido.result.transaction('eventos', 'readwrite');
-                    transacao.objectStore('eventos').put({
-                        id: crypto.randomUUID(),
-                        loja,
-                        tipo: 'venda.registrada',
-                        aparelho: 'aparelho-teste',
-                        sequencia: 1,
-                        estado: 'pendente',
-                        criado_em: new Date().toISOString(),
-                        dados: {},
-                    });
-                    transacao.oncomplete = () => resolver();
-                    transacao.onerror = () => rejeitar(transacao.error);
-                };
-                pedido.onerror = () => rejeitar(pedido.error);
-            }),
-        loja,
-    );
+    await gravarPendente(page);
     await expect(page.getByText('1 venda a sincronizar', { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: new RegExp(NOMES.vendedorZe) }).click();

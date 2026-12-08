@@ -31,7 +31,7 @@ async fn main() -> std::io::Result<()> {
         agente.clone(),
         &variavel("LANCHEIRO_SEGREDO_LOCAL"),
         &variavel("LANCHEIRO_ORIGEM"),
-    );
+    )?;
     tokio::spawn(async move { axum::serve(escuta, local).await });
 
     loop {

@@ -365,3 +365,29 @@ Alternativas descartadas:
 Afeta comportamento visível? Sim, pedido pelo usuário.
 Aprovador: usuário.
 Data: 2026-12-07.
+
+## D-24 [A] Fila local do aparelho separada por loja e por pessoa
+
+Contexto: revisão da Fase 0 (F5). A contagem de pendentes somava eventos de todas as lojas, mas o envio só mandava os da loja ativa. Quem tem duas lojas e troca de loja com venda pendente via "vendas a sincronizar" que nunca zeravam, e a troca de versão ficava presa. Se outra pessoa entrasse no aparelho, os eventos subiriam com o usuário dela, porque o servidor grava o usuário da sessão.
+
+Decisão: cada evento guarda a loja e a pessoa que o registrou. Uma sessão conta, envia e segura a troca de versão só com os eventos dela, naquela loja. Os eventos de outra loja ou de outra pessoa ficam guardados no aparelho e sobem quando essa pessoa voltar a essa loja. Nada é apagado.
+
+Alternativas:
+- Enviar os eventos de todas as lojas: o servidor recusa lote de outra loja (403), e a sessão não tem vínculo para isso.
+- Bloquear a troca de loja ou o login de outra pessoa com venda pendente: travaria o caixa no meio do pico.
+
+Afeta comportamento visível? Sim: o trilho mostra só as vendas pendentes de quem está no caixa, na loja ativa.
+Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+
+## D-25 [A] Permissões do papel de loja fora da RLS aceitas na Fase 0
+
+Contexto: revisão da Fase 0 (F3). O papel `lancheiro_app_loja` lê `users` (inclusive o hash da senha) e `lojas`, e lê e grava `sessions` e `cache`, todas sem RLS. O guard de sessão e o bloqueio de login do framework precisam disso na mesma conexão.
+
+Decisão: manter as permissões e reduzir a chance de abuso. Toda consulta com dado do usuário usa parâmetro (`bind`); SQL montado com `format!` só aparece em teste, com nome de tabela fixo. O papel de loja só altera em `users` as colunas de senha e de "lembrar de mim", conforme o teste de isolamento. Reavaliar antes da primeira loja real (Fase 15): RLS em `users` por vínculo, ou `sessions` e `cache` numa conexão separada.
+
+Alternativas:
+- RLS em `users` agora: o login acontece antes de existir loja ativa, e a política precisaria de uma exceção para ele.
+- Conexão separada para sessão e cache: exige configuração do framework ainda não estudada; a troca é a mesma depois.
+
+Afeta comportamento visível? Não.
+Data: 2026-12-08. Registrada por: agente, em modo autônomo.

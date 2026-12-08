@@ -11,6 +11,8 @@ export type EstadoEvento = 'pendente' | 'confirmado' | 'conflito' | 'rejeitado';
 export interface EventoLocal {
     id: string;
     loja: number;
+    /** Quem registrou: o evento só sobe na sessão dessa pessoa, nessa loja (o servidor grava o usuário da sessão). */
+    usuario: number;
     tipo: string;
     aparelho: string;
     sequencia: number;
@@ -39,23 +41,6 @@ function abrir(): Promise<IDBDatabase> {
     });
 }
 
-export async function contarPendentes(): Promise<number> {
-    const banco = await abrir();
-    try {
-        return await new Promise((resolver, rejeitar) => {
-            const pedido = banco
-                .transaction(LOJA_EVENTOS, 'readonly')
-                .objectStore(LOJA_EVENTOS)
-                .index('estado')
-                .count('pendente');
-            pedido.onsuccess = () => resolver(pedido.result);
-            pedido.onerror = () => rejeitar(pedido.error);
-        });
-    } finally {
-        banco.close();
-    }
-}
-
 function pedido<T>(requisicao: IDBRequest<T>): Promise<T> {
     return new Promise((resolver, rejeitar) => {
         requisicao.onsuccess = () => resolver(requisicao.result);
@@ -63,14 +48,23 @@ function pedido<T>(requisicao: IDBRequest<T>): Promise<T> {
     });
 }
 
-async function pendentesDa(loja: number): Promise<EventoLocal[]> {
+interface Sessao {
+    loja: number;
+    usuario: number;
+}
+
+/**
+ * Pendentes desta pessoa nesta loja. Eventos de outra loja ou de outra pessoa ficam guardados no
+ * aparelho e sobem quando ela voltar a essa loja (D-24); não contam aqui nem seguram a troca de versão.
+ */
+async function pendentesDa({ loja, usuario }: Sessao): Promise<EventoLocal[]> {
     const banco = await abrir();
     try {
         const todos = await pedido<EventoLocal[]>(
             banco.transaction(LOJA_EVENTOS, 'readonly').objectStore(LOJA_EVENTOS).index('estado').getAll('pendente'),
         );
         return todos
-            .filter((evento) => evento.loja === loja)
+            .filter((evento) => evento.loja === loja && evento.usuario === usuario)
             .sort((a, b) => a.aparelho.localeCompare(b.aparelho) || a.sequencia - b.sequencia);
     } finally {
         banco.close();
@@ -111,11 +105,11 @@ let enviando = false;
  * Envia os eventos pendentes da loja ativa. O servidor responde o estado de cada um; reenvio do
  * mesmo evento é seguro (D-09). Sem internet, sem sessão ou com erro, tudo continua pendente.
  */
-export async function enviarPendentes(loja: number): Promise<void> {
+async function enviarPendentes(sessao: Sessao): Promise<void> {
     if (enviando || !navigator.onLine) return;
     enviando = true;
     try {
-        const pendentes = await pendentesDa(loja);
+        const pendentes = await pendentesDa(sessao);
         for (let inicio = 0; inicio < pendentes.length; inicio += TAMANHO_DO_LOTE) {
             const lote = pendentes.slice(inicio, inicio + TAMANHO_DO_LOTE);
             const resposta = await fetch('/sync/eventos', {
@@ -127,7 +121,7 @@ export async function enviarPendentes(loja: number): Promise<void> {
                     'X-XSRF-TOKEN': tokenCsrf(),
                 },
                 body: JSON.stringify({
-                    eventos: lote.map(({ estado: _estado, motivo: _motivo, ...evento }) => evento),
+                    eventos: lote.map(({ estado: _estado, motivo: _motivo, usuario: _usuario, ...evento }) => evento),
                 }),
             });
             if (!resposta.ok) return;
@@ -141,19 +135,25 @@ export async function enviarPendentes(loja: number): Promise<void> {
     }
 }
 
-/** Mantém a fila da loja sendo enviada enquanto qualquer tela logada está aberta. */
-export function useEnvioDaFila(loja: number | undefined) {
+// Pessoa e loja da sessão aberta nesta aba; sem sessão, nada conta como pendente.
+let sessaoAtual: Sessao | null = null;
+
+/** Mantém a fila desta pessoa nesta loja sendo enviada enquanto qualquer tela logada está aberta. */
+export function useEnvioDaFila(loja: number | undefined, usuario: number | undefined) {
     useEffect(() => {
-        if (loja === undefined) return;
-        const enviar = () => void enviarPendentes(loja);
+        if (loja === undefined || usuario === undefined) return;
+        const sessao = { loja, usuario };
+        sessaoAtual = sessao;
+        const enviar = () => void enviarPendentes(sessao);
         enviar();
         const intervalo = window.setInterval(enviar, 5000);
         window.addEventListener('online', enviar);
         return () => {
+            sessaoAtual = null;
             window.clearInterval(intervalo);
             window.removeEventListener('online', enviar);
         };
-    }, [loja]);
+    }, [loja, usuario]);
 }
 
 // Contagem em memória, para decisões síncronas (adiar a troca de versão) e para o trilho.
@@ -165,7 +165,7 @@ export function pendentesAgora(): number {
 }
 
 export async function atualizarPendentes(): Promise<number> {
-    const contagem = await contarPendentes();
+    const contagem = sessaoAtual ? (await pendentesDa(sessaoAtual)).length : 0;
     if (contagem !== pendentes) {
         pendentes = contagem;
         ouvintes.forEach((avisar) => avisar());
