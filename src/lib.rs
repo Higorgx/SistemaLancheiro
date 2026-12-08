@@ -1,4 +1,5 @@
 pub mod acesso;
+pub mod adapters;
 mod app;
 pub mod config;
 mod console;

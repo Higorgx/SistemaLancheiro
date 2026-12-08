@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "07/12/2026 às 21:48",
+  "atualizado_em": "07/12/2026 às 21:54",
   "agora": {
-    "titulo": "Fase 0: fila de impressão e agente prontos.",
-    "resumo": "Cada loja tem sua fila de impressão; o agente imprime numa impressora simulada (arquivo ESC/POS), recebe pelo servidor ou direto do PDV e nunca imprime o mesmo documento duas vezes. Próxima: nota fiscal e Pix com provedor falso (H13)."
+    "titulo": "Fase 0: adaptadores de nota fiscal e Pix prontos.",
+    "resumo": "Venda, caixa e estoque vão falar com interfaces de nota fiscal e de pagamento; até as Fases 12 e 13 quem responde é um provedor falso, sem rede nem credencial. Próxima: sincronização idempotente (H14)."
   },
   "etapas": [
     {
@@ -65,13 +65,18 @@
       },
       {
         "nome": "H13 Adaptadores de nota fiscal e Pix com provedor falso",
+        "estado": "feita",
+        "detalhe": "Contratos por interface, cobrança idempotente, provedor padrão falso."
+      },
+      {
+        "nome": "H14 Sincronização idempotente",
         "estado": "andamento",
         "detalhe": "Próxima história."
       },
       {
-        "nome": "H14 e H15 Sincronização idempotente e dados de demonstração",
+        "nome": "H15 Dados de demonstração",
         "estado": "pendente",
-        "detalhe": "Depois da H13."
+        "detalhe": "Seeder pronto; faltam os testes."
       }
     ]
   },
@@ -425,6 +430,10 @@
   ],
   "registro": [
     {
+      "quando": "07/12 21:54",
+      "o_que": "H13 concluída: adaptadores fiscal e Pix com provedor falso (53 testes)."
+    },
+    {
       "quando": "07/12 21:48",
       "o_que": "Agente de impressão movido para examples/ (D-16): o CLI laravel aceita um binário só."
     },
@@ -562,8 +571,8 @@
     }
   ],
   "testes": {
-    "passando": 47,
-    "texto": "testes automáticos do sistema real passando (35 Rust, 12 de navegador) na suíte completa scripts/suite.sh."
+    "passando": 53,
+    "texto": "testes automáticos do sistema real passando (41 Rust, 12 de navegador) na suíte completa scripts/suite.sh."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }

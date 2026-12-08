@@ -2,6 +2,19 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-07 — H13 Adaptadores fiscal e Pix/link com provedor falso
+
+O que foi feito:
+- `src/adapters/fiscal.rs`: trait `ProvedorFiscal` (autorizar, cancelar, inutilizar, consultar) e `FiscalFalso`, determinístico e em memória: a mesma nota gera a mesma chave de 44 dígitos e o mesmo protocolo; nota sem itens é rejeitada para exercitar o caminho de rejeição.
+- `src/adapters/pagamentos.rs`: trait `ProvedorPagamento` (criar cobrança, consultar, cancelar, verificar webhook) e `PagamentoFalso`: chave de idempotência repetida devolve a mesma cobrança; a mesma chave com dados diferentes é recusada; webhook confere assinatura com o segredo da loja.
+- Seção de configuração `Provedores` (`FISCAL_PROVEDOR`, `PAGAMENTO_PROVEDOR`, padrão `falso`); pedir um provedor que ainda não existe falha em vez de cair no falso. `.env.example` atualizado.
+
+Testes: `tests/adaptadores.rs` (CA1 e CA3 contratos genéricos por trait, que o provedor real vai rodar nas Fases 12 e 13; CA2 duas instâncias dão o mesmo resultado; CA2 e CA4 o código dos adaptadores não usa rede nem lê ambiente ou credencial; CA4 padrão `falso` e provedor real recusado). Suíte completa passou (41 Rust, 12 de navegador).
+
+Decisões: nenhuma nova. Ocorrência: com `npm run dev` ligado, o arquivo `public/hot` faz o servidor dos testes de navegador buscar assets no Vite e o teste da fonte falha; a suíte roda com o Vite de desenvolvimento desligado (anotado em `docs/status.md`).
+
+Dúvidas: nenhuma.
+
 ## 2026-12-07 — H12 Fila de impressão e agente com impressora simulada
 
 O que foi feito:
