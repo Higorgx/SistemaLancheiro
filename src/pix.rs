@@ -59,7 +59,7 @@ fn digito(soma: u32) -> u32 {
     if resto < 2 { 0 } else { 11 - resto }
 }
 
-fn cpf_valido(digitos: &str) -> bool {
+pub(crate) fn cpf_valido(digitos: &str) -> bool {
     let numeros: Vec<u32> = digitos.chars().filter_map(|c| c.to_digit(10)).collect();
     if numeros.len() != 11 || numeros.iter().all(|&n| n == numeros[0]) {
         return false;
@@ -69,7 +69,7 @@ fn cpf_valido(digitos: &str) -> bool {
     numeros[9] == primeiro && numeros[10] == segundo
 }
 
-fn cnpj_valido(digitos: &str) -> bool {
+pub(crate) fn cnpj_valido(digitos: &str) -> bool {
     let numeros: Vec<u32> = digitos.chars().filter_map(|c| c.to_digit(10)).collect();
     if numeros.len() != 14 || numeros.iter().all(|&n| n == numeros[0]) {
         return false;

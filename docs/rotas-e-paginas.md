@@ -64,6 +64,15 @@ Situação: todas as rotas de página da fase 0 existem desde a H09. `/` e `/pdv
 
 As fases seguintes acrescentam suas rotas aqui, na história que as cria.
 
+Lacuna: as rotas das Fases 2 a 6 não foram registradas aqui; a fonte delas é `src/routes/web.rs` (registro retomado na Fase 7).
+
+## Fase 7 — Cliente e correções de venda
+
+| Rota | Handler | Entrada | Saída | Erros | Requisito |
+|---|---|---|---|---|---|
+| GET `/clientes` | clientes::index | — | página `Clientes/Index` com `clientes` (id, nome, telefone, documento) | 403 para quem não vende (contador) | RF-25 |
+| POST `/clientes` | clientes::store | nome, telefone, documento opcional | cliente salvo só com os dígitos; redirect `/clientes` | nome ou telefone vazio; telefone, CPF ou CNPJ inválido (erro no campo); 403 para o contador | RF-25 |
+
 ## API JSON para consumidores externos
 
 Não existe API JSON pública. Inertia atende as telas. As rotas JSON técnicas são só as da D-03: sincronização do PDV (`/sync/*`), agente de impressão (`/agente/*`) e, na Fase 12, webhooks.
@@ -80,3 +89,4 @@ Exceções futuras:
 | 2026-12-07 | Documento inicial | Arquitetura do MVP registrada | antes da fase 0 |
 | 2026-12-07 | Recorte por fase 0 e fase 1 | Documento refeito para Gate 4 com foco em props tipadas e ações mínimas | Etapa A |
 | 2026-12-07 | Fases 0 e 1 | Reescritas conforme as fases do PRD 1.1 (fundação; criar loja) | Gate 4 |
+| 2026-12-08 | `/clientes` | Cadastro e lista de clientes | H47 |

@@ -71,6 +71,7 @@ for (const tema of TEMAS) {
                 ['/pix', 'Pix da loja', 'pix'],
                 ['/impressoras', 'Impressoras', 'impressoras'],
                 ['/impressoes', 'Impressões', 'impressoes'],
+                ['/clientes', 'Clientes', 'clientes'],
                 ['/categorias', 'Categorias', 'categorias'],
                 ['/produtos', 'Produtos', 'produtos'],
             ] as const) {

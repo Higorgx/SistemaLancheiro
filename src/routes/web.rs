@@ -3,8 +3,8 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    agentes, cadastro, caixas, categorias, chave_pix, codigos_de_login, codigos_de_pareamento, configuracoes, convites,
-    convites_aceitos, cozinha, descartes_de_impressao, documentos_ativos, estacoes, estacoes_das_categorias,
+    agentes, cadastro, caixas, categorias, chave_pix, clientes, codigos_de_login, codigos_de_pareamento, configuracoes,
+    convites, convites_aceitos, cozinha, descartes_de_impressao, documentos_ativos, estacoes, estacoes_das_categorias,
     fechamentos_de_caixa, grupos_de_opcoes, impressoes, impressoes_pix, impressoras, itens_do_combo, lojas,
     lojas_ativas, modelos_aplicados, novas_tentativas_de_impressao, ordem_das_categorias, painel, pdv, pedidos_prontos,
     perfis, pontos_de_impressao, produtos, reimpressoes, seguranca, separacao_por_estacao, sessions, sync_catalogo,
@@ -74,6 +74,8 @@ pub fn routes(route: &mut Router) {
             route.post("/seguranca/segundo-fator", seguranca::store);
             route.get("/perfis", perfis::index);
             route.post("/perfis", perfis::store);
+            route.get("/clientes", clientes::index);
+            route.post("/clientes", clientes::store);
             route.get("/categorias", categorias::index);
             route.post("/categorias", categorias::store);
             route.put("/categorias/ordem", ordem_das_categorias::update);

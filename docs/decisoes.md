@@ -648,3 +648,19 @@ Alternativas:
 
 Afeta comportamento visível? Sim: aviso "Um documento não imprimiu" no PDV, com "Tentar de novo" e "Descartar".
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+
+## D-42 [A] Cliente: quem cadastra e como o telefone é aceito
+Contexto: o RF-25 lista os perfis P-01, P-02 e P-03 e pede telefone, CPF ou CNPJ validados, sem dizer qual permissão da matriz vale nem quais formatos de telefone entram.
+
+Decisão:
+- Ver e cadastrar cliente usa a permissão `vendas_criar` (Proprietário, Gerente e Vendedor); o contador recebe 403, porque cliente é dado pessoal e não entra na contabilidade.
+- Telefone brasileiro com DDD: 10 dígitos (fixo) ou 11 com 9 depois do DDD (celular); aceita máscara e o 55 na frente; guarda só os dígitos.
+- CPF ou CNPJ opcional, com dígito verificador (as mesmas regras da chave Pix); guarda só os dígitos.
+- Telefone repetido é aceito: a mesma linha pode ser de duas pessoas da casa.
+
+Alternativas:
+- Permissão nova só de clientes: a matriz de permissões do requisito não tem uma.
+- Telefone único por loja: recusaria famílias e empresas que dividem a linha.
+
+Afeta comportamento visível? Sim: tela Clientes no grupo Clientes do menu.
+Data: 2026-12-08. Registrada por: agente, em modo autônomo.

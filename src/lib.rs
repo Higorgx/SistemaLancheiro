@@ -4,6 +4,7 @@ mod app;
 pub mod autorizacao;
 pub mod caixa;
 pub mod catalogo;
+pub mod clientes;
 pub mod config;
 mod console;
 pub mod convites;

@@ -4,6 +4,7 @@ pub mod cadastro;
 pub mod caixas;
 pub mod categorias;
 pub mod chave_pix;
+pub mod clientes;
 pub mod codigos_de_login;
 pub mod codigos_de_pareamento;
 pub mod configuracoes;
