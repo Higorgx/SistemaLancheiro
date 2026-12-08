@@ -898,3 +898,18 @@ Limites conhecidos:
 - Com a rede muito lenta, a pergunta pode passar de 1,5 s, e a comanda sai pelo agente mesmo com o servidor no ar. Não duplica, porque o servidor usa o mesmo UUID.
 
 Afeta comportamento visível? Sim: segredo na tela Impressoras e avisos da comanda local no PDV.
+
+## D-57 [A] Venda aberta no PDV segura a troca de versão (H63)
+Contexto: a H63 (RNF-16, RF-23) pede que, com venda aberta ou evento pendente no PDV real, a versão nova não recarregue a página. A troca já esperava a fila esvaziar (H18), mas o pedido em montagem (itens lançados e ainda não recebidos) fica só na memória da página: um recarregamento por versão nova o perderia.
+
+Decisão:
+- O PDV avisa `pwa.ts` quando tem itens lançados (`marcarVendaAberta`). Com venda aberta ou venda pendente, a visita que recebe 409 do Inertia é cancelada e aparece "Nova versão disponível.". O service worker novo fica em espera.
+- "Atualizar agora" recusa com o motivo: venda aberta ("A atualização fica para depois que ela for recebida ou cancelada") ou vendas a sincronizar. Sem as duas, troca: `SKIP_WAITING` com o service worker em espera, ou recarrega.
+- A visita cancelada não navega. Quem tocou em outro item do menu continua no PDV, com o pedido.
+
+Alternativas:
+- Guardar o pedido em montagem no aparelho e recarregar: mudaria o PDV inteiro (rascunho persistente), e nenhuma história pede isso.
+- Navegar sem a versão nova: a página antiga montaria telas com props de outra versão, risco que o 409 do Inertia existe para evitar.
+
+Afeta comportamento visível? Sim: o aviso de versão nova também espera a venda aberta e diz o motivo.
+

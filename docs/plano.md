@@ -1236,7 +1236,7 @@ Testes automáticos: integração. Feito quando: commit `H94: suporte auditado (
 | Id | Origem (fase, relato) | Descrição | Fase em que será feita |
 |---|---|---|---|
 | C-003 | H02 | Safari/Firefox, service worker em espera e PDV real com IndexedDB (PU-007 a PU-009) | F9 (validação humana) |
-| C-004 | Revisão F0 (F10) | Teste automático do caminho do `sw.js` novo em espera (`SKIP_WAITING` e `controllerchange`) com venda pendente; hoje só o caminho do 409 do Inertia é testado | F9 |
+| C-004 | Revisão F0 (F10) | Teste automático do caminho do `sw.js` novo em espera (`SKIP_WAITING` e `controllerchange`) com venda pendente; hoje só o caminho do 409 do Inertia é testado | Resolvida na H63 (`e2e/atualizacao-versao.spec.ts`) |
 | C-005 | Revisão F0 (F16) | A cópia do `/pdv` guardada para uso sem internet mantém nome e e-mail do último operador quando a sessão expira sem sair; sem rede, o próximo operador vê o anterior | F9, com a operação sem internet (movida da F4: depende da regra de sessão sem rede, H59 a H63) |
 | C-006 | H99 | Uma visita parcial do Inertia em voo durante o reinício do servidor deixou o cliente com a versão nova sem recarregar (visto no teste de atualização, corrigido no teste); investigar se acontece num deploy real | F9 |
 | C-007 | H16 | Quem já tem conta não cria outra loja: `/cadastro` é só para visitante (D-28). Rota autenticada de loja nova com `lojas::criar` e o usuário da sessão | F2 (feita: `/lojas/nova`) |

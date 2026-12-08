@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 16:12",
+  "atualizado_em": "08/12/2026 às 16:28",
   "agora": {
-    "titulo": "59 de 97 histórias feitas (61%), mais a H42 e a H59 parciais. Sem as fases que esperam você: 59 de 84 (70%).",
-    "resumo": "Fase 9 (operação com internet instável). H62 feita: com o servidor fora do ar, a comanda sai pela impressora do computador do caixa, pelo agente local; ao voltar a rede, venda, pagamento e movimento sobem uma vez só e a comanda não sai de novo. Corrigida também a falha que derrubava testes depois de recompilar. Agora: H63, atualização de versão com o PDV em uso."
+    "titulo": "60 de 97 histórias feitas (62%), mais a H42 e a H59 parciais. Sem as fases que esperam você: 60 de 84 (71%).",
+    "resumo": "Fase 9 (operação com internet instável). H63 feita: com venda aberta no PDV ou venda a sincronizar, a versão nova do sistema espera e diz por quê; depois de recebida e enviada, \"Atualizar agora\" troca sem perder a venda. Agora: fechamento da Fase 9. Outra sessão faz a Fase 14 (financeiro e relatórios) em paralelo."
   },
   "etapas": [
     {
@@ -51,7 +51,7 @@
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 8 fechadas; Fase 9 em andamento, uma história por commit.",
+    "apoio": "Fases 0 a 8 fechadas; Fase 9 com as cinco histórias feitas, fechamento a seguir.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -392,6 +392,11 @@
         "nome": "H62 Venda sem rede de ponta a ponta",
         "estado": "feita",
         "detalhe": "Sem servidor, a comanda vai ao agente local com o segredo da loja e o mesmo UUID que segue na venda; o reenvio do lote não duplica venda, pagamento, movimento nem comanda (D-56)."
+      },
+      {
+        "nome": "H63 Atualização de versão com o PDV real",
+        "estado": "feita",
+        "detalhe": "Venda aberta ou pendente segura a versão nova, pelo Inertia e pelo service worker; com a fila vazia, Atualizar agora aplica e a venda continua em Vendas (D-57)."
       }
     ]
   },
@@ -981,9 +986,19 @@
       "nome": "Comanda pelo agente local sem servidor",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]: segredo do caminho local por loja, PDV pergunta /up antes; a comanda impressa localmente volta com o mesmo UUID e o servidor não gera outra."
+    },
+    {
+      "id": "D-57",
+      "nome": "Venda aberta segura a troca de versão",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: o PDV avisa quando tem itens lançados; a visita com versão nova é cancelada e Atualizar agora diz o motivo da recusa."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 16:28",
+      "o_que": "H63 feita: versão nova espera venda aberta e vendas a sincronizar no PDV."
+    },
     {
       "quando": "08/12 16:12",
       "o_que": "H62 feita: venda sem rede com comanda pelo agente local; falha de boot dos testes depois de recompilar corrigida."

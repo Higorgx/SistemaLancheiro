@@ -21,6 +21,7 @@ import { comandaDaCozinha, imprimirNoAgente, servidorResponde } from '@/impressa
 import { prefixoDoAparelho, proximaSequencia, registrarEvento, tokenCsrf, useLimiteSemInternet } from '@/fila';
 import { dinheiro, quantidade, reais, telefone } from '@/formatos';
 import { naOperacao } from '@/layouts/Operacao';
+import { marcarVendaAberta } from '@/pwa';
 import { centavos } from '@/pages/Produtos/Index';
 
 export interface ItemDoPedido {
@@ -277,6 +278,12 @@ export default function PDV({
         conferidos.length > 0 && !temIndisponivel && caixaAberto && !confirmando && !conferindo && !noLimite;
     const [faltaEstoque, setFaltaEstoque] = useState<{ texto: string; bloqueia: boolean } | null>(null);
     useEffect(() => setFaltaEstoque(null), [itens]);
+    // Venda aberta segura a troca de versão: recarregar a página perderia os itens lançados (H63).
+    const aberta = itens.length > 0;
+    useEffect(() => {
+        marcarVendaAberta(aberta);
+        return () => marcarVendaAberta(false);
+    }, [aberta]);
 
     /**
      * Com internet, confere o estoque antes de receber (H58): a loja escolhe avisar ou bloquear.

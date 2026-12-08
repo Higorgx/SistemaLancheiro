@@ -4,13 +4,20 @@
 // - Inertia: visita com versão de assets antiga recebe 409 e o cliente recarrega a página,
 //   disparando antes o evento cancelável `inertia:location`.
 // - Service worker: um sw.js novo instala e fica em espera até a página pedir SKIP_WAITING.
-// Com venda pendente, os dois ficam adiados; aplicarAtualizacao() troca quando a fila esvazia.
+// Com venda pendente ou venda aberta no PDV, os dois ficam adiados; aplicarAtualizacao() troca
+// quando a fila esvazia e não há venda aberta (H63).
 
 import { useSyncExternalStore } from 'react';
 
 import { acompanharPendentes, atualizarPendentes, pendentesAgora } from '@/fila';
 
 let disponivel = false;
+let vendaAberta = false;
+
+/** O PDV avisa quando tem itens lançados e ainda não recebidos: a troca de versão espera (H63). */
+export function marcarVendaAberta(aberta: boolean) {
+    vendaAberta = aberta;
+}
 const ouvintes = new Set<() => void>();
 
 function marcarDisponivel() {
@@ -29,10 +36,13 @@ export function useAtualizacaoDisponivel(): boolean {
     );
 }
 
-/** Troca para a versão nova. Recusa (devolve false) enquanto houver venda pendente. */
-export async function aplicarAtualizacao(): Promise<boolean> {
+/** Troca para a versão nova. Recusa, dizendo o motivo, com venda aberta ou venda pendente. */
+export async function aplicarAtualizacao(): Promise<'aplicada' | 'venda_aberta' | 'pendentes'> {
+    if (vendaAberta) {
+        return 'venda_aberta';
+    }
     if ((await atualizarPendentes()) > 0) {
-        return false;
+        return 'pendentes';
     }
 
     const registro = await navigator.serviceWorker?.getRegistration();
@@ -42,7 +52,7 @@ export async function aplicarAtualizacao(): Promise<boolean> {
     } else {
         window.location.reload();
     }
-    return true;
+    return 'aplicada';
 }
 
 // Instalação (H18): o navegador oferece pelo evento `beforeinstallprompt`, que guardamos até a pessoa
@@ -89,7 +99,7 @@ export function iniciarPwa() {
 
     document.addEventListener('inertia:location', (evento) => {
         const { versionChange } = (evento as CustomEvent<{ versionChange: boolean }>).detail;
-        if (versionChange && pendentesAgora() > 0) {
+        if (versionChange && (vendaAberta || pendentesAgora() > 0)) {
             evento.preventDefault();
             marcarDisponivel();
         }
