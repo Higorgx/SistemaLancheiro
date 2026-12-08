@@ -68,6 +68,7 @@ Arquitetura, tecnologias e banco foram definidos e aprovados?
 - [ ] O projeto segue o caminho padrão do framework: um repositório, Inertia com React, TypeScript, Vite e Tailwind CSS, sem troca das peças que o projeto gerado traz.
 - [ ] `docs/design.md` existe e segue a skill `frontend-design`.
 - [ ] Tokens de cor, tipografia e espacamento ficam em um unico lugar e sao reutilizados pelas telas.
+- [ ] `docs/design.md` contém a estrutura do aplicativo, os dois temas (claro e escuro) e a seção de movimento, conforme `references/interface.md`; os tokens de cor, tema e movimento ficam em um único arquivo.
 - [ ] O banco foi escolhido com os critérios de `arquitetura.md` respondidos e os requisitos de integridade verificados.
 - [ ] Autenticação, autorização, troca de loja e o comportamento de P-05 em várias lojas estão definidos com base na documentação.
 - [ ] A lista `multi-loja.md` passou por completo: tenant em cada entidade, chave composta ou equivalente, RLS, jobs, webhooks, broadcast, admin cross-loja e teste de cruzamento.
@@ -91,6 +92,7 @@ O desenvolvimento foi dividido em tarefas claras, priorizadas e com critérios d
 - [ ] Cada fase declara o que o usuário verá e o que os testes automáticos não cobrem.
 - [ ] O que o usuário precisa providenciar (contas, credenciais, acessos, domínios) está listado com a fase em que será necessário.
 - [ ] O usuário viu a ordem das fases e concorda com as prioridades.
+- [ ] A primeira história de implementação é a estrutura do aplicativo com os dois temas, antes de qualquer tela de funcionalidade.
 
 ## Gate 6 — Autorização
 
@@ -111,6 +113,8 @@ Checklist minimo de cada fase:
 
 - [ ] Telas criadas ou alteradas foram revisadas com `web-design-guidelines`.
 - [ ] `dashboard/index.html` foi atualizado mantendo a mesma identidade visual definida em `docs/design.md`.
+- [ ] Tela nova usa a estrutura do aplicativo, funciona nos dois temas, segue a seção de movimento e foi revisada com a `web-design-guidelines`.
+- [ ] Capturas de tela nos dois temas, em computador e celular, salvas no relatório da fase.
 
 ## Controle de mudança
 

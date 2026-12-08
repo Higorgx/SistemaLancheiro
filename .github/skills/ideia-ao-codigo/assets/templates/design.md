@@ -132,7 +132,36 @@ Faixa fixa no topo da operação, sempre nesta ordem:
 - Sucesso
 - Sem internet (operação)
 
-## 9. Modo de trabalho
+## 9. Estrutura do aplicativo
+
+Ver `references/interface.md`, seção 3. Preencher:
+- barra superior fixa: o que aparece, em que ordem;
+- menu lateral: grupos e itens, recolhido só com ícones, estado lembrado por usuário, filtrado por perfil e módulo, sem link morto;
+- cabeçalho de página: título, caminho, ação principal;
+- modo de operação em tela cheia (quais telas) e a gaveta de navegação dele;
+- wireframes em ASCII no computador e no celular.
+
+## 10. Temas
+
+- Tokens semânticos (fundo, superfície, superfície elevada, texto, texto de apoio, linha, ação principal, erro, sucesso, informação) com valor no tema claro e no escuro, em um único arquivo.
+- Opções: claro, escuro, seguir o sistema; escolha guardada por usuário e aplicada antes de a página aparecer.
+- Telas que abrem num tema por padrão (ex.: cozinha no escuro).
+- Contraste mínimo de 4,5:1 em cada par usado, conferido por teste.
+
+## 11. Padrões de listagem, formulário e retorno
+
+- Listagem: busca, filtros, ordenação por coluna, paginação, ações por linha, estado vazio com o próximo passo.
+- Formulário: seções, erro junto ao campo, barra de salvar visível, aviso ao sair com alteração não salva.
+- Retorno: aviso rápido de sucesso e erro, confirmação de ação destrutiva, esqueleto de carregamento.
+- Formatos locais de moeda, data e hora.
+
+## 12. Movimento
+
+Ver `references/interface.md`, seção 6. Preencher: durações e curvas (como tokens), o que acontece com `prefers-reduced-motion` e a lista de onde o movimento é aplicado em navegação, controles, retorno e telas de operação.
+
+## 13. Modo de trabalho
 
 - Modo normal: apresentar paleta, tipografia e wireframes; aguardar aprovação antes de codar interface.
 - Modo autônomo: gravar este documento, atualizar `dashboard/index.html` e seguir para implementação.
+- Modo normal: apresentar também uma tela de exemplo construída na estrutura do aplicativo e aguardar aprovação antes de construir as demais telas.
+- Modo autônomo: seguir sem essa aprovação e salvar as capturas (dois temas, computador e celular) no relatório da fase.

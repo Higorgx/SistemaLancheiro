@@ -20,13 +20,17 @@ O método nasceu de um fluxo real (um sistema operacional construído por um age
 - Na etapa de arquitetura, carregue `frontend-design` para gerar `docs/design.md` com: superfícies, público, ação principal, restrições, paleta, tipografia, wireframes ASCII, detalhe diferenciador e componentes base.
 - Use `assets/templates/design.md` como modelo-base obrigatório do guia visual (paleta, tipografia Archivo empacotada no build, comanda, trilho e regras de texto em PT-BR).
 - Use `assets/templates/dashboard-index.html` como modelo-base obrigatório do painel; durante a execução, atualize somente o bloco JSON `script#dados`.
+- Leia `references/interface.md` antes de escrever `docs/design.md` e antes de qualquer tela: o guia visual precisa cobrir estrutura do aplicativo, os dois temas e movimento.
 
 ## Regras extras de implementação de tela
 
+- Leitura obrigatória antes de qualquer tela: `references/interface.md`.
 - Em toda história que cria ou altera tela, carregue `frontend-design` antes de codar a interface.
 - Ao concluir cada tela, revise com `web-design-guidelines` e registre achados e correções no status da história.
 - Em modo normal (não autônomo), apresente paleta, tipografia e wireframes, e aguarde aprovação antes de codar interface.
+- Em modo normal, apresente também uma tela de exemplo já construída na estrutura do aplicativo, e aguarde aprovação antes de construir as demais telas.
 - Em modo autônomo, grave `docs/design.md`, registre no dashboard e siga para implementação.
+- Em modo autônomo, siga sem essa aprovação e salve as capturas de tela (dois temas, computador e celular) no relatório da fase para revisão posterior.
 - Em modo autônomo, preserve o layout do dashboard e altere somente o bloco `script#dados` a cada história e a cada gate.
 
 ## A ideia central
@@ -57,10 +61,10 @@ Tudo o que vem antes (entrevista, requisitos) existe para que o PRD seja verdade
 | 1. Descoberta | Entrevista adaptativa sobre problema, usuários, funcionalidades, regras, restrições | `references/entrevista.md` | `docs/descoberta.md` | 1 |
 | 2. Requisitos | Organiza o que foi dito em requisitos rastreáveis com critérios de aceite | `references/requisitos.md` | `docs/requisitos.md` | 2 |
 | 3. PRD | Consolida a fonte de verdade | `references/prd.md` | `docs/prd.md` | 3 |
-| 4. Arquitetura | Verificação do Laravel Rust, banco, autenticação, mapa de rotas e páginas | `references/arquitetura.md`, `references/laravel-rust.md`, `references/react-frontend.md`, `references/engenharia.md`, `frontend-design` | `docs/arquitetura.md`, `docs/design.md`, `docs/rotas-e-paginas.md`, `docs/laravel-rust-capacidades.md` | 4 |
+| 4. Arquitetura | Verificação do Laravel Rust, banco, autenticação, mapa de rotas e páginas | `references/arquitetura.md`, `references/laravel-rust.md`, `references/react-frontend.md`, `references/engenharia.md`, `references/interface.md`, `frontend-design` | `docs/arquitetura.md`, `docs/design.md`, `docs/rotas-e-paginas.md`, `docs/laravel-rust-capacidades.md` | 4 |
 | 5. Planejamento | Fases, épicos, histórias, tarefas, dependências | `references/planejamento.md` | `docs/plano.md` | 5 |
 | 6. Autorização | Usuário libera o início | `references/gates.md` | registro em `docs/gates.md` | 6 |
-| 7. Execução | Ciclo fase → testes → validação humana → próxima fase | `references/execucao.md`, `frontend-design`, `web-design-guidelines` | código, `status.md`, `decisoes.md`, `erros.md`, painel | um por fase |
+| 7. Execução | Ciclo fase → testes → validação humana → próxima fase | `references/execucao.md`, `references/interface.md`, `frontend-design`, `web-design-guidelines` | código, `status.md`, `decisoes.md`, `erros.md`, painel | um por fase |
 
 Leia o arquivo de referência da etapa quando entrar nela, não todos de uma vez. Os modelos de cada documento estão em `assets/templates/` (os de `status.md`, `gates.md`, `decisoes.md` e `erros.md` estão juntos em `registros.md`); copie e preencha, sem remover seções (seção que não se aplica recebe "Não se aplica" e o motivo).
 
@@ -119,6 +123,7 @@ Se um requisito do usuário entrar em conflito com a stack, não escolha por ele
 
 - `references/metodologia.md`: de onde o método vem, diagnóstico e melhorias.
 - `references/entrevista.md`, `requisitos.md`, `prd.md`, `arquitetura.md`, `laravel-rust.md`, `react-frontend.md`, `engenharia.md`, `planejamento.md`, `gates.md`, `execucao.md`: uma por responsabilidade.
+- `references/interface.md`: padrão de interface (estrutura do aplicativo, temas, acabamento, movimento, bibliotecas, dados de exemplo).
 - `assets/templates/`: modelos de todos os documentos.
 - `exemplos/`: entrevista, PRD e plano de um caso simulado, mais o relatório da simulação.
 - `README.md`: instalação, uso em outros agentes, manutenção.
