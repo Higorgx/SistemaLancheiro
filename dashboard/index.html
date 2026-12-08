@@ -13,7 +13,7 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "07/12/2026 às 22:08",
+  "atualizado_em": "07/12/2026 às 22:20",
   "agora": {
     "titulo": "Fase 0: todas as histórias prontas; revisão em andamento.",
     "resumo": "As histórias H06 a H15 estão feitas e testadas. Agora uma revisão independente confere os testes e o isolamento entre lojas antes da tag fase-0."
@@ -427,9 +427,19 @@
       "nome": "WhatsApp por QR Code com serviço próprio em Node e Baileys",
       "aprovada": true,
       "detalhe": "Aprovada pelo usuário em 07/12. Evolution API descartada."
+    },
+    {
+      "id": "D-18",
+      "nome": "Mesma barra superior e menu lateral em todas as telas",
+      "aprovada": true,
+      "detalhe": "Pedido do usuário em 07/12."
     }
   ],
   "registro": [
+    {
+      "quando": "07/12 22:20",
+      "o_que": "Navegação: mesma barra e menu lateral no painel e no PDV (D-18). Próxima: interface profissional com temas e movimento (H99)."
+    },
     {
       "quando": "07/12 22:08",
       "o_que": "WhatsApp por QR Code: riscos R-12 e R-13, testes com serviço falso e PU-014 (número real só com o usuário)."
@@ -594,8 +604,8 @@
     }
   ],
   "testes": {
-    "passando": 61,
-    "texto": "testes automáticos do sistema real passando (48 Rust, 13 de navegador) na suíte completa scripts/suite.sh."
+    "passando": 63,
+    "texto": "testes automáticos do sistema real passando (48 Rust, 15 de navegador) na suíte completa scripts/suite.sh."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }

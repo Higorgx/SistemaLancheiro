@@ -81,7 +81,7 @@
         touch-action: manipulation;
         -webkit-tap-highlight-color: transparent;
         /* O trilho fica preso no topo: o foco do teclado não pode ficar escondido atrás dele. */
-        scroll-padding-top: 4rem;
+        scroll-padding-top: 7rem;
     }
 
     h1,

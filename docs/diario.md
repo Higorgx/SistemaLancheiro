@@ -2,6 +2,20 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-07 — Navegação: mesma barra e menu lateral em todas as telas (D-18)
+
+O que foi feito, a pedido do usuário:
+- `resources/js/layouts/Aplicacao.tsx`: barra superior comum (botão "Menu" à esquerda, marca, loja com "Trocar loja", pessoa e "Sair" com borda) e menu lateral com Painel e PDV, página atual marcada com barra `chapa` à esquerda. Computador: menu ao lado, aberto por padrão, lembra se foi fechado. Celular: menu por cima, com "Fechar", Esc, fundo escurecido e foco levado para dentro e devolvido ao botão.
+- Retaguarda e Operação passaram a usar essa estrutura; no PDV o trilho fica fixo logo abaixo da barra.
+- Revisão `web-design-guidelines`: aplicados `overscroll-behavior: contain` no menu, foco no menu do celular, nome de loja e de pessoa longos truncados, `translate="no"` na marca e `scroll-padding-top` de 7rem por causa da barra mais o trilho. Não aplicado: Title Case (o design pede frase normal em português).
+- Plano: a partir da H26, o seeder dá à Lancheria do Zé um cardápio de exemplo (pedido do usuário; hoje não há tabela de produtos).
+
+Testes: `e2e/interface.spec.ts` (painel e PDV com a mesma barra e menu, preferência de menu fechado lembrada, Sair pela barra; no celular o menu abre, fecha por botão e por Esc, com foco, e navega). Suíte completa passou.
+
+Decisões: D-18 [D] (pedido do usuário).
+
+Dúvidas: nenhuma.
+
 ## 2026-12-07 — H15 Dados de demonstração: duas lojas e usuários de cada perfil
 
 O que foi feito: o seeder `database/seeders/mod.rs` (escrito na H09) ganhou os testes desta história. Nenhuma mudança no seeder.

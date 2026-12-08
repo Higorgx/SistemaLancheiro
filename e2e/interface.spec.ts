@@ -56,6 +56,60 @@ test.describe('base visual', () => {
         await expect(page.getByRole('banner', { name: 'Trilho' })).toHaveCount(0);
     });
 
+    test('painel e PDV têm a mesma barra e o mesmo menu lateral; o PDV acrescenta o trilho', async ({ page }) => {
+        await entrar(page, USUARIOS.vendedorZe);
+        const menu = page.getByRole('navigation', { name: 'Menu principal' });
+        const botao = page.getByRole('button', { name: 'Menu' });
+
+        await page.goto('/');
+        await expect(botao).toHaveAttribute('aria-expanded', 'true');
+        await menu.getByRole('link', { name: 'PDV' }).click();
+        await expect(page).toHaveURL(/\/pdv$/);
+        await expect(menu.getByRole('link', { name: 'PDV' })).toHaveAttribute('aria-current', 'page');
+        await expect(page.getByRole('banner', { name: 'Trilho' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible();
+
+        // Fechado no computador, continua fechado na próxima tela.
+        await botao.click();
+        await expect(menu).toBeHidden();
+        await page.goto('/');
+        await expect(menu).toBeHidden();
+        await botao.click();
+        await menu.getByRole('link', { name: 'Painel' }).click();
+        await expect(page).toHaveURL(/\/$/);
+
+        await page.getByRole('button', { name: 'Sair' }).click();
+        await expect(page).toHaveURL(/\/login$/);
+    });
+
+    test('no celular o menu lateral abre por cima, fecha e leva às páginas', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 760 });
+        await entrar(page, USUARIOS.vendedorZe);
+        await page.goto('/');
+
+        const botao = page.getByRole('button', { name: 'Menu' });
+        const menu = page.getByRole('navigation', { name: 'Menu principal' });
+        await expect(botao).toHaveAttribute('aria-expanded', 'false');
+        await expect(menu).toBeHidden();
+        await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible();
+
+        await botao.click();
+        await expect(menu.getByRole('link', { name: 'PDV' })).toBeVisible();
+        await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+        await expect(menu).toBeHidden();
+
+        await botao.click();
+        await expect(page.getByRole('button', { name: 'Fechar', exact: true })).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
+        await expect(botao).toBeFocused();
+
+        await botao.click();
+        await menu.getByRole('link', { name: 'PDV' }).click();
+        await expect(page).toHaveURL(/\/pdv$/);
+        await expect(menu).toBeHidden();
+    });
+
     test('os componentes base aparecem no PDV com um só botão principal', async ({ page }) => {
         await entrar(page, USUARIOS.vendedorZe);
         await page.goto('/pdv');

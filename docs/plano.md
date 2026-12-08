@@ -355,6 +355,7 @@ Critérios de aceite:
   CA1. Proprietário e gerente criam, editam e ordenam categorias; vendedor e contador só veem.
   CA2. Categoria com produto não pode ser excluída.
 Testes automáticos: integração CA1, CA2, cruzamento.
+Dados de demonstração (pedido do usuário em 2026-12-07): a partir desta história, o seeder dá à "Lancheria do Zé" um cardápio de exemplo (categorias, e depois produtos, adicionais e combos), ampliado a cada história da fase.
 Feito quando: definição de feito + commit `H26: categorias (RF-12)`.
 
 #### H27 Produtos com categoria, preço e disponibilidade

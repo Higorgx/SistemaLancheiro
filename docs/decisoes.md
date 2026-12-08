@@ -269,3 +269,17 @@ Observação: o usuário chamou esta decisão de "D-10". O número D-10 já iden
 
 Aprovador: usuário.
 Data: 2026-12-07.
+
+## D-18 [D] Mesma barra superior e menu lateral em todas as telas logadas
+
+Decisão: painel e PDV usam a mesma estrutura (`resources/js/layouts/Aplicacao.tsx`): barra superior com o botão "Menu" à esquerda, a marca, a loja, a pessoa e "Sair"; menu lateral à esquerda com as páginas. No computador o menu fica aberto ao lado do conteúdo e lembra se a pessoa o fechou; no celular abre por cima, com "Fechar", tecla Esc e foco levado para dentro. Nas telas de operação o trilho (docs/design.md, 5.2) continua logo abaixo da barra, com as mesmas quatro informações na mesma ordem.
+
+Motivo: pedido do usuário em 2026-12-07 ("a mesma barra deve permanecer quando sai do painel para o PDV; quero botão lateral esquerdo com os menus").
+
+Alternativas descartadas:
+- Barra só na retaguarda e só o trilho no PDV (desenho anterior): o operador não tinha como voltar ao painel nem sair pelo PDV.
+
+Afeta comportamento visível? Sim, aprovado pelo usuário.
+
+Aprovador: usuário.
+Data: 2026-12-07.
