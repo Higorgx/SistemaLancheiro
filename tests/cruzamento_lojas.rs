@@ -1,0 +1,188 @@
+//! Cruzamento entre duas lojas (RN-01, RNF-02). Toda tabela de loja nova entra em `TABELAS`;
+//! o último teste falha se o banco tiver tabela com `tenant_id` fora desta lista.
+
+mod comum;
+
+use app::models::Perfil;
+use app::tenant::em_loja;
+use comum::*;
+use laravel::db::sqlx::AssertSqlSafe;
+use laravel::db::{self, col, values};
+use laravel::model::create;
+use laravel::testing::prelude::*;
+
+struct TabelaDeLoja {
+    nome: &'static str,
+    /// Insere uma linha da loja `$1`. Pode depender das linhas das tabelas anteriores da lista.
+    inserir: &'static str,
+}
+
+const TABELAS: &[TabelaDeLoja] = &[
+    TabelaDeLoja {
+        nome: "perfis",
+        inserir: "INSERT INTO perfis (tenant_id, nome, created_at, updated_at)
+                  VALUES ($1, 'Perfil de cruzamento', now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "vinculos_loja_usuario",
+        inserir: "INSERT INTO vinculos_loja_usuario (tenant_id, usuario_id, perfil_id, created_at, updated_at)
+                  SELECT $1, (SELECT max(id) FROM users), p.id, now(), now()
+                  FROM perfis p WHERE p.tenant_id = $1 ORDER BY p.id LIMIT 1",
+    },
+];
+
+async fn preparar_duas_lojas() -> laravel::Result<(i64, i64)> {
+    criar_usuario().await?;
+    let a = criar_loja("Lancheria do Zé").await?.id;
+    let b = criar_loja("Hamburgueria Centro").await?.id;
+
+    for loja in [a, b] {
+        em_loja(loja, async |tx| {
+            for tabela in TABELAS {
+                tx.query(tabela.inserir).bind(loja).insert().await?;
+            }
+            Ok(())
+        })
+        .await?;
+    }
+
+    Ok((a, b))
+}
+
+async fn contar(loja_ativa: i64, tabela: &str, tenant: i64) -> laravel::Result<i64> {
+    let sql = format!("SELECT count(*) FROM {tabela} WHERE tenant_id = $1");
+    em_loja(loja_ativa, async |tx| {
+        Ok(tx
+            .query(AssertSqlSafe(sql))
+            .bind(tenant)
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0))
+    })
+    .await
+}
+
+#[laravel::test]
+async fn sql_direto_da_loja_a_nao_le_nem_altera_nem_apaga_a_loja_b(_app: Application) -> laravel::Result<()> {
+    let (a, b) = preparar_duas_lojas().await?;
+
+    for tabela in TABELAS {
+        let nome = tabela.nome;
+        assert_eq!(contar(a, nome, b).await?, 0, "{nome}: loja A leu linhas da B");
+        assert_eq!(contar(a, nome, a).await?, 1, "{nome}: loja A não leu a própria linha");
+
+        let (atualizadas, apagadas) = em_loja(a, async |tx| {
+            let atualizar = format!("UPDATE {nome} SET updated_at = now() WHERE tenant_id = $1");
+            let apagar = format!("DELETE FROM {nome} WHERE tenant_id = $1");
+            let atualizadas = tx.query(AssertSqlSafe(atualizar)).bind(b).update().await?;
+            let apagadas = tx.query(AssertSqlSafe(apagar)).bind(b).delete().await?;
+            Ok((atualizadas, apagadas))
+        })
+        .await?;
+        assert_eq!(
+            (atualizadas, apagadas),
+            (0, 0),
+            "{nome}: loja A alterou ou apagou linhas da B"
+        );
+
+        let inserir_na_b = em_loja(a, async |tx| {
+            Ok(tx.query(tabela.inserir).bind(b).insert().await?.rows_affected())
+        })
+        .await;
+        match inserir_na_b {
+            Ok(linhas) => assert_eq!(linhas, 0, "{nome}: loja A inseriu linha na B"),
+            Err(erro) => assert!(erro_de_rls(&erro.to_string()), "{nome}: {erro}"),
+        }
+
+        let mover_para_b = em_loja(a, async |tx| {
+            let mover = format!("UPDATE {nome} SET tenant_id = $1 WHERE tenant_id = $2");
+            tx.query(AssertSqlSafe(mover)).bind(b).bind(a).update().await?;
+            Ok(())
+        })
+        .await
+        .expect_err("mover linha para outra loja deve falhar");
+        assert!(erro_de_rls(&mover_para_b.to_string()), "{nome}: {mover_para_b}");
+
+        assert_eq!(contar(b, nome, b).await?, 1, "{nome}: a linha da loja B mudou");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn model_e_query_builder_da_loja_a_nao_alcancam_a_loja_b(_app: Application) -> laravel::Result<()> {
+    let (a, b) = preparar_duas_lojas().await?;
+    let perfil_b = em_loja(b, async |_| Perfil::query().first().await)
+        .await?
+        .expect("perfil da loja B");
+
+    em_loja(a, async |_| {
+        let todos = Perfil::query().get().await?;
+        assert!(!todos.is_empty() && todos.iter().all(|perfil| perfil.tenant_id == a));
+        assert!(Perfil::find(perfil_b.id).await?.is_none());
+
+        let alterados = Perfil::query()
+            .filter(Perfil::id.eq(perfil_b.id))
+            .update()
+            .nome("Invadido")
+            .await?;
+        assert_eq!(alterados, 0);
+        assert_eq!(Perfil::query().filter(Perfil::id.eq(perfil_b.id)).delete().await?, 0);
+
+        let builder = db::table("perfis");
+        assert_eq!(builder.clone().filter(col("tenant_id").eq(b)).count().await?, 0);
+        let alterados = builder
+            .clone()
+            .filter(col("id").eq(perfil_b.id))
+            .update(values! { nome: "Invadido" })
+            .await?;
+        assert_eq!(alterados, 0);
+        assert_eq!(builder.filter(col("id").eq(perfil_b.id)).delete().await?, 0);
+        Ok(())
+    })
+    .await?;
+
+    let criar_na_b = em_loja(a, async |_| {
+        create!(Perfil {
+            tenant_id: b,
+            nome: "Invasor",
+            chave: None::<String>,
+        })
+        .await
+    })
+    .await
+    .expect_err("model não cria perfil na outra loja");
+    assert!(erro_de_rls(&criar_na_b.to_string()), "{criar_na_b}");
+
+    let inserir_na_b = em_loja(a, async |_| {
+        db::table("perfis")
+            .insert(values! { tenant_id: b, nome: "Invasor", created_at: laravel::now(), updated_at: laravel::now() })
+            .await?;
+        Ok(())
+    })
+    .await
+    .expect_err("query builder não insere na outra loja");
+    assert!(erro_de_rls(&inserir_na_b.to_string()), "{inserir_na_b}");
+
+    let intacto = em_loja(b, async |_| Perfil::find(perfil_b.id).await)
+        .await?
+        .expect("perfil da B");
+    assert_eq!(intacto.nome, perfil_b.nome);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn toda_tabela_com_tenant_esta_no_teste_de_cruzamento(_app: Application) -> laravel::Result<()> {
+    let mut no_banco = tabelas_com_tenant().await?;
+    let mut na_lista: Vec<String> = TABELAS.iter().map(|tabela| tabela.nome.to_string()).collect();
+    no_banco.sort();
+    na_lista.sort();
+
+    assert_eq!(
+        no_banco, na_lista,
+        "acrescente a tabela nova em TABELAS (tests/cruzamento_lojas.rs)"
+    );
+
+    Ok(())
+}

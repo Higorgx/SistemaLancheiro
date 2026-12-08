@@ -2,6 +2,20 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-07 — H08 Lojas, usuários, perfis e vínculos com RLS forçada
+
+O que foi feito:
+- Migrations `isolamento_por_loja` (permissão do dono para assumir os papéis, função `loja_atual()` que falha sem loja, função `lancheiro_proteger_tabela_de_loja`) e `lojas_perfis_vinculos` (lojas da plataforma; perfis e vínculos como tabelas de loja; FK composta garante que o perfil do vínculo é da mesma loja).
+- `src/tenant.rs` com `em_loja` e `na_plataforma`, únicos pontos de acesso com papel e loja definidos.
+- Models `Loja`, `Perfil`, `Vinculo`.
+- Testes rodam como dono e trocam de papel com `SET LOCAL ROLE` (D-13); `PLATFORM_DATABASE_URL` vazio em `src/testing.rs`.
+
+Testes: `tests/isolamento.rs` (CA1 papéis separados e sem BYPASSRLS; CA2 toda tabela com `tenant_id` com RLS forçada e política; CA3 sem loja a consulta falha e o dono não vê linhas; CA5 plataforma lê vínculos das duas lojas e não lê perfis), `tests/cruzamento_lojas.rs` (CA4 por SQL direto em cada tabela de loja: ler, atualizar, apagar, inserir e mover para a outra loja; por model e query builder em perfis; lista de tabelas igual ao catálogo). Mutação conferida: com a política trocada por `USING (true)` os testes de cruzamento falham. Suíte completa passou.
+
+Decisões: nenhuma nova (aplicação da D-10 e da D-13). `users` do framework fica no lugar de `usuarios` da arquitetura; registrado na seção 6.4.
+
+Dúvidas: nenhuma.
+
 ## 2026-12-07 — H07 Tokens de design, fonte Archivo e layouts base
 
 O que foi feito:

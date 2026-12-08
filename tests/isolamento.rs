@@ -1,0 +1,146 @@
+mod comum;
+
+use app::models::{Perfil, Vinculo};
+use app::tenant::{em_loja, na_plataforma};
+use comum::*;
+use laravel::db;
+use laravel::model::create;
+use laravel::testing::prelude::*;
+
+// CA1: papéis separados para dono das tabelas, loja e plataforma.
+#[laravel::test]
+async fn os_papeis_da_aplicacao_sao_separados_do_dono_das_tabelas(_app: Application) -> laravel::Result<()> {
+    let papeis = db::query!(
+        "SELECT rolname::text AS nome, rolsuper, rolbypassrls, rolinherit
+         FROM pg_roles WHERE rolname IN ('lancheiro_app_loja', 'lancheiro_app_plataforma') ORDER BY 1"
+    )
+    .select()
+    .await?;
+    assert_eq!(papeis.len(), 2);
+    for papel in &papeis {
+        assert!(!papel.try_get::<bool>("rolsuper")?);
+        assert!(!papel.try_get::<bool>("rolbypassrls")?);
+        assert!(!papel.try_get::<bool>("rolinherit")?);
+    }
+
+    let tabelas_dos_papeis = db::query!(
+        "SELECT count(*) FROM pg_tables
+         WHERE schemaname = 'public' AND tableowner IN ('lancheiro_app_loja', 'lancheiro_app_plataforma')"
+    )
+    .scalar::<i64>()
+    .await?;
+    assert_eq!(
+        tabelas_dos_papeis,
+        Some(0),
+        "as tabelas pertencem ao papel das migrations"
+    );
+
+    let loja = criar_loja("Lancheria do Zé").await?;
+    let erro = em_loja(loja.id, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO lojas (nome, created_at, updated_at) VALUES ('Outra', now(), now())"
+        )
+        .insert()
+        .await?;
+        Ok(())
+    })
+    .await
+    .expect_err("o papel de loja não cria lojas");
+    assert!(erro.to_string().contains("permission denied"), "{erro}");
+
+    Ok(())
+}
+
+// CA2: toda tabela com tenant_id tem RLS habilitada, forçada e com a política da loja atual.
+#[laravel::test]
+async fn toda_tabela_com_tenant_tem_rls_forcada(_app: Application) -> laravel::Result<()> {
+    let tabelas = tabelas_com_tenant().await?;
+    assert!(tabelas.contains(&"perfis".to_string()));
+    assert!(tabelas.contains(&"vinculos_loja_usuario".to_string()));
+
+    let desprotegidas = db::query!(
+        "SELECT c.relname::text AS nome
+         FROM pg_class c
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+         JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped
+         WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
+           AND NOT (
+               c.relrowsecurity AND c.relforcerowsecurity
+               AND EXISTS (
+                   SELECT 1 FROM pg_policies p
+                   WHERE p.schemaname = 'public' AND p.tablename = c.relname AND p.policyname = 'loja_atual'
+                     AND p.qual = '(tenant_id = loja_atual())' AND p.with_check = '(tenant_id = loja_atual())'
+               )
+           )"
+    )
+    .select()
+    .await?;
+    let nomes: Vec<String> = desprotegidas
+        .iter()
+        .map(|l| l.try_get("nome"))
+        .collect::<Result<_, _>>()?;
+
+    assert!(nomes.is_empty(), "tabelas de loja sem RLS forçada: {nomes:?}");
+
+    Ok(())
+}
+
+// CA3: sem loja ativa, a consulta de loja falha.
+#[laravel::test]
+async fn consulta_de_loja_sem_loja_ativa_falha(_app: Application) -> laravel::Result<()> {
+    let erro = erro_como_loja_sem_tenant("SELECT * FROM perfis").await;
+    assert!(erro.contains("app.current_tenant_id"), "{erro}");
+
+    let loja = criar_loja("Lancheria do Zé").await?;
+    criar_perfil(loja.id, "Caixa").await?;
+
+    // A loja não continua valendo depois que em_loja termina.
+    let erro = erro_como_loja_sem_tenant("SELECT * FROM perfis").await;
+    assert!(erro.contains("invalid input syntax for type bigint"), "{erro}");
+
+    // O dono das tabelas, sem papel de loja, não enxerga nenhuma linha (RLS forçada).
+    let visiveis = db::transaction(async |_| Perfil::query().count().await).await?;
+    assert_eq!(visiveis, 0);
+
+    Ok(())
+}
+
+// CA5: o papel de plataforma lê vínculos de todas as lojas e não lê outras tabelas de loja.
+#[laravel::test]
+async fn a_plataforma_le_vinculos_e_nao_le_outras_tabelas_de_loja(_app: Application) -> laravel::Result<()> {
+    let usuario = criar_usuario().await?;
+    let usuario_id = usuario.id as i64;
+    for nome in ["Lancheria do Zé", "Hamburgueria Centro"] {
+        let loja = criar_loja(nome).await?;
+        let perfil = criar_perfil(loja.id, "Contador").await?;
+        em_loja(loja.id, async |_| {
+            create!(Vinculo {
+                tenant_id: loja.id,
+                usuario_id: usuario_id,
+                perfil_id: perfil.id,
+            })
+            .await
+        })
+        .await?;
+    }
+
+    let vinculos = na_plataforma(async |_| {
+        Vinculo::query()
+            .filter(Vinculo::usuario_id.eq(usuario_id))
+            .count()
+            .await
+    })
+    .await?;
+    assert_eq!(vinculos, 2);
+
+    let erro = na_plataforma(async |tx| {
+        db::query!(tx, "SELECT * FROM perfis").select().await?;
+        Ok(())
+    })
+    .await
+    .expect_err("a plataforma não lê perfis");
+    assert!(erro.to_string().contains("permission denied"), "{erro}");
+
+    Ok(())
+}

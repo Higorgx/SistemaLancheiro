@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "07/12/2026 às 21:15",
+  "atualizado_em": "07/12/2026 às 21:21",
   "agora": {
-    "titulo": "Fase 0: base visual pronta. Começando o isolamento entre lojas.",
-    "resumo": "Cores, fonte Archivo e os layouts do balcão e da retaguarda estão no sistema real, com o trilho no topo do PDV. Próxima: lojas, usuários e perfis com isolamento no banco (H08)."
+    "titulo": "Fase 0: isolamento entre lojas no sistema real.",
+    "resumo": "Lojas, perfis e vínculos existem no banco com isolamento forçado: uma loja não lê, não altera e não apaga dados de outra, por nenhum caminho testado. Próxima: login, bloqueio por tentativas e troca de loja (H09)."
   },
   "etapas": [
     {
@@ -61,10 +61,15 @@
       {
         "nome": "H07 Tokens de design, fonte Archivo e layouts base",
         "estado": "feita",
-        "detalhe": "Trilho, menu, comanda, botões e página de erro em português; fonte sem internet."
+        "detalhe": "Trilho, menu, comanda, botões e página de erro em português."
       },
       {
-        "nome": "H08 Lojas, usuários, perfis e vínculos com RLS forçada",
+        "nome": "H08 Lojas, usuários, perfis e vínculos com isolamento",
+        "estado": "feita",
+        "detalhe": "Teste de cruzamento entre duas lojas por SQL, model e query builder."
+      },
+      {
+        "nome": "H09 Login, bloqueio por tentativas, logout e troca de loja",
         "estado": "andamento",
         "detalhe": "Próxima história."
       }
@@ -408,6 +413,10 @@
   ],
   "registro": [
     {
+      "quando": "07/12 21:21",
+      "o_que": "H08 concluída: isolamento entre lojas no banco, com teste de cruzamento (22 testes)."
+    },
+    {
       "quando": "07/12 21:15",
       "o_que": "H07 concluída: base visual do design.md no sistema real (15 testes)."
     },
@@ -517,8 +526,8 @@
     }
   ],
   "testes": {
-    "passando": 15,
-    "texto": "testes automáticos do sistema real passando (8 Rust, 7 de navegador) na suíte completa scripts/suite.sh."
+    "passando": 22,
+    "texto": "testes automáticos do sistema real passando (15 Rust, 7 de navegador) na suíte completa scripts/suite.sh."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }

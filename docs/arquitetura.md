@@ -354,6 +354,13 @@ Papéis no banco [A, provar na Fase 0]:
 - `migrador`: usado apenas pelas migrations.
  
 Se o framework não suportar duas conexões com papéis diferentes, a alternativa é manter um único papel e expor funções `SECURITY DEFINER` restritas para esses cinco casos. A escolha depende da prova no projeto descartável.
+
+Como ficou no código (H08, D-10, D-13):
+- Papéis `lancheiro_app_loja` e `lancheiro_app_plataforma` (NOLOGIN na migration; LOGIN e senha por `scripts/preparar-banco.sh`). O dono das tabelas é o papel das migrations.
+- `src/tenant.rs` é o único ponto de acesso: `em_loja(loja_id, |tx| ..)` abre transação, assume `lancheiro_app_loja` e define `app.current_tenant_id` por parâmetro; `na_plataforma(|tx| ..)` assume `lancheiro_app_plataforma`, na conexão `plataforma` quando ela existe (`db::using_connection`, para que models também usem essa conexão).
+- Tabela de loja nova é protegida na migration por `SELECT lancheiro_proteger_tabela_de_loja('tabela')`: RLS habilitada e forçada, política `loja_atual` (`tenant_id = loja_atual()`) para o papel de loja, permissões e sequência. `loja_atual()` falha quando a loja não foi definida.
+- Tabelas da plataforma no código: `users` (tabela de usuários do framework, no lugar de `usuarios`) e `lojas`; o papel de loja só lê as duas.
+- `tests/cruzamento_lojas.rs` falha se existir tabela com `tenant_id` fora da lista de cruzamento.
  
 Casos especiais:
 - Administrador da plataforma (P-05): rotas administrativas próprias, com `app_plataforma`. Suporte a uma loja específica exige ação explícita, define o tenant dessa loja e fica em auditoria (RF-22, CA5).
