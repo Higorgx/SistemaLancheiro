@@ -1,0 +1,191 @@
+mod comum;
+
+use app::tenant::em_loja;
+use comum::*;
+use laravel::db;
+use laravel::testing::TestResponse;
+use laravel::testing::prelude::*;
+
+const SENHA: &str = "senha-forte-123";
+
+async fn entrar(app: &Application, email: &str, senha: &str) -> TestResponse {
+    app.post("/login").form([("email", email), ("password", senha)]).await
+}
+
+// CA1: senha com hash bcrypt; senha errada não entra e mostra erro no campo.
+#[laravel::test]
+async fn senha_fica_com_hash_e_senha_errada_nao_entra(app: Application) -> laravel::Result<()> {
+    let usuario = criar_usuario_com_senha("Ana", "ana@lancheria.test").await?;
+    let loja = criar_loja("Lancheria do Zé").await?;
+    vincular(&usuario, loja.id, "Vendedor").await?;
+
+    let email = usuario.email.clone();
+    let hash = db::query!("SELECT password FROM users WHERE email = {email}")
+        .scalar::<String>()
+        .await?
+        .unwrap();
+    assert!(hash.starts_with("$2"), "senha sem bcrypt");
+    assert!(!hash.contains(SENHA));
+
+    entrar(&app, &usuario.email, "senha-errada")
+        .await
+        .assert_redirect()
+        .assert_invalid_messages(&[("email", "E-mail ou senha incorretos.")])
+        .assert_guest();
+
+    entrar(&app, "ANA@lancheria.test", SENHA)
+        .await
+        .assert_redirect_to("/")
+        .assert_authenticated_as(&usuario);
+
+    Ok(())
+}
+
+// CA2: 5 falhas em um minuto para o mesmo e-mail e IP; a próxima tentativa recebe 429.
+#[laravel::test]
+async fn cinco_falhas_bloqueiam_a_proxima_tentativa(app: Application) -> laravel::Result<()> {
+    let usuario = criar_usuario_com_senha("Ana", "ana@lancheria.test").await?;
+
+    for _ in 0..5 {
+        entrar(&app, &usuario.email, "senha-errada").await.assert_redirect();
+    }
+    entrar(&app, &usuario.email, SENHA)
+        .await
+        .assert_status(429)
+        .assert_guest();
+
+    // Outro e-mail não herda o bloqueio.
+    let outro = criar_usuario_com_senha("Beto", "beto@lancheria.test").await?;
+    entrar(&app, &outro.email, SENHA)
+        .await
+        .assert_redirect()
+        .assert_authenticated_as(&outro);
+
+    // Depois de um minuto o bloqueio acaba.
+    app.travel(61.seconds());
+    entrar(&app, &usuario.email, SENHA)
+        .await
+        .assert_redirect()
+        .assert_authenticated_as(&usuario);
+
+    Ok(())
+}
+
+// CA3: a sessão expira conforme SESSION_LIFETIME e o logout encerra a sessão.
+#[laravel::test]
+async fn sessao_expira_e_logout_encerra(app: Application) -> laravel::Result<()> {
+    let usuario = criar_usuario_com_senha("Ana", "ana@lancheria.test").await?;
+    let loja = criar_loja("Lancheria do Zé").await?;
+    vincular(&usuario, loja.id, "Vendedor").await?;
+
+    let login = entrar(&app, &usuario.email, SENHA).await;
+    app.get("/").with_cookies_from(&login).await.assert_ok();
+
+    let saida = app.post("/logout").with_cookies_from(&login).await;
+    saida.assert_redirect_to("/login").assert_guest();
+    app.get("/")
+        .with_cookies_from(&saida)
+        .await
+        .assert_redirect_to("/login");
+
+    let login = entrar(&app, &usuario.email, SENHA).await;
+    let minutos: i64 = laravel::config().session.lifetime.as_secs() as i64 / 60;
+    app.travel((minutos - 1).minutes());
+    app.get("/").with_cookies_from(&login).await.assert_ok();
+    app.travel(2.minutes());
+    app.get("/")
+        .with_cookies_from(&login)
+        .await
+        .assert_redirect_to("/login");
+
+    Ok(())
+}
+
+// CA4: com vínculo em duas lojas, o usuário troca a loja ativa e deixa de ver dados da anterior.
+#[laravel::test]
+async fn usuario_com_duas_lojas_troca_a_loja_ativa(app: Application) -> laravel::Result<()> {
+    let usuario = criar_usuario_com_senha("Carla", "carla@contabil.test").await?;
+    let ze = criar_loja("Lancheria do Zé").await?;
+    let centro = criar_loja("Hamburgueria Centro").await?;
+    vincular(&usuario, ze.id, "Proprietário").await?;
+    vincular(&usuario, centro.id, "Contador").await?;
+
+    let login = entrar(&app, &usuario.email, SENHA).await;
+    login.assert_redirect_to("/lojas");
+    app.get("/")
+        .with_cookies_from(&login)
+        .await
+        .assert_redirect_to("/lojas");
+    app.get("/lojas")
+        .with_cookies_from(&login)
+        .await
+        .assert_inertia()
+        .component("Lojas/Escolher")
+        .has_count("lojas", 2);
+
+    let na_ze = app
+        .post("/lojas/ativa")
+        .with_cookies_from(&login)
+        .form([("loja_id", ze.id.to_string())])
+        .await;
+    na_ze.assert_redirect_to("/");
+    app.get("/")
+        .with_cookies_from(&na_ze)
+        .await
+        .assert_inertia()
+        .component("Painel/Index")
+        .equals("auth.loja.nome", "Lancheria do Zé")
+        .equals("perfil", "Proprietário");
+
+    let no_centro = app
+        .post("/lojas/ativa")
+        .with_cookies_from(&na_ze)
+        .form([("loja_id", centro.id.to_string())])
+        .await;
+    app.get("/")
+        .with_cookies_from(&no_centro)
+        .await
+        .assert_inertia()
+        .equals("auth.loja.nome", "Hamburgueria Centro")
+        .equals("perfil", "Contador");
+
+    Ok(())
+}
+
+// CA5: loja sem vínculo responde 404; rota de loja sem login vai para /login.
+#[laravel::test]
+async fn loja_sem_vinculo_responde_404_e_rota_sem_login_vai_para_o_login(app: Application) -> laravel::Result<()> {
+    app.get("/pdv").await.assert_redirect_to("/login");
+    app.get("/").await.assert_redirect_to("/login");
+
+    let usuario = criar_usuario_com_senha("Ana", "ana@lancheria.test").await?;
+    let ze = criar_loja("Lancheria do Zé").await?;
+    let outra = criar_loja("Hamburgueria Centro").await?;
+    vincular(&usuario, ze.id, "Vendedor").await?;
+
+    let login = entrar(&app, &usuario.email, SENHA).await;
+    login.assert_redirect_to("/");
+    app.post("/lojas/ativa")
+        .with_cookies_from(&login)
+        .form([("loja_id", outra.id.to_string())])
+        .await
+        .assert_not_found();
+
+    // Vínculo desativado tira o acesso já na requisição seguinte.
+    let usuario_id = usuario.id as i64;
+    em_loja(ze.id, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE vinculos_loja_usuario SET ativo = false WHERE usuario_id = {usuario_id}"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    app.get("/pdv")
+        .with_cookies_from(&login)
+        .await
+        .assert_redirect_to("/lojas");
+
+    Ok(())
+}

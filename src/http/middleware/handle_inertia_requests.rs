@@ -1,17 +1,45 @@
 use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
+use serde_json::json;
+
+use crate::acesso::{SESSAO_LOJA, lojas_do_usuario};
+use crate::models::User;
 
 pub struct HandleInertiaRequests;
 
 impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
+        let sessao = request.session().ok();
+        let status = sessao.and_then(|session| session.get::<String>("status"));
+
+        let usuario: Option<User> = request.user().await?;
+        let Some(usuario) = usuario else {
+            return Ok(props! {
+                auth => json!({ "usuario": null, "loja": null, "lojas": [], "caixa": null }),
+                status => status,
+            });
+        };
+
+        let lojas = lojas_do_usuario(usuario.id).await?;
+        let escolhida: Option<i64> = sessao.and_then(|session| session.get(SESSAO_LOJA));
+        let loja = escolhida.and_then(|id| lojas.iter().find(|loja| loja.id == id));
+
         Ok(props! {
-            auth => serde_json::json!({ "usuario": null, "loja": null, "caixa": null }),
-            status => request.session().ok().and_then(|session| session.get::<String>("status")),
+            auth => json!({
+                "usuario": { "id": usuario.id, "nome": usuario.name, "email": usuario.email },
+                "loja": loja,
+                "lojas": lojas,
+                "caixa": null,
+            }),
+            status => status,
         })
     }
 
     fn error_page(&self) -> Option<&str> {
         Some("Error")
+    }
+
+    fn configure(&self, config: inertia::Config) -> inertia::Config {
+        config.encrypt_history(true)
     }
 }

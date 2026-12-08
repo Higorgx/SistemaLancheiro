@@ -1,17 +1,96 @@
-use laravel::db::seeder;
+use laravel::db::{self, seeder};
 use laravel::model::create;
 
-use crate::models::User;
+use crate::models::{Loja, Perfil, User};
+use crate::tenant::{em_loja, na_plataforma};
 
+/// Senha de todos os usuários de demonstração.
+pub const SENHA_DEMONSTRACAO: &str = "lancheiro123";
+
+const PERFIS: [(&str, &str); 4] = [
+    ("proprietario", "Proprietário"),
+    ("gerente", "Gerente"),
+    ("vendedor", "Vendedor"),
+    ("contador", "Contador"),
+];
+
+/// Dados de demonstração: duas lojas, um usuário por perfil em cada uma e o mesmo contador nas duas.
+/// Pode rodar de novo sem duplicar nada.
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
-    // User::factory().count(10).create().await?;
+    let contador = usuario("Carla Contadora", "contador@lancheiro.test").await?;
 
-    create!(User::factory() {
-        name: "Test User",
-        email: "test@example.com",
-    })
-    .await?;
+    for (nome_loja, dominio) in [
+        ("Lancheria do Zé", "lancheriadoze.test"),
+        ("Hamburgueria Centro", "hamburgueriacentro.test"),
+    ] {
+        let loja = loja(nome_loja).await?;
+        for (chave, nome_perfil) in PERFIS {
+            let perfil = perfil(loja, chave, nome_perfil).await?;
+            let pessoa = if chave == "contador" {
+                contador.clone()
+            } else {
+                let nome = format!("{nome_perfil} da {nome_loja}");
+                usuario(&nome, &format!("{chave}@{dominio}")).await?
+            };
+            vincular(loja, pessoa.id as i64, perfil).await?;
+        }
+    }
 
     Ok(())
+}
+
+async fn usuario(nome: &str, email: &str) -> laravel::Result<User> {
+    if let Some(existente) = User::query().filter(User::email.eq(email)).first().await? {
+        return Ok(existente);
+    }
+    create!(User {
+        name: nome,
+        email: email,
+        email_verified_at: laravel::now(),
+        password: SENHA_DEMONSTRACAO,
+    })
+    .await
+}
+
+async fn loja(nome: &str) -> laravel::Result<i64> {
+    let nome = nome.to_string();
+    na_plataforma(async move |_| {
+        if let Some(existente) = Loja::query().filter(Loja::nome.eq(&nome)).first().await? {
+            return Ok(existente.id);
+        }
+        Ok(create!(Loja { nome: nome }).await?.id)
+    })
+    .await
+}
+
+async fn perfil(loja: i64, chave: &str, nome: &str) -> laravel::Result<i64> {
+    em_loja(loja, async |_| {
+        if let Some(existente) = Perfil::query().filter(Perfil::chave.eq(chave)).first().await? {
+            return Ok(existente.id);
+        }
+        Ok(create!(Perfil {
+            tenant_id: loja,
+            nome: nome,
+            chave: chave,
+        })
+        .await?
+        .id)
+    })
+    .await
+}
+
+async fn vincular(loja: i64, usuario_id: i64, perfil_id: i64) -> laravel::Result<()> {
+    em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO vinculos_loja_usuario (tenant_id, usuario_id, perfil_id, created_at, updated_at)
+             VALUES ({loja}, {usuario_id}, {perfil_id}, now(), now())
+             ON CONFLICT (tenant_id, usuario_id) DO NOTHING"
+        )
+        .insert()
+        .await?;
+        Ok(())
+    })
+    .await
 }

@@ -58,3 +58,29 @@ pub async fn erro_como_loja_sem_tenant(sql: &'static str) -> String {
 pub fn erro_de_rls(mensagem: &str) -> bool {
     mensagem.contains("row-level security") || mensagem.contains("segurança por linha")
 }
+
+/// Usuário com a senha `senha-forte-123`.
+pub async fn criar_usuario_com_senha(nome: &str, email: &str) -> laravel::Result<User> {
+    create!(User::factory() {
+        name: nome,
+        email: email,
+        password: "senha-forte-123",
+    })
+    .await
+}
+
+/// Cria um perfil na loja e vincula o usuário a ela com esse perfil.
+pub async fn vincular(usuario: &User, loja_id: i64, perfil: &str) -> laravel::Result<()> {
+    let perfil = criar_perfil(loja_id, perfil).await?;
+    let usuario_id = usuario.id as i64;
+    em_loja(loja_id, async |_| {
+        create!(app::models::Vinculo {
+            tenant_id: loja_id,
+            usuario_id: usuario_id,
+            perfil_id: perfil.id,
+        })
+        .await
+    })
+    .await?;
+    Ok(())
+}

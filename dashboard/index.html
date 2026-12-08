@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "07/12/2026 às 21:21",
+  "atualizado_em": "07/12/2026 às 21:27",
   "agora": {
-    "titulo": "Fase 0: isolamento entre lojas no sistema real.",
-    "resumo": "Lojas, perfis e vínculos existem no banco com isolamento forçado: uma loja não lê, não altera e não apaga dados de outra, por nenhum caminho testado. Próxima: login, bloqueio por tentativas e troca de loja (H09)."
+    "titulo": "Fase 0: login e troca de loja funcionando.",
+    "resumo": "Dá para entrar com e-mail e senha, escolher a loja e trocar de loja. Depois de 5 senhas erradas em um minuto, o login bloqueia. Próxima: PDV que abre sem servidor (H10)."
   },
   "etapas": [
     {
@@ -70,6 +70,11 @@
       },
       {
         "nome": "H09 Login, bloqueio por tentativas, logout e troca de loja",
+        "estado": "feita",
+        "detalhe": "Testado também no navegador com usuários de demonstração."
+      },
+      {
+        "nome": "H10 PDV que abre sem servidor e atualização adiada",
         "estado": "andamento",
         "detalhe": "Próxima história."
       }
@@ -413,6 +418,10 @@
   ],
   "registro": [
     {
+      "quando": "07/12 21:27",
+      "o_que": "H09 concluída: login, bloqueio após 5 falhas, logout e troca de loja (30 testes)."
+    },
+    {
       "quando": "07/12 21:21",
       "o_que": "H08 concluída: isolamento entre lojas no banco, com teste de cruzamento (22 testes)."
     },
@@ -526,8 +535,8 @@
     }
   ],
   "testes": {
-    "passando": 22,
-    "texto": "testes automáticos do sistema real passando (15 Rust, 7 de navegador) na suíte completa scripts/suite.sh."
+    "passando": 30,
+    "texto": "testes automáticos do sistema real passando (21 Rust, 9 de navegador) na suíte completa scripts/suite.sh."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }

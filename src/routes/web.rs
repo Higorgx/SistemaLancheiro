@@ -1,11 +1,26 @@
+use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
-use crate::http::handlers::{painel, pdv};
+use crate::http::handlers::{lojas_ativas, painel, pdv, sessions};
+use crate::http::middleware::exigir_loja;
 
 pub fn routes(route: &mut Router) {
-    route.get("/", painel::index);
-    route.get("/pdv", pdv::index);
+    route.middleware(RedirectIfAuthenticated).group(|route| {
+        route.get("/login", sessions::create);
+        route.post("/login", sessions::store);
+    });
+
+    route.middleware(Authenticate).group(|route| {
+        route.post("/logout", sessions::destroy);
+        route.get("/lojas", lojas_ativas::index);
+        route.post("/lojas/ativa", lojas_ativas::store);
+
+        route.middleware(exigir_loja).group(|route| {
+            route.get("/", painel::index);
+            route.get("/pdv", pdv::index);
+        });
+    });
 
     route
         .fallback(async || laravel::abort(404))

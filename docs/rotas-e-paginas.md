@@ -28,7 +28,7 @@ Dados compartilhados (todas as páginas autenticadas): `auth.usuario { id, nome,
 
 ### Rotas de página da fase 0
 
-Situação: `/` e `/pdv` existem desde a H07, com layouts e estados vazios; até a H09 abrem sem login e os dados compartilhados chegam nulos. Página de erro (`Error`) em português para 403, 404, 419, 429, 503 e 500.
+Situação: todas as rotas de página da fase 0 existem desde a H09. `/` e `/pdv` exigem login e loja ativa com vínculo ativo, conferido a cada requisição (middleware `exigir_loja`); sem loja escolhida vão para `/lojas`. `Painel/Index` recebe `perfil: string | null` (perfil do usuário na loja ativa). Página de erro (`Error`) em português para 403, 404, 419, 429, 503 e 500. `auth.permissoes` entra na Fase 2.
 
 | Método e caminho | Handler | Página | Props tipadas | Perfis | Requisitos |
 |---|---|---|---|---|---|

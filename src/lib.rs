@@ -1,3 +1,4 @@
+pub mod acesso;
 mod app;
 pub mod config;
 mod console;

@@ -144,3 +144,36 @@ async fn a_plataforma_le_vinculos_e_nao_le_outras_tabelas_de_loja(_app: Applicat
 
     Ok(())
 }
+
+// O papel de loja só altera as colunas de autenticação de users (login e logout do framework).
+#[laravel::test]
+async fn o_papel_de_loja_so_altera_colunas_de_autenticacao_dos_usuarios(_app: Application) -> laravel::Result<()> {
+    let usuario = criar_usuario().await?;
+    let id = usuario.id as i64;
+
+    db::transaction(async |tx| {
+        db::query!(tx, "SET LOCAL ROLE lancheiro_app_loja").statement().await?;
+        db::query!(
+            tx,
+            "UPDATE users SET remember_token = 'novo', updated_at = now() WHERE id = {id}"
+        )
+        .update()
+        .await?;
+        db::query!(tx, "SET LOCAL ROLE NONE").statement().await?;
+        Ok(())
+    })
+    .await?;
+
+    let erro = db::transaction(async |tx| {
+        db::query!(tx, "SET LOCAL ROLE lancheiro_app_loja").statement().await?;
+        db::query!(tx, "UPDATE users SET email = 'outro@lancheria.test' WHERE id = {id}")
+            .update()
+            .await?;
+        Ok(())
+    })
+    .await
+    .expect_err("o papel de loja não troca o e-mail");
+    assert!(erro.to_string().contains("permission denied"), "{erro}");
+
+    Ok(())
+}

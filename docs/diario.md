@@ -2,6 +2,22 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-07 — H09 Login, bloqueio por tentativas, logout e troca de loja
+
+O que foi feito:
+- `POST /login` com `auth.validate` e mensagem própria ("E-mail ou senha incorretos."), limite de 5 falhas por minuto por e-mail e IP (`rate_limit`), loja escolhida automaticamente quando o usuário tem uma só. `POST /logout` limpa sessão e histórico (Inertia com histórico criptografado).
+- `src/acesso.rs`: lojas do usuário (pela plataforma) e loja ativa da requisição (contexto). Middleware `exigir_loja` confere o vínculo ativo a cada requisição.
+- Páginas `Auth/Login` e `Lojas/Escolher`; cabeçalho da retaguarda com loja, "Trocar loja", usuário e "Sair"; painel mostra o perfil do usuário na loja ativa (lido com `em_loja`).
+- Dados compartilhados `auth.usuario`, `auth.loja`, `auth.lojas`.
+- Seeder de demonstração adiantado da H15 (os testes de navegador precisam de usuários). A H15 acrescenta os testes dele.
+- Achado do teste de navegador: o logout do framework grava `remember_token` com o papel de loja, que só lia `users`. Migration nova dá UPDATE só em `password`, `remember_token` e `updated_at`, com teste. Os testes Rust rodam como dono das tabelas (D-13) e não pegam esse tipo de falha; o servidor dos testes de navegador usa os papéis reais e pegou.
+
+Testes: `tests/acesso.rs` (5: CA1 a CA5, incluindo expiração da sessão com o relógio do teste e vínculo desativado), `tests/isolamento.rs` (+1 colunas de `users` do papel de loja), `e2e/acesso.spec.ts` (2: senha errada; contador entra, escolhe, troca de loja e sai). Testes de navegador antigos passaram a entrar com usuário de demonstração. Suíte completa passou.
+
+Decisões: nenhuma nova.
+
+Dúvidas: nenhuma.
+
 ## 2026-12-07 — H08 Lojas, usuários, perfis e vínculos com RLS forçada
 
 O que foi feito:

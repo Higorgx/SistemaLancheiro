@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Form, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 import { PularParaConteudo } from '@/components/ui';
@@ -32,7 +32,26 @@ export default function Retaguarda({ titulo, children }: { titulo: string; child
                         ))}
                     </ul>
                 </nav>
-                {props.auth.loja && <p className="ml-auto text-chapa-suave">{props.auth.loja.nome}</p>}
+                <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1">
+                    {props.auth.loja && <p className="font-semibold">{props.auth.loja.nome}</p>}
+                    {props.auth.lojas.length > 1 && (
+                        <Link
+                            href="/lojas"
+                            className="inline-flex min-h-11 items-center text-chapa-suave underline hover:text-chapa"
+                        >
+                            Trocar loja
+                        </Link>
+                    )}
+                    {props.auth.usuario && <p className="text-chapa-suave">{props.auth.usuario.nome}</p>}
+                    <Form action="/logout" method="post">
+                        <button
+                            type="submit"
+                            className="min-h-11 font-semibold text-chapa-suave underline hover:text-chapa"
+                        >
+                            Sair
+                        </button>
+                    </Form>
+                </div>
             </header>
             <main id="conteudo" className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-6 py-8">
                 <h1 className="placa text-placa">{titulo}</h1>

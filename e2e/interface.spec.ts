@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { entrar, USUARIOS } from './ajuda';
+
 test.describe('base visual', () => {
     test('a fonte Archivo vem do próprio servidor, sem nenhum endereço externo', async ({ page, baseURL }) => {
         const externos: string[] = [];
@@ -10,7 +12,7 @@ test.describe('base visual', () => {
             if (url.endsWith('.woff2')) fontes.push(url);
         });
 
-        await page.goto('/pdv');
+        await page.goto('/login');
         await page.evaluate(() => document.fonts.ready);
 
         expect(externos).toEqual([]);
@@ -25,15 +27,16 @@ test.describe('base visual', () => {
         page,
         context,
     }) => {
+        await entrar(page, USUARIOS.vendedorZe);
         await page.goto('/pdv');
 
         const trilho = page.getByRole('banner', { name: 'Trilho' });
         await expect(trilho).toBeVisible();
         await expect(trilho.locator('p')).toHaveText([
-            'Nenhuma loja escolhida',
+            'Lancheria do Zé',
             'Online',
             '0 vendas a sincronizar',
-            'Operador: ninguém conectado',
+            'Operador: Vendedor da Lancheria do Zé',
         ]);
 
         await context.setOffline(true);
@@ -43,6 +46,7 @@ test.describe('base visual', () => {
     });
 
     test('a retaguarda tem o menu com a página atual marcada', async ({ page }) => {
+        await entrar(page, USUARIOS.vendedorZe);
         await page.goto('/');
 
         const menu = page.getByRole('navigation', { name: 'Menu principal' });
@@ -53,6 +57,7 @@ test.describe('base visual', () => {
     });
 
     test('os componentes base aparecem no PDV com um só botão principal', async ({ page }) => {
+        await entrar(page, USUARIOS.vendedorZe);
         await page.goto('/pdv');
 
         await expect(page.getByLabel('Buscar produto ou código')).toBeVisible();
@@ -88,6 +93,7 @@ test.describe('base visual', () => {
 });
 
 test('quem usa teclado pula direto para o conteúdo', async ({ page }) => {
+    await entrar(page, USUARIOS.vendedorZe);
     await page.goto('/pdv');
 
     await page.keyboard.press('Tab');
