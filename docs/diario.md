@@ -2,6 +2,21 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-07 — H10 PDV instalável que abre sem servidor e atualização adiada
+
+O que foi feito:
+- `vite-plugin-pwa` com a configuração da arquitetura, seção 4: `public/sw.js` com escopo `/`, manifesto em `/build/manifest.webmanifest` (início em `/pdv`, ícone `public/icone.svg`), precache de assets e fonte, `NetworkFirst` só para a navegação de `/pdv`, visitas Inertia sempre na rede.
+- `resources/js/fila.ts`: fila local mínima no IndexedDB (`lancheiro`/`eventos`, índice por estado) que conta pendências; o trilho mostra a contagem.
+- `resources/js/pwa.ts`: registro do worker, adiamento da troca de versão com venda pendente (`inertia:location` e worker em espera) e `aplicarAtualizacao`, que recusa enquanto houver pendência. Aviso "Nova versão disponível" com "Atualizar agora" nos dois layouts. Sem gancho em `window`.
+- A cópia do PDV guardada no aparelho é apagada no "Sair" e ao abrir o login, para não mostrar offline a tela de quem saiu.
+- `scripts/servidor-e2e.sh` aceita `E2E_PORTA` e `E2E_SEM_MIGRAR`, para os testes que desligam o servidor subirem um próprio na porta 8101.
+
+Testes: `e2e/pdv-offline.spec.ts` (CA1 manifesto, ícone e escopo do worker; CA2 recarga do PDV com o servidor desligado vinda do worker; CA3 o painel não abre sem servidor), `e2e/atualizacao-versao.spec.ts` (CA4: com venda pendente a página não recarrega e o aviso aparece, "Atualizar agora" recusa; com a fila vazia recarrega na versão nova). Os dois rodaram 3 vezes seguidas sem falha. Suíte completa passou.
+
+Decisões: nenhuma nova. Ajuste em relação à prova: a contagem de pendências é lida a cada segundo desde o início da página, não só no PDV, porque a troca de versão pode chegar em qualquer tela.
+
+Dúvidas: nenhuma. Safari, Firefox e aparelho real seguem em PU-007, PU-008 e PU-009.
+
 ## 2026-12-07 — H09 Login, bloqueio por tentativas, logout e troca de loja
 
 O que foi feito:

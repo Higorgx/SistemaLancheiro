@@ -1,6 +1,7 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 
 import { Vazio } from '@/components/ui';
+import { esquecerPaginasGuardadas } from '@/pwa';
 import type { Loja } from '@/types/inertia';
 
 export default function Escolher({ lojas }: { lojas: Loja[] }) {
@@ -42,7 +43,7 @@ export default function Escolher({ lojas }: { lojas: Loja[] }) {
                     ))}
                 </ul>
             )}
-            <Form action="/logout" method="post">
+            <Form action="/logout" method="post" onBefore={() => void esquecerPaginasGuardadas()}>
                 <button type="submit" className="min-h-11 font-semibold text-chapa-suave underline hover:text-chapa">
                     Sair
                 </button>

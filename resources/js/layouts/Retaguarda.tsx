@@ -1,7 +1,9 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
+import AvisoAtualizacao from '@/components/AvisoAtualizacao';
 import { PularParaConteudo } from '@/components/ui';
+import { esquecerPaginasGuardadas } from '@/pwa';
 
 const MENU = [
     { href: '/', rotulo: 'Painel' },
@@ -43,7 +45,7 @@ export default function Retaguarda({ titulo, children }: { titulo: string; child
                         </Link>
                     )}
                     {props.auth.usuario && <p className="text-chapa-suave">{props.auth.usuario.nome}</p>}
-                    <Form action="/logout" method="post">
+                    <Form action="/logout" method="post" onBefore={() => void esquecerPaginasGuardadas()}>
                         <button
                             type="submit"
                             className="min-h-11 font-semibold text-chapa-suave underline hover:text-chapa"
@@ -53,6 +55,7 @@ export default function Retaguarda({ titulo, children }: { titulo: string; child
                     </Form>
                 </div>
             </header>
+            <AvisoAtualizacao />
             <main id="conteudo" className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-6 py-8">
                 <h1 className="placa text-placa">{titulo}</h1>
                 {children}

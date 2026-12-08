@@ -1,8 +1,13 @@
 import { Form, Head } from '@inertiajs/react';
+import { useEffect } from 'react';
 
 import { Botao, Campo } from '@/components/ui';
+import { esquecerPaginasGuardadas } from '@/pwa';
 
 export default function Login() {
+    // Quem chega ao login não pode abrir offline o PDV de quem estava antes neste aparelho.
+    useEffect(() => void esquecerPaginasGuardadas(), []);
+
     return (
         <main id="conteudo" className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-8 px-6 py-12">
             <Head title="Entrar" />

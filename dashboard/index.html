@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "07/12/2026 às 21:27",
+  "atualizado_em": "07/12/2026 às 21:34",
   "agora": {
-    "titulo": "Fase 0: login e troca de loja funcionando.",
-    "resumo": "Dá para entrar com e-mail e senha, escolher a loja e trocar de loja. Depois de 5 senhas erradas em um minuto, o login bloqueia. Próxima: PDV que abre sem servidor (H10)."
+    "titulo": "Fase 0: o PDV abre sem servidor no sistema real.",
+    "resumo": "Depois do primeiro acesso, o PDV recarrega com o servidor desligado. Com venda a sincronizar, a versão nova espera e avisa; com a fila vazia, ela entra. Próxima: canal da cozinha por loja (H11)."
   },
   "etapas": [
     {
@@ -54,27 +54,17 @@
     "apoio": "Histórias da Fase 0, uma por commit.",
     "itens": [
       {
-        "nome": "H06 Projeto real, versão fixada e suíte completa",
+        "nome": "H06 a H09 Projeto, base visual, isolamento e login",
         "estado": "feita",
-        "detalhe": "Suíte única: formatação, testes Rust, tipos, build e navegador."
-      },
-      {
-        "nome": "H07 Tokens de design, fonte Archivo e layouts base",
-        "estado": "feita",
-        "detalhe": "Trilho, menu, comanda, botões e página de erro em português."
-      },
-      {
-        "nome": "H08 Lojas, usuários, perfis e vínculos com isolamento",
-        "estado": "feita",
-        "detalhe": "Teste de cruzamento entre duas lojas por SQL, model e query builder."
-      },
-      {
-        "nome": "H09 Login, bloqueio por tentativas, logout e troca de loja",
-        "estado": "feita",
-        "detalhe": "Testado também no navegador com usuários de demonstração."
+        "detalhe": "Suíte única, design.md no código, RLS forçada e troca de loja."
       },
       {
         "nome": "H10 PDV que abre sem servidor e atualização adiada",
+        "estado": "feita",
+        "detalhe": "Os dois testes de navegador da prova agora rodam no sistema real; 3 de 3 sem falha."
+      },
+      {
+        "nome": "H11 Canal da cozinha por loja",
         "estado": "andamento",
         "detalhe": "Próxima história."
       }
@@ -418,6 +408,10 @@
   ],
   "registro": [
     {
+      "quando": "07/12 21:34",
+      "o_que": "H10 concluída: PDV abre sem servidor e versão nova espera as vendas pendentes (33 testes)."
+    },
+    {
       "quando": "07/12 21:27",
       "o_que": "H09 concluída: login, bloqueio após 5 falhas, logout e troca de loja (30 testes)."
     },
@@ -535,8 +529,8 @@
     }
   ],
   "testes": {
-    "passando": 30,
-    "texto": "testes automáticos do sistema real passando (21 Rust, 9 de navegador) na suíte completa scripts/suite.sh."
+    "passando": 33,
+    "texto": "testes automáticos do sistema real passando (21 Rust, 12 de navegador) na suíte completa scripts/suite.sh."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }

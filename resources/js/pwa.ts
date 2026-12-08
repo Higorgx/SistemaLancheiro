@@ -1,0 +1,88 @@
+// Registro do service worker e troca de versão segura (D-07, RNF-16).
+//
+// Uma versão nova chega de dois jeitos:
+// - Inertia: visita com versão de assets antiga recebe 409 e o cliente recarrega a página,
+//   disparando antes o evento cancelável `inertia:location`.
+// - Service worker: um sw.js novo instala e fica em espera até a página pedir SKIP_WAITING.
+// Com venda pendente, os dois ficam adiados; aplicarAtualizacao() troca quando a fila esvazia.
+
+import { useSyncExternalStore } from 'react';
+
+import { acompanharPendentes, atualizarPendentes, pendentesAgora } from '@/fila';
+
+let disponivel = false;
+const ouvintes = new Set<() => void>();
+
+function marcarDisponivel() {
+    disponivel = true;
+    ouvintes.forEach((avisar) => avisar());
+}
+
+export function useAtualizacaoDisponivel(): boolean {
+    return useSyncExternalStore(
+        (avisar) => {
+            ouvintes.add(avisar);
+            return () => ouvintes.delete(avisar);
+        },
+        () => disponivel,
+        () => false,
+    );
+}
+
+/** Troca para a versão nova. Recusa (devolve false) enquanto houver venda pendente. */
+export async function aplicarAtualizacao(): Promise<boolean> {
+    if ((await atualizarPendentes()) > 0) {
+        return false;
+    }
+
+    const registro = await navigator.serviceWorker?.getRegistration();
+    if (registro?.waiting) {
+        navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true });
+        registro.waiting.postMessage({ type: 'SKIP_WAITING' });
+    } else {
+        window.location.reload();
+    }
+    return true;
+}
+
+export function iniciarPwa() {
+    acompanharPendentes();
+
+    document.addEventListener('inertia:location', (evento) => {
+        const { versionChange } = (evento as CustomEvent<{ versionChange: boolean }>).detail;
+        if (versionChange && pendentesAgora() > 0) {
+            evento.preventDefault();
+            marcarDisponivel();
+        }
+    });
+
+    if (!('serviceWorker' in navigator)) {
+        return;
+    }
+
+    void navigator.serviceWorker
+        .register('/sw.js', { scope: '/' })
+        .then((registro) => {
+            const acompanhar = (worker: ServiceWorker | null) => {
+                worker?.addEventListener('statechange', () => {
+                    if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+                        marcarDisponivel();
+                    }
+                });
+            };
+
+            if (registro.waiting && navigator.serviceWorker.controller) {
+                marcarDisponivel();
+            }
+            acompanhar(registro.installing);
+            registro.addEventListener('updatefound', () => acompanhar(registro.installing));
+        })
+        .catch((erro: unknown) => console.error('Falha ao registrar o service worker', erro));
+}
+
+/** Ao sair, a cópia do PDV guardada para uso sem internet não pode ficar com os dados de quem saiu. */
+export async function esquecerPaginasGuardadas() {
+    if ('caches' in window) {
+        await caches.delete('paginas-html');
+    }
+}

@@ -1,8 +1,10 @@
 import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
+import AvisoAtualizacao from '@/components/AvisoAtualizacao';
 import { PularParaConteudo } from '@/components/ui';
 import { useOnline } from '@/conexao';
+import { usePendentes } from '@/fila';
 
 function vendasASincronizar(quantidade: number) {
     return quantidade === 1 ? '1 venda a sincronizar' : `${quantidade} vendas a sincronizar`;
@@ -40,11 +42,14 @@ export function Trilho({ pendentes }: { pendentes: number }) {
     );
 }
 
-export default function Operacao({ pendentes = 0, children }: { pendentes?: number; children: ReactNode }) {
+export default function Operacao({ children }: { children: ReactNode }) {
+    const pendentes = usePendentes();
+
     return (
         <div className="flex min-h-dvh flex-col">
             <PularParaConteudo />
             <Trilho pendentes={pendentes} />
+            <AvisoAtualizacao />
             <main id="conteudo" className="flex flex-1 flex-col">
                 {children}
             </main>

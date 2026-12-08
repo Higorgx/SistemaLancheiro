@@ -1,0 +1,56 @@
+import { readFileSync } from 'node:fs';
+
+import { expect, test } from '@playwright/test';
+
+import { SENHA, USUARIOS } from './ajuda';
+import { BASE_PROPRIA, desligar, ligar } from './servidor';
+
+test('o build gera manifesto, ícone e /sw.js com escopo /', async ({ page }) => {
+    await page.goto('/login');
+    const manifesto = await page.evaluate(async () => {
+        const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+        return link
+            ? ((await (await fetch(link.href)).json()) as { start_url: string; scope: string; icons: unknown[] })
+            : null;
+    });
+    expect(manifesto).toMatchObject({ start_url: '/pdv', scope: '/' });
+    expect(manifesto?.icons.length).toBeGreaterThan(0);
+
+    const sw = await page.request.get('/sw.js');
+    expect(sw.ok()).toBe(true);
+    expect(sw.headers()['content-type']).toContain('javascript');
+    expect(readFileSync('public/sw.js', 'utf8')).toContain('paginas-html');
+
+    const escopo = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
+    expect(escopo).toBe(`${new URL(page.url()).origin}/`);
+});
+
+test('depois do primeiro acesso, o PDV recarrega com o servidor desligado e o resto não', async ({ page }) => {
+    test.setTimeout(240_000);
+    const servidor = await ligar();
+    try {
+        await page.goto(`${BASE_PROPRIA}/login`);
+        await page.getByLabel('E-mail').fill(USUARIOS.vendedorZe);
+        await page.getByLabel('Senha').fill(SENHA);
+        await page.getByRole('button', { name: 'Entrar' }).click();
+        await expect(page).toHaveURL(`${BASE_PROPRIA}/`);
+
+        await page.goto(`${BASE_PROPRIA}/pdv`);
+        await page.evaluate(() => navigator.serviceWorker.ready);
+        await page.reload();
+        expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+        await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('Lancheria do Zé');
+
+        await desligar(servidor);
+
+        const recarga = await page.reload();
+        expect(recarga?.fromServiceWorker()).toBe(true);
+        await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('Lancheria do Zé');
+        await expect(page.getByRole('button', { name: /Receber/ })).toBeVisible();
+
+        // Só o PDV fica guardado: o painel não abre sem servidor.
+        await expect(page.goto(`${BASE_PROPRIA}/`)).rejects.toThrow();
+    } finally {
+        if (servidor.exitCode === null && !servidor.killed) await desligar(servidor);
+    }
+});

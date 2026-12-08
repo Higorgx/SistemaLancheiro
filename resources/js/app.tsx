@@ -1,6 +1,8 @@
 import '../css/app.css';
 import { createInertiaApp, router } from '@inertiajs/react';
 
+import { iniciarPwa } from '@/pwa';
+
 void createInertiaApp({
     serverHead: true,
     title: (titulo) => (titulo ? `${titulo} - Lancheiro` : 'Lancheiro'),
@@ -14,4 +16,8 @@ if (import.meta.env.DEV && typeof document !== 'undefined') {
         event.preventDefault();
         router.reload();
     });
+}
+
+if (typeof window !== 'undefined') {
+    iniciarPwa();
 }
