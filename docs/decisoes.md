@@ -929,3 +929,19 @@ Alternativas:
 - Resto dos centavos na última parcela: a soma fica igual. A primeira foi escolhida porque é a mais próxima, então o lojista confere logo.
 
 Afeta comportamento visível? Sim: tela Contas no grupo Financeiro do menu.
+
+## D-91 [A] Baixa parcial e cancelamento de conta (H85)
+Contexto: a H85 (RF-20 CA2, CA3 e erro) pede baixa parcial com saldo restante, recusa de baixa acima do saldo e cancelamento que mantém o histórico. O requisito não diz se conta quitada pode ser cancelada, se o cancelamento pede motivo, nem que data a baixa leva.
+
+Decisão:
+- Cada baixa é uma linha em `baixas_de_conta`, com o valor, o saldo que restou depois dela, a data do pagamento ou recebimento (informada, hoje por padrão) e quem registrou. A conta guarda o total pago; a primeira baixa leva a conta a `parcial` e a que zera o saldo, a `quitada`. A conta fica travada durante a baixa (`FOR UPDATE`), para duas baixas ao mesmo tempo não passarem do saldo.
+- Recusas com a mensagem no campo do valor: baixa sem valor, acima do saldo (diz quanto resta) e em conta quitada ou cancelada. A regra está em `financeiro::baixar`, com teste de unidade; o banco também barra pago acima do valor.
+- Cancelar exige motivo e vale para conta aberta ou paga em parte. Muda o status para `cancelada` e grava quem, quando e o motivo; as baixas não são apagadas nem estornadas, e o histórico aparece na tela. Conta quitada não é cancelada: desfazer pagamento seria estorno, que nenhum RF pede.
+- Baixa e cancelamento só para quem lança (`financeiro_lancar`); Contador e Vendedor recebem 403.
+
+Alternativas:
+- Cancelar conta quitada, estornando as baixas: criaria uma operação de estorno sem requisito.
+- Cancelamento sem motivo: o histórico não diria por que a conta saiu do fluxo, e as outras correções do sistema pedem motivo (RN-03).
+- Data da baixa sempre a do registro: o lojista costuma lançar depois de pagar, e o fluxo por período (H86) ficaria no dia errado.
+
+Afeta comportamento visível? Sim: "Dar baixa" e "Cancelar" em cada conta aberta da tela Contas, com o histórico.

@@ -227,12 +227,20 @@ const TABELAS: &[TabelaDeLoja] = &[
         nome: "itens_do_inventario",
         inserir: "INSERT INTO itens_do_inventario (tenant_id, inventario_id, insumo_id, contado, created_at, updated_at)
                   VALUES ($1, (SELECT max(id) FROM inventarios), (SELECT max(id) FROM insumos), 3, now(), now())",
-    },    TabelaDeLoja {
+    },
+    TabelaDeLoja {
         nome: "contas",
         inserir: "INSERT INTO contas (tenant_id, tipo, origem, valor_centavos, vencimento, grupo, parcela, parcelas,
                                       usuario_id, created_at, updated_at)
                   VALUES ($1, 'pagar', 'Conta de cruzamento', 5000, current_date, gen_random_uuid(), 1, 1,
                           (SELECT max(id) FROM users), now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "baixas_de_conta",
+        inserir: "INSERT INTO baixas_de_conta (tenant_id, conta_id, valor_centavos, saldo_restante_centavos, pago_em,
+                                               usuario_id, created_at, updated_at)
+                  VALUES ($1, (SELECT max(id) FROM contas), 1000, 4000, current_date, (SELECT max(id) FROM users),
+                          now(), now())",
     },
 ];
 

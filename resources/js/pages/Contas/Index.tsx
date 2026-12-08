@@ -15,6 +15,9 @@ export interface Conta {
     status: 'aberta' | 'parcial' | 'quitada' | 'cancelada';
     parcela: number;
     parcelas: number;
+    pago_centavos: number;
+    motivo_do_cancelamento: string | null;
+    baixas: { valor_centavos: number; saldo_restante_centavos: number; pago_em: string }[];
 }
 
 interface Props {
@@ -24,6 +27,97 @@ interface Props {
 
 const TIPOS = { pagar: 'A pagar', receber: 'A receber' } as const;
 const STATUS = { aberta: 'Aberta', parcial: 'Paga em parte', quitada: 'Quitada', cancelada: 'Cancelada' } as const;
+
+/** Nome que distingue a conta na tela: as parcelas do mesmo lançamento têm a mesma origem. */
+function nome(conta: Conta): string {
+    return conta.parcelas > 1 ? `${conta.origem} (parcela ${conta.parcela} de ${conta.parcelas})` : conta.origem;
+}
+
+/** Hoje no fuso do aparelho, no formato do campo de data. */
+function hoje(): string {
+    const agora = new Date();
+    return new Date(agora.getTime() - agora.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+function DarBaixa({ conta }: { conta: Conta }) {
+    const formulario = useForm({ valor: '', pago_em: hoje() });
+    const erros = formulario.errors as Record<string, string>;
+    const enviar = (evento: FormEvent) => {
+        evento.preventDefault();
+        formulario.transform((dados) => ({ valor_centavos: centavos(dados.valor), pago_em: dados.pago_em }));
+        formulario.post(`/contas/${conta.id}/baixas`, {
+            preserveScroll: true,
+            onSuccess: () => formulario.reset('valor'),
+        });
+    };
+    return (
+        <form onSubmit={enviar} className="mt-3 flex flex-col gap-3" noValidate>
+            <Campo
+                rotulo="Valor (R$)"
+                name="valor"
+                inputMode="decimal"
+                autoComplete="off"
+                value={formulario.data.valor}
+                onChange={(evento) => formulario.setData('valor', evento.target.value)}
+                required
+                ajuda={`Saldo: ${reais(conta.valor_centavos - conta.pago_centavos)}.`}
+                erro={erros.valor_centavos}
+            />
+            <Campo
+                rotulo={conta.tipo === 'pagar' ? 'Pago em' : 'Recebido em'}
+                name="pago_em"
+                type="date"
+                value={formulario.data.pago_em}
+                onChange={(evento) => formulario.setData('pago_em', evento.target.value)}
+                required
+                erro={erros.pago_em}
+            />
+            <Botao type="submit" className="self-start" disabled={formulario.processing}>
+                {formulario.processing ? 'Registrando…' : 'Registrar baixa'}
+            </Botao>
+        </form>
+    );
+}
+
+function Cancelar({ conta }: { conta: Conta }) {
+    const formulario = useForm({ motivo: '' });
+    const enviar = (evento: FormEvent) => {
+        evento.preventDefault();
+        formulario.post(`/contas/${conta.id}/cancelamento`, { preserveScroll: true });
+    };
+    return (
+        <form onSubmit={enviar} className="mt-3 flex flex-col gap-3" noValidate>
+            <Campo
+                rotulo="Motivo"
+                name="motivo"
+                autoComplete="off"
+                value={formulario.data.motivo}
+                onChange={(evento) => formulario.setData('motivo', evento.target.value)}
+                maxLength={200}
+                required
+                ajuda="As baixas já feitas continuam no histórico."
+                erro={formulario.errors.motivo}
+            />
+            <Botao type="submit" className="self-start" disabled={formulario.processing}>
+                {formulario.processing ? 'Cancelando…' : 'Cancelar conta'}
+            </Botao>
+        </form>
+    );
+}
+
+function Historico({ conta }: { conta: Conta }) {
+    if (conta.baixas.length === 0 && !conta.motivo_do_cancelamento) return null;
+    return (
+        <ul className="flex flex-col gap-1 text-apoio text-chapa-suave" aria-label={`Histórico de ${nome(conta)}`}>
+            {conta.baixas.map((baixa, indice) => (
+                <li key={indice} className="numeros">
+                    {`Baixa de ${reais(baixa.valor_centavos)} em ${dia(baixa.pago_em)}; restou ${reais(baixa.saldo_restante_centavos)}.`}
+                </li>
+            ))}
+            {conta.motivo_do_cancelamento && <li>{`Cancelada: ${conta.motivo_do_cancelamento}`}</li>}
+        </ul>
+    );
+}
 
 function NovaConta() {
     const formulario = useForm({ tipo: 'pagar', origem: '', valor: '', vencimento: '', parcelas: '1' });
@@ -135,20 +229,45 @@ export default function Contas({ contas, pode_lancar }: Props) {
                             {contas.map((conta) => (
                                 <li
                                     key={conta.id}
-                                    className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-linha px-4 py-3 last:border-b-0"
+                                    className="flex flex-col gap-2 border-b border-linha px-4 py-3 last:border-b-0"
                                 >
-                                    <span className="flex min-w-0 flex-col">
-                                        <span className="font-semibold break-words">{conta.origem}</span>
-                                        <span className="text-apoio text-chapa-suave">
-                                            {TIPOS[conta.tipo]}
-                                            {conta.parcelas > 1 && `, parcela ${conta.parcela} de ${conta.parcelas}`}
-                                            {`, ${STATUS[conta.status].toLowerCase()}`}
+                                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                                        <span className="flex min-w-0 flex-col">
+                                            <span className="font-semibold break-words">{conta.origem}</span>
+                                            <span className="text-apoio text-chapa-suave">
+                                                {TIPOS[conta.tipo]}
+                                                {conta.parcelas > 1 &&
+                                                    `, parcela ${conta.parcela} de ${conta.parcelas}`}
+                                                {`, ${STATUS[conta.status].toLowerCase()}`}
+                                            </span>
                                         </span>
-                                    </span>
-                                    <span className="flex flex-wrap gap-x-4">
-                                        <span className="numeros">Vence {dia(conta.vencimento)}</span>
-                                        <span className="numeros font-semibold">{reais(conta.valor_centavos)}</span>
-                                    </span>
+                                        <span className="flex flex-wrap gap-x-4">
+                                            <span className="numeros">Vence {dia(conta.vencimento)}</span>
+                                            <span className="numeros font-semibold">{reais(conta.valor_centavos)}</span>
+                                        </span>
+                                    </div>
+                                    {conta.status === 'parcial' && (
+                                        <p className="numeros text-apoio">
+                                            {`Pago ${reais(conta.pago_centavos)}; saldo ${reais(conta.valor_centavos - conta.pago_centavos)}.`}
+                                        </p>
+                                    )}
+                                    <Historico conta={conta} />
+                                    {pode_lancar && (conta.status === 'aberta' || conta.status === 'parcial') && (
+                                        <div className="flex flex-wrap gap-x-6 gap-y-2">
+                                            <details>
+                                                <summary className="cursor-pointer text-apoio underline underline-offset-4">
+                                                    {`Dar baixa em ${nome(conta)}`}
+                                                </summary>
+                                                <DarBaixa conta={conta} />
+                                            </details>
+                                            <details>
+                                                <summary className="cursor-pointer text-apoio underline underline-offset-4">
+                                                    {`Cancelar ${nome(conta)}`}
+                                                </summary>
+                                                <Cancelar conta={conta} />
+                                            </details>
+                                        </div>
+                                    )}
                                 </li>
                             ))}
                         </ul>

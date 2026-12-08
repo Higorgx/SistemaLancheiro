@@ -9,7 +9,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::time::civil::Date;
 use laravel::validation::{ValidatesRequest, invalid};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::acesso::{autorizar, exigir, loja_ativa, perfil_na_loja};
 use crate::financeiro::dividir;
@@ -27,6 +27,18 @@ pub struct Conta {
     pub status: String,
     pub parcela: i16,
     pub parcelas: i16,
+    pub pago_centavos: i64,
+    pub motivo_do_cancelamento: Option<String>,
+    /// Histórico de baixas, da primeira para a última (H85).
+    #[db(json)]
+    pub baixas: Vec<BaixaDaConta>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct BaixaDaConta {
+    pub valor_centavos: i64,
+    pub saldo_restante_centavos: i64,
+    pub pago_em: String,
 }
 
 #[laravel::input]
@@ -68,8 +80,14 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     let contas = em_loja(loja, async |tx| {
         db::query!(
             tx,
-            "SELECT id, tipo, origem, valor_centavos, vencimento::text AS vencimento, status, parcela, parcelas
-             FROM contas ORDER BY vencimento, id"
+            "SELECT c.id, c.tipo, c.origem, c.valor_centavos, c.vencimento::text AS vencimento, c.status, c.parcela,
+                    c.parcelas, c.pago_centavos, c.motivo_do_cancelamento,
+                    coalesce((SELECT json_agg(json_build_object(
+                                  'valor_centavos', b.valor_centavos,
+                                  'saldo_restante_centavos', b.saldo_restante_centavos,
+                                  'pago_em', b.pago_em::text) ORDER BY b.id)
+                              FROM baixas_de_conta b WHERE b.conta_id = c.id), '[]') AS baixas
+             FROM contas c ORDER BY c.vencimento, c.id"
         )
         .select_as::<Conta>()
         .await

@@ -4,6 +4,7 @@ mod adaptadores;
 mod agente_impressao;
 mod autorizacao;
 mod baixa_de_estoque;
+mod baixas_de_conta;
 mod cadastro;
 mod caixa_atribuido;
 mod caixas;

@@ -1,8 +1,10 @@
 pub mod agente;
 pub mod agentes;
 pub mod ajustes_de_estoque;
+pub mod baixas_de_conta;
 pub mod cadastro;
 pub mod caixas;
+pub mod cancelamentos_de_conta;
 pub mod categorias;
 pub mod chave_pix;
 pub mod clientes;
