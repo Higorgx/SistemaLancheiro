@@ -3753,10 +3753,15 @@ checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 name = "sistema-lancheiro"
 version = "0.1.0"
 dependencies = [
+ "axum",
+ "hex",
  "laravel-rust",
  "mimalloc",
+ "reqwest",
+ "rustls",
  "serde",
  "serde_json",
+ "sha2",
  "thiserror",
  "tokio",
  "tracing",

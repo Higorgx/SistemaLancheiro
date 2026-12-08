@@ -1,0 +1,186 @@
+//! Fila de impressão no servidor e tipos compartilhados com o agente local (D-08, D-12).
+
+pub mod agente;
+pub mod escpos;
+
+use laravel::db;
+use laravel::model::{create, model};
+use laravel::str::{self, Uuid};
+use laravel::time::Timestamp;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+
+use crate::tenant::em_loja;
+
+/// Documento como o agente recebe, pelo servidor ou pelo caminho local.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, db::FromRow)]
+pub struct DocumentoParaImprimir {
+    pub id: Uuid,
+    pub tipo: String,
+    pub conteudo: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, laravel::Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum Resultado {
+    Impresso,
+    Falha,
+}
+
+/// Resultado que o agente devolve ao servidor. Quem pode enviar é decidido pelo token do agente
+/// no handler, não pela sessão.
+#[laravel::input]
+#[validate(anyone)]
+#[derive(Serialize)]
+pub struct ResultadoImpressao {
+    pub resultado: Resultado,
+    #[validate(required_if(resultado, "falha"), max_length(500))]
+    pub motivo: Option<String>,
+}
+
+#[model(table = "documentos_impressao")]
+pub struct DocumentoImpressao {
+    pub id: Uuid,
+    pub tenant_id: i64,
+    pub tipo: String,
+    pub conteudo: String,
+    #[default]
+    pub estado: String,
+    #[default]
+    pub tentativas: i32,
+    pub ultimo_erro: Option<String>,
+    pub impresso_em: Option<Timestamp>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+#[model(table = "agentes_impressao")]
+pub struct AgenteImpressao {
+    pub id: i64,
+    pub tenant_id: i64,
+    pub nome: String,
+    #[serde(skip)]
+    pub segredo_hash: String,
+    pub ultimo_contato_em: Option<Timestamp>,
+    pub revogado_em: Option<Timestamp>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+/// Põe um documento na fila da loja, no estado `pendente` (RN-09: nada se perde se a impressora falhar).
+pub async fn enfileirar(loja: i64, tipo: &str, conteudo: &str) -> laravel::Result<DocumentoImpressao> {
+    em_loja(loja, async |_| {
+        create!(DocumentoImpressao {
+            tenant_id: loja,
+            tipo: tipo,
+            conteudo: conteudo,
+            ultimo_erro: None::<String>,
+            impresso_em: None::<Timestamp>,
+        })
+        .await
+    })
+    .await
+}
+
+pub fn hash_do_segredo(segredo: &str) -> String {
+    hex::encode(Sha256::digest(segredo.as_bytes()))
+}
+
+/// Cria um agente para a loja e devolve o token, que só aparece aqui.
+pub async fn criar_agente(loja: i64, nome: &str) -> laravel::Result<(AgenteImpressao, String)> {
+    let segredo = str::random(48);
+    let hash = hash_do_segredo(&segredo);
+    let agente = em_loja(loja, async |_| {
+        create!(AgenteImpressao {
+            tenant_id: loja,
+            nome: nome,
+            segredo_hash: hash,
+            ultimo_contato_em: None::<Timestamp>,
+            revogado_em: None::<Timestamp>,
+        })
+        .await
+    })
+    .await?;
+    let token = format!("{loja}.{}.{segredo}", agente.id);
+    Ok((agente, token))
+}
+
+/// Separa o token em loja, agente e segredo. Token malformado não identifica ninguém.
+pub fn ler_token(token: &str) -> Option<(i64, i64, &str)> {
+    let mut partes = token.splitn(3, '.');
+    let loja = partes.next()?.parse().ok()?;
+    let agente = partes.next()?.parse().ok()?;
+    let segredo = partes.next().filter(|segredo| !segredo.is_empty())?;
+    Some((loja, agente, segredo))
+}
+
+/// Identifica o agente pelo token: devolve a loja dele. Token inválido, de agente revogado
+/// ou com segredo errado responde 401 sem dizer qual das três coisas falhou.
+pub async fn loja_do_agente(token: Option<&str>) -> laravel::Result<i64> {
+    let nao_autorizado = || laravel::abort(401);
+    let (loja, agente, segredo) = token.and_then(ler_token).ok_or_else(nao_autorizado)?;
+    let hash = hash_do_segredo(segredo);
+    let reconhecido = em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE agentes_impressao SET ultimo_contato_em = now()
+             WHERE id = {agente} AND segredo_hash = {hash} AND revogado_em IS NULL"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    if reconhecido == 0 {
+        return Err(nao_autorizado());
+    }
+    Ok(loja)
+}
+
+/// Documentos que a loja ainda precisa imprimir: novos e os que falharam, do mais antigo ao mais novo.
+pub async fn fila_da_loja(loja: i64) -> laravel::Result<Vec<DocumentoParaImprimir>> {
+    em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "SELECT id, tipo, conteudo FROM documentos_impressao
+             WHERE estado IN ('pendente', 'falha')
+             ORDER BY created_at, id"
+        )
+        .select_as::<DocumentoParaImprimir>()
+        .await
+    })
+    .await
+}
+
+/// Registra o resultado que o agente informou. Documento de outra loja não aparece (404).
+/// Falha depois de impresso não desfaz a impressão: só conta a tentativa.
+pub async fn registrar_resultado(loja: i64, documento: Uuid, resultado: ResultadoImpressao) -> laravel::Result<()> {
+    let motivo = resultado.motivo;
+    let alterados = em_loja(loja, async |tx| match resultado.resultado {
+        Resultado::Impresso => {
+            db::query!(
+                tx,
+                "UPDATE documentos_impressao
+                 SET estado = 'impresso', impresso_em = COALESCE(impresso_em, now()), updated_at = now()
+                 WHERE id = {documento}"
+            )
+            .update()
+            .await
+        }
+        Resultado::Falha => {
+            db::query!(
+                tx,
+                "UPDATE documentos_impressao
+                 SET estado = CASE WHEN estado = 'impresso' THEN estado ELSE 'falha' END,
+                     tentativas = tentativas + 1, ultimo_erro = {motivo}, updated_at = now()
+                 WHERE id = {documento}"
+            )
+            .update()
+            .await
+        }
+    })
+    .await?;
+    if alterados == 0 {
+        return Err(laravel::abort(404));
+    }
+    Ok(())
+}

@@ -221,3 +221,18 @@ Alternativas:
 
 Afeta comportamento visível? Não.
 Data: 2026-12-07. Registrada por: agente, em modo autônomo.
+
+## D-15 [A] Cliente HTTP do agente de impressão com rustls e ring
+
+Contexto: o agente de impressão (H12) conversa com o servidor por HTTPS. O `reqwest` com TLS precisa de um provedor de criptografia; o padrão do `rustls` é o `aws-lc-rs`, que compila código C e não está na árvore de dependências. O `ring` já está.
+
+Decisão: `reqwest` 0.13 com `rustls-no-provider` e `rustls` 0.23 com a feature `ring`; o agente instala o provedor `ring` ao criar o cliente. O `rustls` 0.23.48 marca `ring::default_provider` como obsoleto por não ter algoritmos pós-quânticos; o uso fica com `#[allow(deprecated)]` e esta nota.
+
+Motivo: opção mais simples que não acrescenta compilação de C nem nova biblioteca de criptografia.
+
+Alternativas:
+- `aws-lc-rs` (padrão do `rustls`, com pós-quântico): exige compilador C e CMake na máquina da loja que compila o agente.
+- `native-tls` (OpenSSL do sistema): depende de pacote do sistema.
+
+Afeta comportamento visível? Não.
+Data: 2026-12-07. Registrada por: agente, em modo autônomo.

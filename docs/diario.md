@@ -2,6 +2,20 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-07 — H12 Fila de impressão e agente com impressora simulada
+
+O que foi feito:
+- Migration `fila_de_impressao`: tabelas `documentos_impressao` (UUID, loja, tipo, conteúdo, estado `pendente`/`impresso`/`falha`, tentativas, último erro) e `agentes_impressao` (só o SHA-256 do segredo), as duas protegidas por loja com RLS forçada e incluídas no teste de cruzamento.
+- `src/impressao/`: `enfileirar`, `criar_agente` (token `{loja}.{agente}.{segredo}`, mostrado uma vez), `loja_do_agente` (401 para token ausente, errado, de outra loja ou revogado), `fila_da_loja` e `registrar_resultado` (falha conta tentativa e não desfaz impressão já feita; documento de outra loja dá 404).
+- Rotas do agente fora do grupo web, sem sessão nem CSRF: `GET /agente/documentos` e `POST /agente/documentos/{id}/resultado` (`src/routes/agente.rs`).
+- Agente (`src/impressao/agente.rs` e binário `agente_impressao`): impressora simulada que grava ESC/POS em arquivo; caminho com internet (`sincronizar`) e caminho local (`POST /imprimir` em 127.0.0.1, segredo no cabeçalho, CORS e Private Network Access); fila local em disco para nova tentativa; lista de impressos em disco, então o mesmo UUID imprime uma vez só pelos dois caminhos, mesmo depois de reiniciar.
+
+Testes: `tests/impressao.rs` (CA1 documento nasce pendente; CA2 fila só da própria loja, tokens inválidos e revogado recusados, resultado em documento de outra loja recusado; CA3 ESC/POS gravado e estado `impresso`; CA4 falha conta tentativas e mantém na fila, no servidor e na fila local do agente; CA5 mesmo UUID não imprime duas vezes, inclusive após reiniciar), `tests/agente_impressao.rs` (sincronização com servidor dublê e caminho local com segredo), `tests/cruzamento_lojas.rs` com as duas tabelas novas. Suíte completa passou (35 Rust, 12 de navegador).
+
+Decisões: D-15 [A] (cliente HTTP do agente com rustls e ring). A rota de consulta ficou `GET /agente/documentos` em vez de `POST .../consulta`; `docs/rotas-e-paginas.md` atualizado.
+
+Dúvidas: nenhuma. A impressora física continua em `docs/pendencias-do-usuario.md`.
+
 ## 2026-12-07 — H11 Tempo real local: canal da cozinha por loja
 
 O que foi feito:

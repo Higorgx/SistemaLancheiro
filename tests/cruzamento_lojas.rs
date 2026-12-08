@@ -29,6 +29,16 @@ const TABELAS: &[TabelaDeLoja] = &[
                   SELECT $1, (SELECT max(id) FROM users), p.id, now(), now()
                   FROM perfis p WHERE p.tenant_id = $1 ORDER BY p.id LIMIT 1",
     },
+    TabelaDeLoja {
+        nome: "agentes_impressao",
+        inserir: "INSERT INTO agentes_impressao (tenant_id, nome, segredo_hash, created_at, updated_at)
+                  VALUES ($1, 'Agente de cruzamento', repeat('0', 64), now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "documentos_impressao",
+        inserir: "INSERT INTO documentos_impressao (tenant_id, tipo, conteudo, created_at, updated_at)
+                  VALUES ($1, 'teste', 'Documento de cruzamento', now(), now())",
+    },
 ];
 
 async fn preparar_duas_lojas() -> laravel::Result<(i64, i64)> {

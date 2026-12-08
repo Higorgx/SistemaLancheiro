@@ -1,0 +1,46 @@
+//! Agente de impressão local (D-08, D-12). Configuração por variáveis de ambiente:
+//!
+//! - `LANCHEIRO_SERVIDOR`: endereço do sistema, por exemplo `https://lancheiro.exemplo`.
+//! - `LANCHEIRO_TOKEN`: token do agente, gerado no pareamento.
+//! - `LANCHEIRO_SAIDA`: arquivo da impressora simulada (o ESC/POS é gravado no fim dele).
+//! - `LANCHEIRO_DADOS`: pasta da fila local e da lista de impressos (padrão `./agente-impressao`).
+//! - `LANCHEIRO_PORTA_LOCAL`: porta do caminho sem internet em 127.0.0.1 (padrão 9123).
+//! - `LANCHEIRO_SEGREDO_LOCAL` e `LANCHEIRO_ORIGEM`: segredo e origem aceitos no caminho local.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use app::impressao::agente::{Agente, ClienteServidor, ImpressoraArquivo, rotas_locais, sincronizar};
+
+fn variavel(nome: &str) -> String {
+    std::env::var(nome).unwrap_or_else(|_| panic!("defina {nome}"))
+}
+
+#[tokio::main]
+async fn main() -> std::io::Result<()> {
+    let impressora = ImpressoraArquivo {
+        saida: variavel("LANCHEIRO_SAIDA").into(),
+    };
+    let pasta = std::env::var("LANCHEIRO_DADOS").unwrap_or_else(|_| "agente-impressao".into());
+    let agente = Arc::new(Agente::abrir(impressora, pasta)?);
+    let servidor = ClienteServidor::new(variavel("LANCHEIRO_SERVIDOR"), variavel("LANCHEIRO_TOKEN"));
+
+    let porta = std::env::var("LANCHEIRO_PORTA_LOCAL").unwrap_or_else(|_| "9123".into());
+    let escuta = tokio::net::TcpListener::bind(format!("127.0.0.1:{porta}")).await?;
+    let local = rotas_locais(
+        agente.clone(),
+        &variavel("LANCHEIRO_SEGREDO_LOCAL"),
+        &variavel("LANCHEIRO_ORIGEM"),
+    );
+    tokio::spawn(async move { axum::serve(escuta, local).await });
+
+    loop {
+        if let Err(erro) = sincronizar(&agente, &servidor).await {
+            eprintln!("sem contato com o servidor: {erro}");
+        }
+        if let Err(erro) = agente.processar_fila_local() {
+            eprintln!("falha ao ler a fila local: {erro}");
+        }
+        tokio::time::sleep(Duration::from_secs(2)).await;
+    }
+}

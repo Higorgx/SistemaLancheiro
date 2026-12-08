@@ -25,3 +25,6 @@
 .env
 .env.testing
 /.cargo/config.local.toml
+
+# Dados locais do agente de impressão
+/agente-impressao

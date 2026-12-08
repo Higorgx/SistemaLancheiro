@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "07/12/2026 às 21:37",
+  "atualizado_em": "07/12/2026 às 21:47",
   "agora": {
-    "titulo": "Fase 0: canal da cozinha por loja pronto.",
-    "resumo": "A cozinha de cada loja tem um canal próprio; usuário de outra loja não consegue ouvir. Próxima: fila de impressão com impressora simulada (H12)."
+    "titulo": "Fase 0: fila de impressão e agente prontos.",
+    "resumo": "Cada loja tem sua fila de impressão; o agente imprime numa impressora simulada (arquivo ESC/POS), recebe pelo servidor ou direto do PDV e nunca imprime o mesmo documento duas vezes. Próxima: nota fiscal e Pix com provedor falso (H13)."
   },
   "etapas": [
     {
@@ -54,19 +54,24 @@
     "apoio": "Histórias da Fase 0, uma por commit.",
     "itens": [
       {
-        "nome": "H06 a H10 Projeto, base visual, isolamento, login e PDV offline",
+        "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
         "estado": "feita",
-        "detalhe": "Suíte única, RLS forçada, troca de loja e atualização segura."
-      },
-      {
-        "nome": "H11 Canal da cozinha por loja",
-        "estado": "feita",
-        "detalhe": "Autorização por vínculo e payload mínimo testados."
+        "detalhe": "Suíte única, RLS forçada, troca de loja, atualização segura e tempo real por loja."
       },
       {
         "nome": "H12 Fila de impressão e agente com impressora simulada",
+        "estado": "feita",
+        "detalhe": "Fila por loja, token do agente, dois caminhos de entrega e sem impressão repetida."
+      },
+      {
+        "nome": "H13 Adaptadores de nota fiscal e Pix com provedor falso",
         "estado": "andamento",
         "detalhe": "Próxima história."
+      },
+      {
+        "nome": "H14 e H15 Sincronização idempotente e dados de demonstração",
+        "estado": "pendente",
+        "detalhe": "Depois da H13."
       }
     ]
   },
@@ -404,9 +409,23 @@
       "nome": "Testes de navegador com o Chrome da máquina",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]."
+    },
+    {
+      "id": "D-15",
+      "nome": "Cliente HTTP do agente de impressão com rustls e ring",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]."
     }
   ],
   "registro": [
+    {
+      "quando": "07/12 21:47",
+      "o_que": "H12 concluída: fila de impressão e agente com impressora simulada (47 testes)."
+    },
+    {
+      "quando": "07/12 21:43",
+      "o_que": "H12 em andamento: fila de impressão e agente compilam; testes a escrever."
+    },
     {
       "quando": "07/12 21:37",
       "o_que": "H11 concluída: canal da cozinha por loja (36 testes)."
@@ -533,8 +552,8 @@
     }
   ],
   "testes": {
-    "passando": 36,
-    "texto": "testes automáticos do sistema real passando (24 Rust, 12 de navegador) na suíte completa scripts/suite.sh."
+    "passando": 47,
+    "texto": "testes automáticos do sistema real passando (35 Rust, 12 de navegador) na suíte completa scripts/suite.sh."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }
