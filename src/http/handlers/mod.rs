@@ -12,6 +12,7 @@ pub mod compras;
 pub mod conclusoes_de_inventario;
 pub mod conferencias_de_estoque;
 pub mod configuracoes;
+pub mod contas;
 pub mod convites;
 pub mod convites_aceitos;
 pub mod correcoes_de_venda;

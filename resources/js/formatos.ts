@@ -47,3 +47,8 @@ export function quantidade(milesimos: number, unidade: string): string {
 export function quantidadeNoCampo(milesimos: number): string {
     return QUANTIDADE.format(milesimos / 1000).replace(/\./g, '');
 }
+
+/** Data sem hora vinda do servidor ("2026-12-10") no formato brasileiro, sem passar por fuso: "10/12/2026". */
+export function dia(texto: string): string {
+    return texto.split('-').reverse().join('/');
+}

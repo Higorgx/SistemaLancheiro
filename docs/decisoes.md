@@ -913,3 +913,19 @@ Alternativas:
 
 Afeta comportamento visível? Sim: o aviso de versão nova também espera a venda aberta e diz o motivo.
 
+
+## D-90 [A] Contas a pagar e a receber (H84)
+Contexto: a H84 (RF-20 CA1) pede conta com tipo, valor, vencimento, status e origem, e parcelas com uma conta por vencimento. O requisito não diz o que é a origem, nem como os vencimentos das parcelas se espaçam e como o valor se divide. A Fase 14 corre em paralelo com a F9 a F11, feita por outra sessão; por isso as decisões desta fase começam em D-90 e as migrations em `2026_12_08_9000NN`.
+
+Decisão:
+- Origem é um texto curto, obrigatório, que diz de onde vem a conta (fornecedor, cliente, aluguel). A conta não aponta para fornecedor, cliente nem compra, e nenhuma conta nasce sozinha de compra ou venda: nenhum RF pede isso.
+- O lançamento informa o valor total, o vencimento da primeira parcela e de 1 a 60 parcelas. As parcelas vencem uma por mês, a partir do primeiro vencimento; no mês mais curto, vencem no último dia (31/01 vira 28/02). O valor se divide em centavos inteiros e o resto vai na primeira (R$ 100,00 em 3: 33,34 + 33,33 + 33,33). Cada parcela precisa de pelo menos R$ 0,01.
+- Parcelas lançadas juntas são contas separadas, ligadas por um `grupo` (UUID) com número e total de parcelas. Cada uma tem status próprio: `aberta` ao lançar; `parcial`, `quitada` e `cancelada` vêm com a baixa e o cancelamento (H85).
+- Proprietário, Gerente e Contador veem a lista (`financeiro_ver`). Só Proprietário e Gerente lançam (`financeiro_lancar`). Vendedor não acessa, nem pelo menu.
+
+Alternativas:
+- Origem como ligação a fornecedor ou cliente: deixaria de fora aluguel, água e luz, e exigiria cadastro antes de lançar.
+- Vencimento a cada 30 dias: muda o dia de vencimento a cada mês, e o lojista paga boleto em dia fixo.
+- Resto dos centavos na última parcela: a soma fica igual. A primeira foi escolhida porque é a mais próxima, então o lojista confere logo.
+
+Afeta comportamento visível? Sim: tela Contas no grupo Financeiro do menu.

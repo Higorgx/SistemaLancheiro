@@ -31,6 +31,7 @@ import {
     Tags,
     Truck,
     Users,
+    Wallet,
     Wifi,
     WifiOff,
     X,
@@ -145,6 +146,13 @@ const ITENS: Item[] = [
         icone: ClipboardList,
         grupo: 'Estoque',
         permissao: 'estoque_ver',
+    },
+    {
+        href: '/contas',
+        rotulo: 'Contas',
+        icone: Wallet,
+        grupo: 'Financeiro',
+        permissao: 'financeiro_ver',
     },
     {
         href: '/usuarios',

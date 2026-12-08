@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 16:28",
+  "atualizado_em": "08/12/2026 às 16:29",
   "agora": {
-    "titulo": "60 de 97 histórias feitas (62%), mais a H42 e a H59 parciais. Sem as fases que esperam você: 60 de 84 (71%).",
-    "resumo": "Fase 9 (operação com internet instável). H63 feita: com venda aberta no PDV ou venda a sincronizar, a versão nova do sistema espera e diz por quê; depois de recebida e enviada, \"Atualizar agora\" troca sem perder a venda. Agora: fechamento da Fase 9. Outra sessão faz a Fase 14 (financeiro e relatórios) em paralelo."
+    "titulo": "61 de 97 histórias feitas (63%), mais a H42 e a H59 parciais. Sem as fases que esperam você: 61 de 84 (73%).",
+    "resumo": "Duas frentes em paralelo. Fase 9 (operação com internet instável): as cinco histórias feitas, fechamento a seguir. Fase 14 (financeiro e relatórios), por outra sessão: H84 feita. A loja lança contas a pagar e a receber, com parcelas mensais, numa tela nova, Contas; o contador só lê. Agora: H85, baixa parcial e cancelamento."
   },
   "etapas": [
     {
@@ -397,6 +397,11 @@
         "nome": "H63 Atualização de versão com o PDV real",
         "estado": "feita",
         "detalhe": "Venda aberta ou pendente segura a versão nova, pelo Inertia e pelo service worker; com a fila vazia, Atualizar agora aplica e a venda continua em Vendas (D-57)."
+      },
+      {
+        "nome": "H84 Contas a pagar e a receber",
+        "estado": "feita",
+        "detalhe": "Conta com tipo, origem, valor, vencimento e status; parcelas viram uma conta por mês, com o resto dos centavos na primeira. Vendedor não acessa, contador só lê (D-90)."
       }
     ]
   },
@@ -512,8 +517,8 @@
       "numero": 14,
       "nome": "Financeiro e relatórios",
       "cobre": "RF-20, RF-21",
-      "estado": "pendente",
-      "detalhe": ""
+      "estado": "andamento",
+      "detalhe": "Em paralelo com a F9 a F11; H84 feita."
     },
     {
       "numero": 15,
@@ -992,9 +997,19 @@
       "nome": "Venda aberta segura a troca de versão",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]: o PDV avisa quando tem itens lançados; a visita com versão nova é cancelada e Atualizar agora diz o motivo da recusa."
+    },
+    {
+      "id": "D-90",
+      "nome": "Contas a pagar e a receber",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: origem em texto, parcelas mensais no mesmo dia (último dia no mês curto), resto dos centavos na primeira."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 16:29",
+      "o_que": "H84 feita: contas a pagar e a receber, com parcelas, na tela Contas."
+    },
     {
       "quando": "08/12 16:28",
       "o_que": "H63 feita: versão nova espera venda aberta e vendas a sincronizar no PDV."

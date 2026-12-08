@@ -131,3 +131,4 @@ Exceções futuras:
 | 2026-12-08 | `/pdv` | PDV recebe `regra_de_estoque`; com bloquear, conferência com erro do servidor não deixa vender (revisão da Fase 8, D-52) | Fase 8 |
 | 2026-12-08 | `/vendas`, evento `venda_criada`, `/sync/eventos` | Venda com catálogo antigo marcada para revisão (`revisao`); recusa por permissão fica em `conflito` e aparece em `conflitos` para Gerente e Proprietário (D-55) | H61 |
 | 2026-12-08 | `/pdv`, `/impressoras`, evento `venda_criada` | PDV recebe `agente_local` (segredo, só com agente pareado) e Impressoras recebe `segredo_do_agente`; `venda_criada` aceita `comanda_local` (UUID da comanda impressa pelo agente sem servidor, D-56) | H62 |
+| 2026-12-08 | `/contas` | Contas a pagar e a receber: lista por vencimento para Proprietário, Gerente e Contador; lançamento com parcelas mensais só para quem lança (`pode_lancar`); item Contas no menu, grupo Financeiro (D-90) | H84 |

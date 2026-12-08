@@ -12,6 +12,7 @@ pub mod correcoes;
 pub mod email;
 pub mod estoque;
 pub mod events;
+pub mod financeiro;
 pub mod http;
 pub mod impressao;
 pub mod listeners;

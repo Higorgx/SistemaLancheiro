@@ -17,6 +17,7 @@ mod comum;
 mod configuracoes;
 mod conflitos_de_sincronizacao;
 mod contador;
+mod contas;
 mod convites;
 mod correcoes_de_venda;
 mod cozinha;
