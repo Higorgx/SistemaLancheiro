@@ -129,7 +129,7 @@ test('H50: o proprietário exporta os dados do cliente e depois os exclui', asyn
     await page.getByRole('button', { name: 'Excluir dados' }).click();
     await confirmacao.getByRole('button', { name: 'Excluir dados' }).click();
     await expect(
-        page.getByText('Dados do cliente excluídos. As vendas continuam, sem os dados pessoais.'),
+        page.getByText('Dados do cliente excluídos. As vendas continuam, sem os dados pessoais.', { exact: true }),
     ).toBeVisible();
     await expect(page.getByText('Nenhum cliente ainda.')).toBeVisible();
 });

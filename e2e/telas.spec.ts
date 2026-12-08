@@ -87,6 +87,18 @@ test.describe('aparência', () => {
                     ['/impressoes', 'Impressões', 'impressoes'],
                     ['/clientes', 'Clientes', 'clientes'],
                     ['/vendas', 'Vendas', 'vendas'],
+                ] as const) {
+                    await page.goto(endereco);
+                    await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
+                    await expect(page.locator('html')).toHaveAttribute('data-tema', tema.nome);
+                    await captura(tela);
+                }
+            });
+
+            test(`estoque e catálogo ${onde}`, async ({ page }) => {
+                const captura = await preparar(page, tema, largura);
+                await entrar(page, USUARIOS.proprietarioZe);
+                for (const [endereco, titulo, tela] of [
                     ['/insumos', 'Insumos', 'insumos'],
                     ['/fornecedores', 'Fornecedores', 'fornecedores'],
                     ['/compras', 'Compras', 'compras'],

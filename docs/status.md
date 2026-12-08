@@ -1,11 +1,11 @@
 # Status — Sistema Lancheiro
 Atualizado em: 2026-12-08
 
-Etapa atual: execução — Fase 8 (Etapa C)
+Etapa atual: execução — Fase 9 (Etapa C)
 Versão da arquitetura: 0.4, revisada em 2026-12-07 (Pix pela chave, D-23; serviço de WhatsApp por QR Code, D-17)
 Último gate aprovado: Gate 6 em 2026-12-07 (Gates 4 e 5 com aprovação antecipada conferida)
 Última história concluída: H58 (estoque mínimo e estoque insuficiente). H42 parcial (C-010): cupom fiscal, retirada e pré-conta ainda não são gerados; entram nas F13, F10 e F11
-Em andamento: Fase 8 (estoque, fornecedores, compras e ficha técnica), histórias feitas, em fechamento. Fases 0 a 7 fechadas com as tags `fase-0` a `fase-7` (relatórios em `docs/relatorios/`).
+Em andamento: Fase 9 (operação com internet instável), começando pela H59. Fases 0 a 8 fechadas com as tags `fase-0` a `fase-8` (relatórios em `docs/relatorios/`).
 Bloqueios: nenhum
 - D-07 não está bloqueada: prova offline 3/3 e atualização adiada 3/3 (`docs/provas/service-worker.md`).
 - D-05 (tempo real em produção) segue [A], adiada pelo usuário; desenvolvimento usa Reverb local.
@@ -15,7 +15,7 @@ Ambiente desta máquina:
 - Repositório: `SistemaLancheiro/` (pasta com `.git`).
 - PostgreSQL 18 em container `lancheiro-pg`, 127.0.0.1:55432, papel `lancheiro_dev` (D-11). Subir com `docker start lancheiro-pg`.
 - Ferramentas: `. "$HOME/.cargo/env"; . "$HOME/.config/laravel-cli/env.sh"` antes de `cargo` e `laravel`.
-- Suíte completa: `scripts/suite.sh` (pode rodar com o Vite de desenvolvimento ligado). Servidor para o usuário testar sem Vite: `npm run build`, a migration com `MIGRATION_DATABASE_URL` e três processos: `cargo run` (porta 8000), `cargo run -- queue:work` e `cargo run -- reverb:start`. Última suíte completa: 225 testes Rust e 69 de navegador passando em 171 s (fechamento da Fase 7). Os testes de navegador usam uma raiz sem `public/hot` (`target/e2e-raiz`), então rodam com o `npm run dev` ligado. Conjunto rápido, por história: `scripts/rapido.sh` (cerca de 27 s). Bancos e papéis: `scripts/preparar-banco.sh`. Testes de navegador sobem os servidores sozinhos (`scripts/servidor-e2e.sh`): 6 processos, portas 8100 a 8105, bancos `lancheiro_e2e_0` a `_5` copiados de `lancheiro_e2e_modelo` (docs/relatorios/tempo-da-suite.md). Testes Rust de integração num binário só, em `tests/integracao/`.
+- Suíte completa: `scripts/suite.sh` (pode rodar com o Vite de desenvolvimento ligado). Servidor para o usuário testar sem Vite: `npm run build`, a migration com `MIGRATION_DATABASE_URL` e três processos: `cargo run` (porta 8000), `cargo run -- queue:work` e `cargo run -- reverb:start`. Última suíte completa: 240 testes Rust e 80 de navegador passando em 218 s (fechamento da Fase 8). Os testes de navegador usam uma raiz sem `public/hot` (`target/e2e-raiz`), então rodam com o `npm run dev` ligado. Conjunto rápido, por história: `scripts/rapido.sh` (cerca de 27 s). Bancos e papéis: `scripts/preparar-banco.sh`. Testes de navegador sobem os servidores sozinhos (`scripts/servidor-e2e.sh`): 6 processos, portas 8100 a 8105, bancos `lancheiro_e2e_0` a `_5` copiados de `lancheiro_e2e_modelo` (docs/relatorios/tempo-da-suite.md). Testes Rust de integração num binário só, em `tests/integracao/`.
 - Acesso ao banco: sempre por `tenant::em_loja` ou `tenant::na_plataforma` (`src/tenant.rs`). Tabela de loja nova: `lancheiro_proteger_tabela_de_loja` na migration e uma linha em `TABELAS` de `tests/integracao/cruzamento_lojas.rs`.
 - Usuários de demonstração (seeder): `proprietario@lancheriadoze.test` (José Almeida), `gerente@lancheriadoze.test` (Ana Souza), `vendedor@lancheriadoze.test` (Bruno Lima), `contador@lancheiro.test` (Carla Mendes, nas duas lojas) e os da Hamburgueria Centro; senha `lancheiro123`.
 - Vendas: o PDV grava a venda no aparelho e manda `venda_criada` pela fila (`resources/js/fila.ts`); o servidor confere pela cópia do catálogo da versão usada (`catalogos_servidos`, D-33) em `src/vendas.rs` e grava `vendas` e `itens_da_venda`. Cozinha em `/cozinha`, com aviso no canal `loja.{id}.cozinha`.
@@ -29,7 +29,7 @@ Ambiente desta máquina:
 - E-mail: só no log por padrão; envio real com `LANCHEIRO_EMAIL_REAL=sim` no `.env` (Resend em modo de teste), nunca para domínio de exemplo (`.test`) e nunca nos testes (`src/email.rs`, `tests/integracao/servicos_externos.rs`). Testes Rust exigem `.env.testing`. Produção: PU-015.
 - Testes de navegador novos rodam em loja própria (`lojaPropria` em `e2e/ajuda.ts`, C-011).
 - Clientes: `clientes` e `enderecos_de_cliente` (chave composta), venda com `cliente_id` opcional (evento `venda_criada`); página `/clientes/{cliente}` com endereços e compras (vendedor vê só as próprias vendas). Fiado fora do MVP (RN-10). Exportação e exclusão (anonimização) só pelo Proprietário (D-44).
-- Estoque: `insumos` (saldo e custo médio só por movimento) e `itens_da_ficha` (do produto ou da opção); quantidades em milésimos (`estoque::milesimos`); tela `/insumos` e ficha na edição do produto (D-46). Fornecedores em `/fornecedores`, só Proprietário e Gerente (D-47). Compras em `/compras`: a entrada soma ao saldo e recalcula o custo médio ponderado (`estoque::custo_medio`, D-48). A venda baixa os insumos pela ficha e a correção reverte (`movimentos_de_estoque`, D-49); saldo negativo aparece como aviso na tela Insumos. Perdas e ajustes com motivo na página do insumo (D-50). Inventário em `/inventarios`: contagem, diferença contra o saldo da conclusão e ajuste (D-51). Mínimo avisa na tela Insumos e no Painel; a loja escolhe avisar ou bloquear a venda com internet sem estoque, conferida pelo PDV antes de receber (D-52).
+- Estoque: `insumos` (saldo e custo médio só por movimento) e `itens_da_ficha` (do produto ou da opção); quantidades em milésimos (`estoque::milesimos`); tela `/insumos` e ficha na edição do produto (D-46). Fornecedores em `/fornecedores`, só Proprietário e Gerente (D-47). Compras em `/compras`: a entrada soma ao saldo e recalcula o custo médio ponderado (`estoque::custo_medio`, D-48). A venda baixa os insumos pela ficha e a correção reverte (`movimentos_de_estoque`, D-49); saldo negativo aparece como aviso na tela Insumos. Perdas e ajustes com motivo na página do insumo (D-50). Inventário em `/inventarios`: contagem, diferença contra o saldo da conclusão e ajuste (D-51). Mínimo avisa na tela Insumos e no Painel; a loja escolhe avisar ou bloquear a venda com internet sem estoque, conferida pelo PDV antes de receber; com bloquear, erro do servidor na conferência não deixa vender (D-52).
 - Correções de venda: `/vendas` e `src/correcoes.rs`; saída no caixa por pagamento (`saidas_de_correcao`), descontada do registrado; caixa fechado não muda (D-45).
 - Documentação do framework instalado: `~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/laravel-rust-0.2.0/docs`.
 
@@ -37,6 +37,6 @@ Requisito novo (2026-12-07): RF-17 com conexão de WhatsApp por QR Code (D-17), 
 Requisito novo (2026-12-07): Pix em dois modos por loja (RN-15, RN-16, D-23). Modo 1 (Pix pela chave) entra no RF-10 e na Fase 5 como H100 a H102; modo 2 é o RF-11 da Fase 12. PRD 1.3, arquitetura 0.4. E-mail real dos avisos: PU-015.
 
 Próximos passos:
-  1. Fechamento da Fase 8 (suíte, revisão, relatório e tag); depois Fase 9.
+  1. Fase 9: H59 a H63, com C-012 (venda cancelada na fila da cozinha) e C-005.
   2. Pendências replanejadas: C-005 na F9, C-010 nas F10, F11 e F13, PU-016 (desconto sem história) com o usuário.
 Versões: PRD 1.3 · arquitetura 0.4 · Laravel for Rust 0.2.0

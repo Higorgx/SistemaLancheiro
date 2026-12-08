@@ -820,11 +820,12 @@ Contexto: a H58 (RF-13 CA5 e erro) pede alerta visível na retaguarda quando o s
 Decisão:
 - Alerta de mínimo: aviso "Abaixo do mínimo" na tela Insumos (saldo de zero até abaixo do mínimo; o negativo já aparece como estoque insuficiente, D-49) e, no Painel, a contagem de insumos abaixo do mínimo ou em falta para quem tem `estoque_ver`.
 - A regra fica em `configuracoes_loja.estoque_insuficiente` (avisar ou bloquear), começa em avisar e só o Proprietário muda, por ser configuração da loja (RN-14). Gerente e contador veem a regra na tela Insumos.
-- A conferência acontece no PDV, antes de abrir o pagamento, quando o aparelho está com internet (`POST /estoque/conferencia`, pela mesma ficha da baixa). Bloquear: o pagamento não abre e o PDV diz o que falta. Avisar: o PDV diz o que falta e o pagamento abre. Sem internet ou se a conferência falhar, a venda segue.
+- A conferência acontece no PDV, antes de abrir o pagamento, quando o aparelho está com internet (`POST /estoque/conferencia`, pela mesma ficha da baixa). Bloquear: o pagamento não abre e o PDV diz o que falta. Avisar: o PDV diz o que falta e o pagamento abre. Sem internet, ou com falha de rede na conferência, a venda segue. Se o servidor responde com erro (sessão vencida, erro interno), a venda segue só com "Avisar"; com "Bloquear", o PDV pede para recarregar e tentar de novo (revisão da Fase 8). A regra vai com a página do PDV para isso.
 - O servidor nunca recusa `venda_criada` por estoque: o evento pode ter sido gravado sem internet e recusá-lo deixaria a venda em conflito.
 
 Alternativas:
 - Recusar no servidor a venda sem estoque: quebraria a regra da arquitetura para a venda feita sem internet, que chega pelo mesmo evento.
 - Gerente mudando a regra: o RF-13 fala em configuração da loja, que a RN-14 reserva ao Proprietário.
+- Deixar vender sempre que a conferência falha: mais simples, mas com "Bloquear" uma sessão vencida passaria a venda sem estoque estando com internet.
 
 Afeta comportamento visível? Sim: avisos na tela Insumos e no Painel, seção "Venda sem estoque" e mensagem no PDV.

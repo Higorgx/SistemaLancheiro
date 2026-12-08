@@ -127,19 +127,18 @@ async fn inventario_conta_gera_diferenca_e_ajusta_ao_concluir(app: Application) 
 
     // A contagem não mexe no saldo antes de concluir; a perda lançada no meio entra na diferença.
     assert_eq!(saldos(ze).await?[0], ("Pão".to_string(), "10.000".to_string()));
-    app.post(&format!(
-        "/insumos/{}/perdas",
-        em_loja(ze, async |tx| {
-            db::query!(tx, "SELECT id FROM insumos WHERE nome = 'Pão'")
-                .scalar::<i64>()
-                .await
-        })
-        .await?
-        .expect("pão")
-    ))
-    .with_cookies_from(&gerente)
-    .json(&json!({ "quantidade": "1", "motivo": "Caiu no chão" }))
-    .await;
+    let insumo_pao = em_loja(ze, async |tx| {
+        db::query!(tx, "SELECT id FROM insumos WHERE nome = 'Pão'")
+            .scalar::<i64>()
+            .await
+    })
+    .await?
+    .expect("pão");
+    app.post(&format!("/insumos/{insumo_pao}/perdas"))
+        .with_cookies_from(&gerente)
+        .json(&json!({ "quantidade": "1", "motivo": "Caiu no chão" }))
+        .await
+        .assert_redirect_to(&format!("/insumos/{insumo_pao}"));
     app.get(&format!("/inventarios/{inventario}"))
         .with_cookies_from(&gerente)
         .await
@@ -216,7 +215,7 @@ async fn inventario_conta_gera_diferenca_e_ajusta_ao_concluir(app: Application) 
     contar(&app, &gerente, inventario, json!([{ "item_id": pao, "contado": "1" }]))
         .await
         .assert_invalid_messages(&[("itens", "Este inventário já foi concluído.")]);
-    postar(&app, &gerente, "/inventarios").await;
+    let reaberto = postar(&app, &gerente, "/inventarios").await;
     let novo = em_loja(ze, async |tx| {
         db::query!(tx, "SELECT id FROM inventarios WHERE concluido_em IS NULL")
             .scalar::<i64>()
@@ -225,6 +224,7 @@ async fn inventario_conta_gera_diferenca_e_ajusta_ao_concluir(app: Application) 
     .await?
     .expect("novo");
     assert_ne!(novo, inventario);
+    reaberto.assert_redirect_to(&format!("/inventarios/{novo}"));
     postar(&app, &gerente, &format!("/inventarios/{novo}/conclusao"))
         .await
         .assert_invalid_messages(&[("inventario", "Conte pelo menos um insumo antes de concluir.")]);

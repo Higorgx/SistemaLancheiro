@@ -244,7 +244,10 @@ test('H57: a dona conta o estoque, vê a diferença e conclui o inventário', as
     await expect(lista.filter({ hasText: 'Queijo' })).toContainText('Saldo0 kg');
 });
 
-test('H58: mínimo avisa na retaguarda e a loja escolhe bloquear ou avisar a venda sem estoque', async ({ page }) => {
+test('H58: mínimo avisa na retaguarda e a loja escolhe bloquear ou avisar a venda sem estoque', async ({
+    page,
+    context,
+}) => {
     await lojaPropria(page);
     await page.goto('/insumos');
     const novo = page.getByRole('region', { name: 'Novo insumo' });
@@ -285,6 +288,22 @@ test('H58: mínimo avisa na retaguarda e a loja escolhe bloquear ou avisar a ven
     );
     await expect(page.getByRole('region', { name: 'Pagamento' })).toHaveCount(0);
 
+    // Com bloquear, a conferência que volta com erro do servidor não deixa vender.
+    await page.route('**/estoque/conferencia', (rota) => rota.fulfill({ status: 500, body: '' }));
+    await page.getByRole('button', { name: /^F2 Dinheiro/ }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Não deu para conferir o estoque' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Pagamento' })).toHaveCount(0);
+    await page.unroute('**/estoque/conferencia');
+
+    // Sem internet não há conferência: a venda segue mesmo com bloquear (arquitetura 8.6).
+    await context.setOffline(true);
+    await receberEmDinheiro(page, 'R$ 7,00');
+    await expect(page.getByText(/^Pedido .* recebido\./)).toBeVisible();
+    await context.setOffline(false);
+    await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('0 vendas a sincronizar', {
+        timeout: 15_000,
+    });
+
     await page.goto('/insumos');
     await regra.getByLabel(/^Avisar/).check();
     await regra.getByRole('button', { name: 'Salvar regra' }).click();
@@ -294,9 +313,16 @@ test('H58: mínimo avisa na retaguarda e a loja escolhe bloquear ou avisar a ven
         .getByRole('list', { name: 'Produtos' })
         .getByRole('button', { name: /^Refrigerante lata/ })
         .click();
-    await receberEmDinheiro(page, 'R$ 7,00');
+    // Avisar: o PDV diz o que falta e o pagamento abre.
+    const receber = page.getByRole('button', { name: 'F9 Receber R$ 7,00' });
+    await receber.click();
+    await expect(page.getByRole('region', { name: 'Pagamento' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Estoque insuficiente' })).toContainText(
+        'Lata (faltam 2 un). A venda segue e o saldo fica negativo.',
+    );
+    await receber.click();
     await expect(page.getByText(/^Pedido .* recebido\./)).toBeVisible();
     await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('0 vendas a sincronizar');
     await page.goto('/insumos');
-    await expect(page.getByRole('region', { name: 'Insumos da loja' })).toContainText('Saldo-1 un');
+    await expect(page.getByRole('region', { name: 'Insumos da loja' })).toContainText('Saldo-2 un');
 });

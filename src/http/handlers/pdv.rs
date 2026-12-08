@@ -65,8 +65,16 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         .await
     })
     .await?;
+    // Com a regra bloquear, a conferência que volta com erro do servidor não deixa vender (D-52).
+    let regra_de_estoque = em_loja(loja, async |tx| {
+        db::query!(tx, "SELECT estoque_insuficiente FROM configuracoes_loja")
+            .scalar::<String>()
+            .await
+    })
+    .await?
+    .unwrap_or_else(|| "avisar".to_string());
     Ok(inertia::render(
         "PDV/Index",
-        props! { caixas_abertos, pix, pode_cadastrar_pix, impressoes_com_falha, clientes },
+        props! { caixas_abertos, pix, pode_cadastrar_pix, impressoes_com_falha, clientes, regra_de_estoque },
     ))
 }

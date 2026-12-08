@@ -67,7 +67,7 @@ async fn saldo_abaixo_do_minimo_gera_alerta_na_retaguarda(app: Application) -> l
         .await
         .equals("situacao.estoque_baixo", 2);
 
-    // A compra que passa do mínimo tira o alerta.
+    // O saldo que chega ao mínimo tira o alerta.
     em_loja(ze, async |tx| {
         db::query!(tx, "UPDATE insumos SET saldo = 10 WHERE id = {pao}")
             .update()
@@ -203,6 +203,12 @@ async fn loja_escolhe_bloquear_ou_avisar_estoque_insuficiente(app: Application) 
     };
     mudar(&dono, "bloquear").await.assert_redirect_to("/insumos");
     assert_eq!(conferir(pedido.clone()).await["regra"], "bloquear");
+    // O PDV também recebe a regra: com bloquear, conferência com erro do servidor não deixa vender.
+    app.get("/pdv")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .equals("regra_de_estoque", "bloquear");
     app.get("/insumos")
         .with_cookies_from(&dono)
         .await
@@ -224,6 +230,11 @@ async fn loja_escolhe_bloquear_ou_avisar_estoque_insuficiente(app: Application) 
         .equals("pode_configurar", false);
     mudar(&dono, "avisar").await.assert_redirect_to("/insumos");
     assert_eq!(conferir(pedido).await["regra"], "avisar");
+    app.get("/pdv")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .equals("regra_de_estoque", "avisar");
 
     // A regra é da loja: a outra loja continua em avisar e não vê os insumos daqui.
     let centro = entrar(&app, "proprietario@hamburgueriacentro.test").await;

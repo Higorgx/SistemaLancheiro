@@ -173,11 +173,19 @@ interface Props {
     caixas_abertos: string[];
     pix: DadosPix | null;
     pode_cadastrar_pix: boolean;
+    regra_de_estoque: 'avisar' | 'bloquear';
     impressoes_com_falha: DocumentoComFalha[];
     clientes: ClienteDoPdv[];
 }
 
-export default function PDV({ caixas_abertos, pix, pode_cadastrar_pix, impressoes_com_falha, clientes }: Props) {
+export default function PDV({
+    caixas_abertos,
+    pix,
+    pode_cadastrar_pix,
+    impressoes_com_falha,
+    clientes,
+    regra_de_estoque,
+}: Props) {
     const campoDoCliente = useId();
     // Cliente vinculado à venda (H49): opcional; volta a "Sem cliente" a cada pedido novo.
     const [cliente, setCliente] = useState('');
@@ -263,7 +271,8 @@ export default function PDV({ caixas_abertos, pix, pode_cadastrar_pix, impressoe
 
     /**
      * Com internet, confere o estoque antes de receber (H58): a loja escolhe avisar ou bloquear.
-     * Sem internet ou com erro, a venda segue (arquitetura 8.6). Devolve se pode receber.
+     * Sem internet a venda segue (arquitetura 8.6). Erro do servidor só deixa seguir na regra avisar
+     * (D-52). Devolve se pode receber.
      */
     async function conferirEstoque(): Promise<boolean> {
         if (!navigator.onLine) return true;
@@ -284,7 +293,14 @@ export default function PDV({ caixas_abertos, pix, pode_cadastrar_pix, impressoe
                     })),
                 }),
             });
-            if (!resposta.ok) return true;
+            if (!resposta.ok) {
+                if (regra_de_estoque === 'avisar') return true;
+                setFaltaEstoque({
+                    texto: 'Não deu para conferir o estoque, e a loja não vende sem estoque. Recarregue a página e tente de novo.',
+                    bloqueia: true,
+                });
+                return false;
+            }
             const conferencia = (await resposta.json()) as {
                 regra: 'avisar' | 'bloquear';
                 faltas: { insumo: string; unidade: string; falta_milesimos: number }[];

@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 15:15",
+  "atualizado_em": "08/12/2026 às 15:33",
   "agora": {
     "titulo": "56 de 97 histórias feitas (58%), mais a H42 parcial. Sem as fases que esperam você: 56 de 84 (67%).",
-    "resumo": "Fase 8 com as sete histórias feitas: insumos e ficha técnica, fornecedores, compras com custo médio, baixa pela ficha na venda, perdas e ajustes, inventário e, na H58, alerta de estoque mínimo e a escolha da loja entre avisar ou bloquear a venda com internet sem estoque. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: fechamento da Fase 8 (suíte completa, revisão e tag)."
+    "resumo": "Fase 8 fechada (estoque): insumos e ficha técnica, fornecedores, compras com custo médio, baixa automática pela venda e reversão na correção, perdas e ajustes, inventário, alerta de mínimo e regra de avisar ou bloquear venda sem estoque. Revisão independente sem tabela nem teste com problema; a regra de bloquear ficou mais firme no PDV. Suíte completa passando em 218 s. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: Fase 9, operação com internet instável."
   },
   "etapas": [
     {
@@ -51,7 +51,7 @@
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 7 fechadas; Fase 8 com as histórias feitas, em fechamento.",
+    "apoio": "Fases 0 a 8 fechadas; Fase 9 começando, uma história por commit.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -362,6 +362,16 @@
         "nome": "H58 Estoque mínimo e estoque insuficiente",
         "estado": "feita",
         "detalhe": "Aviso de mínimo na tela Insumos e no Painel; a dona escolhe avisar ou bloquear; com internet, o PDV confere o estoque antes de receber; sem internet a venda sempre segue (D-52)."
+      },
+      {
+        "nome": "Revisão independente da Fase 8",
+        "estado": "feita",
+        "detalhe": "Todo critério de aceite tem teste; nenhum teste enfraquecido; as oito tabelas novas com RLS forçada e no cruzamento. Reforçado na H58: com Bloquear, erro do servidor na conferência não deixa vender; teste de navegador com erro 500, venda sem internet e mensagem de Avisar."
+      },
+      {
+        "nome": "Capturas da retaguarda em dois testes",
+        "estado": "feita",
+        "detalhe": "Com as telas de estoque, o teste passava de 30 s; dividido em dois, sem aumentar o tempo limite."
       }
     ]
   },
@@ -370,7 +380,7 @@
     "endereco": "http://localhost:8000",
     "usuario": "proprietario@lancheriadoze.test",
     "senha": "lancheiro123",
-    "relatorio": "docs/relatorios/fase-7.md",
+    "relatorio": "docs/relatorios/fase-8.md",
     "vazio_titulo": "",
     "vazio_texto": ""
   },
@@ -435,14 +445,14 @@
       "numero": 8,
       "nome": "Estoque, fornecedores, compras e ficha técnica",
       "cobre": "RF-12, RF-13",
-      "estado": "andamento",
-      "detalhe": ""
+      "estado": "feita",
+      "detalhe": "H52 a H58; revisão feita, tag fase-8"
     },
     {
       "numero": 9,
       "nome": "Testes da operação com internet instável",
       "cobre": "RF-23",
-      "estado": "pendente",
+      "estado": "andamento",
       "detalhe": ""
     },
     {
@@ -931,6 +941,10 @@
   ],
   "registro": [
     {
+      "quando": "08/12 15:33",
+      "o_que": "Fase 8 fechada: revisão independente, suíte completa (240 Rust, 80 de navegador, 218 s), build de release e tag fase-8."
+    },
+    {
       "quando": "08/12 15:15",
       "o_que": "H58 feita: alerta de mínimo e regra avisar ou bloquear. Fase 8 vai para o fechamento."
     },
@@ -1216,8 +1230,8 @@
     }
   ],
   "testes": {
-    "passando": 294,
-    "texto": "testes automáticos do sistema real passando (225 Rust, 69 de navegador) na última suíte completa scripts/suite.sh, em 171 s."
+    "passando": 320,
+    "texto": "testes automáticos do sistema real passando (240 Rust, 80 de navegador) na última suíte completa scripts/suite.sh, em 218 s."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }
