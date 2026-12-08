@@ -1,9 +1,12 @@
 pub mod agente;
 pub mod cadastro;
 pub mod configuracoes;
+pub mod convites;
+pub mod convites_aceitos;
 pub mod lojas_ativas;
 pub mod modelos_aplicados;
 pub mod painel;
 pub mod pdv;
 pub mod sessions;
 pub mod sync_eventos;
+pub mod usuarios;

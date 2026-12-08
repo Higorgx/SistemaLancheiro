@@ -3,6 +3,7 @@ pub mod adapters;
 mod app;
 pub mod config;
 mod console;
+pub mod convites;
 pub mod events;
 pub mod http;
 pub mod impressao;

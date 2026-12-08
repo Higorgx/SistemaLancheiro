@@ -15,6 +15,7 @@ import {
     Settings,
     ShoppingBasket,
     Sun,
+    Users,
     Wifi,
     WifiOff,
     X,
@@ -52,6 +53,13 @@ const ITENS: Item[] = [
         icone: ShoppingBasket,
         grupo: 'Operação',
         permissao: 'vendas_criar',
+    },
+    {
+        href: '/usuarios',
+        rotulo: 'Pessoas',
+        icone: Users,
+        grupo: 'Configurações',
+        permissao: 'vendedores_gerenciar',
     },
     {
         href: '/configuracoes',

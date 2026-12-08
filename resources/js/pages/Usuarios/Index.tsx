@@ -1,0 +1,132 @@
+import { Form, Head } from '@inertiajs/react';
+
+import { Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Selo, Vazio } from '@/components/ui';
+import { data } from '@/formatos';
+import { naRetaguarda } from '@/layouts/Retaguarda';
+
+interface Pessoa {
+    nome: string;
+    email: string;
+    perfil: string;
+    ativo: boolean;
+}
+
+interface Convite {
+    id: number;
+    email: string;
+    perfil: string;
+    expira_em: string;
+}
+
+interface Perfil {
+    id: number;
+    nome: string;
+}
+
+export default function Usuarios({
+    pessoas,
+    convites,
+    perfis,
+}: {
+    pessoas: Pessoa[];
+    convites: Convite[];
+    perfis: Perfil[];
+}) {
+    return (
+        <>
+            <Head title="Pessoas" />
+            <CabecalhoPagina titulo="Pessoas" />
+            <div className="grid gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                <section aria-labelledby="pessoas-da-loja" className="flex flex-col gap-3">
+                    <h2 id="pessoas-da-loja" className="placa text-secao">
+                        Quem usa a loja
+                    </h2>
+                    <ul className="flex flex-col bg-papel">
+                        {pessoas.map((pessoa) => (
+                            <li
+                                key={pessoa.email}
+                                className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 border-b border-linha px-4 py-2 last:border-b-0"
+                            >
+                                <span className="min-w-0 flex-1">
+                                    <span className="block truncate font-semibold">{pessoa.nome}</span>
+                                    <span className="block truncate text-apoio text-chapa-suave">{pessoa.email}</span>
+                                </span>
+                                <span>{pessoa.perfil}</span>
+                                {!pessoa.ativo && <Selo estado="bloqueada">Desativado</Selo>}
+                            </li>
+                        ))}
+                    </ul>
+                    <h2 className="placa text-secao">Convites aguardando</h2>
+                    {convites.length === 0 ? (
+                        <Vazio titulo="Nenhum convite aguardando.">
+                            Os convites enviados aparecem aqui até serem aceitos.
+                        </Vazio>
+                    ) : (
+                        <ul className="flex flex-col bg-papel">
+                            {convites.map((convite) => (
+                                <li
+                                    key={convite.id}
+                                    className="flex min-h-12 flex-wrap items-center gap-x-4 border-b border-linha px-4 py-2 last:border-b-0"
+                                >
+                                    <span className="min-w-0 flex-1 truncate">{convite.email}</span>
+                                    <span>{convite.perfil}</span>
+                                    <span className="text-apoio text-chapa-suave">
+                                        vale até {data(new Date(convite.expira_em))}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+                <section aria-labelledby="convidar" className="flex flex-col gap-3">
+                    <h2 id="convidar" className="placa text-secao">
+                        Convidar pessoa
+                    </h2>
+                    <Form action="/convites" method="post" resetOnSuccess className="flex flex-col gap-4 bg-papel p-5">
+                        {({ errors, processing }) => (
+                            <>
+                                <FocoNoPrimeiroErro erros={errors} />
+                                <Campo
+                                    rotulo="E-mail"
+                                    name="email"
+                                    type="email"
+                                    autoComplete="off"
+                                    spellCheck={false}
+                                    maxLength={255}
+                                    required
+                                    erro={errors.email}
+                                />
+                                <label className="flex flex-col gap-1">
+                                    <span className="font-semibold">Perfil</span>
+                                    <select
+                                        name="perfil_id"
+                                        required
+                                        aria-invalid={errors.perfil_id ? true : undefined}
+                                        className="min-h-11 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa transition-[border-color] duration-(--duracao-toque) ease-toque hover:border-chapa focus-visible:border-azulejo"
+                                    >
+                                        {perfis.map((perfil) => (
+                                            <option key={perfil.id} value={perfil.id}>
+                                                {perfil.nome}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {errors.perfil_id && (
+                                        <span className="text-apoio text-ketchup">{errors.perfil_id}</span>
+                                    )}
+                                </label>
+                                <p className="text-apoio text-chapa-suave">
+                                    A pessoa recebe um link por e-mail. Ele vale por 7 dias e só pode ser usado uma vez.
+                                </p>
+                                <Botao type="submit" variante="principal" className="self-start" disabled={processing}>
+                                    {processing ? 'Enviando…' : 'Enviar convite'}
+                                </Botao>
+                            </>
+                        )}
+                    </Form>
+                </section>
+            </div>
+        </>
+    );
+}
+
+Usuarios.layout = naRetaguarda;

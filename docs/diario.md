@@ -6,6 +6,7 @@ Uma entrada por história, da mais recente para a mais antiga.
 
 - Cadência nova (pedido do usuário): por história, só os testes da história e dos módulos tocados, `cargo check`, `cargo fmt --check` e tipos; suíte completa, revisão, status, dashboard e relatório no fim da fase. Compilação: o rustc 1.100 já liga com `rust-lld` e o `profile.dev` já usa `debug = "line-tables-only"`; sem outro ganho possível sem pacote de sistema.
 - H19 perfis padrão e matriz de permissões: `src/permissoes.rs` com a matriz; `acesso::exigir` e `acesso::autorizar` como ponto único; PDV, configurações e `/sync/eventos` conferem a permissão; `auth.permissoes` na página e menu filtrado por permissão; helper de teste dá a chave da matriz aos nomes padrão. Testes: `tests/permissoes.rs` (matriz por perfil, CA1 a CA3).
+- H20 convite e aceite: tabela `convites` (RLS, só o hash do token, 7 dias, no teste de cruzamento); `/usuarios` lista pessoas e convites e convida; e-mail `ConviteParaLoja` pela fila; aceite público em `/convites/{loja}/{segredo}` cria a conta ou pede a senha de quem já tem, com limite de 5 tentativas por minuto; Gerente só convida Vendedor. Testes: `tests/convites.rs` (CA1 a CA4).
 
 ## 2026-12-08 — Fechamento da Fase 1: correções da revisão independente
 

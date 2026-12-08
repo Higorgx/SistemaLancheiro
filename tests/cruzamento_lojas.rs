@@ -34,6 +34,12 @@ const TABELAS: &[TabelaDeLoja] = &[
                   VALUES ($1, 'so_delivery', '{}', now(), now())",
     },
     TabelaDeLoja {
+        nome: "convites",
+        inserir: "INSERT INTO convites (tenant_id, email, perfil_id, token_hash, expira_em, convidado_por, created_at, updated_at)
+                  VALUES ($1, 'cruzamento@loja.test', (SELECT max(id) FROM perfis), md5(random()::text) || md5(random()::text),
+                          now() + interval '1 day', (SELECT max(id) FROM users), now(), now())",
+    },
+    TabelaDeLoja {
         nome: "agentes_impressao",
         inserir: "INSERT INTO agentes_impressao (tenant_id, nome, segredo_hash, created_at, updated_at)
                   VALUES ($1, 'Agente de cruzamento', repeat('0', 64), now(), now())",

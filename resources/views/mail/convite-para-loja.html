@@ -1,0 +1,9 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Você foi convidado para a {{ loja }}</h1>
+    <p>O perfil é <strong>{{ perfil }}</strong>. Use o botão abaixo para aceitar. O convite vale por 7 dias e só pode ser usado uma vez.</p>
+    {{ mail.button("Aceitar o convite", url) }}
+    <p>Se você não esperava este convite, pode ignorar este e-mail.</p>
+{% endblock %}

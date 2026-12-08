@@ -3,7 +3,8 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    cadastro, configuracoes, lojas_ativas, modelos_aplicados, painel, pdv, sessions, sync_eventos,
+    cadastro, configuracoes, convites, convites_aceitos, lojas_ativas, modelos_aplicados, painel, pdv, sessions,
+    sync_eventos, usuarios,
 };
 use crate::http::middleware::exigir_loja;
 
@@ -14,6 +15,10 @@ pub fn routes(route: &mut Router) {
         route.get("/cadastro", cadastro::create);
         route.post("/cadastro", cadastro::store);
     });
+
+    // Aceite do convite: quem aceita pode ainda não ter conta (H20).
+    route.get("/convites/{loja}/{segredo}", convites_aceitos::show);
+    route.post("/convites/{loja}/{segredo}", convites_aceitos::store);
 
     route.middleware(Authenticate).group(|route| {
         route.post("/logout", sessions::destroy);
@@ -27,6 +32,8 @@ pub fn routes(route: &mut Router) {
             route.put("/configuracoes", configuracoes::update);
             route.post("/configuracoes/modelo", modelos_aplicados::store);
             route.post("/sync/eventos", sync_eventos::store);
+            route.get("/usuarios", usuarios::index);
+            route.post("/convites", convites::store);
         });
     });
 
