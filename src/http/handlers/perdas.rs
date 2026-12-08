@@ -66,6 +66,7 @@ pub async fn store(
             venda: None,
             auditoria_id: None,
             motivo: Some(&motivo),
+            inventario_id: None,
             usuario_id,
         };
         movimentar(tx, loja, movimento).await?;

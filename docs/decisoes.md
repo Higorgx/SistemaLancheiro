@@ -797,3 +797,19 @@ Alternativas:
 - Perda acima do saldo deixando o saldo negativo: esconderia um saldo já errado.
 
 Afeta comportamento visível? Sim: página do insumo com movimentos, perda e ajuste.
+
+## D-51 [A] Inventário
+Contexto: a H57 (RF-13 CA4) pede que o inventário registre a contagem por insumo, gere a diferença por item e, ao concluir, ajuste os saldos. Não diz se a contagem pode ser salva aos poucos, contra qual saldo se calcula a diferença nem o que acontece com o insumo não contado.
+
+Decisão:
+- O inventário abre com todos os insumos da loja; a contagem é salva quantas vezes for preciso e só a conclusão mexe nos saldos. Um inventário aberto por loja (índice único no banco).
+- A diferença é calculada contra o saldo do momento da conclusão: vendas, perdas e compras lançadas durante a contagem entram na conta. O item guarda o saldo do sistema, o contado e a diferença.
+- Insumo sem contagem não muda e aparece como "Não contado". Concluir sem nenhum insumo contado é recusado.
+- Cada diferença diferente de zero vira um movimento `inventario` ligado ao inventário, com o saldo anterior e quem concluiu.
+- Quem tem `estoque_editar` abre, conta e conclui; quem tem `estoque_ver` (contador) consulta.
+
+Alternativas:
+- Contar e concluir num passo só: perde a contagem se a tela fechar no meio.
+- Diferença contra o saldo da abertura: ignora o que se movimentou durante a contagem e ajustaria errado.
+
+Afeta comportamento visível? Sim: tela Inventário no grupo Estoque.

@@ -205,3 +205,41 @@ test('H56: a dona registra uma perda e ajusta o saldo, com o motivo no históric
     await expect(movimentos.last()).toContainText('Saldo de 0 kg para 3 kg');
     await expect(page.getByText('Saldo 2,5 kg.')).toBeVisible();
 });
+
+test('H57: a dona conta o estoque, vê a diferença e conclui o inventário', async ({ page }) => {
+    await lojaPropria(page);
+    await page.goto('/insumos');
+    const novo = page.getByRole('region', { name: 'Novo insumo' });
+    for (const nome of ['Pão', 'Queijo']) {
+        await novo.getByLabel('Nome').fill(nome);
+        await novo.getByLabel('Unidade').selectOption(nome === 'Pão' ? 'un' : 'kg');
+        await novo.getByRole('button', { name: 'Cadastrar insumo' }).click();
+        await expect(page.getByRole('region', { name: 'Insumos da loja' })).toContainText(nome);
+    }
+
+    await page.goto('/inventarios');
+    await expect(page.getByText('Nenhum inventário ainda.')).toBeVisible();
+    await page.getByRole('button', { name: 'Começar inventário' }).click();
+    await expect(
+        page.getByText('Inventário aberto. Conte cada insumo e conclua no fim.', { exact: true }),
+    ).toBeVisible();
+    const contagem = page.getByRole('form', { name: 'Contagem' });
+    await contagem.getByLabel('Contado de Pão (un)').fill('12');
+    await expect(contagem.getByText('No sistema: 0 un. Diferença: +12 un')).toBeVisible();
+    await expect(contagem.getByRole('button', { name: 'Concluir inventário' })).toBeDisabled();
+    await contagem.getByRole('button', { name: 'Salvar contagem' }).click();
+    await expect(page.getByText('Contagem salva.', { exact: true })).toBeVisible();
+
+    await contagem.getByRole('button', { name: 'Concluir inventário' }).click();
+    await expect(
+        page.getByText('Inventário concluído: saldos ajustados pela contagem.', { exact: true }),
+    ).toBeVisible();
+    const diferencas = page.getByRole('region', { name: 'Diferenças' }).getByRole('listitem');
+    await expect(diferencas.filter({ hasText: 'Pão' })).toContainText('Sistema 0 un, contado 12 un, diferença +12 un');
+    await expect(diferencas.filter({ hasText: 'Queijo' })).toContainText('Não contado');
+
+    await page.goto('/insumos');
+    const lista = page.getByRole('region', { name: 'Insumos da loja' }).getByRole('listitem');
+    await expect(lista.filter({ hasText: 'Pão' })).toContainText('Saldo12 un');
+    await expect(lista.filter({ hasText: 'Queijo' })).toContainText('Saldo0 kg');
+});

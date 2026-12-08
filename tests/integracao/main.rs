@@ -32,6 +32,7 @@ mod impressao;
 mod impressoras;
 mod insumos;
 mod interface;
+mod inventario;
 mod isolamento;
 mod lgpd_do_cliente;
 mod lojas_novas;

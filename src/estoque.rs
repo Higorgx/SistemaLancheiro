@@ -95,6 +95,7 @@ pub async fn baixar_venda(
             venda: Some((venda_id, item)),
             auditoria_id: None,
             motivo: None,
+            inventario_id: None,
             usuario_id,
         };
         movimentar(tx, loja, movimento).await?;
@@ -134,6 +135,7 @@ pub async fn reverter_venda(
                 venda: Some((venda_id, item)),
                 auditoria_id: Some(auditoria_id),
                 motivo: None,
+                inventario_id: None,
                 usuario_id,
             };
             movimentar(tx, loja, movimento).await?;
@@ -152,6 +154,8 @@ pub struct Movimento<'a> {
     pub auditoria_id: Option<i64>,
     /// Obrigatório na perda e no ajuste (H56).
     pub motivo: Option<&'a str>,
+    /// Inventário que gerou o ajuste (H57).
+    pub inventario_id: Option<i64>,
     pub usuario_id: i64,
 }
 
@@ -165,6 +169,7 @@ pub async fn movimentar(tx: &mut AnyTransaction<'_>, loja: i64, movimento: Movim
         venda,
         auditoria_id,
         motivo,
+        inventario_id,
         usuario_id,
     } = movimento;
     let (venda_id, item) = (venda.map(|(venda, _)| venda), venda.map(|(_, item)| item));
@@ -179,9 +184,10 @@ pub async fn movimentar(tx: &mut AnyTransaction<'_>, loja: i64, movimento: Movim
     db::query!(
         tx,
         "INSERT INTO movimentos_de_estoque (tenant_id, insumo_id, tipo, quantidade, saldo_anterior, venda_id,
-                                            item_da_venda_id, auditoria_id, motivo, usuario_id, created_at, updated_at)
+                                            item_da_venda_id, auditoria_id, motivo, inventario_id, usuario_id,
+                                            created_at, updated_at)
          VALUES ({loja}, {insumo}, {tipo}, {quantidade}::numeric / 1000, {anterior}::numeric / 1000, {venda_id},
-                 {item}, {auditoria_id}, {motivo}, {usuario_id}, now(), now())"
+                 {item}, {auditoria_id}, {motivo}, {inventario_id}, {usuario_id}, now(), now())"
     )
     .insert()
     .await?;

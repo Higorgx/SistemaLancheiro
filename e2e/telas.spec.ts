@@ -90,6 +90,7 @@ test.describe('aparência', () => {
                     ['/insumos', 'Insumos', 'insumos'],
                     ['/fornecedores', 'Fornecedores', 'fornecedores'],
                     ['/compras', 'Compras', 'compras'],
+                    ['/inventarios', 'Inventário', 'inventario'],
                     ['/categorias', 'Categorias', 'categorias'],
                     ['/produtos', 'Produtos', 'produtos'],
                 ] as const) {

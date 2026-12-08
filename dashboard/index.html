@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 14:56",
+  "atualizado_em": "08/12/2026 às 15:07",
   "agora": {
-    "titulo": "54 de 97 histórias feitas (56%), mais a H42 parcial. Sem as fases que esperam você: 54 de 84 (64%).",
-    "resumo": "Fase 8 em andamento: insumos e ficha técnica, fornecedores, compras com custo médio, baixa pela ficha técnica na venda e, na H56, perdas e ajustes de saldo com motivo e usuário na página de cada insumo. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: H57, inventário."
+    "titulo": "55 de 97 histórias feitas (57%), mais a H42 parcial. Sem as fases que esperam você: 55 de 84 (65%).",
+    "resumo": "Fase 8 quase no fim: insumos e ficha técnica, fornecedores, compras com custo médio, baixa pela ficha na venda, perdas e ajustes e, na H57, inventário com contagem salva aos poucos, diferença por item e ajuste ao concluir. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: H58, estoque mínimo e estoque insuficiente."
   },
   "etapas": [
     {
@@ -352,6 +352,11 @@
         "nome": "H56 Perdas e ajustes",
         "estado": "feita",
         "detalhe": "Página do insumo com o histórico de movimentos; perda com quantidade e motivo, sem passar do saldo; ajuste com saldo novo e motivo, guardando o saldo anterior e quem fez (D-50)."
+      },
+      {
+        "nome": "H57 Inventário",
+        "estado": "feita",
+        "detalhe": "Tela Inventário no grupo Estoque: abre com todos os insumos, a contagem é salva aos poucos e, ao concluir, a diferença de cada item contado ajusta o saldo (D-51)."
       }
     ]
   },
@@ -905,9 +910,19 @@
       "nome": "Perdas e ajustes",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]: o ajuste também pede motivo; a perda não passa do saldo; lançamentos na página do insumo, que o contador só consulta."
+    },
+    {
+      "id": "D-51",
+      "nome": "Inventário",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: um aberto por loja; diferença contra o saldo da conclusão; insumo não contado não muda; contador só consulta."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 15:07",
+      "o_que": "H57 feita: inventário com contagem, diferença e ajuste."
+    },
     {
       "quando": "08/12 14:56",
       "o_que": "H56 feita: perdas e ajustes de saldo com motivo."

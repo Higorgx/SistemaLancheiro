@@ -218,6 +218,16 @@ const TABELAS: &[TabelaDeLoja] = &[
                   VALUES ($1, (SELECT max(id) FROM insumos), 'venda', -1, 0, (SELECT max(id) FROM vendas),
                           (SELECT max(id) FROM itens_da_venda), (SELECT max(id) FROM users), now(), now())",
     },
+    TabelaDeLoja {
+        nome: "inventarios",
+        inserir: "INSERT INTO inventarios (tenant_id, usuario_id, created_at, updated_at)
+                  VALUES ($1, (SELECT max(id) FROM users), now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "itens_do_inventario",
+        inserir: "INSERT INTO itens_do_inventario (tenant_id, inventario_id, insumo_id, contado, created_at, updated_at)
+                  VALUES ($1, (SELECT max(id) FROM inventarios), (SELECT max(id) FROM insumos), 3, now(), now())",
+    },
 ];
 
 async fn preparar_duas_lojas() -> laravel::Result<(i64, i64)> {
