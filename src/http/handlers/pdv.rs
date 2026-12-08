@@ -73,8 +73,20 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     })
     .await?
     .unwrap_or_else(|| "avisar".to_string());
+    // Segredo do caminho sem internet, só para loja com agente pareado: sem servidor, o PDV manda a
+    // comanda direto ao agente deste computador (arquitetura 10, H62).
+    let agente_local = em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "SELECT c.segredo_do_agente FROM configuracoes_loja c
+             WHERE EXISTS (SELECT 1 FROM agentes_impressao WHERE revogado_em IS NULL)"
+        )
+        .scalar::<String>()
+        .await
+    })
+    .await?;
     Ok(inertia::render(
         "PDV/Index",
-        props! { caixas_abertos, pix, pode_cadastrar_pix, impressoes_com_falha, clientes, regra_de_estoque },
+        props! { caixas_abertos, pix, pode_cadastrar_pix, impressoes_com_falha, clientes, regra_de_estoque, agente_local },
     ))
 }

@@ -128,3 +128,6 @@ Exceções futuras:
 | 2026-12-08 | `/insumos/{insumo}`, `/insumos/{insumo}/perdas`, `/insumos/{insumo}/ajustes` | Página do insumo com movimentos, perda e ajuste de saldo (D-50); nome do insumo na lista leva à página | H56 |
 | 2026-12-08 | `/inventarios`, `/inventarios/{inventario}`, `/inventarios/{inventario}/conclusao` | Inventário com contagem salva aos poucos, diferença por item e ajuste ao concluir (D-51); item Inventário no menu, grupo Estoque | H57 |
 | 2026-12-08 | `/insumos`, `/`, `/regra-de-estoque`, `/estoque/conferencia`, `/pdv` | Alerta de mínimo na tela Insumos e no Painel (`situacao.estoque_baixo`); regra avisar ou bloquear; PDV confere o estoque antes de receber, com internet (D-52) | H58 |
+| 2026-12-08 | `/pdv` | PDV recebe `regra_de_estoque`; com bloquear, conferência com erro do servidor não deixa vender (revisão da Fase 8, D-52) | Fase 8 |
+| 2026-12-08 | `/vendas`, evento `venda_criada`, `/sync/eventos` | Venda com catálogo antigo marcada para revisão (`revisao`); recusa por permissão fica em `conflito` e aparece em `conflitos` para Gerente e Proprietário (D-55) | H61 |
+| 2026-12-08 | `/pdv`, `/impressoras`, evento `venda_criada` | PDV recebe `agente_local` (segredo, só com agente pareado) e Impressoras recebe `segredo_do_agente`; `venda_criada` aceita `comanda_local` (UUID da comanda impressa pelo agente sem servidor, D-56) | H62 |

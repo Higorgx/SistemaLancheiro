@@ -1,5 +1,9 @@
+use std::sync::{Condvar, Mutex, PoisonError};
+use std::time::Duration;
+
 use laravel::Application;
-use laravel::foundation::ApplicationBuilder;
+use laravel::container::{Container, Registrar};
+use laravel::foundation::{ApplicationBuilder, ServiceProvider};
 
 /// Create a fresh application for tests, reading `.env.testing` with the overrides below.
 pub fn create() -> Application {
@@ -42,4 +46,54 @@ pub fn configure() -> ApplicationBuilder {
             ("WORKFLOW_STORE", "memory"),
         ])
         .refresh_database()
+        .with_providers(|providers| {
+            providers.add(UmBancoPorVez);
+        })
+}
+
+// Depois de cada recompilação, todos os bancos de teste se reconstroem. Em paralelo, os `DROP TABLE`
+// de dezenas de tabelas esgotam a tabela de locks do PostgreSQL ("out of shared memory"). A vez é
+// pega no registro (antes de qualquer boot) e solta no boot deste provider, que roda depois do
+// provider do banco: o preparo do banco fica em fila; o resto do teste continua em paralelo.
+static OCUPADO: Mutex<bool> = Mutex::new(false);
+static LIVRE: Condvar = Condvar::new();
+
+struct VezDoBanco(Mutex<bool>);
+
+impl VezDoBanco {
+    fn pegar() -> Self {
+        let ocupado = OCUPADO.lock().unwrap_or_else(PoisonError::into_inner);
+        // ponytail: espera limitada, para um app criado e nunca iniciado não travar os outros.
+        let (mut ocupado, _) = LIVRE
+            .wait_timeout_while(ocupado, Duration::from_secs(120), |ocupado| *ocupado)
+            .unwrap_or_else(PoisonError::into_inner);
+        *ocupado = true;
+        Self(Mutex::new(true))
+    }
+
+    fn soltar(&self) {
+        if std::mem::take(&mut *self.0.lock().unwrap_or_else(PoisonError::into_inner)) {
+            *OCUPADO.lock().unwrap_or_else(PoisonError::into_inner) = false;
+            LIVRE.notify_one();
+        }
+    }
+}
+
+impl Drop for VezDoBanco {
+    fn drop(&mut self) {
+        self.soltar();
+    }
+}
+
+struct UmBancoPorVez;
+
+impl ServiceProvider for UmBancoPorVez {
+    fn register(&self, app: &mut Registrar) {
+        app.instance(VezDoBanco::pegar());
+    }
+
+    async fn boot(&self, app: &Container) -> laravel::Result<()> {
+        app.resolve::<VezDoBanco>().await?.soltar();
+        Ok(())
+    }
 }

@@ -17,6 +17,7 @@ import {
 import { FalhasDeImpressao, type DocumentoComFalha } from '@/components/falhas-de-impressao';
 import { avisar } from '@/components/retorno';
 import { Botao, Carregando, Comanda, NumeroAnimado, Selo, Vazio } from '@/components/ui';
+import { comandaDaCozinha, imprimirNoAgente, servidorResponde } from '@/impressao-local';
 import { prefixoDoAparelho, proximaSequencia, registrarEvento, tokenCsrf, useLimiteSemInternet } from '@/fila';
 import { dinheiro, quantidade, reais, telefone } from '@/formatos';
 import { naOperacao } from '@/layouts/Operacao';
@@ -174,6 +175,8 @@ interface Props {
     pix: DadosPix | null;
     pode_cadastrar_pix: boolean;
     regra_de_estoque: 'avisar' | 'bloquear';
+    /** Segredo do agente local; nulo sem agente pareado (H62). */
+    agente_local: string | null;
     impressoes_com_falha: DocumentoComFalha[];
     clientes: ClienteDoPdv[];
 }
@@ -185,6 +188,7 @@ export default function PDV({
     impressoes_com_falha,
     clientes,
     regra_de_estoque,
+    agente_local: agenteLocal,
 }: Props) {
     const campoDoCliente = useId();
     // Cliente vinculado à venda (H49): opcional; volta a "Sem cliente" a cada pedido novo.
@@ -395,6 +399,9 @@ export default function PDV({
             return;
         setConfirmando(true);
         try {
+            // Sem servidor, a comanda vai direto ao agente deste computador; o UUID dela segue na venda
+            // para o servidor não mandar outra igual quando a conexão voltar (H62, D-56).
+            const comandaLocal = agenteLocal && !(await servidorResponde()) ? crypto.randomUUID() : null;
             const sequencia = proximaSequencia();
             const numero = `${aparelho}-${String(sequencia).padStart(4, '0')}`;
             await registrarEvento({
@@ -411,6 +418,7 @@ export default function PDV({
                     catalogo_versao: catalogo.versao,
                     total_centavos: total,
                     cliente_id: cliente ? Number(cliente) : null,
+                    comanda_local: comandaLocal,
                     itens: conferidos.map((item) => ({
                         produto_id: item.produto_id,
                         quantidade: item.quantidade,
@@ -432,6 +440,14 @@ export default function PDV({
                 dados: { venda, partes: pagas },
             });
             const troco = trocoDasPartes(pagas);
+            const comanda =
+                comandaLocal && agenteLocal
+                    ? imprimirNoAgente(agenteLocal, {
+                          id: comandaLocal,
+                          tipo: 'comanda_cozinha',
+                          conteudo: comandaDaCozinha(numero, conferidos),
+                      })
+                    : null;
             setVenda(crypto.randomUUID());
             setItens([]);
             setCliente('');
@@ -442,6 +458,14 @@ export default function PDV({
                 aConfirmar
                     ? `Pedido ${numero} aguardando o Pix. Confirme na tela Caixa quando cair.`
                     : `Pedido ${numero} recebido.${troco > 0 ? ` Troco: ${reais(troco)}.` : ''}`,
+            );
+            void comanda?.then((impressa) =>
+                impressa
+                    ? avisar(`Sem servidor: comanda do pedido ${numero} impressa por este computador.`)
+                    : avisar(
+                          `A comanda do pedido ${numero} não imprimiu: o programa de impressão deste computador não respondeu. Ela sai quando a conexão voltar.`,
+                          'erro',
+                      ),
             );
         } catch {
             avisar('Não deu para gravar o pedido neste aparelho. Tente de novo.', 'erro');

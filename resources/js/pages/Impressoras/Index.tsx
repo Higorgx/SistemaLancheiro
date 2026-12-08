@@ -26,6 +26,7 @@ interface Props {
     categorias: { id: number; nome: string; estacao_id: number | null }[];
     separar_por_estacao: boolean;
     agentes: { id: number; nome: string; ultimo_contato: string | null }[];
+    segredo_do_agente: string;
 }
 
 interface Estacao {
@@ -460,7 +461,7 @@ function LinhaDoAgente({ agente }: { agente: Props['agentes'][number] }) {
 }
 
 /** Pareamento do programa de impressão do caixa (H44 CA1). */
-function ProgramaDeImpressao({ agentes }: { agentes: Props['agentes'] }) {
+function ProgramaDeImpressao({ agentes, segredo }: { agentes: Props['agentes']; segredo: string }) {
     const codigo = usePage().flash.codigo_pareamento;
     const formulario = useForm({ nome: '' });
     const gerar = (evento: FormEvent) => {
@@ -478,6 +479,18 @@ function ProgramaDeImpressao({ agentes }: { agentes: Props['agentes'] }) {
                         <LinhaDoAgente key={agente.id} agente={agente} />
                     ))}
                 </ul>
+            )}
+            {agentes.length > 0 && (
+                <div className="flex flex-col gap-1 rounded-ui bg-papel p-4">
+                    <span className="font-semibold">Impressão sem internet</span>
+                    <span className="text-apoio text-chapa-suave">
+                        No programa de impressão do caixa, informe este segredo em LANCHEIRO_SEGREDO_LOCAL. Sem
+                        servidor, o PDV desse computador manda a comanda direto para ele.
+                    </span>
+                    <code aria-label="Segredo da impressão sem internet" className="font-bold break-all select-all">
+                        {segredo}
+                    </code>
+                </div>
             )}
             {codigo && (
                 <div role="status" className="flex flex-col gap-1 rounded-ui bg-papel p-4">
@@ -579,7 +592,7 @@ export default function Impressoras(props: Props) {
                         />
                     </section>
                     <CozinhaPorEstacao key={String(props.separar_por_estacao)} {...props} />
-                    <ProgramaDeImpressao agentes={props.agentes} />
+                    <ProgramaDeImpressao agentes={props.agentes} segredo={props.segredo_do_agente} />
                 </div>
             </div>
         </>

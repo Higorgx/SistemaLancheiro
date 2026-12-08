@@ -3,6 +3,7 @@
 import { expect, test, type Page } from './base';
 
 import { abrirCaixa, lojaPropria, receberEmDinheiro, sessaoDaPagina } from './ajuda';
+import { basePropria, desligar, ligar } from './servidor';
 
 /**
  * Toca no alvo e devolve quantos milissegundos a página levou para mudar o que mostra: do toque
@@ -249,4 +250,94 @@ test('H60 CA2: no limite, novas vendas ficam bloqueadas até sincronizar', async
     await context.setOffline(false);
     await expect(bloqueio).toHaveCount(0, { timeout: 15_000 });
     await expect(receber).toBeEnabled();
+});
+
+test('H62: com o servidor desligado, vende, recebe e imprime a comanda; ao voltar, aplica uma vez', async ({
+    page,
+}) => {
+    test.setTimeout(240_000);
+    await lojaPropria(page);
+
+    // Programa de impressão pareado pela tela, como a dona faria (H44).
+    await page.goto('/impressoras');
+    await page.getByLabel('Nome do computador').fill('Caixa 1');
+    await page.getByRole('button', { name: 'Gerar código de pareamento' }).click();
+    const codigo = (await page
+        .getByRole('status')
+        .filter({ hasText: 'Código de pareamento' })
+        .locator('code')
+        .textContent())!;
+    const pareamento = await page.request.post('/agente/pareamento', {
+        data: { codigo },
+        headers: { accept: 'application/json' },
+    });
+    expect(pareamento.status()).toBe(201);
+    const agente = { authorization: `Bearer ${((await pareamento.json()) as { token: string }).token}` };
+    await page.reload();
+    const segredo = (await page.getByLabel('Segredo da impressão sem internet').textContent())!;
+    expect(segredo).toMatch(/^[0-9a-f]{32}$/);
+
+    // O agente deste computador, no endereço local: guarda o que o PDV manda.
+    const recebidos: { segredo: string | null; documento: { id: string; tipo: string; conteudo: string } }[] = [];
+    await page.route('http://127.0.0.1:9123/imprimir', async (rota) => {
+        const cabecalhos = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+        if (rota.request().method() === 'OPTIONS') return rota.fulfill({ status: 204, headers: cabecalhos });
+        recebidos.push({
+            segredo: rota.request().headers()['x-lancheiro-segredo'] ?? null,
+            documento: rota.request().postDataJSON() as { id: string; tipo: string; conteudo: string },
+        });
+        await rota.fulfill({ status: 202, headers: cabecalhos, json: { estado: 'impresso' } });
+    });
+
+    // O PDV abre num servidor próprio, que o teste desliga (mesmo banco e mesma sessão).
+    let servidor = await ligar();
+    try {
+        // O aparelho é guardado por endereço: o caixa abre neste.
+        await page.goto(`${basePropria()}/caixa`);
+        await page.getByLabel('Valor inicial (R$)').fill('0');
+        await page.getByRole('button', { name: 'Abrir caixa' }).click();
+        await expect(page.getByRole('region', { name: 'Caixa deste aparelho' })).toBeVisible();
+        await page.goto(`${basePropria()}/pdv`);
+        const produto = page
+            .getByRole('list', { name: 'Produtos' })
+            .getByRole('button', { name: /^Refrigerante lata/ });
+        await expect(produto).toBeVisible();
+        const trilho = page.getByRole('banner', { name: 'Trilho' });
+        await desligar(servidor);
+
+        // CA1: lança, recebe em dinheiro e a comanda sai pelo agente local.
+        await produto.click();
+        await produto.click();
+        await receberEmDinheiro(page, 'R$ 14,00');
+        const recebido = page.getByText(/^Pedido .* recebido\./);
+        await expect(recebido).toBeVisible();
+        const numero = (await recebido.textContent())!.match(/^Pedido (\S+) recebido/)![1];
+        await expect(
+            page.getByText(`Sem servidor: comanda do pedido ${numero} impressa por este computador.`, { exact: true }),
+        ).toBeVisible();
+        await expect(trilho).toContainText('1 venda a sincronizar');
+        expect(recebidos).toHaveLength(1);
+        expect(recebidos[0].segredo).toBe(segredo);
+        expect(recebidos[0].documento.tipo).toBe('comanda_cozinha');
+        expect(recebidos[0].documento.conteudo).toBe(`COZINHA - Pedido ${numero}\n2x Refrigerante lata`);
+
+        // CA2: o servidor volta e a fila sobe uma vez; a comanda do servidor tem o UUID da que já saiu,
+        // e o agente não a imprime de novo.
+        servidor = await ligar();
+        await expect(trilho.getByText('0 vendas a sincronizar', { exact: true })).toBeVisible({ timeout: 30_000 });
+        const fila = (await (await page.request.get('/agente/documentos', { headers: agente })).json()) as {
+            id: string;
+            tipo: string;
+        }[];
+        expect(
+            fila.filter((documento) => documento.tipo === 'comanda_cozinha').map((documento) => documento.id),
+        ).toEqual([recebidos[0].documento.id]);
+        await page.goto('/vendas');
+        const ultimas = page.getByRole('region', { name: 'Últimas vendas' });
+        await expect(ultimas.getByRole('link')).toHaveCount(1);
+        await expect(ultimas).toContainText(numero);
+        await expect(ultimas).toContainText('Paga');
+    } finally {
+        if (servidor.exitCode === null && !servidor.killed) await desligar(servidor);
+    }
 });

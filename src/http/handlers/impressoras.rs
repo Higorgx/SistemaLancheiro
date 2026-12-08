@@ -114,6 +114,12 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
             ))
         })
         .await?;
+    let segredo_do_agente = em_loja(loja, async |tx| {
+        db::query!(tx, "SELECT segredo_do_agente FROM configuracoes_loja")
+            .scalar::<String>()
+            .await
+    })
+    .await?;
     let agentes = em_loja(loja, async |tx| {
         db::query!(
             tx,
@@ -128,7 +134,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         crate::impressao::DOCUMENTOS_FUTUROS.into_iter().collect();
     Ok(inertia::render(
         "Impressoras/Index",
-        props! { impressoras, pontos, documentos_ativos, documentos_futuros, estacoes, categorias, separar_por_estacao, agentes },
+        props! { impressoras, pontos, documentos_ativos, documentos_futuros, estacoes, categorias, separar_por_estacao, agentes, segredo_do_agente },
     ))
 }
 

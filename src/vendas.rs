@@ -21,6 +21,10 @@ pub struct VendaDoAparelho {
     /// Cliente da loja vinculado à venda, quando houver (H49, RF-25 CA4).
     #[serde(default)]
     pub cliente_id: Option<i64>,
+    /// Comanda que o PDV já mandou ao agente local sem servidor (H62): a comanda do servidor usa o
+    /// mesmo UUID, e o agente não imprime de novo.
+    #[serde(default)]
+    pub comanda_local: Option<laravel::str::Uuid>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -343,8 +347,24 @@ pub async fn criar(
 
     // Comanda da cozinha (H34 CA1): vai para a fila de impressão e avisa a tela da cozinha. O aviso
     // sai pela fila de transmissão só depois do commit; se a transação desfizer, ele some junto.
-    // Com a separação ligada (H43), sai uma comanda por estação, só com os itens dela.
-    for (estacao, nome, itens) in comandas_por_estacao(tx, &itens).await? {
+    // Com a separação ligada (H43), sai uma comanda por estação, só com os itens dela. A comanda que
+    // o PDV imprimiu sem servidor é uma só, com o UUID dela (H62, D-56).
+    if let Some(local) = venda.comanda_local {
+        let comanda = comanda_da_cozinha(numero, None, mesa, &itens);
+        db::query!(
+            tx,
+            "INSERT INTO documentos_impressao (id, tenant_id, tipo, conteudo, usuario_id, created_at, updated_at)
+             VALUES ({local}, {loja}, 'comanda_cozinha', {comanda}, {usuario_id}, now(), now())
+             ON CONFLICT DO NOTHING"
+        )
+        .insert()
+        .await?;
+    }
+    let comandas = match venda.comanda_local {
+        Some(_) => Vec::new(),
+        None => comandas_por_estacao(tx, &itens).await?,
+    };
+    for (estacao, nome, itens) in comandas {
         let comanda = comanda_da_cozinha(numero, nome.as_deref(), mesa, &itens);
         db::query!(
             tx,
@@ -530,6 +550,7 @@ mod tests {
             total_centavos: total,
             mesa_ou_comanda: None,
             cliente_id: None,
+            comanda_local: None,
         }
     }
 

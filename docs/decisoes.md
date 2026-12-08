@@ -878,3 +878,23 @@ Alternativas:
 - Mostrar conflitos no Painel: o Painel é de todos os perfis; a tela Vendas já é onde Gerente e Proprietário corrigem venda.
 
 Afeta comportamento visível? Sim: "Para revisar" em Vendas e a lista de conflitos de sincronização.
+
+## D-56 [A] Comanda sem servidor pelo agente local (H62)
+Contexto: a H62 (RF-23 CA2, CA3 e CA5, RNF-13) pede que, com o servidor desligado, o operador lance, receba em dinheiro e gere a comanda, e que na reconexão tudo seja aplicado uma vez. O agente já tinha o caminho local (`POST /imprimir` em 127.0.0.1, com segredo e origem, arquitetura 10), mas o PDV não o usava, e o segredo só existia na configuração do agente.
+
+Decisão:
+- Cada loja tem um segredo do caminho local (`configuracoes_loja.segredo_do_agente`, 32 dígitos hexadecimais sorteados). A tela Impressoras mostra o segredo, com a instrução de configurar o agente (`LANCHEIRO_SEGREDO_LOCAL`), a quem gerencia impressoras. O PDV recebe o segredo com a página, só se a loja tem agente pareado.
+- Ao receber, o PDV pergunta ao servidor se ele responde (`GET /up`, até 1,5 s). Sem resposta, cria o UUID da comanda, grava a venda com esse UUID (`comanda_local`) e manda a comanda ao agente da porta padrão (9123). O operador vê "comanda impressa por este computador" ou o aviso de que ela não imprimiu e sai quando a conexão voltar.
+- Na reconexão, o servidor grava uma comanda só, com o UUID que veio na venda. O agente reconhece o UUID, não imprime de novo e informa "impresso". Venda sem `comanda_local` continua com uma comanda por estação (H43).
+- A ficha do balcão e os demais documentos seguem pelo servidor.
+
+Alternativas:
+- Imprimir sempre pelo caminho local: a venda com internet perderia a comanda por estação, e o celular do garçom não alcança o agente.
+- Separar por estação também sem servidor: o PDV precisaria da estação de cada categoria no catálogo do aparelho. A comanda sem servidor sai inteira, na impressora do agente da máquina do caixa.
+- Porta do agente configurável no sistema: o agente já tem padrão (9123), e nenhuma história pede outra porta.
+
+Limites conhecidos:
+- Se o servidor cair entre a pergunta e o envio da venda, a comanda sai só na reconexão.
+- Com a rede muito lenta, a pergunta pode passar de 1,5 s, e a comanda sai pelo agente mesmo com o servidor no ar. Não duplica, porque o servidor usa o mesmo UUID.
+
+Afeta comportamento visível? Sim: segredo na tela Impressoras e avisos da comanda local no PDV.

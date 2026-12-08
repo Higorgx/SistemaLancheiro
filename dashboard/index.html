@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 15:50",
+  "atualizado_em": "08/12/2026 às 16:12",
   "agora": {
-    "titulo": "58 de 97 histórias feitas (60%), mais a H42 e a H59 parciais. Sem as fases que esperam você: 58 de 84 (69%).",
-    "resumo": "Fase 9 (operação com internet instável). H61 feita: venda feita sem internet com preço antigo ou produto desativado é aceita pelo catálogo usado e aparece \"Para revisar\" em Vendas, com o que mudou; ação do aparelho recusada por permissão fica em conflito, listada para gerente e dona. Agora: H62, venda sem rede de ponta a ponta."
+    "titulo": "59 de 97 histórias feitas (61%), mais a H42 e a H59 parciais. Sem as fases que esperam você: 59 de 84 (70%).",
+    "resumo": "Fase 9 (operação com internet instável). H62 feita: com o servidor fora do ar, a comanda sai pela impressora do computador do caixa, pelo agente local; ao voltar a rede, venda, pagamento e movimento sobem uma vez só e a comanda não sai de novo. Corrigida também a falha que derrubava testes depois de recompilar. Agora: H63, atualização de versão com o PDV em uso."
   },
   "etapas": [
     {
@@ -387,6 +387,11 @@
         "nome": "H61 Conflitos visíveis antes de retomar",
         "estado": "feita",
         "detalhe": "Venda com catálogo antigo aceita e marcada para revisão, com o preço usado e o de agora; recusa por permissão em conflito, visível em Vendas para Gerente e Proprietário (D-55)."
+      },
+      {
+        "nome": "H62 Venda sem rede de ponta a ponta",
+        "estado": "feita",
+        "detalhe": "Sem servidor, a comanda vai ao agente local com o segredo da loja e o mesmo UUID que segue na venda; o reenvio do lote não duplica venda, pagamento, movimento nem comanda (D-56)."
       }
     ]
   },
@@ -970,9 +975,19 @@
       "nome": "Venda para revisão e conflito por permissão",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]: a revisão diz o que mudou; só recusa por permissão vira conflito; conflitos na tela Vendas de quem opera qualquer caixa."
+    },
+    {
+      "id": "D-56",
+      "nome": "Comanda pelo agente local sem servidor",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: segredo do caminho local por loja, PDV pergunta /up antes; a comanda impressa localmente volta com o mesmo UUID e o servidor não gera outra."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 16:12",
+      "o_que": "H62 feita: venda sem rede com comanda pelo agente local; falha de boot dos testes depois de recompilar corrigida."
+    },
     {
       "quando": "08/12 15:50",
       "o_que": "H61 feita: venda para revisão e conflitos de sincronização na tela Vendas."

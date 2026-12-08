@@ -56,4 +56,5 @@ mod sincronizacao;
 mod sync_catalogo;
 mod tempo_real;
 mod usuarios;
+mod venda_sem_rede;
 mod vendas;
