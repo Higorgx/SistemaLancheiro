@@ -25,6 +25,7 @@ DATABASE_URL="$(no_banco_e2e "$DATABASE_URL")"
 PLATFORM_DATABASE_URL="$(no_banco_e2e "$PLATFORM_DATABASE_URL")"
 export SERVER_HOST=127.0.0.1 SERVER_PORT="${E2E_PORTA:-8100}"
 export APP_URL="http://127.0.0.1:${SERVER_PORT}"
-export QUEUE_CONNECTION=sync BROADCAST_CONNECTION=log CACHE_STORE=database SESSION_DRIVER=database
+# E-mail só no log: o .env de desenvolvimento pode apontar para um serviço real (PU-015).
+export QUEUE_CONNECTION=sync BROADCAST_CONNECTION=log CACHE_STORE=database SESSION_DRIVER=database MAIL_MAILER=log
 
 exec "$binario"
