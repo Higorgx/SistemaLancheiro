@@ -2,6 +2,10 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-08 — Fase 4
+
+- H31 PDV busca e catálogo: `resources/js/catalogo.ts` guarda o catálogo da loja no aparelho (`localStorage`, por loja) e pergunta a `/sync/catalogo?versao=N` ao abrir, a cada 30 s e ao voltar a internet; o PDV mostra a grade por categoria (abas "Todos" e categorias com produto, sem mostarda: "Receber" segue o único botão principal), a busca sem acento procura em todas as categorias, produto sem opções entra na comanda na hora (tocar de novo soma) e indisponível fica desativado com o selo. Testes: `e2e/pdv.spec.ts` (1, com a rede desligada depois de carregar).
+
 ## 2026-12-08 — Fase 3
 
 - H26 categorias: tabela `categorias` com RLS forçada e no teste de cruzamento; `/categorias` lista para quem vê produtos e cria, renomeia, ordena (`PUT /categorias/ordem`) e exclui para quem edita; seeder dá à Lancheria do Zé Lanches, Porções, Bebidas e Sobremesas; item Categorias no grupo Catálogo do menu. Teste do CA2 com a H27 (D-30). Testes: `tests/categorias.rs` (3).
