@@ -11,3 +11,11 @@ pub struct Perfil {
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
+
+/// Os quatro perfis de fábrica de toda loja: (chave, nome). A chave decide as permissões.
+pub const PERFIS_PADRAO: [(&str, &str); 4] = [
+    ("proprietario", "Proprietário"),
+    ("gerente", "Gerente"),
+    ("vendedor", "Vendedor"),
+    ("contador", "Contador"),
+];

@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "07/12/2026 às 23:40",
+  "atualizado_em": "07/12/2026 às 23:52",
   "agora": {
-    "titulo": "11 de 97 histórias feitas (11%). Sem as fases que esperam você: 11 de 84 (13%).",
-    "resumo": "Estimativa revista com o modelo Fable 5.2: entre 12 e 20 horas de trabalho do agente para as 73 histórias que não dependem de você. A base ainda é fraca, uma história só: a H16 (cadastro da loja) levou cerca de 11 minutos do início à suíte, contra 14 minutos de média na Fase 0. Os 12 vêm de 73 histórias a 10 minutos; os 20 somam uma revisão por fase (18 minutos na Fase 0, 12 fases) e folga para histórias pesadas. A estimativa anterior era de 17 a 62 horas. Vou corrigir o número a cada fase fechada. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix, de nota fiscal e de cobrança. Agora: H16 na suíte completa."
+    "titulo": "12 de 97 histórias feitas (12%). Sem as fases que esperam você: 12 de 84 (14%).",
+    "resumo": "Estimativa revista com o modelo Fable 5.2: entre 12 e 20 horas de trabalho do agente para as 73 histórias que não dependem de você. A base ainda é fraca, uma história só: a H16 (cadastro da loja) levou cerca de 11 minutos do início à suíte, contra 14 minutos de média na Fase 0. Os 12 vêm de 73 histórias a 10 minutos; os 20 somam uma revisão por fase (18 minutos na Fase 0, 12 fases) e folga para histórias pesadas. A estimativa anterior era de 17 a 62 horas. Vou corrigir o número a cada fase fechada. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix, de nota fiscal e de cobrança. Agora: H17 (alterar a configuração da loja)."
   },
   "etapas": [
     {
@@ -77,6 +77,11 @@
         "nome": "Revisão independente da Fase 0",
         "estado": "feita",
         "detalhe": "16 achados: 13 corrigidos com teste, 1 risco aceito (D-25), 2 pendências com fase marcada (C-004, C-005)."
+      },
+      {
+        "nome": "H16 Cadastro da loja com modelo pronto",
+        "estado": "feita",
+        "detalhe": "Conta, loja, perfis, vínculo e configuração numa transação só; três modelos prontos."
       }
     ]
   },
@@ -102,7 +107,7 @@
       "nome": "Criar loja, login e configuração inicial",
       "cobre": "RF-01",
       "estado": "andamento",
-      "detalhe": ""
+      "detalhe": "H16 feita; H17 e H18 a seguir"
     },
     {
       "numero": 2,
@@ -480,9 +485,25 @@
       "nome": "Permissões do papel de loja fora da RLS aceitas na Fase 0",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]; reavaliar antes da Fase 15."
+    },
+    {
+      "id": "D-26",
+      "nome": "Cadastro de loja roda com o papel de plataforma, que insere sem ler",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]."
+    },
+    {
+      "id": "D-27",
+      "nome": "Conteúdo dos três modelos prontos de loja",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]."
     }
   ],
   "registro": [
+    {
+      "quando": "07/12 23:52",
+      "o_que": "H16 concluída: cadastro da loja com modelo pronto (91 testes: 61 Rust, 30 de navegador)."
+    },
     {
       "quando": "07/12 23:40",
       "o_que": "Estimativa revista com o Fable 5.2: 12 a 20 horas para as 73 histórias que não dependem do usuário (base: só a H16, 11 minutos)."
@@ -677,8 +698,8 @@
     }
   ],
   "testes": {
-    "passando": 86,
-    "texto": "testes automáticos do sistema real passando (57 Rust, 29 de navegador) na suíte completa scripts/suite.sh."
+    "passando": 91,
+    "texto": "testes automáticos do sistema real passando (61 Rust, 30 de navegador) na suíte completa scripts/suite.sh."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }

@@ -106,6 +106,18 @@ async fn toda_tabela_com_tenant_tem_rls_forcada(_app: Application) -> laravel::R
         .map(|tabela| format!("{tabela}.loja_atual PERMISSIVE {{lancheiro_app_loja}}"))
         .collect();
     esperadas.push("vinculos_loja_usuario.plataforma PERMISSIVE {lancheiro_app_plataforma}".into());
+    // Cadastro de loja (D-26): a plataforma insere perfis e configuração, sem poder ler.
+    for tabela in ["perfis", "configuracoes_loja"] {
+        esperadas.push(format!(
+            "{tabela}.plataforma_cria PERMISSIVE {{lancheiro_app_plataforma}}"
+        ));
+        let comando = db::query!(
+            "SELECT cmd::text FROM pg_policies WHERE tablename = {tabela} AND policyname = 'plataforma_cria'"
+        )
+        .scalar::<String>()
+        .await?;
+        assert_eq!(comando.as_deref(), Some("INSERT"), "{tabela}");
+    }
     esperadas.sort();
     assert_eq!(politicas, esperadas);
 

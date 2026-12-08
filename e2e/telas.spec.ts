@@ -28,6 +28,11 @@ for (const tema of TEMAS) {
             await expect(page.getByRole('heading', { name: 'Entrar na loja' })).toBeVisible();
             await captura('login');
 
+            await page.goto('/cadastro');
+            await expect(page.locator('html')).toHaveAttribute('data-tema', tema.nome);
+            await expect(page.getByRole('heading', { name: 'Criar minha loja' })).toBeVisible();
+            await captura('cadastro');
+
             await entrar(page, USUARIOS.proprietarioZe);
             await expect(page.locator('html')).toHaveAttribute('data-tema', tema.nome);
             await expect(page.getByRole('heading', { level: 1, name: 'Painel' })).toBeVisible();

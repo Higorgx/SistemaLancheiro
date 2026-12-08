@@ -53,12 +53,12 @@ Situação: todas as rotas de página da fase 0 existem desde a H09. `/` e `/pdv
 
 | Método e caminho | Handler | Página | Props tipadas | Perfis | Requisitos |
 |---|---|---|---|---|---|
-| GET `/cadastro` | cadastros::create | Cadastro/Create | `modelos: { chave: string; nome: string; descricao: string }[]` | público | RF-01 |
+| GET `/cadastro` | cadastro::create | Cadastro/Create | nenhuma (os três modelos são fixos na página, D-27) | público | RF-01 |
 | GET `/configuracoes` | configuracoes::edit | Configuracoes/Edit | `loja: LojaConfiguracao`, `modelos: ModeloResumo[]` | P-01 | RF-01 |
 
 | Método e caminho | Handler | Entrada validada | Sucesso | Erro esperado | Requisitos |
 |---|---|---|---|---|---|
-| POST `/cadastro` | cadastros::store | nome, email, password, nome_loja, modelo | usuário, loja, perfis padrão e configuração do modelo criados; sessão aberta; redirect `/` | e-mail já cadastrado; modelo inválido; nenhuma linha criada em erro | RF-01 |
+| POST `/cadastro` | cadastro::store | nome, email, password, loja, modelo | usuário, loja, perfis padrão e configuração do modelo criados; sessão aberta; redirect `/` | e-mail já cadastrado; modelo inválido; nenhuma linha criada em erro | RF-01 |
 | PUT `/configuracoes` | configuracoes::update | nome da loja, telefone, módulos ativáveis | configuração salva | 403 para quem não é P-01 | RF-01 |
 | POST `/configuracoes/modelo` | modelos_aplicados::store | modelo | configuração do modelo reaplicada sem duplicar dados | 403 para quem não é P-01 | RF-01 |
 

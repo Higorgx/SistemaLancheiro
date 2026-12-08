@@ -29,6 +29,11 @@ const TABELAS: &[TabelaDeLoja] = &[
                   VALUES ($1, (SELECT max(id) FROM users), (SELECT max(id) FROM perfis), now(), now())",
     },
     TabelaDeLoja {
+        nome: "configuracoes_loja",
+        inserir: "INSERT INTO configuracoes_loja (tenant_id, modelo, modulos, created_at, updated_at)
+                  VALUES ($1, 'so_delivery', '{}', now(), now())",
+    },
+    TabelaDeLoja {
         nome: "agentes_impressao",
         inserir: "INSERT INTO agentes_impressao (tenant_id, nome, segredo_hash, created_at, updated_at)
                   VALUES ($1, 'Agente de cruzamento', repeat('0', 64), now(), now())",

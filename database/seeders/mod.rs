@@ -2,20 +2,13 @@ use laravel::config::app::Environment;
 use laravel::db::{self, seeder};
 use laravel::model::create;
 
-use crate::models::{Loja, Perfil, User};
+use crate::models::{Loja, PERFIS_PADRAO, Perfil, User};
 use crate::tenant::{em_loja, na_plataforma};
 
 /// Senha de todos os usuários de demonstração.
 pub const SENHA_DEMONSTRACAO: &str = "lancheiro123";
 
-const PERFIS: [(&str, &str); 4] = [
-    ("proprietario", "Proprietário"),
-    ("gerente", "Gerente"),
-    ("vendedor", "Vendedor"),
-    ("contador", "Contador"),
-];
-
-/// Pessoas de cada loja, na ordem de `PERFIS` sem o contador (docs/design.md: nome de pessoa, não de cargo).
+/// Pessoas de cada loja, na ordem de `PERFIS_PADRAO` sem o contador (docs/design.md: nome de pessoa, não de cargo).
 const PESSOAS: [(&str, &str, [&str; 3]); 2] = [
     (
         "Lancheria do Zé",
@@ -49,7 +42,7 @@ pub async fn database() -> laravel::Result<()> {
 
     for (nome_loja, dominio, nomes) in PESSOAS {
         let loja = loja(nome_loja).await?;
-        for (indice, (chave, nome_perfil)) in PERFIS.into_iter().enumerate() {
+        for (indice, (chave, nome_perfil)) in PERFIS_PADRAO.into_iter().enumerate() {
             let perfil = perfil(loja, chave, nome_perfil).await?;
             let pessoa = if chave == "contador" {
                 contador.clone()

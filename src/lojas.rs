@@ -1,0 +1,83 @@
+//! Cadastro de loja por autoatendimento (RF-01, UC-01, H16).
+
+use laravel::db;
+use laravel::hash::Password;
+use laravel::model::create;
+
+use crate::models::{Loja, Modelo, PERFIS_PADRAO, User};
+use crate::tenant::na_plataforma;
+
+pub struct NovaLoja<'a> {
+    pub nome_pessoa: &'a str,
+    pub email: &'a str,
+    pub senha: &'a Password,
+    pub nome_loja: &'a str,
+    pub modelo: Modelo,
+}
+
+pub enum Cadastro {
+    Criada { usuario: User, loja: Loja },
+    EmailJaCadastrado,
+}
+
+/// Cria usuário, loja, os quatro perfis padrão, o vínculo de proprietário e a configuração do
+/// modelo numa transação só: qualquer erro desfaz tudo (RF-01 CA1 a CA3). Roda com o papel de
+/// plataforma, que insere em perfis e configurações sem poder lê-los (D-26).
+pub async fn criar(nova: NovaLoja<'_>) -> laravel::Result<Cadastro> {
+    let resultado = na_plataforma(async |tx| {
+        let usuario = create!(User {
+            name: nova.nome_pessoa,
+            email: nova.email,
+            password: nova.senha,
+        })
+        .await?;
+        let loja = create!(Loja { nome: nova.nome_loja }).await?;
+        let (loja_id, usuario_id) = (loja.id, usuario.id as i64);
+
+        let mut proprietario = None;
+        for (chave, nome) in PERFIS_PADRAO {
+            let perfil_id = db::query!(tx, "SELECT nextval('perfis_id_seq')")
+                .scalar::<i64>()
+                .await?
+                .ok_or_else(|| laravel::Error::msg("sequência de perfis sem valor"))?;
+            db::query!(
+                tx,
+                "INSERT INTO perfis (id, tenant_id, nome, chave, created_at, updated_at)
+                 VALUES ({perfil_id}, {loja_id}, {nome}, {chave}, now(), now())"
+            )
+            .insert()
+            .await?;
+            if chave == "proprietario" {
+                proprietario = Some(perfil_id);
+            }
+        }
+        let perfil_id = proprietario.ok_or_else(|| laravel::Error::msg("perfil de proprietário ausente"))?;
+
+        db::query!(
+            tx,
+            "INSERT INTO vinculos_loja_usuario (tenant_id, usuario_id, perfil_id, created_at, updated_at)
+             VALUES ({loja_id}, {usuario_id}, {perfil_id}, now(), now())"
+        )
+        .insert()
+        .await?;
+
+        let modelo = serde_json::to_value(nova.modelo)?;
+        let modelo = modelo.as_str().unwrap_or_default();
+        let modulos = serde_json::to_string(&nova.modelo.modulos())?;
+        db::query!(
+            tx,
+            "INSERT INTO configuracoes_loja (tenant_id, modelo, modulos, created_at, updated_at)
+             VALUES ({loja_id}, {modelo}, CAST({modulos} AS jsonb), now(), now())"
+        )
+        .insert()
+        .await?;
+
+        Ok(Cadastro::Criada { usuario, loja })
+    })
+    .await;
+
+    match resultado {
+        Err(erro) if db::is_unique_violation(&erro) => Ok(Cadastro::EmailJaCadastrado),
+        outro => outro,
+    }
+}

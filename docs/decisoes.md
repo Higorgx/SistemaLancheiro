@@ -391,3 +391,28 @@ Alternativas:
 
 Afeta comportamento visível? Não.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+
+## D-26 [A] Cadastro de loja roda com o papel de plataforma, que insere sem ler
+
+Contexto: a H16 pede usuário, loja, perfis, vínculo e configuração numa transação só. Em produção a plataforma e a loja usam conexões de banco diferentes (D-10), e uma transação não atravessa duas conexões.
+
+Decisão: o cadastro inteiro roda com o papel `lancheiro_app_plataforma`. Ele ganha só INSERT em `perfis` e `configuracoes_loja`, com uma política `plataforma_cria` restrita a INSERT. Continua sem ler essas tabelas; o teste de isolamento confere as duas coisas.
+
+Alternativas:
+- Duas transações com desfazer manual em caso de erro: uma queda no meio deixaria usuário e loja sem perfis.
+- Dar ao login da plataforma o direito de assumir o papel de loja: a plataforma passaria a poder ler dados de qualquer loja.
+
+Afeta comportamento visível? Não.
+Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+
+## D-27 [A] Conteúdo dos três modelos prontos de loja
+
+Contexto: o RF-01 pede modelos prontos que aplicam a configuração inicial, mas não diz o que cada um liga.
+
+Decisão: impressão e Pix ligados em todos. "Só delivery" liga delivery, cardápio digital e WhatsApp. "Balcão + mesas" liga mesa. "Hamburgueria completa" liga mesa, delivery, cardápio digital, WhatsApp, link de pagamento e cozinha por estação. Nota fiscal e perfis personalizados começam desligados em todos: a nota depende de provedor e contador, e perfis próprios são escolha do proprietário. Tudo pode ser mudado depois (H17).
+
+Alternativas:
+- Ligar tudo em todos os modelos: o modelo deixaria de servir para simplificar o começo.
+
+Afeta comportamento visível? Sim: define o que aparece ligado na loja recém-criada.
+Data: 2026-12-08. Registrada por: agente, em modo autônomo.

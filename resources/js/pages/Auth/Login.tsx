@@ -1,11 +1,11 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import { useEffect } from 'react';
 
 import { Botao, Campo } from '@/components/ui';
 import { esquecerPaginasGuardadas } from '@/pwa';
 
 /** A placa da entrada: a marca em letra de placa de preços, como no balcão (docs/design.md, 1). */
-function Placa() {
+export function Placa() {
     return (
         <div className="flex flex-col justify-end gap-6 bg-trilho px-6 pt-16 pb-8 text-trilho-texto lg:p-12">
             <p translate="no" className="placa text-[clamp(3.5rem,9vw,7.5rem)] leading-[0.9]">
@@ -65,6 +65,12 @@ export default function Login() {
                         </>
                     )}
                 </Form>
+                <p>
+                    Ainda não tem loja?{' '}
+                    <Link href="/cadastro" className="font-semibold underline">
+                        Criar minha loja
+                    </Link>
+                </p>
             </main>
         </div>
     );

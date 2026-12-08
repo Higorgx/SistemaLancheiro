@@ -2,6 +2,19 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-07 — H16 Proprietário cria conta e loja com modelo pronto
+
+O que foi feito:
+- Migration `configuracoes_loja` (modelo, módulos em JSON, telefone), protegida por RLS; a plataforma ganhou INSERT sem leitura em `perfis` e `configuracoes_loja` (D-26).
+- `src/lojas.rs`: `criar` insere usuário, loja, os quatro perfis padrão, o vínculo de proprietário e a configuração do modelo numa transação só. `src/models/configuracao.rs`: os três modelos e os dez módulos (D-27). `PERFIS_PADRAO` passou para `src/models/perfil.rs` e o seeder usa a mesma lista.
+- Rotas `GET` e `POST /cadastro` (`handlers/cadastro.rs`): valida, cria, entra com a pessoa e abre o painel da loja nova. Página `Cadastro/Create` com a mesma placa do login e link entre as duas.
+
+Testes: `tests/cadastro.rs` (CA1 usuário com hash, loja com identificador público, quatro perfis, vínculo de proprietário e painel aberto; CA2 configuração de cada modelo e modelo inválido recusado; CA3 e-mail repetido no campo e falha no meio sem sobra; CA4 duas lojas criadas só enxergam os próprios dados), `tests/cruzamento_lojas.rs` com a tabela nova, `tests/isolamento.rs` com as políticas `plataforma_cria` só de INSERT, `e2e/cadastro.spec.ts` (cadastro completo e e-mail repetido), `e2e/telas.spec.ts` com a tela de cadastro nos dois temas. Suíte completa passou (61 Rust, 30 de navegador).
+
+Decisões: D-26 [A], D-27 [A].
+
+Dúvidas: nenhuma.
+
 ## 2026-12-08 — Fechamento da Fase 0: correções da revisão independente
 
 O que foi feito: a revisão independente da Fase 0 apontou 16 achados (F1 a F16); o resultado completo está em `docs/relatorios/fase-0.md`.
