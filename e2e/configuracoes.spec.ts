@@ -1,6 +1,6 @@
 // H17: o Proprietário altera a configuração da loja e reaplica o modelo (RF-01 CA3).
 
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 
 import { entrar, USUARIOS } from './ajuda';
 

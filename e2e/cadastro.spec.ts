@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 
 test('o proprietário cria a loja pelo cadastro e cai no painel dela', async ({ page }) => {
     const email = `dono-${Date.now()}@lojanova.test`;

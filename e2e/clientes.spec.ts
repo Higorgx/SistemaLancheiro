@@ -1,6 +1,6 @@
 // H47: cadastro de cliente com telefone e CPF/CNPJ validados (RF-25 CA1, CA2). Loja própria (C-011).
 
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 
 import { lojaPropria } from './ajuda';
 

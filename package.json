@@ -9,7 +9,7 @@
         "build": "vp build",
         "build:ssr": "vp build && vp build --ssr",
         "ssr": "node bootstrap/ssr/app.js",
-        "types:check": "tsc --noEmit",
+        "types:check": "tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo",
         "check": "vp check",
         "check:fix": "vp check --fix"
     },

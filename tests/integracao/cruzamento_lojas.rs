@@ -1,0 +1,331 @@
+//! Cruzamento entre duas lojas (RN-01, RNF-02). Toda tabela de loja nova entra em `TABELAS`;
+//! o último teste falha se o banco tiver tabela com `tenant_id` fora desta lista.
+
+use crate::comum;
+
+use app::models::Perfil;
+use app::tenant::em_loja;
+use comum::*;
+use laravel::db::sqlx::AssertSqlSafe;
+use laravel::db::{self, col, values};
+use laravel::model::create;
+use laravel::testing::prelude::*;
+
+struct TabelaDeLoja {
+    nome: &'static str,
+    /// Insere uma linha da loja `$1`. Pode depender das linhas das tabelas anteriores da lista.
+    inserir: &'static str,
+}
+
+const TABELAS: &[TabelaDeLoja] = &[
+    TabelaDeLoja {
+        nome: "perfis",
+        inserir: "INSERT INTO perfis (tenant_id, nome, created_at, updated_at)
+                  VALUES ($1, 'Perfil de cruzamento', now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "vinculos_loja_usuario",
+        inserir: "INSERT INTO vinculos_loja_usuario (tenant_id, usuario_id, perfil_id, created_at, updated_at)
+                  VALUES ($1, (SELECT max(id) FROM users), (SELECT max(id) FROM perfis), now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "configuracoes_loja",
+        inserir: "INSERT INTO configuracoes_loja (tenant_id, modelo, modulos, created_at, updated_at)
+                  VALUES ($1, 'so_delivery', '{}', now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "convites",
+        inserir: "INSERT INTO convites (tenant_id, email, perfil_id, token_hash, expira_em, convidado_por, created_at, updated_at)
+                  VALUES ($1, 'cruzamento@loja.test', (SELECT max(id) FROM perfis), md5(random()::text) || md5(random()::text),
+                          now() + interval '1 day', (SELECT max(id) FROM users), now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "auditorias",
+        inserir: "INSERT INTO auditorias (tenant_id, acao, usuario_id, autorizador_id, motivo, created_at, updated_at)
+                  VALUES ($1, 'cancelamento', (SELECT max(id) FROM users), (SELECT max(id) FROM users),
+                          'Auditoria de cruzamento', now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "categorias",
+        inserir: "INSERT INTO categorias (tenant_id, nome, created_at, updated_at)
+                  VALUES ($1, 'Categoria de cruzamento', now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "produtos",
+        inserir: "INSERT INTO produtos (tenant_id, categoria_id, nome, preco_centavos, created_at, updated_at)
+                  VALUES ($1, (SELECT max(id) FROM categorias), 'Produto de cruzamento', 1000, now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "grupos_de_opcoes",
+        inserir: "INSERT INTO grupos_de_opcoes (tenant_id, produto_id, nome, minimo, maximo, created_at, updated_at)
+                  VALUES ($1, (SELECT max(id) FROM produtos), 'Grupo de cruzamento', 1, 1, now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "opcoes",
+        inserir: "INSERT INTO opcoes (tenant_id, grupo_id, nome, created_at, updated_at)
+                  VALUES ($1, (SELECT max(id) FROM grupos_de_opcoes), 'Opção de cruzamento', now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "itens_do_combo",
+        inserir: "INSERT INTO itens_do_combo (tenant_id, combo_id, produto_id, created_at, updated_at)
+                  VALUES ($1, (SELECT max(id) FROM produtos), (SELECT max(id) FROM produtos), now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "versoes_do_catalogo",
+        inserir: "INSERT INTO versoes_do_catalogo (tenant_id, versao, updated_at) VALUES ($1, 1, now())
+                  ON CONFLICT (tenant_id) DO UPDATE SET versao = versoes_do_catalogo.versao + 1",
+    },
+    TabelaDeLoja {
+        nome: "agentes_impressao",
+        inserir: "INSERT INTO agentes_impressao (tenant_id, nome, segredo_hash, created_at, updated_at)
+                  VALUES ($1, 'Agente de cruzamento', repeat('0', 64), now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "documentos_impressao",
+        inserir: "INSERT INTO documentos_impressao (tenant_id, tipo, conteudo, created_at, updated_at)
+                  VALUES ($1, 'teste', 'Documento de cruzamento', now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "eventos_sincronizacao",
+        inserir: "INSERT INTO eventos_sincronizacao (id, tenant_id, usuario_id, aparelho, sequencia, tipo, dados,
+                      criado_no_aparelho_em, estado, created_at, updated_at)
+                  VALUES (gen_random_uuid(), $1, (SELECT max(id) FROM users), 'caixa-1', 1, 'teste', '{}',
+                      now(), 'rejeitado', now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "catalogos_servidos",
+        inserir: "INSERT INTO catalogos_servidos (tenant_id, versao, dados, created_at, updated_at)
+                  VALUES ($1, 1, '{}', now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "vendas",
+        inserir: "INSERT INTO vendas (tenant_id, uuid, numero, aparelho, usuario_id, catalogo_versao, total_centavos,
+                      criada_no_aparelho_em, created_at, updated_at)
+                  VALUES ($1, gen_random_uuid(), 'A-0001', 'caixa-1', (SELECT max(id) FROM users), 1, 0,
+                      now(), now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "itens_da_venda",
+        inserir: "INSERT INTO itens_da_venda (tenant_id, venda_id, produto_id, nome, quantidade, preco_centavos,
+                      created_at, updated_at)
+                  VALUES ($1, (SELECT max(id) FROM vendas), 1, 'Item de cruzamento', 1, 0, now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "caixas",
+        inserir: "INSERT INTO caixas (tenant_id, usuario_id, aparelho, valor_inicial_centavos, aberto_em,
+                      created_at, updated_at)
+                  VALUES ($1, (SELECT max(id) FROM users), 'caixa-1', 0, now(), now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "movimentos_do_caixa",
+        inserir: "INSERT INTO movimentos_do_caixa (tenant_id, caixa_id, evento_id, tipo, valor_centavos, motivo,
+                      usuario_id, feito_no_aparelho_em, created_at, updated_at)
+                  VALUES ($1, (SELECT max(id) FROM caixas), gen_random_uuid(), 'sangria', 100, 'Cruzamento',
+                      (SELECT max(id) FROM users), now(), now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "pagamentos",
+        inserir: "INSERT INTO pagamentos (tenant_id, venda_id, caixa_id, evento_id, parte, forma, valor_centavos,
+                      recebido_centavos, usuario_id, feito_no_aparelho_em, created_at, updated_at)
+                  VALUES ($1, (SELECT max(id) FROM vendas), (SELECT max(id) FROM caixas), gen_random_uuid(), 1,
+                      'dinheiro', 100, 100, (SELECT max(id) FROM users), now(), now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "conferencias_do_caixa",
+        inserir: "INSERT INTO conferencias_do_caixa (tenant_id, caixa_id, forma, registrado_centavos,
+                      conferido_centavos, diferenca_centavos, created_at, updated_at)
+                  VALUES ($1, (SELECT max(id) FROM caixas), 'dinheiro', 100, 90, -10, now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "chaves_pix",
+        inserir: "INSERT INTO chaves_pix (tenant_id, modo, tipo, chave, recebedor, cidade, created_at, updated_at)
+                  VALUES ($1, 'chave', 'email', 'loja@ze.com.br', 'Lancheria do Ze', 'Porto Alegre', now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "impressoras",
+        inserir: "INSERT INTO impressoras (tenant_id, nome, conexao, endereco, largura_mm, created_at, updated_at)
+                  VALUES ($1, 'Térmica ' || gen_random_uuid(), 'rede', '192.168.0.50', 80, now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "pontos_de_impressao",
+        inserir: "INSERT INTO pontos_de_impressao (tenant_id, ponto, impressora_id, created_at, updated_at)
+                  VALUES ($1, 'cozinha', (SELECT max(id) FROM impressoras), now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "documentos_ativos",
+        inserir: "INSERT INTO documentos_ativos (tenant_id, documento, created_at, updated_at)
+                  VALUES ($1, 'sangria', now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "estacoes",
+        inserir: "INSERT INTO estacoes (tenant_id, nome, impressora_id, created_at, updated_at)
+                  VALUES ($1, 'Chapa ' || left(gen_random_uuid()::text, 8), (SELECT max(id) FROM impressoras), now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "clientes",
+        inserir: "INSERT INTO clientes (tenant_id, nome, telefone, documento, created_at, updated_at)
+                  VALUES ($1, 'Maria Cliente', '11987654321', '52998224725', now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "codigos_de_pareamento",
+        inserir: "INSERT INTO codigos_de_pareamento (tenant_id, nome, codigo_hash, criado_por, expira_em, created_at, updated_at)
+                  VALUES ($1, 'Caixa 1', md5(random()::text) || md5(random()::text), (SELECT max(id) FROM users),
+                          now() + interval '15 minutes', now(), now())",
+    },
+];
+
+async fn preparar_duas_lojas() -> laravel::Result<(i64, i64)> {
+    criar_usuario().await?;
+    let a = criar_loja("Lancheria do Zé").await?.id;
+    let b = criar_loja("Hamburgueria Centro").await?.id;
+
+    for loja in [a, b] {
+        em_loja(loja, async |tx| {
+            for tabela in TABELAS {
+                tx.query(tabela.inserir).bind(loja).insert().await?;
+            }
+            Ok(())
+        })
+        .await?;
+    }
+
+    Ok((a, b))
+}
+
+async fn contar(loja_ativa: i64, tabela: &str, tenant: i64) -> laravel::Result<i64> {
+    let sql = format!("SELECT count(*) FROM {tabela} WHERE tenant_id = $1");
+    em_loja(loja_ativa, async |tx| {
+        Ok(tx
+            .query(AssertSqlSafe(sql))
+            .bind(tenant)
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0))
+    })
+    .await
+}
+
+#[laravel::test]
+async fn sql_direto_da_loja_a_nao_le_nem_altera_nem_apaga_a_loja_b(_app: Application) -> laravel::Result<()> {
+    let (a, b) = preparar_duas_lojas().await?;
+
+    for tabela in TABELAS {
+        let nome = tabela.nome;
+        assert_eq!(contar(a, nome, b).await?, 0, "{nome}: loja A leu linhas da B");
+        assert_eq!(contar(a, nome, a).await?, 1, "{nome}: loja A não leu a própria linha");
+
+        let (atualizadas, apagadas) = em_loja(a, async |tx| {
+            let atualizar = format!("UPDATE {nome} SET updated_at = now() WHERE tenant_id = $1");
+            let apagar = format!("DELETE FROM {nome} WHERE tenant_id = $1");
+            let atualizadas = tx.query(AssertSqlSafe(atualizar)).bind(b).update().await?;
+            let apagadas = tx.query(AssertSqlSafe(apagar)).bind(b).delete().await?;
+            Ok((atualizadas, apagadas))
+        })
+        .await?;
+        assert_eq!(
+            (atualizadas, apagadas),
+            (0, 0),
+            "{nome}: loja A alterou ou apagou linhas da B"
+        );
+
+        // Todo INSERT é por VALUES: a linha chega à política e é a RLS (WITH CHECK) que recusa.
+        let inserir_na_b = em_loja(a, async |tx| {
+            tx.query(tabela.inserir).bind(b).insert().await?;
+            Ok(())
+        })
+        .await
+        .expect_err("inserir linha na outra loja deve falhar");
+        assert!(erro_de_rls(&inserir_na_b.to_string()), "{nome}: {inserir_na_b}");
+
+        let mover_para_b = em_loja(a, async |tx| {
+            let mover = format!("UPDATE {nome} SET tenant_id = $1 WHERE tenant_id = $2");
+            tx.query(AssertSqlSafe(mover)).bind(b).bind(a).update().await?;
+            Ok(())
+        })
+        .await
+        .expect_err("mover linha para outra loja deve falhar");
+        assert!(erro_de_rls(&mover_para_b.to_string()), "{nome}: {mover_para_b}");
+
+        assert_eq!(contar(b, nome, b).await?, 1, "{nome}: a linha da loja B mudou");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn model_e_query_builder_da_loja_a_nao_alcancam_a_loja_b(_app: Application) -> laravel::Result<()> {
+    let (a, b) = preparar_duas_lojas().await?;
+    let perfil_b = em_loja(b, async |_| Perfil::query().first().await)
+        .await?
+        .expect("perfil da loja B");
+
+    em_loja(a, async |_| {
+        let todos = Perfil::query().get().await?;
+        assert!(!todos.is_empty() && todos.iter().all(|perfil| perfil.tenant_id == a));
+        assert!(Perfil::find(perfil_b.id).await?.is_none());
+
+        let alterados = Perfil::query()
+            .filter(Perfil::id.eq(perfil_b.id))
+            .update()
+            .nome("Invadido")
+            .await?;
+        assert_eq!(alterados, 0);
+        assert_eq!(Perfil::query().filter(Perfil::id.eq(perfil_b.id)).delete().await?, 0);
+
+        let builder = db::table("perfis");
+        assert_eq!(builder.clone().filter(col("tenant_id").eq(b)).count().await?, 0);
+        let alterados = builder
+            .clone()
+            .filter(col("id").eq(perfil_b.id))
+            .update(values! { nome: "Invadido" })
+            .await?;
+        assert_eq!(alterados, 0);
+        assert_eq!(builder.filter(col("id").eq(perfil_b.id)).delete().await?, 0);
+        Ok(())
+    })
+    .await?;
+
+    let criar_na_b = em_loja(a, async |_| {
+        create!(Perfil {
+            tenant_id: b,
+            nome: "Invasor",
+            chave: None::<String>,
+        })
+        .await
+    })
+    .await
+    .expect_err("model não cria perfil na outra loja");
+    assert!(erro_de_rls(&criar_na_b.to_string()), "{criar_na_b}");
+
+    let inserir_na_b = em_loja(a, async |_| {
+        db::table("perfis")
+            .insert(values! { tenant_id: b, nome: "Invasor", created_at: laravel::now(), updated_at: laravel::now() })
+            .await?;
+        Ok(())
+    })
+    .await
+    .expect_err("query builder não insere na outra loja");
+    assert!(erro_de_rls(&inserir_na_b.to_string()), "{inserir_na_b}");
+
+    let intacto = em_loja(b, async |_| Perfil::find(perfil_b.id).await)
+        .await?
+        .expect("perfil da B");
+    assert_eq!(intacto.nome, perfil_b.nome);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn toda_tabela_com_tenant_esta_no_teste_de_cruzamento(_app: Application) -> laravel::Result<()> {
+    let mut no_banco = tabelas_com_tenant().await?;
+    let mut na_lista: Vec<String> = TABELAS.iter().map(|tabela| tabela.nome.to_string()).collect();
+    no_banco.sort();
+    na_lista.sort();
+
+    assert_eq!(
+        no_banco, na_lista,
+        "acrescente a tabela nova em TABELAS (tests/integracao/cruzamento_lojas.rs)"
+    );
+
+    Ok(())
+}

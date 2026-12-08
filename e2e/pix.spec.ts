@@ -3,7 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './base';
 import ts from 'typescript';
 
 import { brCode, decodificar, type Cobranca } from '../resources/js/pix';

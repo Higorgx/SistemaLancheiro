@@ -1,4 +1,6 @@
-import { expect, type Page } from '@playwright/test';
+import type { Cookie } from '@playwright/test';
+
+import { expect, type Page } from './base';
 
 /** Senha dos usuários de demonstração (database/seeders/mod.rs). */
 export const SENHA = 'lancheiro123';
@@ -31,12 +33,35 @@ export async function sair(page: Page, nome: string) {
     await expect(page).toHaveURL(/\/login$/);
 }
 
-export async function entrar(page: Page, email: string, senha = SENHA) {
+/** Entra pela tela de login. Só os testes do próprio login usam direto; os demais usam `entrar`. */
+export async function entrarPelaTela(page: Page, email: string, senha = SENHA) {
     await page.goto('/login');
     await page.getByLabel('E-mail').fill(email);
     await page.getByLabel('Senha').fill(senha);
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page).not.toHaveURL(/\/login$/);
+}
+
+/** Sessão de cada pessoa neste processo do Playwright (cada processo tem o próprio servidor e banco). */
+const sessoes = new Map<string, { cookies: Cookie[]; destino: string }>();
+
+/**
+ * Entra como a pessoa: pela tela na primeira vez neste processo e, depois, com a sessão guardada,
+ * voltando à página em que o login deixou. Sessão encerrada (por `sair`, por exemplo) leva de novo à
+ * tela de login. Quem tem mais de uma loja escolhe a loja na sessão, então sempre passa pela tela.
+ */
+export async function entrar(page: Page, email: string, senha = SENHA) {
+    const guardada = sessoes.get(email);
+    if (guardada) {
+        await page.context().clearCookies();
+        await page.context().addCookies(guardada.cookies);
+        await page.goto(guardada.destino);
+        if (!page.url().endsWith('/login')) return;
+        sessoes.delete(email);
+    }
+    await entrarPelaTela(page, email, senha);
+    const destino = new URL(page.url()).pathname;
+    if (destino !== '/lojas') sessoes.set(email, { cookies: await page.context().cookies(), destino });
 }
 
 /** Loja ativa e pessoa da página aberta por navegação completa (lidas do `data-page` inicial). */

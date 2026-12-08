@@ -1,9 +1,9 @@
 // H99: estrutura do aplicativo, temas, contraste e movimento (docs/design.md, 12 a 15).
 // As capturas ficam em docs/relatorios/telas/ para o relatório da fase.
 
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './base';
 
-import { abrirCaixa, entrar, gravarPendente, NOMES, sair, USUARIOS } from './ajuda';
+import { abrirCaixa, entrar, gravarPendente, lojaPropria, NOMES, sair, USUARIOS } from './ajuda';
 
 const TELAS = 'docs/relatorios/telas';
 const LARGURAS = [
@@ -15,118 +15,152 @@ const TEMAS = [
     { nome: 'escuro', esquema: 'dark' },
 ] as const;
 
-for (const tema of TEMAS) {
-    for (const largura of LARGURAS) {
-        test(`login, Painel e PDV no tema ${tema.nome}, no ${largura.nome}`, async ({ page }) => {
-            await page.setViewportSize({ width: largura.width, height: largura.height });
-            await page.emulateMedia({ colorScheme: tema.esquema });
-            const captura = async (tela: string) => {
-                // Nada da página passa da borda direita da tela (texto longo não alarga a coluna). O que
-                // fica dentro de uma faixa que rola de lado (a fila da cozinha) é alcançado rolando; a
-                // faixa em si continua conferida.
-                const fora = await page.evaluate(() =>
-                    [...document.querySelectorAll('main *')]
-                        .filter((elemento) => elemento.getBoundingClientRect().right > window.innerWidth + 1)
-                        .filter((elemento) => {
-                            for (let pai = elemento.parentElement; pai; pai = pai.parentElement) {
-                                if (['auto', 'scroll'].includes(getComputedStyle(pai).overflowX)) return false;
-                            }
-                            return true;
-                        })
-                        .map((elemento) => elemento.outerHTML.slice(0, 80)),
-                );
-                expect(fora, tela).toEqual([]);
-                await page.screenshot({
-                    path: `${TELAS}/${tela}-${tema.nome}-${largura.nome}.png`,
-                    animations: 'disabled',
-                });
-            };
+type Tema = (typeof TEMAS)[number];
+type Largura = (typeof LARGURAS)[number];
 
-            await page.goto('/login');
-            await expect(page.locator('html')).toHaveAttribute('data-tema', tema.nome);
-            await expect(page.getByRole('heading', { name: 'Entrar na loja' })).toBeVisible();
-            await captura('login');
-
-            await page.goto('/cadastro');
-            await expect(page.locator('html')).toHaveAttribute('data-tema', tema.nome);
-            await expect(page.getByRole('heading', { name: 'Criar minha loja' })).toBeVisible();
-            await captura('cadastro');
-
-            await entrar(page, USUARIOS.proprietarioZe);
-            await expect(page.locator('html')).toHaveAttribute('data-tema', tema.nome);
-            await expect(page.getByRole('heading', { level: 1, name: 'Painel' })).toBeVisible();
-            await expect(page.getByRole('heading', { name: 'Primeiros passos' })).toBeVisible();
-            await expect(page.getByText('Nenhum aviso agora.')).toBeVisible();
-            await captura('painel');
-
-            await page.goto('/configuracoes');
-            await expect(page.getByRole('heading', { level: 1, name: 'Configurações' })).toBeVisible();
-            await captura('configuracoes');
-
-            for (const [endereco, titulo, tela] of [
-                ['/usuarios', 'Pessoas', 'pessoas'],
-                ['/perfis', 'Perfis', 'perfis'],
-                ['/seguranca', 'Segurança', 'seguranca'],
-                ['/lojas/nova', 'Criar outra loja', 'loja-nova'],
-                ['/pix', 'Pix da loja', 'pix'],
-                ['/impressoras', 'Impressoras', 'impressoras'],
-                ['/impressoes', 'Impressões', 'impressoes'],
-                ['/clientes', 'Clientes', 'clientes'],
-                ['/categorias', 'Categorias', 'categorias'],
-                ['/produtos', 'Produtos', 'produtos'],
-            ] as const) {
-                await page.goto(endereco);
-                await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
-                await expect(page.locator('html')).toHaveAttribute('data-tema', tema.nome);
-                await captura(tela);
-            }
-
-            await page
-                .getByRole('link', { name: /^X-Salada/ })
-                .first()
-                .click();
-            await expect(page.getByRole('heading', { level: 1, name: 'X-Salada' })).toBeVisible();
-            await captura('produto');
-
-            await page.goto('/pdv');
-            await expect(page.getByRole('banner', { name: 'Trilho' })).toBeVisible();
-            await captura('pdv');
-
-            if (largura.nome === 'celular') {
-                await page.getByRole('banner', { name: 'Trilho' }).getByRole('button', { name: 'Menu' }).click();
-                await expect(page.getByRole('dialog', { name: 'Lancheiro' })).toBeVisible();
-                await captura('gaveta');
-                await page.keyboard.press('Escape');
-            }
-
-            // PDV com pedido e o painel de opções aberto (H31, H32), e a cozinha (H34).
-            const produtos = page.getByRole('list', { name: 'Produtos' });
-            await produtos.getByRole('button', { name: /^Refrigerante lata/ }).click();
-            await produtos.getByRole('button', { name: /^X-Salada/ }).click();
-            await expect(page.getByRole('region', { name: 'Montar X-Salada' })).toBeVisible();
-            await captura('pdv-pedido');
-
-            await page.goto('/cozinha');
-            await expect(page.getByRole('heading', { level: 1, name: 'Cozinha' })).toBeVisible();
-            await captura('cozinha');
-
-            await page.goto('/caixa');
-            await expect(page.getByRole('heading', { level: 1, name: 'Caixa' })).toBeVisible();
-            await captura('caixa');
-
-            // PDV recebendo em Pix (H101): caixa aberto neste aparelho e a chave cadastrada em e2e/pix.spec.ts.
-            await abrirCaixa(page);
-            await page.goto('/pdv');
-            await page
-                .getByRole('list', { name: 'Produtos' })
-                .getByRole('button', { name: /^Refrigerante lata/ })
-                .click();
-            await page.keyboard.press('F4');
-            await expect(page.getByRole('img', { name: 'QR Code do Pix de R$ 7,00' })).toBeVisible();
-            await captura('pdv-pagamento');
+/** Põe a página no tema e no tamanho; a captura confere a borda direita e grava a tela. */
+async function preparar(page: Page, tema: Tema, largura: Largura) {
+    await page.setViewportSize({ width: largura.width, height: largura.height });
+    await page.emulateMedia({ colorScheme: tema.esquema });
+    return async (tela: string) => {
+        // Nada da página passa da borda direita da tela (texto longo não alarga a coluna). O que
+        // fica dentro de uma faixa que rola de lado (a fila da cozinha) é alcançado rolando; a
+        // faixa em si continua conferida.
+        const fora = await page.evaluate(() =>
+            [...document.querySelectorAll('main *')]
+                .filter((elemento) => elemento.getBoundingClientRect().right > window.innerWidth + 1)
+                .filter((elemento) => {
+                    for (let pai = elemento.parentElement; pai; pai = pai.parentElement) {
+                        if (['auto', 'scroll'].includes(getComputedStyle(pai).overflowX)) return false;
+                    }
+                    return true;
+                })
+                .map((elemento) => elemento.outerHTML.slice(0, 80)),
+        );
+        expect(fora, tela).toEqual([]);
+        await page.screenshot({
+            path: `${TELAS}/${tela}-${tema.nome}-${largura.nome}.png`,
+            animations: 'disabled',
         });
-    }
+    };
 }
+
+test.describe('aparência', () => {
+    // Cada tema e tamanho, e cada parte, é independente: os testes se dividem entre os processos,
+    // cada um com o próprio servidor e banco (e2e/base.ts).
+    test.describe.configure({ mode: 'parallel' });
+
+    for (const tema of TEMAS) {
+        for (const largura of LARGURAS) {
+            const onde = `no tema ${tema.nome}, no ${largura.nome}`;
+
+            test(`login, Painel e retaguarda ${onde}`, async ({ page }) => {
+                const captura = await preparar(page, tema, largura);
+                await page.goto('/login');
+                await expect(page.locator('html')).toHaveAttribute('data-tema', tema.nome);
+                await expect(page.getByRole('heading', { name: 'Entrar na loja' })).toBeVisible();
+                await captura('login');
+
+                await page.goto('/cadastro');
+                await expect(page.locator('html')).toHaveAttribute('data-tema', tema.nome);
+                await expect(page.getByRole('heading', { name: 'Criar minha loja' })).toBeVisible();
+                await captura('cadastro');
+
+                await entrar(page, USUARIOS.proprietarioZe);
+                await expect(page.locator('html')).toHaveAttribute('data-tema', tema.nome);
+                await expect(page.getByRole('heading', { level: 1, name: 'Painel' })).toBeVisible();
+                await expect(page.getByRole('heading', { name: 'Primeiros passos' })).toBeVisible();
+                await expect(page.getByText('Nenhum aviso agora.')).toBeVisible();
+                await captura('painel');
+
+                await page.goto('/configuracoes');
+                await expect(page.getByRole('heading', { level: 1, name: 'Configurações' })).toBeVisible();
+                await captura('configuracoes');
+
+                for (const [endereco, titulo, tela] of [
+                    ['/usuarios', 'Pessoas', 'pessoas'],
+                    ['/perfis', 'Perfis', 'perfis'],
+                    ['/seguranca', 'Segurança', 'seguranca'],
+                    ['/lojas/nova', 'Criar outra loja', 'loja-nova'],
+                    ['/pix', 'Pix da loja', 'pix'],
+                    ['/impressoras', 'Impressoras', 'impressoras'],
+                    ['/impressoes', 'Impressões', 'impressoes'],
+                    ['/clientes', 'Clientes', 'clientes'],
+                    ['/categorias', 'Categorias', 'categorias'],
+                    ['/produtos', 'Produtos', 'produtos'],
+                ] as const) {
+                    await page.goto(endereco);
+                    await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
+                    await expect(page.locator('html')).toHaveAttribute('data-tema', tema.nome);
+                    await captura(tela);
+                }
+            });
+
+            test(`produto, PDV, gaveta, cozinha e caixa ${onde}`, async ({ page }) => {
+                const captura = await preparar(page, tema, largura);
+                await entrar(page, USUARIOS.proprietarioZe);
+                await page.goto('/produtos');
+                await expect(page.getByRole('heading', { level: 1, name: 'Produtos' })).toBeVisible();
+                await page
+                    .getByRole('link', { name: /^X-Salada/ })
+                    .first()
+                    .click();
+                await expect(page.getByRole('heading', { level: 1, name: 'X-Salada' })).toBeVisible();
+                await captura('produto');
+
+                await page.goto('/pdv');
+                await expect(page.getByRole('banner', { name: 'Trilho' })).toBeVisible();
+                await captura('pdv');
+
+                if (largura.nome === 'celular') {
+                    await page.getByRole('banner', { name: 'Trilho' }).getByRole('button', { name: 'Menu' }).click();
+                    await expect(page.getByRole('dialog', { name: 'Lancheiro' })).toBeVisible();
+                    await captura('gaveta');
+                    await page.keyboard.press('Escape');
+                }
+
+                // PDV com pedido e o painel de opções aberto (H31, H32), e a cozinha (H34).
+                const produtos = page.getByRole('list', { name: 'Produtos' });
+                await produtos.getByRole('button', { name: /^Refrigerante lata/ }).click();
+                await produtos.getByRole('button', { name: /^X-Salada/ }).click();
+                await expect(page.getByRole('region', { name: 'Montar X-Salada' })).toBeVisible();
+                await captura('pdv-pedido');
+
+                await page.goto('/cozinha');
+                await expect(page.getByRole('heading', { level: 1, name: 'Cozinha' })).toBeVisible();
+                await captura('cozinha');
+
+                await page.goto('/caixa');
+                await expect(page.getByRole('heading', { level: 1, name: 'Caixa' })).toBeVisible();
+                await captura('caixa');
+            });
+
+            test(`PDV recebendo em Pix ${onde}`, async ({ page }) => {
+                const captura = await preparar(page, tema, largura);
+                // PDV recebendo em Pix (H101): numa loja só deste teste, com a chave cadastrada aqui, para não
+                // depender da chave que e2e/pix.spec.ts cadastra na Lancheria do Zé.
+                await lojaPropria(page);
+                await page.goto('/pix');
+                await page.getByLabel('Tipo da chave').selectOption('email');
+                await page.getByLabel('Chave Pix').fill('loja@ze.com.br');
+                await page.getByLabel('Nome do recebedor').fill('Dona da Loja');
+                await page.getByLabel('Cidade').fill('Porto Alegre');
+                await page.getByLabel('Sua senha').fill('senha-da-loja');
+                await page.getByRole('button', { name: 'Salvar Pix' }).click();
+                await expect(page.getByText('Pix da loja salvo.', { exact: true })).toBeVisible();
+                await abrirCaixa(page);
+                await page.goto('/pdv');
+                await page
+                    .getByRole('list', { name: 'Produtos' })
+                    .getByRole('button', { name: /^Refrigerante lata/ })
+                    .click();
+                await page.keyboard.press('F4');
+                await expect(page.getByRole('img', { name: 'QR Code do Pix de R$ 7,00' })).toBeVisible();
+                await captura('pdv-pagamento');
+            });
+        }
+    }
+});
 
 const PARES: [string, string][] = [
     ['chapa', 'balcao'],
@@ -256,27 +290,32 @@ async function percorrer(page: Page) {
     await expect(page.getByRole('dialog', { name: 'Lancheiro' })).toBeHidden();
 }
 
-test('sem preferência de movimento, menu, gaveta e menus suspensos se deslocam', async ({ page }) => {
-    await gravarMovimento(page);
-    await entrar(page, USUARIOS.vendedorZe);
-    await percorrer(page);
+test.describe('movimento', () => {
+    // Estes testes conferem as animações: rodam com elas ligadas (e2e/base.ts).
+    test.use({ animacoes: true });
 
-    const vistas = await movimentoVisto(page);
-    expect(vistas).toContain('transform');
-    expect(vistas).toContain('width');
-});
+    test('sem preferência de movimento, menu, gaveta e menus suspensos se deslocam', async ({ page }) => {
+        await gravarMovimento(page);
+        await entrar(page, USUARIOS.vendedorZe);
+        await percorrer(page);
 
-test('com menos movimento, nada se desloca, escala ou muda de largura: só esmaece ou troca de cor', async ({
-    page,
-}) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await gravarMovimento(page);
-    await entrar(page, USUARIOS.vendedorZe);
-    await percorrer(page);
+        const vistas = await movimentoVisto(page);
+        expect(vistas).toContain('transform');
+        expect(vistas).toContain('width');
+    });
 
-    const vistas = await movimentoVisto(page);
-    expect(vistas).toContain('opacity');
-    expect(vistas.filter((propriedade) => !/^opacity$|color$|^fill$|^stroke$/i.test(propriedade))).toEqual([]);
+    test('com menos movimento, nada se desloca, escala ou muda de largura: só esmaece ou troca de cor', async ({
+        page,
+    }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await gravarMovimento(page);
+        await entrar(page, USUARIOS.vendedorZe);
+        await percorrer(page);
+
+        const vistas = await movimentoVisto(page);
+        expect(vistas).toContain('opacity');
+        expect(vistas.filter((propriedade) => !/^opacity$|color$|^fill$|^stroke$/i.test(propriedade))).toEqual([]);
+    });
 });
 
 test('sair com venda a sincronizar pede confirmação, com o foco no botão seguro', async ({ page, context }) => {
@@ -302,24 +341,39 @@ test('sair com venda a sincronizar pede confirmação, com o foco no botão segu
     await expect(page).toHaveURL(/\/login$/);
 });
 
-test('o Painel mostra esqueleto enquanto carrega os avisos e os primeiros passos com progresso', async ({ page }) => {
-    await entrar(page, USUARIOS.proprietarioZe);
-    await page.route('**/', async (rota) => {
-        if (rota.request().headers()['x-inertia-partial-data']) await new Promise((pronto) => setTimeout(pronto, 800));
-        await rota.continue();
+test.describe('Painel sem service worker', () => {
+    // A rota abaixo segura a carga adiada dos avisos; com o service worker no controle da página, a
+    // requisição passaria por ele e escaparia da rota. Este teste não é sobre o service worker.
+    test.use({ serviceWorkers: 'block' });
+
+    test('o Painel mostra esqueleto enquanto carrega os avisos e os primeiros passos com progresso', async ({
+        page,
+    }) => {
+        await entrar(page, USUARIOS.proprietarioZe);
+        // Os avisos só chegam depois de o esqueleto aparecer: espera de condição, sem tempo fixo.
+        let soltarAvisos = () => {};
+        const esqueletoVisto = new Promise<void>((pronto) => (soltarAvisos = pronto));
+        await page.route('**/', async (rota) => {
+            if (rota.request().headers()['x-inertia-partial-data']) await esqueletoVisto;
+            await rota.continue();
+        });
+        await page.goto('/');
+
+        await expect(page.getByRole('status', { name: 'Carregando os avisos' })).toBeVisible();
+        soltarAvisos();
+        await expect(page.getByText('Nenhum aviso agora.')).toBeVisible();
+        await expect(page.getByRole('status', { name: 'Carregando os avisos' })).toHaveCount(0);
+
+        const passos = page.getByRole('region', { name: 'Primeiros passos' });
+        // O cardápio de exemplo do seeder já cumpre o primeiro passo (produto).
+        await expect(passos).toContainText('1 de 4 feitos');
+        await expect(passos.getByRole('progressbar', { name: 'Primeiros passos feitos' })).toHaveAttribute(
+            'value',
+            '1',
+        );
+        await expect(passos.getByRole('link', { name: 'Abrir o PDV' })).toBeVisible();
+        await expect(page.getByRole('term').filter({ hasText: 'Vendas' })).toBeVisible();
+        await expect(page.locator('dl')).toContainText('R$ 0,00');
+        await expect(page.locator('dl')).toContainText('Fechado');
     });
-    await page.goto('/');
-
-    await expect(page.getByRole('status', { name: 'Carregando os avisos' })).toBeVisible();
-    await expect(page.getByText('Nenhum aviso agora.')).toBeVisible();
-    await expect(page.getByRole('status', { name: 'Carregando os avisos' })).toHaveCount(0);
-
-    const passos = page.getByRole('region', { name: 'Primeiros passos' });
-    // O cardápio de exemplo do seeder já cumpre o primeiro passo (produto).
-    await expect(passos).toContainText('1 de 4 feitos');
-    await expect(passos.getByRole('progressbar', { name: 'Primeiros passos feitos' })).toHaveAttribute('value', '1');
-    await expect(passos.getByRole('link', { name: 'Abrir o PDV' })).toBeVisible();
-    await expect(page.getByRole('term').filter({ hasText: 'Vendas' })).toBeVisible();
-    await expect(page.locator('dl')).toContainText('R$ 0,00');
-    await expect(page.locator('dl')).toContainText('Fechado');
 });

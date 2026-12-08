@@ -1,7 +1,7 @@
 // H45: falha de impressão aparece no PDV com "Tentar de novo" (RF-06 CA4, RF-18 CA4, RN-09).
 // O agente de verdade é pareado pela tela Impressoras (H44) e informa a falha pela rota dele.
 
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 
 import { abrirCaixa, lojaPropria, receberEmDinheiro } from './ajuda';
 

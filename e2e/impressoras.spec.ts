@@ -1,7 +1,7 @@
 // H42 (parcial, C-010): documento que ainda não é gerado aparece desativado, com a etapa em que chega;
 // os que já saem ligam e desligam.
 
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 
 import { lojaPropria } from './ajuda';
 
@@ -29,5 +29,4 @@ test('documentos ainda não gerados aparecem desativados com a etapa em que cheg
     await expect(page.getByText('Documentos salvos.', { exact: true })).toBeVisible();
     await page.reload();
     await expect(documentos.getByRole('checkbox', { name: 'Ficha', exact: true })).toBeChecked();
-    await documentos.screenshot({ path: 'docs/relatorios/telas/documentos-impressos-claro-computador.png' });
 });

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './base';
 
 import { USUARIOS, entrar, gravarPendente, sessaoDaPagina } from './ajuda';
 

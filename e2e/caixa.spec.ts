@@ -1,6 +1,6 @@
 // Fase 5: caixa (H36 em diante).
 
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 
 import { abrirCaixa, entrar, USUARIOS } from './ajuda';
 

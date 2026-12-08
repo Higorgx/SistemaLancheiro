@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 
-import { abrirMenuDaPessoa, entrar, NOMES, sair, SENHA, USUARIOS } from './ajuda';
+import { abrirMenuDaPessoa, entrarPelaTela, NOMES, sair, SENHA, USUARIOS } from './ajuda';
 
 test('senha errada mostra o erro no campo e não entra', async ({ page }) => {
     await page.goto('/login');
@@ -14,7 +14,7 @@ test('senha errada mostra o erro no campo e não entra', async ({ page }) => {
 });
 
 test('o contador entra, escolhe a loja, troca de loja e sai', async ({ page }) => {
-    await entrar(page, USUARIOS.contador, SENHA);
+    await entrarPelaTela(page, USUARIOS.contador, SENHA);
 
     await expect(page).toHaveURL(/\/lojas$/);
     await expect(page.getByRole('heading', { name: 'Em qual loja você vai trabalhar?' })).toBeVisible();
@@ -38,7 +38,7 @@ test('o contador entra, escolhe a loja, troca de loja e sai', async ({ page }) =
 });
 
 test('o contador não vê o PDV no menu e o endereço responde sem permissão', async ({ page }) => {
-    await entrar(page, USUARIOS.contador, SENHA);
+    await entrarPelaTela(page, USUARIOS.contador, SENHA);
     await page.getByRole('button', { name: 'Lancheria do Zé' }).click();
     await expect(page).toHaveURL(/\/$/);
 

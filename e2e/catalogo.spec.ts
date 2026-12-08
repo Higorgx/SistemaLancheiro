@@ -1,6 +1,6 @@
 // Fase 3: cadastro do catálogo pela tela (H26, H27).
 
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 
 import { entrar, USUARIOS } from './ajuda';
 

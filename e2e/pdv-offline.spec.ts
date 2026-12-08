@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 
 import { SENHA, USUARIOS } from './ajuda';
-import { BASE_PROPRIA, desligar, ligar } from './servidor';
+import { basePropria, desligar, ligar } from './servidor';
 
 test('o build gera manifesto, ícone e /sw.js com escopo /', async ({ page }) => {
     await page.goto('/login');
@@ -29,22 +29,22 @@ test('depois do primeiro acesso, o PDV recarrega com o servidor desligado e o re
     test.setTimeout(240_000);
     const servidor = await ligar();
     try {
-        await page.goto(`${BASE_PROPRIA}/login`);
+        await page.goto(`${basePropria()}/login`);
         await page.getByLabel('E-mail').fill(USUARIOS.vendedorZe);
         await page.getByLabel('Senha').fill(SENHA);
         await page.getByRole('button', { name: 'Entrar' }).click();
-        await expect(page).toHaveURL(`${BASE_PROPRIA}/`);
+        await expect(page).toHaveURL(`${basePropria()}/`);
 
-        await page.goto(`${BASE_PROPRIA}/pdv`);
+        await page.goto(`${basePropria()}/pdv`);
         await page.evaluate(() => navigator.serviceWorker.ready);
         await page.reload();
         expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
         await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('Lancheria do Zé');
         // O painel também é aberto por navegação completa com o worker no controle: se ele passasse
         // a guardar toda navegação, o painel estaria no cache e o fim do teste falharia.
-        await page.goto(`${BASE_PROPRIA}/`);
+        await page.goto(`${basePropria()}/`);
         expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
-        await page.goto(`${BASE_PROPRIA}/pdv`);
+        await page.goto(`${basePropria()}/pdv`);
 
         await desligar(servidor);
 
@@ -54,7 +54,7 @@ test('depois do primeiro acesso, o PDV recarrega com o servidor desligado e o re
         await expect(page.getByRole('button', { name: /Receber/ })).toBeVisible();
 
         // Só o PDV fica guardado: o painel não abre sem servidor.
-        await expect(page.goto(`${BASE_PROPRIA}/`)).rejects.toThrow();
+        await expect(page.goto(`${basePropria()}/`)).rejects.toThrow();
     } finally {
         if (servidor.exitCode === null && !servidor.killed) await desligar(servidor);
     }

@@ -1,6 +1,6 @@
 // H18: instalar o aplicativo e painel inicial com estados (RF-01, RNF-15).
 
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './base';
 
 import { entrar, USUARIOS } from './ajuda';
 

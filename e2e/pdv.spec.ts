@@ -1,6 +1,6 @@
 // Fase 4: PDV de balcão (H31 a H35).
 
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './base';
 
 import { abrirCaixa, entrar, receberEmDinheiro, sessaoDaPagina, USUARIOS } from './ajuda';
 

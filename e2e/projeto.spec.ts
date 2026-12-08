@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 
 test('a aplicação abre no navegador sem erro de script', async ({ page }) => {
     const erros: string[] = [];

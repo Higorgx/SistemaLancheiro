@@ -8,7 +8,7 @@ Numeração global de histórias: H01 a H05 são as histórias de documentação
 
 História pronta quando:
 - cada critério de aceite tem teste automático que falha se o comportamento quebrar;
-- a suíte inteira passa (`scripts/suite.sh`): `cargo fmt --check`, `cargo test`, verificação de tipos do frontend, build do Vite e testes de navegador (Playwright);
+- o conjunto rápido passa (`scripts/rapido.sh`: `cargo fmt --check`, testes Rust de unidade e integração, verificação de tipos do frontend), mais o teste de navegador da própria história; a suíte inteira (`scripts/suite.sh`: o conjunto rápido mais lint, build do Vite e todos os testes de navegador com as capturas) roda no fim da fase (docs/relatorios/tempo-da-suite.md);
 - toda tabela de loja criada tem `tenant_id`, RLS forçada e entra no teste de cruzamento entre duas lojas;
 - `docs/rotas-e-paginas.md`, `docs/status.md`, `docs/diario.md` e o bloco de dados do painel estão atualizados;
 - telas novas ou alteradas seguem `docs/design.md` (carregando, vazio, erro, sucesso) e foram revisadas com `web-design-guidelines`;
@@ -17,7 +17,7 @@ História pronta quando:
 
 História com critério de aceite pela metade não conta como feita: fica "parcial" em `docs/status.md`, aqui e no painel, com o que falta e em qual fase entra, até o critério inteiro ter teste (regra do usuário, 2026-12-08).
 
-Teste de navegador novo prepara os próprios dados ou roda em loja própria (`lojaPropria` em `e2e/ajuda.ts`), sem depender do que outro teste deixou no banco (C-011).
+Teste de navegador novo prepara os próprios dados ou roda em loja própria (`lojaPropria` em `e2e/ajuda.ts`), sem depender do que outro teste deixou no banco (C-011). Os testes de navegador rodam em paralelo, cada processo com servidor e banco próprios (`e2e/base.ts`); teste que falha no paralelo revela estado compartilhado e é corrigido no teste, nunca tirado do paralelo.
 
 Fase pronta quando: todas as histórias feitas, suíte completa passando, revisão independente por subagente registrada em `docs/relatorios/fase-N.md` com correções aplicadas, tag `fase-N`.
 
@@ -115,7 +115,7 @@ Critérios de aceite:
 Tarefas:
   1. Migrations: `lojas`, `users`, `perfis`, `vinculos_loja_usuario`, função de política e papéis.
   2. Ponto único `tenant::em_loja(tenant_id, |tx| ...)` que abre a transação e aplica `set_config` com parâmetro.
-  3. Teste de cruzamento (`tests/cruzamento_lojas.rs`), que cresce a cada tabela de loja nova.
+  3. Teste de cruzamento (`tests/integracao/cruzamento_lojas.rs`), que cresce a cada tabela de loja nova.
 Testes automáticos: integração no banco de teste (CA1 a CA5).
 Feito quando: definição de feito + commit `H08: lojas, usuários e isolamento por RLS`.
 
@@ -1220,7 +1220,7 @@ Testes automáticos: integração. Feito quando: commit `H94: suporte auditado (
 | Fundação | H06, H07 (RT-01, RT-02, RT-04, RNF-01) |
 
 ## Testes obrigatórios por fase
-- Desde a Fase 0: os dois testes de navegador da prova reescritos no projeto real com Playwright (`e2e/pdv-offline.spec.ts`, `e2e/atualizacao-versao.spec.ts`) e o teste de cruzamento entre duas lojas (`tests/cruzamento_lojas.rs`).
+- Desde a Fase 0: os dois testes de navegador da prova reescritos no projeto real com Playwright (`e2e/pdv-offline.spec.ts`, `e2e/atualizacao-versao.spec.ts`) e o teste de cruzamento entre duas lojas (`tests/integracao/cruzamento_lojas.rs`).
 - A cada tabela de loja nova: entrada no teste de cruzamento e verificação de RLS forçada.
 
 ## Histórias concluídas antes do projeto real
@@ -1241,6 +1241,6 @@ Testes automáticos: integração. Feito quando: commit `H94: suporte auditado (
 | C-006 | H99 | Uma visita parcial do Inertia em voo durante o reinício do servidor deixou o cliente com a versão nova sem recarregar (visto no teste de atualização, corrigido no teste); investigar se acontece num deploy real | F9 |
 | C-007 | H16 | Quem já tem conta não cria outra loja: `/cadastro` é só para visitante (D-28). Rota autenticada de loja nova com `lojas::criar` e o usuário da sessão | F2 (feita: `/lojas/nova`) |
 | C-008 | H24 | Painel lateral de autorização na hora no PDV (e-mail, senha e motivo de quem autoriza, sem janela modal). O serviço `autorizacao::sensivel` já existe; a tela entra com a primeira ação sensível que tem história: cancelamento, estorno e reabertura (H51). O descarte de impressão falha (H45) já usa `autorizacao::sensivel` numa janela e passa para o mesmo painel. O desconto não tem história no plano (PU-016) | F7 (movida da F4: nenhuma história da F4 tem ação sensível) |
-| C-009 | Revisão F3 | As regras de venda do catálogo (`catalogo::preco_do_item`, `catalogo::conferir_escolhas`, `catalogo::preco_do_combo`) têm só teste de unidade: nada as chama até o PDV existir. O PDV usa essas funções, e a venda ganha teste de integração de H28 CA4 e H29 CA2 e CA3 (combo incompleto não confirma; preço do combo vale para o conjunto, sem somar o preço avulso dos itens) | F4 (feita: `tests/vendas.rs`; a venda usa `preco_do_combo` para combo) |
+| C-009 | Revisão F3 | As regras de venda do catálogo (`catalogo::preco_do_item`, `catalogo::conferir_escolhas`, `catalogo::preco_do_combo`) têm só teste de unidade: nada as chama até o PDV existir. O PDV usa essas funções, e a venda ganha teste de integração de H28 CA4 e H29 CA2 e CA3 (combo incompleto não confirma; preço do combo vale para o conjunto, sem somar o preço avulso dos itens) | F4 (feita: `tests/integracao/vendas.rs`; a venda usa `preco_do_combo` para combo) |
 | C-010 | Revisão F6 (H42 CA1 a CA3, parcial) | Cupom fiscal, retirada e pré-conta ainda não têm quem os gere: aparecem desativados na tela Impressoras, com a etapa em que chegam, e o servidor recusa ligá-los. Retirada nasce com o pedido para retirada, pré-conta com a mesa e cupom fiscal com a NFC-e. Cada história que criar o documento chama `impressao::gerar_se_ativo`, tira o documento de `impressao::DOCUMENTOS_FUTUROS` e ganha o teste de ligado e desligado; a H42 só vira feita depois dos três | F10 (retirada), F11 (pré-conta), F13 (cupom fiscal) |
-| C-011 | Revisão F6 (melhoria) | Testes de navegador antigos dividem a Lancheria do Zé e dependem da ordem: o Painel conta agente pareado por outro teste, a captura do PDV usa a chave Pix cadastrada pelo `pix.spec.ts`. Teste novo roda em loja própria (`lojaPropria` em `e2e/ajuda.ts`); cada teste antigo passa para loja própria ou dados próprios quando o arquivo dele for alterado | Contínuo; os que restarem, na F9 |
+| C-011 | Revisão F6 (melhoria) | Testes de navegador antigos dividem a Lancheria do Zé e dependem da ordem: o Painel conta agente pareado por outro teste, a captura do PDV usa a chave Pix cadastrada pelo `pix.spec.ts`. Teste novo roda em loja própria (`lojaPropria` em `e2e/ajuda.ts`); cada teste antigo passa para loja própria ou dados próprios quando o arquivo dele for alterado. Desde a otimização da suíte (docs/relatorios/tempo-da-suite.md), cada processo do Playwright tem banco próprio, copiado do modelo, e a captura do PDV já tem a própria chave Pix; os arquivos de um mesmo processo ainda dividem a Lancheria do Zé daquele banco | Contínuo; os que restarem, na F9 |

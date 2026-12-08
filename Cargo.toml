@@ -40,3 +40,6 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+# Dependências com otimização leve: o servidor e os testes rodam bem mais rápido no build de
+# depuração; elas só recompilam quando mudam (docs/relatorios/tempo-da-suite.md).
+opt-level = 1
