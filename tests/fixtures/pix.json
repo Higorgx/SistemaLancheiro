@@ -1,0 +1,122 @@
+[
+    {
+        "entrada": {
+            "chave": "loja@ze.com.br",
+            "recebedor": "Lancheria do Zé",
+            "cidade": "São Paulo",
+            "valor_centavos": 4300,
+            "venda": "0d7c8f3e-1a2b-4c5d-8e9f-001122334455"
+        },
+        "codigo": "00020101021226360014br.gov.bcb.pix0114loja@ze.com.br520400005303986540543.005802BR5915Lancheria do Ze6009Sao Paulo622905250d7c8f3e1a2b4c5d8e9f001126304AA9E",
+        "campos": {
+            "00": "01",
+            "01": "12",
+            "26.00": "br.gov.bcb.pix",
+            "26.01": "loja@ze.com.br",
+            "52": "0000",
+            "53": "986",
+            "54": "43.00",
+            "58": "BR",
+            "59": "Lancheria do Ze",
+            "60": "Sao Paulo",
+            "62.05": "0d7c8f3e1a2b4c5d8e9f00112",
+            "63": "AA9E"
+        }
+    },
+    {
+        "entrada": {
+            "chave": "52998224725",
+            "recebedor": "João da Silva Lanches Ltda ME",
+            "cidade": "Florianópolis",
+            "valor_centavos": 1,
+            "venda": "ffffffff-0000-4000-8000-000000000001"
+        },
+        "codigo": "00020101021226330014br.gov.bcb.pix01115299822472552040000530398654040.015802BR5925Joao da Silva Lanches Ltd6013Florianopolis62290525ffffffff00004000800000000630401AD",
+        "campos": {
+            "00": "01",
+            "01": "12",
+            "26.00": "br.gov.bcb.pix",
+            "26.01": "52998224725",
+            "52": "0000",
+            "53": "986",
+            "54": "0.01",
+            "58": "BR",
+            "59": "Joao da Silva Lanches Ltd",
+            "60": "Florianopolis",
+            "62.05": "ffffffff00004000800000000",
+            "63": "01AD"
+        }
+    },
+    {
+        "entrada": {
+            "chave": "+5551998765432",
+            "recebedor": "Açaí & Cia",
+            "cidade": "Porto Alegre",
+            "valor_centavos": 123456,
+            "venda": "12345678-90ab-4cde-8f01-23456789abcd"
+        },
+        "codigo": "00020101021226360014br.gov.bcb.pix0114+555199876543252040000530398654071234.565802BR5910Acai & Cia6012Porto Alegre622905251234567890ab4cde8f012345663049669",
+        "campos": {
+            "00": "01",
+            "01": "12",
+            "26.00": "br.gov.bcb.pix",
+            "26.01": "+5551998765432",
+            "52": "0000",
+            "53": "986",
+            "54": "1234.56",
+            "58": "BR",
+            "59": "Acai & Cia",
+            "60": "Porto Alegre",
+            "62.05": "1234567890ab4cde8f0123456",
+            "63": "9669"
+        }
+    },
+    {
+        "entrada": {
+            "chave": "123e4567-e89b-12d3-a456-426614174000",
+            "recebedor": "Hamburgueria Centro",
+            "cidade": "Curitiba",
+            "valor_centavos": 990,
+            "venda": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+        },
+        "codigo": "00020101021226580014br.gov.bcb.pix0136123e4567-e89b-12d3-a456-42661417400052040000530398654049.905802BR5919Hamburgueria Centro6008Curitiba62290525aaaaaaaabbbb4ccc8dddeeeee6304E836",
+        "campos": {
+            "00": "01",
+            "01": "12",
+            "26.00": "br.gov.bcb.pix",
+            "26.01": "123e4567-e89b-12d3-a456-426614174000",
+            "52": "0000",
+            "53": "986",
+            "54": "9.90",
+            "58": "BR",
+            "59": "Hamburgueria Centro",
+            "60": "Curitiba",
+            "62.05": "aaaaaaaabbbb4ccc8dddeeeee",
+            "63": "E836"
+        }
+    },
+    {
+        "entrada": {
+            "chave": "loja@ze.com.br",
+            "recebedor": "Lancheria do Zé",
+            "cidade": "São Paulo",
+            "valor_centavos": 700,
+            "venda": "5f0a1c2e-3b4d-4e6f-8a9b-0c1d2e3f4a5b"
+        },
+        "codigo": "00020101021226360014br.gov.bcb.pix0114loja@ze.com.br52040000530398654047.005802BR5915Lancheria do Ze6009Sao Paulo622905255f0a1c2e3b4d4e6f8a9b0c1d263049BBC",
+        "campos": {
+            "00": "01",
+            "01": "12",
+            "26.00": "br.gov.bcb.pix",
+            "26.01": "loja@ze.com.br",
+            "52": "0000",
+            "53": "986",
+            "54": "7.00",
+            "58": "BR",
+            "59": "Lancheria do Ze",
+            "60": "Sao Paulo",
+            "62.05": "5f0a1c2e3b4d4e6f8a9b0c1d2",
+            "63": "9BBC"
+        }
+    }
+]

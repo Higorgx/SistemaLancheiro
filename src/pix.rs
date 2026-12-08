@@ -1,7 +1,10 @@
 //! Pix pela chave (modo 1 da RN-15, D-23). Chave da loja validada conforme o tipo (H100, RF-10 CA5)
 //! e mascarada para quem não é Proprietário (RN-16).
 
+use std::collections::BTreeMap;
+
 use laravel::str::Uuid;
+use serde::Deserialize;
 
 /// Valida a chave conforme o tipo e devolve a forma guardada: CPF e CNPJ só com dígitos, e-mail em
 /// minúsculas, telefone como `+55DDNNNNNNNNN`, chave aleatória como UUID em minúsculas.
@@ -91,6 +94,111 @@ pub fn mascarar(chave: &str) -> String {
     )
 }
 
+/// Dados que vão no BR Code do Pix pela chave (padrão EMV MPM do Banco Central, D-23).
+#[derive(Debug, Clone, Deserialize)]
+pub struct Cobranca {
+    pub chave: String,
+    pub recebedor: String,
+    pub cidade: String,
+    pub valor_centavos: i64,
+    /// UUID da venda; vai como identificador da transação (campo 62-05).
+    pub venda: Uuid,
+}
+
+fn campo(id: &str, valor: &str) -> String {
+    format!("{id}{:02}{valor}", valor.chars().count())
+}
+
+/// Nome e cidade só com letras sem acento, no limite do padrão.
+fn texto_do_padrao(texto: &str, limite: usize) -> String {
+    texto
+        .trim()
+        .chars()
+        .map(|letra| crate::impressao::escpos::sem_acento(letra) as char)
+        .take(limite)
+        .collect()
+}
+
+/// Identificador da transação: os 25 primeiros dígitos do UUID da venda, sem hífen.
+pub fn txid_da_venda(venda: Uuid) -> String {
+    venda.simple().to_string()[..25].to_string()
+}
+
+/// CRC16-CCITT (polinômio 0x1021, início 0xFFFF), como pede o BR Code.
+pub fn crc16(texto: &str) -> String {
+    let mut crc: u16 = 0xFFFF;
+    for byte in texto.bytes() {
+        crc ^= (byte as u16) << 8;
+        for _ in 0..8 {
+            crc = if crc & 0x8000 != 0 {
+                (crc << 1) ^ 0x1021
+            } else {
+                crc << 1
+            };
+        }
+    }
+    format!("{crc:04X}")
+}
+
+/// Copia e cola do Pix com a chave, o valor exato e o identificador da venda.
+pub fn br_code(cobranca: &Cobranca) -> String {
+    let conta = campo("00", "br.gov.bcb.pix") + &campo("01", &cobranca.chave);
+    let valor = format!("{}.{:02}", cobranca.valor_centavos / 100, cobranca.valor_centavos % 100);
+    let sem_crc = [
+        campo("00", "01"),
+        campo("01", "12"),
+        campo("26", &conta),
+        campo("52", "0000"),
+        campo("53", "986"),
+        campo("54", &valor),
+        campo("58", "BR"),
+        campo("59", &texto_do_padrao(&cobranca.recebedor, 25)),
+        campo("60", &texto_do_padrao(&cobranca.cidade, 15)),
+        campo("62", &campo("05", &txid_da_venda(cobranca.venda))),
+    ]
+    .concat()
+        + "6304";
+    let crc = crc16(&sem_crc);
+    sem_crc + &crc
+}
+
+/// Lê um BR Code campo a campo (os campos 26 e 62 com os subcampos como `26.01`) e confere o CRC.
+pub fn decodificar(codigo: &str) -> Result<BTreeMap<String, String>, String> {
+    let Some(sem_crc) = codigo.len().checked_sub(4).and_then(|fim| codigo.get(..fim)) else {
+        return Err("Código curto demais.".to_string());
+    };
+    if !sem_crc.ends_with("6304") || crc16(sem_crc) != codigo[sem_crc.len()..] {
+        return Err("CRC não confere.".to_string());
+    }
+    let mut campos = BTreeMap::new();
+    ler_campos(sem_crc.strip_suffix("6304").unwrap_or_default(), "", &mut campos)?;
+    campos.insert("63".to_string(), codigo[sem_crc.len()..].to_string());
+    Ok(campos)
+}
+
+fn ler_campos(mut texto: &str, prefixo: &str, campos: &mut BTreeMap<String, String>) -> Result<(), String> {
+    while !texto.is_empty() {
+        let (id, resto) = texto.split_at_checked(2).ok_or("Campo sem identificador.")?;
+        let (tamanho, resto) = resto.split_at_checked(2).ok_or("Campo sem tamanho.")?;
+        let tamanho: usize = tamanho.parse().map_err(|_| "Tamanho inválido.")?;
+        if resto.chars().count() < tamanho {
+            return Err(format!("Campo {prefixo}{id} cortado."));
+        }
+        let fim = resto
+            .char_indices()
+            .nth(tamanho)
+            .map_or(resto.len(), |(posicao, _)| posicao);
+        let (valor, resto) = resto.split_at(fim);
+        if prefixo.is_empty() && (id == "26" || id == "62") {
+            ler_campos(valor, &format!("{id}."), campos)?;
+        } else {
+            campos.insert(format!("{prefixo}{id}"), valor.to_string());
+        }
+        texto = resto;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -142,5 +250,43 @@ mod tests {
         assert_eq!(mascarar("52998224725"), "52*******25");
         assert_eq!(mascarar("loja@ze.com.br"), "lo**********br");
         assert_eq!(mascarar("abc"), "***");
+    }
+
+    #[test]
+    fn crc_do_exemplo_do_banco_central() {
+        let exemplo = "00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400005204000053039865802BR5913Fulano de Tal6008BRASILIA62070503***6304";
+        assert_eq!(crc16(exemplo), "1D3D");
+    }
+
+    #[test]
+    fn vetores_compartilhados_com_o_navegador() {
+        #[derive(Deserialize)]
+        struct Vetor {
+            entrada: Cobranca,
+            codigo: String,
+            campos: BTreeMap<String, String>,
+        }
+        let vetores: Vec<Vetor> =
+            serde_json::from_str(include_str!("../tests/fixtures/pix.json")).expect("tests/fixtures/pix.json");
+        assert!(vetores.len() >= 3);
+        for vetor in vetores {
+            assert_eq!(br_code(&vetor.entrada), vetor.codigo);
+            assert_eq!(decodificar(&vetor.codigo), Ok(vetor.campos));
+        }
+    }
+
+    #[test]
+    fn decodificador_recusa_crc_errado_ou_codigo_cortado() {
+        let codigo = br_code(&Cobranca {
+            chave: "loja@ze.com.br".to_string(),
+            recebedor: "Lancheria do Zé".to_string(),
+            cidade: "São Paulo".to_string(),
+            valor_centavos: 4300,
+            venda: Uuid::parse_str("0d7c8f3e-1a2b-4c5d-8e9f-001122334455").unwrap(),
+        });
+        let trocado = codigo.replace("43.00", "34.00");
+        assert_eq!(decodificar(&trocado), Err("CRC não confere.".to_string()));
+        assert!(decodificar(&codigo[..20]).is_err());
+        assert!(decodificar("").is_err());
     }
 }

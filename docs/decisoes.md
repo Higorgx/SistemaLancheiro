@@ -580,3 +580,22 @@ Alternativas:
 
 Afeta comportamento visível? Sim: o erro da chave só aparece com a senha certa.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+
+## D-38 [A] QR Code do Pix: bibliotecas, chave no aparelho e identificador da venda
+Contexto: a H101 pede o QR Code do Pix pela chave montado no aparelho, sem internet, conferido por um decodificador, e impresso pela fila de impressão.
+
+Decisão:
+- O BR Code (copia e cola) é montado por código do projeto, no Rust (`src/pix.rs`) e no TypeScript (`resources/js/pix.ts`), conferido pelos mesmos vetores (`tests/fixtures/pix.json`), gerados por uma terceira implementação em Python; o CRC confere com o exemplo do Banco Central.
+- O desenho do QR Code na tela usa `uqr` 0.1.3 (MIT, sem dependências), fixado na versão exata. Instalado pelo usuário com a verificação TLS ligada.
+- O teste de navegador lê o QR Code desenhado com `jsqr` 1.4.0 (Apache-2.0, sem dependências), só de desenvolvimento, e compara com o código do Rust.
+- Na impressão, a impressora térmica desenha o QR Code pelo comando ESC/POS `GS ( k`; o servidor não gera imagem.
+- O PDV recebe a chave inteira para montar o código sem internet. O QR Code mostrado ao cliente já contém a chave, então não há o que esconder do vendedor nessa tela; a tela de configuração continua mascarando (RN-16).
+- O identificador da transação (campo 62-05) são os 25 primeiros dígitos do UUID da venda, criado quando o pedido começa, antes do pagamento.
+
+Alternativas:
+- Gerador de QR Code escrito no projeto: mais código para manter, e sem leitor na máquina para conferir a imagem.
+- Biblioteca `qrcode`: tem dependências; o projeto só precisa da matriz de módulos.
+- Mandar a chave mascarada ao PDV e montar o código no servidor: não funciona sem internet (CA3).
+
+Afeta comportamento visível? Sim: o botão Pix do PDV (F4) mostra o QR Code, o copia e cola e o recebedor.
+Data: 2026-12-08. Registrada por: agente, em modo autônomo.

@@ -2,20 +2,35 @@ use laravel::auth::Authenticated;
 use laravel::db;
 use laravel::inertia::{self, Page, props};
 
+use serde_json::json;
+
 use crate::acesso::{exigir, loja_ativa, perfil_na_loja};
+use crate::http::handlers::chave_pix::pix_da_loja;
 use crate::models::User;
 use crate::permissoes::Permissao;
 use crate::tenant::em_loja;
 
-/// O PDV recebe os aparelhos com caixa aberto: só recebe quem está num deles (H38, RF-09).
+/// O PDV recebe os aparelhos com caixa aberto: só recebe quem está num deles (H38, RF-09). Recebe também
+/// a chave Pix da loja, para montar o QR Code no aparelho (H101).
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     exigir(usuario.id, Permissao::VendasCriar).await?;
     let loja = loja_ativa()?;
     let usuario_id = usuario.id as i64;
     // Vendedor só recebe no caixa que abriu (H40).
-    let qualquer_caixa = perfil_na_loja(loja, usuario_id)
-        .await?
-        .is_some_and(|perfil| perfil.opera_qualquer_caixa());
+    let perfil = perfil_na_loja(loja, usuario_id).await?;
+    let qualquer_caixa = perfil.as_ref().is_some_and(|perfil| perfil.opera_qualquer_caixa());
+    let pode_cadastrar_pix = perfil.is_some_and(|perfil| perfil.permissoes().contains(&Permissao::PixAlterar));
+    // A chave vai inteira para o aparelho montar o QR Code sem internet; o próprio QR a mostra ao
+    // cliente (H101, D-38).
+    let pix =
+        pix_da_loja(loja)
+            .await?
+            .and_then(|pix| match (pix.modo.as_str(), pix.chave, pix.recebedor, pix.cidade) {
+                ("chave", Some(chave), Some(recebedor), Some(cidade)) => {
+                    Some(json!({ "chave": chave, "recebedor": recebedor, "cidade": cidade }))
+                }
+                _ => None,
+            });
     let caixas_abertos = em_loja(loja, async |tx| {
         let linhas = db::query!(
             tx,
@@ -30,5 +45,8 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
             .collect::<laravel::Result<Vec<_>>>()
     })
     .await?;
-    Ok(inertia::render("PDV/Index", props! { caixas_abertos }))
+    Ok(inertia::render(
+        "PDV/Index",
+        props! { caixas_abertos, pix, pode_cadastrar_pix },
+    ))
 }

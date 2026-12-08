@@ -131,7 +131,7 @@ async function registrarResultados(eventos: EventoLocal[], resultados: Resultado
     }
 }
 
-function tokenCsrf(): string {
+export function tokenCsrf(): string {
     const cookie = document.cookie.split('; ').find((parte) => parte.startsWith('XSRF-TOKEN='));
     return cookie ? decodeURIComponent(cookie.slice('XSRF-TOKEN='.length)) : '';
 }

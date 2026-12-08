@@ -1,12 +1,24 @@
 import { X } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { encode } from 'uqr';
 
+import { avisar } from '@/components/retorno';
 import { Botao, Campo } from '@/components/ui';
+import { useOnline } from '@/conexao';
+import { tokenCsrf } from '@/fila';
 import { dinheiro, reais } from '@/formatos';
 import { centavos } from '@/pages/Produtos/Index';
+import { brCode } from '@/pix';
 
-export type Forma = 'dinheiro' | 'cartao';
+export type Forma = 'dinheiro' | 'cartao' | 'pix';
+
+/** Chave Pix da loja, como o PDV recebe (src/http/handlers/pdv.rs). */
+export interface DadosPix {
+    chave: string;
+    recebedor: string;
+    cidade: string;
+}
 
 /** Uma parte do pagamento, no formato do evento `pagamento_registrado` (src/pagamentos.rs). */
 export interface Parte {
@@ -46,8 +58,84 @@ function descricao(parte: Parte): string {
     return `Cartão de ${parte.cartao_tipo === 'credito' ? 'crédito' : 'débito'} ${parte.bandeira}`;
 }
 
+/** QR Code desenhado no aparelho, sem internet: cada módulo escuro vira um quadrado do caminho. */
+function QrCode({ texto, rotulo }: { texto: string; rotulo: string }) {
+    const { size, data } = useMemo(() => encode(texto, { ecc: 'M', border: 4 }), [texto]);
+    const caminho = data
+        .flatMap((linha, y) => linha.map((escuro, x) => (escuro ? `M${x} ${y}h1v1h-1z` : '')))
+        .join('');
+    return (
+        <svg
+            role="img"
+            aria-label={rotulo}
+            viewBox={`0 0 ${size} ${size}`}
+            shapeRendering="crispEdges"
+            className="aspect-square w-full max-w-72 self-center bg-white"
+        >
+            <path d={caminho} fill="#000" />
+        </svg>
+    );
+}
+
+/** Pix pela chave (H101, RF-10 CA6, CA7, CA11): QR Code, copia e cola, valor e recebedor. */
+function CobrancaPix({ pix, venda, valor }: { pix: DadosPix; venda: string; valor: number }) {
+    const online = useOnline();
+    const [imprimindo, setImprimindo] = useState(false);
+    const codigo = brCode({ ...pix, valor_centavos: valor, venda });
+
+    const imprimir = async () => {
+        setImprimindo(true);
+        try {
+            const resposta = await fetch('/pix/impressoes', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': tokenCsrf() },
+                body: JSON.stringify({ venda, valor_centavos: valor }),
+            });
+            if (!resposta.ok) throw new Error(String(resposta.status));
+            avisar('QR Code do Pix enviado para a impressora.');
+        } catch {
+            avisar('Não deu para mandar o QR Code para a impressora. Tente de novo.', 'erro');
+        } finally {
+            setImprimindo(false);
+        }
+    };
+
+    return (
+        <div className="flex flex-col gap-3">
+            <QrCode texto={codigo} rotulo={`QR Code do Pix de ${reais(valor)}`} />
+            <p className="placa text-center text-placa">{reais(valor)}</p>
+            <p className="text-center">
+                Para <strong>{pix.recebedor}</strong>
+            </p>
+            <label className="flex flex-col gap-1">
+                <span className="font-semibold">Pix copia e cola</span>
+                <textarea
+                    readOnly
+                    rows={3}
+                    value={codigo}
+                    onFocus={(evento) => evento.target.select()}
+                    className="numeros resize-none rounded-ui border-[1.5px] border-chapa-suave bg-papel p-2 text-apoio break-all text-chapa"
+                />
+            </label>
+            <div className="flex flex-wrap gap-2">
+                <Botao onClick={() => void navigator.clipboard?.writeText(codigo).then(() => avisar('Código copiado.'))}>
+                    Copiar código
+                </Botao>
+                <Botao onClick={() => void imprimir()} disabled={!online || imprimindo}>
+                    {imprimindo ? 'Enviando…' : 'Imprimir QR Code'}
+                </Botao>
+            </div>
+            {!online && <p className="text-apoio text-chapa-suave">Sem internet: o QR Code funciona, a impressão espera a conexão.</p>}
+        </div>
+    );
+}
+
 interface PainelProps {
     total: number;
+    /** Chave Pix da loja; sem ela, o Pix fica desativado (H101 CA5). */
+    pix: DadosPix | null;
+    /** UUID da venda em aberto: identificador do Pix. */
+    venda: string;
     partes: Parte[];
     forma: Forma;
     /** Valor digitado em dinheiro, que o F9 lança antes de concluir. */
@@ -61,6 +149,8 @@ interface PainelProps {
 /** Painel de pagamento ao lado da comanda, no lugar da grade (docs/design.md, 6.1; H38). */
 export function PainelDePagamento({
     total,
+    pix,
+    venda,
     partes,
     forma,
     recebido,
@@ -112,6 +202,7 @@ export function PainelDePagamento({
                     [
                         ['dinheiro', 'F2', 'Dinheiro'],
                         ['cartao', 'F3', 'Cartão'],
+                        ['pix', 'F4', 'Pix'],
                     ] as const
                 ).map(([valor, atalho, nome]) => (
                     <Botao
@@ -120,7 +211,7 @@ export function PainelDePagamento({
                         aria-pressed={forma === valor}
                         className="min-h-14 aria-pressed:bg-chapa aria-pressed:text-papel"
                         onClick={() => aoTrocarForma(valor)}
-                        disabled={falta === 0}
+                        disabled={falta === 0 || (valor === 'pix' && !pix)}
                     >
                         {nome}
                     </Botao>
@@ -128,7 +219,9 @@ export function PainelDePagamento({
             </div>
 
             {falta > 0 &&
-                (forma === 'dinheiro' ? (
+                (forma === 'pix' ? (
+                    pix && <CobrancaPix pix={pix} venda={venda} valor={falta} />
+                ) : forma === 'dinheiro' ? (
                     <form onSubmit={lancarDinheiro} aria-label="Pagar em dinheiro" className="flex flex-col gap-3">
                         <Campo
                             ref={campo}

@@ -29,6 +29,7 @@ O que depende do usuário. O agente segue no que não depende destes itens.
 |---|---|---|
 | PU-001 | Skills frontend-design e web-design-guidelines | Instaladas em 2026-12-07 em `.claude/skills/` e `.github/skills/` |
 | PU-006 | D-07: prova offline com service worker | Resolvida em 2026-12-07: recarga offline 3/3 e atualização adiada 3/3 (`docs/provas/service-worker.md`) |
+| PU-017 | Biblioteca para desenhar o QR Code do Pix (H101) | Resolvida em 2026-12-08: o usuário instalou `uqr` 0.1.3 com TLS ligado; o agente instalou no projeto `uqr` e `jsqr` 1.4.0 (desenvolvimento) com TLS ligado (D-38) |
 
 ## Itens adiados por decisão do usuário
 

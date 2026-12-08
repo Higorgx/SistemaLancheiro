@@ -10,6 +10,7 @@ import {
     parteEmDinheiro,
     somaDasPartes,
     trocoDasPartes,
+    type DadosPix,
     type Forma,
     type Parte,
 } from '@/components/painel-de-pagamento';
@@ -161,7 +162,13 @@ function BotaoDoProduto({ produto, aoTocar }: { produto: Produto; aoTocar: () =>
     );
 }
 
-export default function PDV({ caixas_abertos }: { caixas_abertos: string[] }) {
+interface Props {
+    caixas_abertos: string[];
+    pix: DadosPix | null;
+    pode_cadastrar_pix: boolean;
+}
+
+export default function PDV({ caixas_abertos, pix, pode_cadastrar_pix }: Props) {
     const busca = useId();
     const larga = useTelaLarga();
     const { props } = usePage();
@@ -196,6 +203,8 @@ export default function PDV({ caixas_abertos }: { caixas_abertos: string[] }) {
     const [pagando, setPagando] = useState<Forma | null>(null);
     const [partes, setPartes] = useState<Parte[]>([]);
     const [recebido, setRecebido] = useState('');
+    // O UUID da venda nasce antes do pagamento: o Pix leva o identificador dela (H101).
+    const [venda, setVenda] = useState(() => crypto.randomUUID());
     useEffect(() => {
         setPartes([]);
         setPagando(null);
@@ -239,7 +248,7 @@ export default function PDV({ caixas_abertos }: { caixas_abertos: string[] }) {
     const podeReceber = conferidos.length > 0 && !temIndisponivel && caixaAberto && !confirmando;
 
     function abrirPagamento(forma: Forma) {
-        if (!podeReceber) return;
+        if (!podeReceber || (forma === 'pix' && !pix)) return;
         setMontando(null);
         setPagando(forma);
         if (forma === 'dinheiro') setRecebido(dinheiro(falta));
@@ -266,6 +275,7 @@ export default function PDV({ caixas_abertos }: { caixas_abertos: string[] }) {
             const acao = {
                 F2: () => atalhos.current.abrirPagamento('dinheiro'),
                 F3: () => atalhos.current.abrirPagamento('cartao'),
+                F4: () => atalhos.current.abrirPagamento('pix'),
                 F9: () => atalhos.current.receber(),
             }[evento.key];
             if (!acao) return;
@@ -293,7 +303,6 @@ export default function PDV({ caixas_abertos }: { caixas_abertos: string[] }) {
         try {
             const sequencia = proximaSequencia();
             const numero = `${aparelho}-${String(sequencia).padStart(4, '0')}`;
-            const venda = crypto.randomUUID();
             await registrarEvento({
                 id: venda,
                 loja,
@@ -328,6 +337,7 @@ export default function PDV({ caixas_abertos }: { caixas_abertos: string[] }) {
                 dados: { venda, partes: pagas },
             });
             const troco = trocoDasPartes(pagas);
+            setVenda(crypto.randomUUID());
             setItens([]);
             setPartes([]);
             setPagando(null);
@@ -383,6 +393,8 @@ export default function PDV({ caixas_abertos }: { caixas_abertos: string[] }) {
                     {pagando !== null ? (
                         <PainelDePagamento
                             total={total}
+                            pix={pix}
+                            venda={venda}
                             partes={partes}
                             forma={pagando}
                             recebido={recebido}
@@ -512,9 +524,25 @@ export default function PDV({ caixas_abertos }: { caixas_abertos: string[] }) {
                 >
                     Cartão
                 </Botao>
-                <Botao atalho="F4" className="min-h-14" disabled>
+                <Botao
+                    atalho="F4"
+                    className="min-h-14"
+                    disabled={!podeReceber || !pix}
+                    aria-describedby={pix ? undefined : 'pix-sem-chave'}
+                    onClick={() => abrirPagamento('pix')}
+                >
                     Pix
                 </Botao>
+                {!pix && (
+                    <p id="pix-sem-chave" className="text-apoio text-chapa-suave">
+                        Pix: a loja ainda não cadastrou a chave.{' '}
+                        {pode_cadastrar_pix && (
+                            <Link href="/pix" className="font-semibold text-chapa underline">
+                                Cadastrar chave Pix
+                            </Link>
+                        )}
+                    </p>
+                )}
                 <Botao
                     variante="destrutivo"
                     className="min-h-14"
