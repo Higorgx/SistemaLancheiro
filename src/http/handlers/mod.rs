@@ -17,5 +17,6 @@ pub mod perfis;
 pub mod produtos;
 pub mod seguranca;
 pub mod sessions;
+pub mod sync_catalogo;
 pub mod sync_eventos;
 pub mod usuarios;

@@ -71,6 +71,11 @@ const TABELAS: &[TabelaDeLoja] = &[
                   VALUES ($1, (SELECT max(id) FROM produtos), (SELECT max(id) FROM produtos), now(), now())",
     },
     TabelaDeLoja {
+        nome: "versoes_do_catalogo",
+        inserir: "INSERT INTO versoes_do_catalogo (tenant_id, versao, updated_at) VALUES ($1, 1, now())
+                  ON CONFLICT (tenant_id) DO UPDATE SET versao = versoes_do_catalogo.versao + 1",
+    },
+    TabelaDeLoja {
         nome: "agentes_impressao",
         inserir: "INSERT INTO agentes_impressao (tenant_id, nome, segredo_hash, created_at, updated_at)
                   VALUES ($1, 'Agente de cruzamento', repeat('0', 64), now(), now())",
