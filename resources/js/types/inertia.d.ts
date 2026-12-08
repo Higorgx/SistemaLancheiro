@@ -15,6 +15,36 @@ export interface Loja {
 /** Chaves de perfil da matriz de permissões (docs/requisitos.md). */
 export type ChavePerfil = 'proprietario' | 'gerente' | 'vendedor' | 'contador';
 
+/** Permissões da matriz (src/permissoes.rs). Na página servem só para esconder o que a pessoa não pode usar. */
+export type Permissao =
+    | 'assinatura'
+    | 'configuracao'
+    | 'impressoras'
+    | 'pix_alterar'
+    | 'dados_fiscais_editar'
+    | 'usuarios_gerenciar'
+    | 'vendedores_gerenciar'
+    | 'lucro_ver'
+    | 'vendas_ver_todas'
+    | 'vendas_criar'
+    | 'caixa_operar'
+    | 'produtos_ver'
+    | 'produtos_editar'
+    | 'estoque_ver'
+    | 'estoque_editar'
+    | 'financeiro_ver'
+    | 'financeiro_lancar'
+    | 'fiscal_emitir'
+    | 'fiscal_cancelar'
+    | 'fiscal_exportar'
+    | 'desconto'
+    | 'cancelar'
+    | 'estornar'
+    | 'reabrir'
+    | 'reimprimir'
+    | 'relatorios_ver'
+    | 'relatorios_exportar';
+
 export interface PerfilNaLoja {
     chave: ChavePerfil | null;
     nome: string;
@@ -28,6 +58,7 @@ declare module '@inertiajs/core' {
                 loja: Loja | null;
                 lojas: Loja[];
                 perfil: PerfilNaLoja | null;
+                permissoes: Permissao[];
                 caixa: string | null;
             };
             status: string | null;

@@ -28,7 +28,7 @@ import { useMudouDeConexao, useOnline } from '@/conexao';
 import { usePendentes } from '@/fila';
 import { esquecerPaginasGuardadas } from '@/pwa';
 import { useTema, type Tema } from '@/tema';
-import type { ChavePerfil } from '@/types/inertia';
+import type { Permissao } from '@/types/inertia';
 
 type Grupo = 'Operação' | 'Catálogo' | 'Estoque' | 'Clientes' | 'Financeiro' | 'Relatórios' | 'Configurações';
 
@@ -37,8 +37,8 @@ interface Item {
     rotulo: string;
     icone: LucideIcon;
     grupo?: Grupo;
-    /** Perfis que veem o item; sem a lista, todos. Segue a matriz de permissões de docs/requisitos.md. */
-    perfis?: ChavePerfil[];
+    /** Permissão que mostra o item; sem ela, todos veem. O servidor confere de novo na rota. */
+    permissao?: Permissao;
 }
 
 const GRUPOS: Grupo[] = ['Operação', 'Catálogo', 'Estoque', 'Clientes', 'Financeiro', 'Relatórios', 'Configurações'];
@@ -46,28 +46,26 @@ const GRUPOS: Grupo[] = ['Operação', 'Catálogo', 'Estoque', 'Clientes', 'Fina
 // Só telas que existem (sem link morto). Cada tela nova entra aqui, no grupo dela.
 const ITENS: Item[] = [
     { href: '/', rotulo: 'Painel', icone: LayoutDashboard },
-    // Contador não cria venda nem opera caixa.
     {
         href: '/pdv',
         rotulo: 'PDV',
         icone: ShoppingBasket,
         grupo: 'Operação',
-        perfis: ['proprietario', 'gerente', 'vendedor'],
+        permissao: 'vendas_criar',
     },
-    // Configuração geral é só do Proprietário (RN-14).
     {
         href: '/configuracoes',
         rotulo: 'Configurações',
         icone: Settings,
         grupo: 'Configurações',
-        perfis: ['proprietario'],
+        permissao: 'configuracao',
     },
 ];
 
 /** Itens que a pessoa pode abrir na loja ativa. */
 export function useItensVisiveis(): Item[] {
-    const perfil = usePage().props.auth.perfil?.chave;
-    return ITENS.filter((item) => !item.perfis || (perfil != null && item.perfis.includes(perfil)));
+    const permissoes = usePage().props.auth.permissoes;
+    return ITENS.filter((item) => !item.permissao || permissoes.includes(item.permissao));
 }
 
 /** Pode abrir a tela deste endereço? Para mostrar o botão do próximo passo só a quem pode. */

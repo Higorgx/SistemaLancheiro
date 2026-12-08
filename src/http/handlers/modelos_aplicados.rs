@@ -5,9 +5,10 @@ use laravel::inertia;
 use laravel::prelude::*;
 use laravel::validation::ValidatesRequest;
 
-use crate::acesso::loja_ativa;
+use crate::acesso::{autorizar, loja_ativa};
 use crate::http::handlers::configuracoes;
 use crate::models::Modelo;
+use crate::permissoes::Permissao;
 use crate::tenant::em_loja;
 
 #[laravel::input]
@@ -17,7 +18,7 @@ pub struct AplicarModelo {
 
 impl ValidatesRequest for AplicarModelo {
     async fn authorize(request: &Request) -> laravel::Result<bool> {
-        configuracoes::so_proprietario(request).await
+        autorizar(request, Permissao::Configuracao).await
     }
 }
 

@@ -7,8 +7,9 @@ use laravel::prelude::*;
 use laravel::validation::ValidatesRequest;
 use serde_json::json;
 
-use crate::acesso::{exigir_proprietario, loja_ativa};
+use crate::acesso::{autorizar, exigir, loja_ativa};
 use crate::models::{ConfiguracaoLoja, Loja, Modulos, User};
+use crate::permissoes::Permissao;
 use crate::tenant::{em_loja, na_plataforma};
 
 #[laravel::input]
@@ -23,19 +24,12 @@ pub struct AlterarConfiguracao {
 // A permissão vem antes da validação: quem não é Proprietário recebe 403, nunca os erros do formulário.
 impl ValidatesRequest for AlterarConfiguracao {
     async fn authorize(request: &Request) -> laravel::Result<bool> {
-        so_proprietario(request).await
+        autorizar(request, Permissao::Configuracao).await
     }
 }
 
-/// `authorize` dos formulários de configuração: 401 sem login, 403 sem ser Proprietário (RN-14).
-pub async fn so_proprietario(request: &Request) -> laravel::Result<bool> {
-    let usuario = request.user::<User>().await?.ok_or_else(|| laravel::abort(401))?;
-    exigir_proprietario(usuario.id).await?;
-    Ok(true)
-}
-
 pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
-    exigir_proprietario(usuario.id).await?;
+    exigir(usuario.id, Permissao::Configuracao).await?;
     let loja = loja_ativa()?;
     let (nome, configuracao) = em_loja(loja, async |_| {
         let nome = Loja::find(loja).await?.ok_or_else(|| laravel::abort(404))?.nome;
@@ -62,7 +56,7 @@ pub async fn update(
     usuario: Authenticated<User>,
     Valid(dados): Valid<AlterarConfiguracao>,
 ) -> laravel::Result<Redirect> {
-    exigir_proprietario(usuario.id).await?;
+    exigir(usuario.id, Permissao::Configuracao).await?;
     let loja = loja_ativa()?;
     let telefone = dados.telefone.filter(|telefone| !telefone.trim().is_empty());
     let modulos = serde_json::to_string(&dados.modulos)?;

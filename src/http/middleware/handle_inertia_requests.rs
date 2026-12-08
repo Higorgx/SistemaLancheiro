@@ -15,7 +15,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let usuario: Option<User> = request.user().await?;
         let Some(usuario) = usuario else {
             return Ok(props! {
-                auth => json!({ "usuario": null, "loja": null, "lojas": [], "perfil": null, "caixa": null }),
+                auth => json!({ "usuario": null, "loja": null, "lojas": [], "perfil": null, "permissoes": [], "caixa": null }),
                 status => status,
             });
         };
@@ -33,6 +33,8 @@ impl inertia::Middleware for HandleInertiaRequests {
                 "usuario": { "id": usuario.id, "nome": usuario.name, "email": usuario.email },
                 "loja": loja,
                 "lojas": lojas,
+                // Só para esconder botões (H19 CA3); o servidor confere de novo em cada rota.
+                "permissoes": perfil.as_ref().map(|perfil| perfil.permissoes()).unwrap_or(&[]),
                 "perfil": perfil,
                 "caixa": null,
             }),

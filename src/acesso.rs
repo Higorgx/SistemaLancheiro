@@ -4,6 +4,8 @@ use laravel::db;
 use laravel::str::Uuid;
 use serde::Serialize;
 
+use crate::models::User;
+use crate::permissoes::{Permissao, da_matriz};
 use crate::tenant::{em_loja, na_plataforma};
 
 /// Chave da sessão com o id da loja escolhida.
@@ -68,21 +70,27 @@ pub async fn perfil_na_loja(loja: i64, usuario_id: i64) -> laravel::Result<Optio
     .await
 }
 
-/// 403 se o perfil da pessoa na loja ativa não for um dos `chaves` (matriz de permissões).
-async fn exigir_perfil(usuario_id: u64, chaves: &[&str]) -> laravel::Result<()> {
-    let perfil = perfil_na_loja(loja_ativa()?, usuario_id as i64).await?;
-    match perfil.and_then(|perfil| perfil.chave) {
-        Some(chave) if chaves.contains(&chave.as_str()) => Ok(()),
-        _ => Err(laravel::abort(403)),
+impl PerfilNaLoja {
+    /// Perfil padrão segue a matriz; perfil criado pela loja ainda não tem permissão (H22).
+    pub fn permissoes(&self) -> &'static [Permissao] {
+        self.chave.as_deref().map(da_matriz).unwrap_or(&[])
     }
 }
 
-/// Só quem vende abre o PDV: o Contador não cria venda nem opera caixa (matriz de permissões).
-pub async fn exigir_quem_vende(usuario_id: u64) -> laravel::Result<()> {
-    exigir_perfil(usuario_id, &["proprietario", "gerente", "vendedor"]).await
+/// Único ponto de verificação de permissão (H19 CA2): 403 sem dados se o perfil da pessoa na loja
+/// ativa não tiver `permissao`.
+pub async fn exigir(usuario_id: u64, permissao: Permissao) -> laravel::Result<()> {
+    let perfil = perfil_na_loja(loja_ativa()?, usuario_id as i64).await?;
+    if perfil.is_some_and(|perfil| perfil.permissoes().contains(&permissao)) {
+        Ok(())
+    } else {
+        Err(laravel::abort(403))
+    }
 }
 
-/// Configuração geral da loja é só do Proprietário (RN-14).
-pub async fn exigir_proprietario(usuario_id: u64) -> laravel::Result<()> {
-    exigir_perfil(usuario_id, &["proprietario"]).await
+/// `exigir` para o `authorize` de um formulário, que roda antes da validação.
+pub async fn autorizar(request: &laravel::http::Request, permissao: Permissao) -> laravel::Result<bool> {
+    let usuario = request.user::<User>().await?.ok_or_else(|| laravel::abort(401))?;
+    exigir(usuario.id, permissao).await?;
+    Ok(true)
 }

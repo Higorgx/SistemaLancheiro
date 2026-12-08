@@ -10,13 +10,19 @@ pub async fn criar_loja(nome: &str) -> laravel::Result<Loja> {
     na_plataforma(async move |_| create!(Loja { nome: nome }).await).await
 }
 
+/// Perfil com o nome de um perfil padrão ganha a chave dele (e as permissões da matriz); outro nome
+/// vira perfil criado pela loja, sem chave.
 pub async fn criar_perfil(loja_id: i64, nome: &str) -> laravel::Result<Perfil> {
+    let chave = app::models::PERFIS_PADRAO
+        .iter()
+        .find(|(_, padrao)| *padrao == nome)
+        .map(|(chave, _)| chave.to_string());
     let nome = nome.to_string();
     em_loja(loja_id, async move |_| {
         create!(Perfil {
             tenant_id: loja_id,
             nome: nome,
-            chave: None::<String>,
+            chave: chave,
         })
         .await
     })

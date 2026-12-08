@@ -4,10 +4,13 @@
 //! novo efeito. Evento que o servidor não sabe aplicar fica `rejeitado` com motivo: nada some.
 
 use laravel::db::{self, AnyTransaction};
+use laravel::http::Request;
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
+use laravel::validation::ValidatesRequest;
 use serde::Serialize;
 
+use crate::permissoes::Permissao;
 use crate::tenant::em_loja;
 
 #[laravel::input]
@@ -25,10 +28,16 @@ pub struct EventoDoAparelho {
 }
 
 #[laravel::input]
-#[validate(authenticated)]
 pub struct LoteDeEventos {
     #[validate(required, max_items(100))]
     pub eventos: Vec<EventoDoAparelho>,
+}
+
+// Eventos do aparelho são vendas: só quem cria venda sincroniza (matriz de permissões).
+impl ValidatesRequest for LoteDeEventos {
+    async fn authorize(request: &Request) -> laravel::Result<bool> {
+        crate::acesso::autorizar(request, Permissao::VendasCriar).await
+    }
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq, db::FromRow)]
