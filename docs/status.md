@@ -4,8 +4,8 @@ Atualizado em: 2026-12-08
 Etapa atual: execução — Fase 7 (Etapa C)
 Versão da arquitetura: 0.4, revisada em 2026-12-07 (Pix pela chave, D-23; serviço de WhatsApp por QR Code, D-17)
 Último gate aprovado: Gate 6 em 2026-12-07 (Gates 4 e 5 com aprovação antecipada conferida)
-Última história concluída: H49 (cliente na venda e histórico de compras). H42 parcial (C-010): cupom fiscal, retirada e pré-conta ainda não são gerados; entram nas F13, F10 e F11
-Em andamento: Fase 7 (H47 a H51, cliente e correções de venda; H47 a H49 feitas). Fases 0 a 6 fechadas com as tags `fase-0` a `fase-6` (relatórios em `docs/relatorios/`).
+Última história concluída: H50 (exportar e excluir dados do cliente). H42 parcial (C-010): cupom fiscal, retirada e pré-conta ainda não são gerados; entram nas F13, F10 e F11
+Em andamento: Fase 7 (H47 a H51, cliente e correções de venda; H47 a H50 feitas). Fases 0 a 6 fechadas com as tags `fase-0` a `fase-6` (relatórios em `docs/relatorios/`).
 Bloqueios: nenhum
 - D-07 não está bloqueada: prova offline 3/3 e atualização adiada 3/3 (`docs/provas/service-worker.md`).
 - D-05 (tempo real em produção) segue [A], adiada pelo usuário; desenvolvimento usa Reverb local.
@@ -28,13 +28,13 @@ Ambiente desta máquina:
 - Agente de impressão: `cargo run --release --example agente_impressao` com as variáveis descritas em `examples/agente_impressao.rs` (na primeira vez, `LANCHEIRO_CODIGO` gerado na tela Impressoras); impressora simulada grava ESC/POS no arquivo de `LANCHEIRO_SAIDA`.
 - E-mail: só no log por padrão; envio real com `LANCHEIRO_EMAIL_REAL=sim` no `.env` (Resend em modo de teste), nunca para domínio de exemplo (`.test`) e nunca nos testes (`src/email.rs`, `tests/integracao/servicos_externos.rs`). Testes Rust exigem `.env.testing`. Produção: PU-015.
 - Testes de navegador novos rodam em loja própria (`lojaPropria` em `e2e/ajuda.ts`, C-011).
-- Clientes: `clientes` e `enderecos_de_cliente` (chave composta), venda com `cliente_id` opcional (evento `venda_criada`); página `/clientes/{cliente}` com endereços e compras (vendedor vê só as próprias vendas). Fiado fora do MVP (RN-10).
+- Clientes: `clientes` e `enderecos_de_cliente` (chave composta), venda com `cliente_id` opcional (evento `venda_criada`); página `/clientes/{cliente}` com endereços e compras (vendedor vê só as próprias vendas). Fiado fora do MVP (RN-10). Exportação e exclusão (anonimização) só pelo Proprietário (D-44).
 - Documentação do framework instalado: `~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/laravel-rust-0.2.0/docs`.
 
 Requisito novo (2026-12-07): RF-17 com conexão de WhatsApp por QR Code (D-17), histórias H95 a H98 na Fase 11. A mensagem do usuário chegou cortada em "Testes automáticos do"; ver diário.
 Requisito novo (2026-12-07): Pix em dois modos por loja (RN-15, RN-16, D-23). Modo 1 (Pix pela chave) entra no RF-10 e na Fase 5 como H100 a H102; modo 2 é o RF-11 da Fase 12. PRD 1.3, arquitetura 0.4. E-mail real dos avisos: PU-015.
 
 Próximos passos:
-  1. Fase 7: H50 e H51 (LGPD do cliente; cancelamento, estorno, devolução e reabertura na H51), com o painel lateral de autorização (C-008), que também recebe o descarte de impressão.
+  1. Fase 7: H51 (cancelamento, estorno, devolução e reabertura), com o painel lateral de autorização (C-008), que também recebe o descarte de impressão.
   2. Pendências replanejadas: C-005 na F9, C-010 nas F10, F11 e F13, PU-016 (desconto sem história) com o usuário.
 Versões: PRD 1.3 · arquitetura 0.4 · Laravel for Rust 0.2.0

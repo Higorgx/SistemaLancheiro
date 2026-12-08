@@ -16,6 +16,7 @@ pub mod documentos_ativos;
 pub mod enderecos_de_cliente;
 pub mod estacoes;
 pub mod estacoes_das_categorias;
+pub mod exportacoes_de_cliente;
 pub mod fechamentos_de_caixa;
 pub mod grupos_de_opcoes;
 pub mod impressoes;

@@ -57,9 +57,12 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     // Clientes para vincular à venda (H49); a lista vai com a página, que o aparelho guarda para
     // vender sem internet.
     let clientes = em_loja(loja, async |tx| {
-        db::query!(tx, "SELECT id, nome, telefone FROM clientes ORDER BY nome, id")
-            .select_as::<ClienteDoPdv>()
-            .await
+        db::query!(
+            tx,
+            "SELECT id, nome, telefone FROM clientes WHERE anonimizado_em IS NULL ORDER BY nome, id"
+        )
+        .select_as::<ClienteDoPdv>()
+        .await
     })
     .await?;
     Ok(inertia::render(

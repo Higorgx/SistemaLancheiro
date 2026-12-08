@@ -1,12 +1,14 @@
 // H49: cliente na venda e histórico (RF-25 CA4 e CA5, RN-10). A venda chega pelo evento
 // `venda_criada`, do PDV na hora ou da fila do aparelho depois (mesmo caminho).
 
+use crate::comum;
+
 use app::seeders::SENHA_DEMONSTRACAO;
 use app::tenant::{em_loja, na_plataforma};
 use laravel::db;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 async fn entrar(app: &Application, email: &str) -> TestResponse {
     app.post("/login")
@@ -40,51 +42,6 @@ async fn criar_cliente(loja: i64, nome: &str) -> laravel::Result<i64> {
     .expect("cliente"))
 }
 
-/// Envia uma venda de um refrigerante (R$ 7,00) com o cliente informado e devolve o resultado.
-async fn vender(
-    app: &Application,
-    sessao: &TestResponse,
-    loja: i64,
-    uuid: &str,
-    numero: &str,
-    cliente: Option<i64>,
-) -> Value {
-    let catalogo: Value = {
-        let resposta = app.get("/sync/catalogo").with_cookies_from(sessao).await;
-        resposta.assert_ok();
-        resposta.json()
-    };
-    let refri = catalogo["produtos"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|produto| produto["nome"] == "Refrigerante lata")
-        .and_then(|produto| produto["id"].as_i64())
-        .unwrap();
-    let evento = json!({
-        "id": uuid,
-        "loja": loja,
-        "tipo": "venda_criada",
-        "aparelho": "A1B2",
-        "sequencia": 1,
-        "criado_em": "2026-12-08T12:00:00-03:00",
-        "dados": {
-            "numero": numero,
-            "catalogo_versao": catalogo["versao"],
-            "total_centavos": 700,
-            "itens": [{ "produto_id": refri, "quantidade": 1, "preco_centavos": 700 }],
-            "cliente_id": cliente,
-        },
-    });
-    let resposta = app
-        .post("/sync/eventos")
-        .with_cookies_from(sessao)
-        .json(&json!({ "eventos": [evento] }))
-        .await;
-    resposta.assert_ok();
-    resposta.json()[0].clone()
-}
-
 async fn clientes_das_vendas(loja: i64) -> laravel::Result<Vec<(String, Option<i64>)>> {
     em_loja(loja, async |tx| {
         db::query!(tx, "SELECT numero, cliente_id FROM vendas ORDER BY id")
@@ -114,7 +71,7 @@ async fn venda_registra_o_cliente_vinculado(app: Application) -> laravel::Result
         .equals("clientes.0.nome", "Ana Paula")
         .equals("clientes.0.telefone", "11987654321");
 
-    let com_cliente = vender(
+    let com_cliente = comum::vender(
         &app,
         &vendedor,
         ze,
@@ -124,7 +81,7 @@ async fn venda_registra_o_cliente_vinculado(app: Application) -> laravel::Result
     )
     .await;
     assert_eq!(com_cliente["estado"], "confirmado", "{com_cliente}");
-    let sem_cliente = vender(
+    let sem_cliente = comum::vender(
         &app,
         &vendedor,
         ze,
@@ -134,7 +91,7 @@ async fn venda_registra_o_cliente_vinculado(app: Application) -> laravel::Result
     )
     .await;
     assert_eq!(sem_cliente["estado"], "confirmado", "{sem_cliente}");
-    let outra_loja = vender(
+    let outra_loja = comum::vender(
         &app,
         &vendedor,
         ze,
@@ -168,7 +125,7 @@ async fn historico_lista_compras_sem_indicacao_de_fiado(app: Application) -> lar
         ("0195f4a0-0000-7000-8000-0000000004b3", "A1B2-0013", ana),
     ] {
         assert_eq!(
-            vender(&app, &dono, ze, uuid, numero, Some(cliente)).await["estado"],
+            comum::vender(&app, &dono, ze, uuid, numero, Some(cliente)).await["estado"],
             "confirmado"
         );
     }
@@ -208,7 +165,7 @@ async fn vendedor_ve_so_as_proprias_vendas_no_historico(app: Application) -> lar
     let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
     let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
     assert_eq!(
-        vender(
+        comum::vender(
             &app,
             &vendedor,
             ze,
@@ -220,7 +177,7 @@ async fn vendedor_ve_so_as_proprias_vendas_no_historico(app: Application) -> lar
         "confirmado"
     );
     assert_eq!(
-        vender(
+        comum::vender(
             &app,
             &gerente,
             ze,

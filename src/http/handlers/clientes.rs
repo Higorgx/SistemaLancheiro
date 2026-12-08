@@ -1,4 +1,4 @@
-//! Clientes da loja (H47 a H49, RF-25 CA1 a CA5). Quem vende cadastra e consulta (Proprietário, Gerente e
+//! Clientes da loja (H47 a H50, RF-25, RNF-10). Quem vende cadastra e consulta (Proprietário, Gerente e
 //! Vendedor, D-42); o contador não vê dado pessoal de cliente.
 
 use laravel::auth::Authenticated;
@@ -10,7 +10,7 @@ use laravel::time::Timestamp;
 use laravel::validation::{ValidatesRequest, invalid};
 use serde::Serialize;
 
-use crate::acesso::{autorizar, exigir, loja_ativa};
+use crate::acesso::{autorizar, exigir, loja_ativa, perfil_na_loja};
 use crate::clientes::{validar_documento, validar_telefone};
 use crate::http::handlers::reimpressoes;
 use crate::models::User;
@@ -65,7 +65,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     let clientes = em_loja(loja_ativa()?, async |tx| {
         db::query!(
             tx,
-            "SELECT id, nome, telefone, documento FROM clientes ORDER BY nome, id"
+            "SELECT id, nome, telefone, documento FROM clientes WHERE anonimizado_em IS NULL ORDER BY nome, id"
         )
         .select_as::<Cliente>()
         .await
@@ -81,12 +81,16 @@ pub async fn show(usuario: Authenticated<User>, Params(id): Params<i64>) -> lara
     let loja = loja_ativa()?;
     let usuario_id = usuario.id as i64;
     let so_proprias = reimpressoes::so_proprios(loja, usuario_id).await?;
+    let pode_gerir_dados = e_proprietario(loja, usuario_id).await?;
     let encontrado = em_loja(loja, async |tx| {
-        let cliente = db::query!(tx, "SELECT id, nome, telefone, documento FROM clientes WHERE id = {id}")
-            .select_as::<Cliente>()
-            .await?
-            .into_iter()
-            .next();
+        let cliente = db::query!(
+            tx,
+            "SELECT id, nome, telefone, documento FROM clientes WHERE id = {id} AND anonimizado_em IS NULL"
+        )
+        .select_as::<Cliente>()
+        .await?
+        .into_iter()
+        .next();
         let Some(cliente) = cliente else {
             return Ok(None);
         };
@@ -111,7 +115,10 @@ pub async fn show(usuario: Authenticated<User>, Params(id): Params<i64>) -> lara
     let Some((cliente, enderecos, compras)) = encontrado else {
         laravel::abort!(404);
     };
-    Ok(inertia::render("Clientes/Show", props! { cliente, enderecos, compras }))
+    Ok(inertia::render(
+        "Clientes/Show",
+        props! { cliente, enderecos, compras, pode_gerir_dados },
+    ))
 }
 
 pub async fn store(Valid(dados): Valid<DadosDoCliente>) -> laravel::Result<Redirect> {
@@ -136,5 +143,57 @@ pub async fn store(Valid(dados): Valid<DadosDoCliente>) -> laravel::Result<Redir
     })
     .await?;
     inertia::flash("aviso", format!("Cliente {nome} cadastrado."))?;
+    Ok(redirect!(index))
+}
+
+/// Exportar e excluir dados de cliente é só do Proprietário (H50, RNF-10, D-44).
+pub async fn e_proprietario(loja: i64, usuario_id: i64) -> laravel::Result<bool> {
+    Ok(perfil_na_loja(loja, usuario_id)
+        .await?
+        .is_some_and(|perfil| perfil.chave.as_deref() == Some("proprietario")))
+}
+
+/// Exclui os dados pessoais (H50 CA2): nome, telefone, documento e endereços somem; as vendas ficam,
+/// ligadas ao cliente anonimizado; a auditoria registra quem, quando e qual cliente, sem os dados.
+pub async fn destroy(usuario: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Redirect> {
+    exigir(usuario.id, Permissao::VendasCriar).await?;
+    let loja = loja_ativa()?;
+    let usuario_id = usuario.id as i64;
+    if !e_proprietario(loja, usuario_id).await? {
+        laravel::abort!(403);
+    }
+    let anonimizados = em_loja(loja, async |tx| {
+        let anonimizados = db::query!(
+            tx,
+            "UPDATE clientes SET nome = 'Cliente excluído', telefone = NULL, documento = NULL,
+                                 anonimizado_em = now(), updated_at = now()
+             WHERE id = {id} AND anonimizado_em IS NULL"
+        )
+        .update()
+        .await?;
+        if anonimizados == 0 {
+            return Ok(0);
+        }
+        db::query!(tx, "DELETE FROM enderecos_de_cliente WHERE cliente_id = {id}")
+            .delete()
+            .await?;
+        let motivo = format!("Dados pessoais do cliente {id} excluídos (LGPD); as vendas continuam sem eles.");
+        db::query!(
+            tx,
+            "INSERT INTO auditorias (tenant_id, acao, usuario_id, autorizador_id, motivo, created_at, updated_at)
+             VALUES ({loja}, 'cliente_dados_excluidos', {usuario_id}, {usuario_id}, {motivo}, now(), now())"
+        )
+        .insert()
+        .await?;
+        Ok(anonimizados)
+    })
+    .await?;
+    if anonimizados == 0 {
+        laravel::abort!(404);
+    }
+    inertia::flash(
+        "aviso",
+        "Dados do cliente excluídos. As vendas continuam, sem os dados pessoais.",
+    )?;
     Ok(redirect!(index))
 }

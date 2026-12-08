@@ -1,6 +1,8 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, router } from '@inertiajs/react';
+import { useState } from 'react';
 
-import { Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Vazio } from '@/components/ui';
+import { Confirmacao } from '@/components/retorno';
+import { Botao, CabecalhoPagina, Campo, classesDeBotao, FocoNoPrimeiroErro, Vazio } from '@/components/ui';
 import { data, documento, hora, reais, telefone } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 import type { Cliente } from '@/pages/Clientes/Index';
@@ -25,11 +27,14 @@ export default function ClienteComEnderecos({
     cliente,
     enderecos,
     compras,
+    pode_gerir_dados: podeGerirDados,
 }: {
     cliente: Cliente;
     enderecos: Endereco[];
     compras: Compra[];
+    pode_gerir_dados: boolean;
 }) {
+    const [excluindo, setExcluindo] = useState(false);
     const apoio = [telefone(cliente.telefone), cliente.documento && documento(cliente.documento)]
         .filter(Boolean)
         .join(', ');
@@ -40,7 +45,35 @@ export default function ClienteComEnderecos({
                 titulo={cliente.nome}
                 caminho={[{ rotulo: 'Clientes', href: '/clientes' }, { rotulo: cliente.nome }]}
                 apoio={apoio}
+                acao={
+                    podeGerirDados && (
+                        <div className="flex flex-wrap gap-3">
+                            <a href={`/clientes/${cliente.id}/exportacao`} download className={classesDeBotao()}>
+                                Exportar dados
+                            </a>
+                            <Botao variante="destrutivo" onClick={() => setExcluindo(true)}>
+                                Excluir dados
+                            </Botao>
+                        </div>
+                    )
+                }
             />
+            <Confirmacao
+                aberta={excluindo}
+                aoMudar={setExcluindo}
+                titulo={`Excluir os dados de ${cliente.nome}?`}
+                confirmar="Excluir dados"
+                cancelar="Manter dados"
+                aoConfirmar={() => {
+                    setExcluindo(false);
+                    router.delete(`/clientes/${cliente.id}`);
+                }}
+            >
+                <p>
+                    Nome, telefone, CPF ou CNPJ e endereços somem e não voltam. As vendas continuam, sem os dados
+                    pessoais. A exclusão fica registrada na auditoria.
+                </p>
+            </Confirmacao>
             <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                 <section aria-labelledby="enderecos" className="flex flex-col gap-3">
                     <h2 id="enderecos" className="placa text-secao">

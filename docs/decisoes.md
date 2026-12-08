@@ -679,3 +679,19 @@ Alternativas:
 
 Afeta comportamento visível? Sim: página do cliente com a lista e o formulário de endereços.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+
+## D-44 [A] Exportação e exclusão de dados do cliente
+Contexto: a H50 (RNF-10) pede que o Proprietário exporte os dados do cliente e que a exclusão anonimize o cadastro, mantenha as vendas e fique na auditoria. Não diz quem mais pode excluir nem o que acontece com o cliente depois.
+
+Decisão:
+- Só o Proprietário exporta e exclui (o CA1 nomeia o Proprietário; excluir é mais grave que exportar). Gerente, Vendedor e Contador recebem 403.
+- A exportação é um arquivo `cliente-{id}.json` com o cadastro, os endereços e as compras com os itens; cada exportação vira uma linha de auditoria.
+- A exclusão troca o nome por "Cliente excluído", apaga telefone, documento e endereços e marca `anonimizado_em`; as vendas continuam ligadas ao registro anônimo.
+- O cliente excluído some da lista, da página do cliente e do PDV; excluir ou exportar de novo responde 404.
+- A auditoria guarda quem fez, quando e o número do cliente, sem nenhum dado pessoal.
+
+Alternativas:
+- Deixar o Gerente excluir: amplia o acesso a uma ação que não volta atrás.
+- Apagar a linha do cliente e soltar as vendas: perde o vínculo que a obrigação fiscal pode pedir.
+
+Afeta comportamento visível? Sim: botões "Exportar dados" e "Excluir dados" na página do cliente, só para o Proprietário.

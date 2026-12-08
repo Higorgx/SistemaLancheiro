@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 13:33",
+  "atualizado_em": "08/12/2026 às 14:40",
   "agora": {
-    "titulo": "47 de 97 histórias feitas (48%), mais a H42 parcial. Sem as fases que esperam você: 47 de 84 (56%).",
-    "resumo": "Fase 7 em andamento (cliente e correções de venda): H47 cadastro de cliente, H48 endereços e H49 cliente na venda com o histórico de compras, sem fiado. Antes da H48, a suíte foi otimizada: de 523 s para 152 s (navegador de 421 s para 115 s), com o conjunto rápido por história em 27 s. Auditoria de segredos em todo o histórico do Git: nada encontrado. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: H50, exportar e excluir dados do cliente."
+    "titulo": "48 de 97 histórias feitas (49%), mais a H42 parcial. Sem as fases que esperam você: 48 de 84 (57%).",
+    "resumo": "Fase 7 em andamento (cliente e correções de venda): H47 cadastro de cliente, H48 endereços, H49 cliente na venda e H50 exportação e exclusão dos dados do cliente (LGPD), só pelo Proprietário e com auditoria. O cadastro de cliente (RF-25) está completo. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: H51, cancelar, estornar, devolver e reabrir venda."
   },
   "etapas": [
     {
@@ -307,6 +307,11 @@
         "nome": "Auditoria de segredos no Git",
         "estado": "feita",
         "detalhe": "Todo o histórico conferido: nenhum .env, chave do Resend, senha de e-mail ou de banco em commit."
+      },
+      {
+        "nome": "H50 Dados do cliente (LGPD)",
+        "estado": "feita",
+        "detalhe": "O Proprietário baixa os dados do cliente em JSON e pode excluí-los: nome, telefone, documento e endereços somem, as vendas ficam; cada ação vai para a auditoria sem dado pessoal (D-44)."
       }
     ]
   },
@@ -557,7 +562,7 @@
     {
       "id": "RF-25",
       "nome": "Cadastrar cliente",
-      "estado": "andamento"
+      "estado": "feito"
     }
   ],
   "decisoes": [
@@ -818,9 +823,19 @@
       "nome": "Endereço do cliente opcional",
       "aprovada": true,
       "detalhe": "Aceita pelo usuário: o cliente pode não ter endereço; pedido de entrega exige endereço pelo RF-05 CA1, na H68."
+    },
+    {
+      "id": "D-44",
+      "nome": "Exportar e excluir dados do cliente",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: só o Proprietário exporta e exclui; a exclusão anonimiza e mantém as vendas; o cliente excluído some das telas e do PDV."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 14:40",
+      "o_que": "H50 feita: exportação e exclusão dos dados do cliente, com auditoria sem dado pessoal."
+    },
     {
       "quando": "08/12 13:33",
       "o_que": "H48 e H49 feitas (endereços do cliente; cliente na venda e histórico sem fiado). Suíte otimizada de 523 s para 152 s e auditoria de segredos sem achado."

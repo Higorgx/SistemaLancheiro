@@ -5,9 +5,9 @@ use laravel::prelude::*;
 use crate::http::handlers::{
     agentes, cadastro, caixas, categorias, chave_pix, clientes, codigos_de_login, codigos_de_pareamento, configuracoes,
     convites, convites_aceitos, cozinha, descartes_de_impressao, documentos_ativos, enderecos_de_cliente, estacoes,
-    estacoes_das_categorias, fechamentos_de_caixa, grupos_de_opcoes, impressoes, impressoes_pix, impressoras,
-    itens_do_combo, lojas, lojas_ativas, modelos_aplicados, novas_tentativas_de_impressao, ordem_das_categorias,
-    painel, pdv, pedidos_prontos, perfis, pontos_de_impressao, produtos, reimpressoes, seguranca,
+    estacoes_das_categorias, exportacoes_de_cliente, fechamentos_de_caixa, grupos_de_opcoes, impressoes,
+    impressoes_pix, impressoras, itens_do_combo, lojas, lojas_ativas, modelos_aplicados, novas_tentativas_de_impressao,
+    ordem_das_categorias, painel, pdv, pedidos_prontos, perfis, pontos_de_impressao, produtos, reimpressoes, seguranca,
     separacao_por_estacao, sessions, sync_catalogo, sync_eventos, usuarios,
 };
 use crate::http::middleware::exigir_loja;
@@ -77,6 +77,8 @@ pub fn routes(route: &mut Router) {
             route.get("/clientes", clientes::index);
             route.post("/clientes", clientes::store);
             route.get("/clientes/{cliente}", clientes::show);
+            route.delete("/clientes/{cliente}", clientes::destroy);
+            route.get("/clientes/{cliente}/exportacao", exportacoes_de_cliente::show);
             route.post("/clientes/{cliente}/enderecos", enderecos_de_cliente::store);
             route.get("/categorias", categorias::index);
             route.post("/categorias", categorias::store);

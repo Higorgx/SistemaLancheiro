@@ -74,6 +74,8 @@ Lacuna: as rotas das Fases 2 a 6 não foram registradas aqui; a fonte delas é `
 | POST `/clientes` | clientes::store | nome, telefone, documento opcional | cliente salvo só com os dígitos; redirect `/clientes` | nome ou telefone vazio; telefone, CPF ou CNPJ inválido (erro no campo); 403 para o contador | RF-25 |
 | GET `/clientes/{cliente}` | clientes::show | — | página `Clientes/Show` com `cliente`, `enderecos` (id, logradouro, numero, bairro, cidade, referencia) e `compras` (id, numero, total_centavos, criada_no_aparelho_em; quem não tem `vendas_ver_todas` vê só as próprias) | 404 para cliente de outra loja; 403 para o contador | RF-25 |
 | POST `/clientes/{cliente}/enderecos` | enderecos_de_cliente::store | logradouro, numero, bairro, cidade, referencia opcional | endereço salvo; redirect `/clientes/{cliente}` | campo obrigatório vazio (erro no campo); 404 para cliente de outra loja; 403 para o contador | RF-25 |
+| DELETE `/clientes/{cliente}` | clientes::destroy | — | dados do cliente anonimizados (nome, telefone, documento, endereços), vendas mantidas, auditoria `cliente_dados_excluidos`; redirect `/clientes` | 403 para quem não é Proprietário; 404 para cliente de outra loja ou já excluído | RNF-10, RF-25 |
+| GET `/clientes/{cliente}/exportacao` | exportacoes_de_cliente::show | — | download `cliente-{id}.json` (cliente, enderecos, compras com itens, exportado_em); auditoria `cliente_dados_exportados` | 403 para quem não é Proprietário; 404 para cliente de outra loja ou já excluído | RNF-10, RF-25 |
 
 ## API JSON para consumidores externos
 
@@ -94,3 +96,4 @@ Exceções futuras:
 | 2026-12-08 | `/clientes` | Cadastro e lista de clientes | H47 |
 | 2026-12-08 | `/clientes/{cliente}` | Página do cliente com vários endereços | H48 |
 | 2026-12-08 | `/pdv`, `/clientes/{cliente}`, evento `venda_criada` | PDV recebe `clientes` e escolhe o cliente da venda (`cliente_id` no evento, rejeitado se não for da loja); página do cliente lista as compras | H49 |
+| 2026-12-08 | `/clientes/{cliente}`, `/clientes/{cliente}/exportacao` | Proprietário exporta e exclui os dados do cliente (D-44); `pode_gerir_dados` na página do cliente | H50 |

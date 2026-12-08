@@ -1,5 +1,4 @@
 //! Testes de integração num binário só: um link em vez de um por arquivo (docs/relatorios/tempo-da-suite.md).
-
 mod acesso;
 mod adaptadores;
 mod agente_impressao;
@@ -29,6 +28,7 @@ mod impressao;
 mod impressoras;
 mod interface;
 mod isolamento;
+mod lgpd_do_cliente;
 mod lojas_novas;
 mod movimentos_do_caixa;
 mod pagamentos;

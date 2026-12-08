@@ -4,6 +4,7 @@ use app::models::{Loja, Perfil, User};
 use app::tenant::{em_loja, na_plataforma};
 use laravel::db;
 use laravel::model::create;
+use laravel::testing::prelude::*;
 
 pub async fn criar_loja(nome: &str) -> laravel::Result<Loja> {
     let nome = nome.to_string();
@@ -89,4 +90,49 @@ pub async fn vincular(usuario: &User, loja_id: i64, perfil: &str) -> laravel::Re
     })
     .await?;
     Ok(())
+}
+
+/// Envia uma venda de um refrigerante (R$ 7,00) com o cliente informado e devolve o resultado.
+pub async fn vender(
+    app: &laravel::Application,
+    sessao: &laravel::testing::TestResponse,
+    loja: i64,
+    uuid: &str,
+    numero: &str,
+    cliente: Option<i64>,
+) -> serde_json::Value {
+    let catalogo: serde_json::Value = {
+        let resposta = app.get("/sync/catalogo").with_cookies_from(sessao).await;
+        resposta.assert_ok();
+        resposta.json()
+    };
+    let refri = catalogo["produtos"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|produto| produto["nome"] == "Refrigerante lata")
+        .and_then(|produto| produto["id"].as_i64())
+        .unwrap();
+    let evento = serde_json::json!({
+        "id": uuid,
+        "loja": loja,
+        "tipo": "venda_criada",
+        "aparelho": "A1B2",
+        "sequencia": 1,
+        "criado_em": "2026-12-08T12:00:00-03:00",
+        "dados": {
+            "numero": numero,
+            "catalogo_versao": catalogo["versao"],
+            "total_centavos": 700,
+            "itens": [{ "produto_id": refri, "quantidade": 1, "preco_centavos": 700 }],
+            "cliente_id": cliente,
+        },
+    });
+    let resposta = app
+        .post("/sync/eventos")
+        .with_cookies_from(sessao)
+        .json(&serde_json::json!({ "eventos": [evento] }))
+        .await;
+    resposta.assert_ok();
+    resposta.json()[0].clone()
 }

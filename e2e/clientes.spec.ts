@@ -102,3 +102,32 @@ test('H49: a venda leva o cliente escolhido no PDV e aparece no histórico dele'
     await expect(compras.first()).toContainText('R$ 7,00');
     await expect(page.getByRole('main')).not.toContainText(/fiado|saldo/i);
 });
+
+test('H50: o proprietário exporta os dados do cliente e depois os exclui', async ({ page }) => {
+    await lojaPropria(page);
+    await page.goto('/clientes');
+    const novo = page.getByRole('region', { name: 'Novo cliente' });
+    await novo.getByLabel('Nome').fill('Diego Lima');
+    await novo.getByLabel('Telefone').fill('(51) 98765-4321');
+    await novo.getByRole('button', { name: 'Cadastrar cliente' }).click();
+    await page.getByRole('region', { name: 'Clientes da loja' }).getByRole('link', { name: 'Diego Lima' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Diego Lima' })).toBeVisible();
+
+    const baixando = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Exportar dados' }).click();
+    const arquivo = await baixando;
+    expect(arquivo.suggestedFilename()).toMatch(/^cliente-\d+\.json$/);
+    const caminho = await arquivo.path();
+    const dados = JSON.parse(await import('node:fs/promises').then((fs) => fs.readFile(caminho, 'utf8')));
+    expect(dados.cliente.nome).toBe('Diego Lima');
+    expect(dados.cliente.telefone).toBe('51987654321');
+
+    await page.getByRole('button', { name: 'Excluir dados' }).click();
+    const confirmacao = page.getByRole('alertdialog', { name: 'Excluir os dados de Diego Lima?' });
+    await confirmacao.getByRole('button', { name: 'Manter dados' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Diego Lima' })).toBeVisible();
+    await page.getByRole('button', { name: 'Excluir dados' }).click();
+    await confirmacao.getByRole('button', { name: 'Excluir dados' }).click();
+    await expect(page.getByText('Dados do cliente excluídos. As vendas continuam, sem os dados pessoais.')).toBeVisible();
+    await expect(page.getByText('Nenhum cliente ainda.')).toBeVisible();
+});
