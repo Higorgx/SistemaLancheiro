@@ -1,6 +1,22 @@
 use laravel::event::Event;
+use laravel::str::Uuid;
 
+/// Pedido confirmado, para a cozinha da própria loja (RF-02, RNF-14). Payload mínimo: o que a tela
+/// precisa para buscar o pedido; os itens vêm da consulta, nunca do canal.
 #[derive(Event)]
-pub struct ExampleEvent {
-    pub id: u64,
+#[event(broadcast(private = "loja.{loja_id}.cozinha"))]
+pub struct PedidoConfirmado {
+    pub(crate) loja_id: i64,
+    pub pedido_id: Uuid,
+    pub numero: String,
+}
+
+impl PedidoConfirmado {
+    pub fn new(loja_id: i64, pedido_id: Uuid, numero: impl Into<String>) -> Self {
+        Self {
+            loja_id,
+            pedido_id,
+            numero: numero.into(),
+        }
+    }
 }

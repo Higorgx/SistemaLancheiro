@@ -2,6 +2,20 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-07 — H11 Tempo real local: canal da cozinha por loja
+
+O que foi feito:
+- Canal privado `loja.{loja}.cozinha` em `src/routes/channels.rs`, autorizado só para quem tem vínculo ativo com a loja (consulta pela plataforma).
+- Evento `PedidoConfirmado` (`src/events/mod.rs`) transmitido no canal da própria loja com payload mínimo (`pedido_id`, `numero`); a loja vai só no nome do canal. Quem dispara o evento é o PDV, a partir da Fase 4.
+- `resources/js/tempo-real.ts`: camada única com Echo (`@laravel/echo-react`, `laravel-echo`, `pusher-js`), ligada só quando o build tem `VITE_REVERB_APP_KEY`. Feature `reverb` do framework habilitada para o servidor local (`laravel reverb:start`); `.env` de desenvolvimento usa `BROADCAST_CONNECTION=reverb` com credenciais locais.
+- Exemplo de evento e ouvinte gerados pelo framework removidos.
+
+Testes: `tests/tempo_real.rs` (CA1 e CA2 autorização do canal com Reverb configurado no teste, inclusive visitante recusado; CA3 `broadcast::fake` com canal e payload exatos; CA4 nenhum arquivo do frontend além de `tempo-real.ts` usa Echo ou Pusher). Suíte completa passou.
+
+Decisões: nenhuma nova; D-05 segue adiada (produção). Não há teste de navegador com Reverb rodando: a latência real fica com a medição de piloto (PU-013).
+
+Dúvidas: nenhuma.
+
 ## 2026-12-07 — H10 PDV instalável que abre sem servidor e atualização adiada
 
 O que foi feito:

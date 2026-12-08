@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "07/12/2026 às 21:34",
+  "atualizado_em": "07/12/2026 às 21:37",
   "agora": {
-    "titulo": "Fase 0: o PDV abre sem servidor no sistema real.",
-    "resumo": "Depois do primeiro acesso, o PDV recarrega com o servidor desligado. Com venda a sincronizar, a versão nova espera e avisa; com a fila vazia, ela entra. Próxima: canal da cozinha por loja (H11)."
+    "titulo": "Fase 0: canal da cozinha por loja pronto.",
+    "resumo": "A cozinha de cada loja tem um canal próprio; usuário de outra loja não consegue ouvir. Próxima: fila de impressão com impressora simulada (H12)."
   },
   "etapas": [
     {
@@ -54,17 +54,17 @@
     "apoio": "Histórias da Fase 0, uma por commit.",
     "itens": [
       {
-        "nome": "H06 a H09 Projeto, base visual, isolamento e login",
+        "nome": "H06 a H10 Projeto, base visual, isolamento, login e PDV offline",
         "estado": "feita",
-        "detalhe": "Suíte única, design.md no código, RLS forçada e troca de loja."
-      },
-      {
-        "nome": "H10 PDV que abre sem servidor e atualização adiada",
-        "estado": "feita",
-        "detalhe": "Os dois testes de navegador da prova agora rodam no sistema real; 3 de 3 sem falha."
+        "detalhe": "Suíte única, RLS forçada, troca de loja e atualização segura."
       },
       {
         "nome": "H11 Canal da cozinha por loja",
+        "estado": "feita",
+        "detalhe": "Autorização por vínculo e payload mínimo testados."
+      },
+      {
+        "nome": "H12 Fila de impressão e agente com impressora simulada",
         "estado": "andamento",
         "detalhe": "Próxima história."
       }
@@ -408,6 +408,10 @@
   ],
   "registro": [
     {
+      "quando": "07/12 21:37",
+      "o_que": "H11 concluída: canal da cozinha por loja (36 testes)."
+    },
+    {
       "quando": "07/12 21:34",
       "o_que": "H10 concluída: PDV abre sem servidor e versão nova espera as vendas pendentes (33 testes)."
     },
@@ -529,8 +533,8 @@
     }
   ],
   "testes": {
-    "passando": 33,
-    "texto": "testes automáticos do sistema real passando (21 Rust, 12 de navegador) na suíte completa scripts/suite.sh."
+    "passando": 36,
+    "texto": "testes automáticos do sistema real passando (24 Rust, 12 de navegador) na suíte completa scripts/suite.sh."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }
