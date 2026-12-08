@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 14:50",
+  "atualizado_em": "08/12/2026 às 14:56",
   "agora": {
-    "titulo": "53 de 97 histórias feitas (55%), mais a H42 parcial. Sem as fases que esperam você: 53 de 84 (63%).",
-    "resumo": "Fase 8 em andamento: insumos e ficha técnica (H52), fornecedores (H53), compras com custo médio (H54) e, na H55, a venda baixa os insumos pela ficha técnica (produto, adicionais e combo); cancelamento e devolução repõem; venda sem estoque passa e a tela Insumos avisa. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: H56, perdas e ajustes."
+    "titulo": "54 de 97 histórias feitas (56%), mais a H42 parcial. Sem as fases que esperam você: 54 de 84 (64%).",
+    "resumo": "Fase 8 em andamento: insumos e ficha técnica, fornecedores, compras com custo médio, baixa pela ficha técnica na venda e, na H56, perdas e ajustes de saldo com motivo e usuário na página de cada insumo. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: H57, inventário."
   },
   "etapas": [
     {
@@ -347,6 +347,11 @@
         "nome": "H55 Baixa por ficha técnica e reversão",
         "estado": "feita",
         "detalhe": "A venda baixa os insumos do produto, de cada adicional e dos itens do combo; cancelamento e devolução repõem o que foi baixado; estorno não repõe; saldo negativo aparece como aviso na tela Insumos (D-49)."
+      },
+      {
+        "nome": "H56 Perdas e ajustes",
+        "estado": "feita",
+        "detalhe": "Página do insumo com o histórico de movimentos; perda com quantidade e motivo, sem passar do saldo; ajuste com saldo novo e motivo, guardando o saldo anterior e quem fez (D-50)."
       }
     ]
   },
@@ -894,9 +899,19 @@
       "nome": "Baixa por ficha técnica e reversão",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]: baixa quando o servidor aceita a venda; a reversão usa o que foi baixado, não a ficha de agora; estorno e reabertura não mexem no estoque; venda nunca bloqueada nesta história, o aviso vai para a tela Insumos."
+    },
+    {
+      "id": "D-50",
+      "nome": "Perdas e ajustes",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: o ajuste também pede motivo; a perda não passa do saldo; lançamentos na página do insumo, que o contador só consulta."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 14:56",
+      "o_que": "H56 feita: perdas e ajustes de saldo com motivo."
+    },
     {
       "quando": "08/12 14:50",
       "o_que": "H55 feita: a venda baixa os insumos pela ficha técnica e a correção repõe."

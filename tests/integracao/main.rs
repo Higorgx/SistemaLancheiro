@@ -39,6 +39,7 @@ mod movimentos_do_caixa;
 mod pagamentos;
 mod painel;
 mod pareamento;
+mod perdas_e_ajustes;
 mod perfis;
 mod permissoes;
 mod pix_impresso;

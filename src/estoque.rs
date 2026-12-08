@@ -88,7 +88,16 @@ pub async fn baixar_venda(
     .select_as::<(i64, i64, i64)>()
     .await?;
     for (item, insumo, quantidade) in baixas {
-        movimentar(tx, loja, insumo, "venda", -quantidade, venda_id, item, None, usuario_id).await?;
+        let movimento = Movimento {
+            insumo,
+            tipo: "venda",
+            quantidade: -quantidade,
+            venda: Some((venda_id, item)),
+            auditoria_id: None,
+            motivo: None,
+            usuario_id,
+        };
+        movimentar(tx, loja, movimento).await?;
     }
     Ok(())
 }
@@ -118,35 +127,47 @@ pub async fn reverter_venda(
         // A baixa do item é a da unidade vezes a quantidade: a divisão é exata.
         let volta = baixado * i64::from(unidades) / i64::from(vendidos);
         if volta != 0 {
-            movimentar(
-                tx,
-                loja,
+            let movimento = Movimento {
                 insumo,
-                "reversao_de_venda",
-                volta,
-                venda_id,
-                item,
-                Some(auditoria_id),
+                tipo: "reversao_de_venda",
+                quantidade: volta,
+                venda: Some((venda_id, item)),
+                auditoria_id: Some(auditoria_id),
+                motivo: None,
                 usuario_id,
-            )
-            .await?;
+            };
+            movimentar(tx, loja, movimento).await?;
         }
     }
     Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
-async fn movimentar(
-    tx: &mut AnyTransaction<'_>,
-    loja: i64,
-    insumo: i64,
-    tipo: &str,
-    quantidade: i64,
-    venda_id: i64,
-    item: i64,
-    auditoria_id: Option<i64>,
-    usuario_id: i64,
-) -> laravel::Result<()> {
+/// Uma linha de `movimentos_de_estoque`. Quantidade em milésimos, com sinal: saída negativa.
+pub struct Movimento<'a> {
+    pub insumo: i64,
+    pub tipo: &'a str,
+    pub quantidade: i64,
+    /// Venda e item, na baixa e na reversão.
+    pub venda: Option<(i64, i64)>,
+    pub auditoria_id: Option<i64>,
+    /// Obrigatório na perda e no ajuste (H56).
+    pub motivo: Option<&'a str>,
+    pub usuario_id: i64,
+}
+
+/// Soma a quantidade ao saldo do insumo e grava o movimento com o saldo de antes, que devolve. O
+/// `UPDATE` trava a linha do insumo até o fim da transação.
+pub async fn movimentar(tx: &mut AnyTransaction<'_>, loja: i64, movimento: Movimento<'_>) -> laravel::Result<i64> {
+    let Movimento {
+        insumo,
+        tipo,
+        quantidade,
+        venda,
+        auditoria_id,
+        motivo,
+        usuario_id,
+    } = movimento;
+    let (venda_id, item) = (venda.map(|(venda, _)| venda), venda.map(|(_, item)| item));
     let anterior = db::query!(
         tx,
         "UPDATE insumos SET saldo = saldo + {quantidade}::numeric / 1000, updated_at = now()
@@ -154,17 +175,30 @@ async fn movimentar(
     )
     .scalar::<i64>()
     .await?
-    .ok_or_else(|| laravel::Error::msg("insumo da ficha sumiu"))?;
+    .ok_or_else(|| laravel::Error::msg("insumo do movimento sumiu"))?;
     db::query!(
         tx,
         "INSERT INTO movimentos_de_estoque (tenant_id, insumo_id, tipo, quantidade, saldo_anterior, venda_id,
-                                            item_da_venda_id, auditoria_id, usuario_id, created_at, updated_at)
+                                            item_da_venda_id, auditoria_id, motivo, usuario_id, created_at, updated_at)
          VALUES ({loja}, {insumo}, {tipo}, {quantidade}::numeric / 1000, {anterior}::numeric / 1000, {venda_id},
-                 {item}, {auditoria_id}, {usuario_id}, now(), now())"
+                 {item}, {auditoria_id}, {motivo}, {usuario_id}, now(), now())"
     )
     .insert()
     .await?;
-    Ok(())
+    Ok(anterior)
+}
+
+/// Quantidade para mensagem: 2500 em kg vira "2,5 kg"; -1000 em un, "-1 un".
+pub fn por_extenso(milesimos: i64, unidade: &str) -> String {
+    let sinal = if milesimos < 0 { "-" } else { "" };
+    let (inteira, decimal) = (milesimos.abs() / 1000, milesimos.abs() % 1000);
+    let decimal = format!("{decimal:03}");
+    let decimal = decimal.trim_end_matches('0');
+    if decimal.is_empty() {
+        format!("{sinal}{inteira} {unidade}")
+    } else {
+        format!("{sinal}{inteira},{decimal} {unidade}")
+    }
 }
 
 #[cfg(test)]
@@ -206,5 +240,13 @@ mod tests {
         assert_eq!(custo_medio(1_000, reais(100), 2_000, reais(101)), 1_006_667);
         // Quantidade fracionada: 0,250 kg a R$ 40,00 + 0,750 kg a R$ 48,00 = R$ 46,00.
         assert_eq!(custo_medio(250, reais(4000), 750, reais(4800)), reais(4600));
+    }
+
+    #[test]
+    fn quantidade_por_extenso() {
+        assert_eq!(por_extenso(2500, "kg"), "2,5 kg");
+        assert_eq!(por_extenso(-1000, "un"), "-1 un");
+        assert_eq!(por_extenso(150, "kg"), "0,15 kg");
+        assert_eq!(por_extenso(0, "l"), "0 l");
     }
 }

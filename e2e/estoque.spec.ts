@@ -168,3 +168,40 @@ test('H55: a venda baixa a ficha técnica, avisa o estoque insuficiente e a devo
     await page.goto('/insumos');
     await expect(page.getByRole('region', { name: 'Insumos da loja' })).toContainText('Saldo-1 un');
 });
+
+test('H56: a dona registra uma perda e ajusta o saldo, com o motivo no histórico', async ({ page }) => {
+    await lojaPropria(page);
+    await page.goto('/insumos');
+    const novo = page.getByRole('region', { name: 'Novo insumo' });
+    await novo.getByLabel('Nome').fill('Queijo');
+    await novo.getByLabel('Unidade').selectOption('kg');
+    await novo.getByRole('button', { name: 'Cadastrar insumo' }).click();
+    await page.getByRole('region', { name: 'Insumos da loja' }).getByRole('link', { name: 'Queijo' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Queijo' })).toBeVisible();
+    await expect(page.getByText('Nenhum movimento ainda.')).toBeVisible();
+
+    const ajuste = page.getByRole('region', { name: 'Ajustar saldo' });
+    await ajuste.getByLabel('Saldo novo (kg)').fill('3');
+    await ajuste.getByLabel('Motivo').fill('Contagem da manhã');
+    await ajuste.getByRole('button', { name: 'Ajustar saldo' }).click();
+    await expect(page.getByText('Saldo ajustado.', { exact: true })).toBeVisible();
+
+    const perda = page.getByRole('region', { name: 'Registrar perda' });
+    await perda.getByLabel('Quantidade perdida (kg)').fill('5');
+    await perda.getByLabel('Motivo').fill('Mofou');
+    await perda.getByRole('button', { name: 'Registrar perda' }).click();
+    await expect(perda.getByText('A perda passa do saldo de 3 kg. Ajuste o saldo antes.')).toBeVisible();
+    await perda.getByLabel('Quantidade perdida (kg)').fill('0,5');
+    await perda.getByRole('button', { name: 'Registrar perda' }).click();
+    await expect(page.getByText('Perda registrada.', { exact: true })).toBeVisible();
+
+    const movimentos = page.getByRole('region', { name: 'Movimentos' }).getByRole('listitem');
+    await expect(movimentos).toHaveCount(2);
+    await expect(movimentos.first()).toContainText('Perda');
+    await expect(movimentos.first()).toContainText('Mofou');
+    await expect(movimentos.first()).toContainText('Saldo de 3 kg para 2,5 kg');
+    await expect(movimentos.last()).toContainText('Ajuste');
+    await expect(movimentos.last()).toContainText('Contagem da manhã');
+    await expect(movimentos.last()).toContainText('Saldo de 0 kg para 3 kg');
+    await expect(page.getByText('Saldo 2,5 kg.')).toBeVisible();
+});

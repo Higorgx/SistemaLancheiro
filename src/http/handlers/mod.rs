@@ -1,5 +1,6 @@
 pub mod agente;
 pub mod agentes;
+pub mod ajustes_de_estoque;
 pub mod cadastro;
 pub mod caixas;
 pub mod categorias;
@@ -36,6 +37,7 @@ pub mod ordem_das_categorias;
 pub mod painel;
 pub mod pdv;
 pub mod pedidos_prontos;
+pub mod perdas;
 pub mod perfis;
 pub mod pontos_de_impressao;
 pub mod produtos;

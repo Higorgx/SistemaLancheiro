@@ -7,6 +7,7 @@ use laravel::db;
 use laravel::http::Request;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use laravel::validation::{ValidatesRequest, invalid};
 use serde::Serialize;
 
@@ -25,6 +26,18 @@ pub struct Insumo {
     pub custo_medio_centavos: i64,
     pub saldo_milesimos: i64,
     pub minimo_milesimos: i64,
+}
+
+#[derive(Debug, Serialize, db::FromRow)]
+pub struct MovimentoDoInsumo {
+    pub id: i64,
+    pub tipo: String,
+    pub quantidade_milesimos: i64,
+    pub saldo_anterior_milesimos: i64,
+    pub motivo: Option<String>,
+    pub venda: Option<String>,
+    pub usuario: String,
+    pub quando: Timestamp,
 }
 
 #[laravel::input]
@@ -70,6 +83,43 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     Ok(inertia::render(
         "Insumos/Index",
         props! { insumos, insuficientes, pode_editar },
+    ))
+}
+
+/// Página do insumo (H56): saldo, perdas, ajustes e os últimos movimentos com quem fez e por quê.
+pub async fn show(usuario: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Page> {
+    exigir(usuario.id, Permissao::EstoqueVer).await?;
+    let loja = loja_ativa()?;
+    let pode_editar = perfil_na_loja(loja, usuario.id as i64)
+        .await?
+        .is_some_and(|perfil| perfil.permissoes().contains(&Permissao::EstoqueEditar));
+    let (insumo, movimentos) = em_loja(loja, async |tx| {
+        let insumo = db::query!(
+            tx,
+            "SELECT id, nome, unidade, round(custo_medio_centavos)::bigint AS custo_medio_centavos,
+                    (saldo * 1000)::bigint AS saldo_milesimos, (minimo * 1000)::bigint AS minimo_milesimos
+             FROM insumos WHERE id = {id}"
+        )
+        .select_as::<Insumo>()
+        .await?;
+        let movimentos = db::query!(
+            tx,
+            "SELECT m.id, m.tipo, (m.quantidade * 1000)::bigint AS quantidade_milesimos,
+                    (m.saldo_anterior * 1000)::bigint AS saldo_anterior_milesimos, m.motivo, v.numero AS venda,
+                    u.name AS usuario, m.created_at AS quando
+             FROM movimentos_de_estoque m JOIN users u ON u.id = m.usuario_id
+             LEFT JOIN vendas v ON v.id = m.venda_id
+             WHERE m.insumo_id = {id} ORDER BY m.id DESC LIMIT 50"
+        )
+        .select_as::<MovimentoDoInsumo>()
+        .await?;
+        Ok((insumo.into_iter().next(), movimentos))
+    })
+    .await?;
+    let Some(insumo) = insumo else { laravel::abort!(404) };
+    Ok(inertia::render(
+        "Insumos/Show",
+        props! { insumo, movimentos, pode_editar },
     ))
 }
 

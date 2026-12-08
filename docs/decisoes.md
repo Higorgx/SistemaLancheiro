@@ -782,3 +782,18 @@ Alternativas:
 - Reverter pela ficha atual: mais simples, mas erra quando a ficha muda entre a venda e a correção.
 
 Afeta comportamento visível? Sim: saldos dos insumos mudam com as vendas e as correções; aviso de estoque insuficiente na tela Insumos.
+
+## D-50 [A] Perdas e ajustes
+Contexto: a H56 (RF-13 CA2, CA3) pede perda com motivo, quantidade e usuário, e ajuste com saldo anterior, saldo novo e usuário. Não diz se o ajuste tem motivo, se a perda pode passar do saldo nem onde se registram.
+
+Decisão:
+- Perda e ajuste são linhas de `movimentos_de_estoque` (tipos `perda` e `ajuste`), como a baixa de venda (D-49). O banco exige motivo nos dois e quantidade negativa na perda.
+- O ajuste também pede motivo, para a auditoria do estoque ficar completa. Ele recebe o saldo novo e grava o saldo anterior e a diferença; o saldo novo é a soma.
+- A perda não passa do saldo: se o saldo do sistema está errado, primeiro se ajusta. Ajuste para o mesmo saldo é recusado.
+- Registram na página do insumo (`/insumos/{insumo}`), aberta pelo nome na lista, com os últimos 50 movimentos. Quem tem `estoque_editar` lança; quem tem `estoque_ver` (contador) só consulta.
+
+Alternativas:
+- Ajuste sem motivo: atende o CA ao pé da letra, mas deixa o saldo mudar sem explicação.
+- Perda acima do saldo deixando o saldo negativo: esconderia um saldo já errado.
+
+Afeta comportamento visível? Sim: página do insumo com movimentos, perda e ajuste.
