@@ -22,3 +22,16 @@ export function data(quando: Date | string): string {
 export function hora(quando: Date | string): string {
     return HORA.format(new Date(quando));
 }
+
+/** Telefone com DDD: (11) 98765-4321 ou (51) 3333-4444. */
+export function telefone(numero: string): string {
+    const meio = numero.length === 11 ? 7 : 6;
+    return `(${numero.slice(0, 2)}) ${numero.slice(2, meio)}-${numero.slice(meio)}`;
+}
+
+/** CPF ou CNPJ com o rótulo: CPF 529.982.247-25 ou CNPJ 11.222.333/0001-81. */
+export function documento(numero: string): string {
+    return numero.length === 11
+        ? `CPF ${numero.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')}`
+        : `CNPJ ${numero.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5')}`;
+}

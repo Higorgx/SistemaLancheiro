@@ -72,6 +72,8 @@ Lacuna: as rotas das Fases 2 a 6 não foram registradas aqui; a fonte delas é `
 |---|---|---|---|---|---|
 | GET `/clientes` | clientes::index | — | página `Clientes/Index` com `clientes` (id, nome, telefone, documento) | 403 para quem não vende (contador) | RF-25 |
 | POST `/clientes` | clientes::store | nome, telefone, documento opcional | cliente salvo só com os dígitos; redirect `/clientes` | nome ou telefone vazio; telefone, CPF ou CNPJ inválido (erro no campo); 403 para o contador | RF-25 |
+| GET `/clientes/{cliente}` | clientes::show | — | página `Clientes/Show` com `cliente` e `enderecos` (id, logradouro, numero, bairro, cidade, referencia) | 404 para cliente de outra loja; 403 para o contador | RF-25 |
+| POST `/clientes/{cliente}/enderecos` | enderecos_de_cliente::store | logradouro, numero, bairro, cidade, referencia opcional | endereço salvo; redirect `/clientes/{cliente}` | campo obrigatório vazio (erro no campo); 404 para cliente de outra loja; 403 para o contador | RF-25 |
 
 ## API JSON para consumidores externos
 
@@ -90,3 +92,4 @@ Exceções futuras:
 | 2026-12-07 | Recorte por fase 0 e fase 1 | Documento refeito para Gate 4 com foco em props tipadas e ações mínimas | Etapa A |
 | 2026-12-07 | Fases 0 e 1 | Reescritas conforme as fases do PRD 1.1 (fundação; criar loja) | Gate 4 |
 | 2026-12-08 | `/clientes` | Cadastro e lista de clientes | H47 |
+| 2026-12-08 | `/clientes/{cliente}` | Página do cliente com vários endereços | H48 |

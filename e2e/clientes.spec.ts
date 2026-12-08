@@ -31,3 +31,45 @@ test('H47: cadastra cliente com máscara e mostra o erro no campo inválido', as
     await expect(linha).toContainText('CPF 529.982.247-25');
     await expect(novo.getByLabel('Nome')).toHaveValue('');
 });
+
+test('H48: o cliente ganha mais de um endereço; campo obrigatório vazio não envia', async ({ page }) => {
+    await lojaPropria(page);
+    await page.goto('/clientes');
+    const novo = page.getByRole('region', { name: 'Novo cliente' });
+    await novo.getByLabel('Nome').fill('Bruno Souza');
+    await novo.getByLabel('Telefone').fill('(51) 98765-4321');
+    await novo.getByRole('button', { name: 'Cadastrar cliente' }).click();
+    await page.getByRole('region', { name: 'Clientes da loja' }).getByRole('link', { name: 'Bruno Souza' }).click();
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Bruno Souza' })).toBeVisible();
+    await expect(page.getByText('Nenhum endereço ainda.')).toBeVisible();
+    const endereco = page.getByRole('region', { name: 'Novo endereço' });
+    await endereco.getByLabel('Rua ou avenida').fill('Rua das Flores');
+    await endereco.getByLabel('Número').fill('120');
+    await endereco.getByLabel('Cidade').fill('Porto Alegre');
+    await endereco.getByRole('button', { name: 'Adicionar endereço' }).click();
+    // Campo obrigatório vazio: o navegador segura o envio e leva o foco a ele (a mensagem do servidor
+    // está em tests/integracao/enderecos_de_cliente.rs).
+    await expect(endereco.getByLabel('Bairro')).toBeFocused();
+    expect(await endereco.getByLabel('Bairro').evaluate((campo: HTMLInputElement) => campo.validity.valueMissing)).toBe(
+        true,
+    );
+    await expect(page.getByText('Nenhum endereço ainda.')).toBeVisible();
+
+    await endereco.getByLabel('Bairro').fill('Centro');
+    await endereco.getByLabel('Referência').fill('Portão azul');
+    await endereco.getByRole('button', { name: 'Adicionar endereço' }).click();
+    await expect(page.getByText('Endereço adicionado.', { exact: true })).toBeVisible();
+    await endereco.getByLabel('Rua ou avenida').fill('Av. Ipiranga');
+    await endereco.getByLabel('Número').fill('s/n');
+    await endereco.getByLabel('Bairro').fill('Azenha');
+    await endereco.getByLabel('Cidade').fill('Porto Alegre');
+    await endereco.getByRole('button', { name: 'Adicionar endereço' }).click();
+
+    const lista = page.getByRole('region', { name: 'Endereços' }).getByRole('listitem');
+    await expect(lista).toHaveCount(2);
+    await expect(lista.nth(0)).toContainText('Rua das Flores, 120');
+    await expect(lista.nth(0)).toContainText('Referência: Portão azul');
+    await expect(lista.nth(1)).toContainText('Av. Ipiranga, s/n');
+    await expect(lista.nth(1)).toContainText('Azenha, Porto Alegre');
+});

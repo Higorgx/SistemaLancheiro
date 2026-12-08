@@ -19,6 +19,7 @@ mod cozinha;
 mod cruzamento_lojas;
 mod demonstracao;
 mod documentos_por_ponto;
+mod enderecos_de_cliente;
 mod estacoes;
 mod falha_de_impressao;
 mod fechamento_do_caixa;

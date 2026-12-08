@@ -1,26 +1,14 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 
 import { Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Vazio } from '@/components/ui';
+import { documento, telefone } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 
-interface Cliente {
+export interface Cliente {
     id: number;
     nome: string;
     telefone: string;
     documento: string | null;
-}
-
-/** (11) 98765-4321 ou (51) 3333-4444. */
-function telefone(numero: string) {
-    const meio = numero.length === 11 ? 7 : 6;
-    return `(${numero.slice(0, 2)}) ${numero.slice(2, meio)}-${numero.slice(meio)}`;
-}
-
-/** 529.982.247-25 ou 11.222.333/0001-81. */
-function documento(numero: string) {
-    return numero.length === 11
-        ? numero.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')
-        : numero.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
 }
 
 export default function Clientes({ clientes }: { clientes: Cliente[] }) {
@@ -44,15 +32,15 @@ export default function Clientes({ clientes }: { clientes: Cliente[] }) {
                                     key={cliente.id}
                                     className="flex min-h-12 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-linha px-4 py-2 last:border-b-0"
                                 >
-                                    <span className="font-semibold break-words">{cliente.nome}</span>
+                                    <Link
+                                        href={`/clientes/${cliente.id}`}
+                                        className="font-semibold break-words underline-offset-4 hover:underline"
+                                    >
+                                        {cliente.nome}
+                                    </Link>
                                     <span className="flex flex-wrap gap-x-4 numeros text-chapa-suave">
                                         <span>{telefone(cliente.telefone)}</span>
-                                        {cliente.documento && (
-                                            <span>
-                                                {cliente.documento.length === 11 ? 'CPF' : 'CNPJ'}{' '}
-                                                {documento(cliente.documento)}
-                                            </span>
-                                        )}
+                                        {cliente.documento && <span>{documento(cliente.documento)}</span>}
                                     </span>
                                 </li>
                             ))}

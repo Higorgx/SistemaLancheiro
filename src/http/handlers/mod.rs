@@ -13,6 +13,7 @@ pub mod convites_aceitos;
 pub mod cozinha;
 pub mod descartes_de_impressao;
 pub mod documentos_ativos;
+pub mod enderecos_de_cliente;
 pub mod estacoes;
 pub mod estacoes_das_categorias;
 pub mod fechamentos_de_caixa;

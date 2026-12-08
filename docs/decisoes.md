@@ -664,3 +664,17 @@ Alternativas:
 
 Afeta comportamento visível? Sim: tela Clientes no grupo Clientes do menu.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+
+## D-43 [A] Endereço do cliente é opcional
+Contexto: a H48 diz "cliente tem um ou mais endereços", mas o cadastro da H47 (RF-25 CA1) pede só nome e telefone, e quem retira no balcão não precisa de endereço.
+
+Decisão:
+- O cliente pode ter nenhum, um ou vários endereços; o endereço é cadastrado na página do cliente (`/clientes/{cliente}`).
+- Rua ou avenida, número (aceita "s/n"), bairro e cidade são obrigatórios; referência é opcional.
+- O endereço fica na mesma loja do cliente (chave composta); cliente de outra loja responde 404.
+
+Alternativas:
+- Exigir um endereço no cadastro do cliente: atrasaria o balcão e mudaria o CA1 da H47.
+
+Afeta comportamento visível? Sim: página do cliente com a lista e o formulário de endereços.
+Data: 2026-12-08. Registrada por: agente, em modo autônomo.
