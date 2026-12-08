@@ -8,6 +8,7 @@ import * as Dica from '@radix-ui/react-tooltip';
 import {
     Check,
     ChefHat,
+    Landmark,
     ChevronDown,
     LayoutDashboard,
     LogOut,
@@ -58,6 +59,13 @@ const ITENS: Item[] = [
         icone: ShoppingBasket,
         grupo: 'Operação',
         permissao: 'vendas_criar',
+    },
+    {
+        href: '/caixa',
+        rotulo: 'Caixa',
+        icone: Landmark,
+        grupo: 'Operação',
+        permissao: 'caixa_operar',
     },
     {
         href: '/cozinha',

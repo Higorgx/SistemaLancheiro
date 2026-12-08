@@ -2,6 +2,10 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-08 — Fase 5
+
+- H36 abrir caixa: tabela `caixas` (RLS forçada, cruzamento) com um caixa aberto por aparelho na loja (índice parcial); `/caixa` na moldura Operação mostra o caixa deste aparelho ou abre com o valor inicial (`POST /caixas`, permissão `caixa_operar`, botão desativado sem internet); o trilho mostra "caixa XXXX" (`auth.caixa`); item Caixa no menu; evento de abertura pela fila é rejeitado (D-34). Testes: `tests/caixas.rs` (3), `e2e/caixa.spec.ts` (1), captura `caixa` em `e2e/telas.spec.ts`.
+
 ## 2026-12-08 — Fase 4
 
 - H31 PDV busca e catálogo: `resources/js/catalogo.ts` guarda o catálogo da loja no aparelho (`localStorage`, por loja) e pergunta a `/sync/catalogo?versao=N` ao abrir, a cada 30 s e ao voltar a internet; o PDV mostra a grade por categoria (abas "Todos" e categorias com produto, sem mostarda: "Receber" segue o único botão principal), a busca sem acento procura em todas as categorias, produto sem opções entra na comanda na hora (tocar de novo soma) e indisponível fica desativado com o selo. Testes: `e2e/pdv.spec.ts` (1, com a rede desligada depois de carregar).

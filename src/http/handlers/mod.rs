@@ -1,5 +1,6 @@
 pub mod agente;
 pub mod cadastro;
+pub mod caixas;
 pub mod categorias;
 pub mod codigos_de_login;
 pub mod configuracoes;

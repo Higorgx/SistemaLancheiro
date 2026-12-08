@@ -516,3 +516,19 @@ Alternativas:
 
 Afeta comportamento visível? Sim: "Receber" confirma o pedido e mostra "Pedido A1B2-0001 confirmado.".
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+
+## D-34 [A] O caixa é do aparelho e abre na tela Caixa
+Contexto: o UC-02 diz "selecionar caixa", e a arquitetura (seção 8) diz que a sessão de caixa pertence a um único aparelho. Não há cadastro de caixas em nenhuma história.
+
+Decisão:
+- O caixa é identificado pelo aparelho: o mesmo prefixo de 4 caracteres que numera as vendas (D-33). "Selecionar caixa" é abrir a tela Caixa no aparelho que vai operar.
+- `caixas` guarda cada sessão: usuário, aparelho, horário, valor inicial e, a partir da H39, o fechamento. O banco aceita um caixa aberto por aparelho na loja.
+- A tela `/caixa`, na moldura Operação e no menu para quem opera caixa, mostra o caixa deste aparelho ou o formulário de abertura, e os outros caixas abertos da loja. Sem internet, o botão fica desativado.
+- O trilho mostra "caixa XXXX" para o caixa que o usuário abriu.
+
+Alternativas:
+- Cadastro de caixas numerados ("caixa 02"): nenhuma história cria esse cadastro.
+- Abrir o caixa dentro do PDV: o PDV de hoje vende sem caixa até a H38, e a abertura no meio da grade ocuparia o lugar do cardápio.
+
+Afeta comportamento visível? Sim: item Caixa no menu e "caixa XXXX" no trilho.
+Data: 2026-12-08. Registrada por: agente, em modo autônomo.

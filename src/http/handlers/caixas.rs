@@ -1,0 +1,104 @@
+//! Abrir caixa (H36, RF-09 CA1, UC-02). A abertura é rota de servidor: sem conexão não abre
+//! (arquitetura seção 8). Um aparelho tem no máximo um caixa aberto na loja.
+
+use laravel::auth::Authenticated;
+use laravel::db;
+use laravel::http::Request;
+use laravel::inertia::{self, Page, props};
+use laravel::prelude::*;
+use laravel::time::Timestamp;
+use laravel::validation::{ValidatesRequest, invalid};
+use serde::Serialize;
+
+use crate::acesso::{autorizar, exigir, loja_ativa};
+use crate::models::User;
+use crate::permissoes::Permissao;
+use crate::tenant::em_loja;
+
+#[derive(Debug, Serialize, db::FromRow)]
+pub struct CaixaAberto {
+    pub id: i64,
+    pub aparelho: String,
+    pub operador: String,
+    pub valor_inicial_centavos: i64,
+    pub aberto_em: Timestamp,
+}
+
+#[laravel::input]
+pub struct Abertura {
+    #[validate(
+        required.message("Este aparelho ainda não tem identificação. Abra o PDV uma vez com internet."),
+        max_length(80).message("Identificação do aparelho inválida.")
+    )]
+    aparelho: String,
+    #[validate(
+        required.message("Informe o valor inicial."),
+        min_value(0).message("O valor inicial não pode ser negativo.")
+    )]
+    valor_inicial_centavos: i64,
+}
+
+impl ValidatesRequest for Abertura {
+    async fn authorize(request: &Request) -> laravel::Result<bool> {
+        autorizar(request, Permissao::CaixaOperar).await
+    }
+}
+
+pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
+    exigir(usuario.id, Permissao::CaixaOperar).await?;
+    let loja = loja_ativa()?;
+    let caixas = em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "SELECT caixas.id, caixas.aparelho, users.name AS operador, caixas.valor_inicial_centavos, caixas.aberto_em
+             FROM caixas JOIN users ON users.id = caixas.usuario_id
+             WHERE caixas.fechado_em IS NULL ORDER BY caixas.aberto_em, caixas.id"
+        )
+        .select_as::<CaixaAberto>()
+        .await
+    })
+    .await?;
+
+    Ok(inertia::render("Caixa/Index", props! { caixas }))
+}
+
+pub async fn store(usuario: Authenticated<User>, Valid(abertura): Valid<Abertura>) -> laravel::Result<Redirect> {
+    let loja = loja_ativa()?;
+    let usuario_id = usuario.id as i64;
+    let aparelho = abertura.aparelho.trim().to_string();
+    let valor = abertura.valor_inicial_centavos;
+    let aberto = em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO caixas (tenant_id, usuario_id, aparelho, valor_inicial_centavos, aberto_em, created_at, updated_at)
+             VALUES ({loja}, {usuario_id}, {aparelho}, {valor}, now(), now(), now())"
+        )
+        .insert()
+        .await
+    })
+    .await;
+    match aberto {
+        Err(erro) if db::is_unique_violation(&erro) => {
+            invalid!(aparelho => "Este aparelho já tem um caixa aberto. Feche esse caixa antes de abrir outro.")
+        }
+        resultado => resultado?,
+    };
+
+    inertia::flash("aviso", "Caixa aberto.")?;
+    Ok(redirect!(index))
+}
+
+/// Caixa aberto pelo usuário na loja, para o trilho (`auth.caixa`).
+pub async fn do_usuario(loja: i64, usuario_id: i64) -> laravel::Result<Option<String>> {
+    let aparelho = em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "SELECT aparelho FROM caixas WHERE usuario_id = {usuario_id} AND fechado_em IS NULL
+             ORDER BY aberto_em DESC LIMIT 1"
+        )
+        .scalar::<String>()
+        .await
+    })
+    .await?;
+    Ok(aparelho.map(|aparelho| format!("caixa {aparelho}")))
+}

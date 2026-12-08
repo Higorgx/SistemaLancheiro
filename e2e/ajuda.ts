@@ -8,6 +8,7 @@ export const USUARIOS = {
     /** Loja sem cardápio de exemplo (o seeder só dá produtos à Lancheria do Zé). */
     proprietarioCentro: 'proprietario@hamburgueriacentro.test',
     vendedorZe: 'vendedor@lancheriadoze.test',
+    gerenteZe: 'gerente@lancheriadoze.test',
     contador: 'contador@lancheiro.test',
 };
 

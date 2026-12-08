@@ -105,6 +105,10 @@ for (const tema of TEMAS) {
             await page.goto('/cozinha');
             await expect(page.getByRole('heading', { level: 1, name: 'Cozinha' })).toBeVisible();
             await captura('cozinha');
+
+            await page.goto('/caixa');
+            await expect(page.getByRole('heading', { level: 1, name: 'Caixa' })).toBeVisible();
+            await captura('caixa');
         });
     }
 }

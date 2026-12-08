@@ -28,6 +28,11 @@ impl inertia::Middleware for HandleInertiaRequests {
             None => None,
         };
 
+        let caixa = match loja {
+            Some(loja) => crate::http::handlers::caixas::do_usuario(loja.id, usuario.id as i64).await?,
+            None => None,
+        };
+
         Ok(props! {
             auth => json!({
                 "usuario": { "id": usuario.id, "nome": usuario.name, "email": usuario.email },
@@ -36,7 +41,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 // Só para esconder botões (H19 CA3); o servidor confere de novo em cada rota.
                 "permissoes": perfil.as_ref().map(|perfil| perfil.permissoes()).unwrap_or_default(),
                 "perfil": perfil,
-                "caixa": null,
+                "caixa": caixa,
             }),
             status => status,
         })
