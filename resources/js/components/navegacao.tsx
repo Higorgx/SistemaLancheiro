@@ -12,6 +12,7 @@ import {
     LogOut,
     Monitor,
     Moon,
+    Settings,
     ShoppingBasket,
     Sun,
     Wifi,
@@ -52,6 +53,14 @@ const ITENS: Item[] = [
         icone: ShoppingBasket,
         grupo: 'Operação',
         perfis: ['proprietario', 'gerente', 'vendedor'],
+    },
+    // Configuração geral é só do Proprietário (RN-14).
+    {
+        href: '/configuracoes',
+        rotulo: 'Configurações',
+        icone: Settings,
+        grupo: 'Configurações',
+        perfis: ['proprietario'],
     },
 ];
 

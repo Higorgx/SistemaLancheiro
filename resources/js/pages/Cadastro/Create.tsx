@@ -4,7 +4,7 @@ import { Botao, Campo } from '@/components/ui';
 import { Placa } from '@/pages/Auth/Login';
 
 // Os mesmos três modelos de `Modelo` em src/models/configuracao.rs (D-27).
-const MODELOS = [
+export const MODELOS = [
     { valor: 'so_delivery', nome: 'Só delivery', resumo: 'Entrega, cardápio digital e WhatsApp. Sem mesas.' },
     { valor: 'balcao_mesas', nome: 'Balcão + mesas', resumo: 'Venda no balcão e atendimento em mesa.' },
     {

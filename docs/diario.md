@@ -2,6 +2,21 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-07 — H17 Proprietário altera a configuração da loja e reaplica o modelo
+
+O que foi feito:
+- `src/acesso.rs`: `exigir_proprietario`, com a mesma checagem de perfil do `exigir_quem_vende`.
+- `handlers/configuracoes.rs`: `GET /configuracoes` mostra nome, telefone, modelo e módulos; `PUT /configuracoes` salva telefone e módulos na loja (RLS) e o nome em `lojas` (plataforma). `handlers/modelos_aplicados.rs`: `POST /configuracoes/modelo` troca o modelo e volta os módulos ao padrão dele, sem tocar em perfis, vínculos ou outra linha.
+- O seeder passou a criar a configuração das lojas de demonstração (modelo completo), sem duplicar ao rodar de novo.
+- Página `Configuracoes/Edit` na retaguarda, com confirmação antes de aplicar o modelo; item "Configurações" no menu só para o Proprietário.
+- Correção de teste instável em `tests/agente_impressao.rs`: o teste do caminho local criava o cliente HTTP sem o provedor TLS e só passava quando outro teste do arquivo rodava antes.
+
+Testes: `tests/configuracoes.rs` (CA1 nome, telefone e módulos salvos e campos inválidos recusados; CA2 modelo aplicado duas vezes sem mudar a contagem de perfis, vínculos e configuração, e a outra loja intacta; CA3 gerente, vendedor e contador recebem 403 nas três rotas), `e2e/configuracoes.spec.ts` (edição, confirmação do modelo e menu sem o item para o vendedor), `e2e/telas.spec.ts` com a tela nova. Suíte completa passou (64 Rust, 32 de navegador).
+
+Decisões: nenhuma nova.
+
+Dúvidas: nenhuma.
+
 ## 2026-12-07 — H16 Proprietário cria conta e loja com modelo pronto
 
 O que foi feito:

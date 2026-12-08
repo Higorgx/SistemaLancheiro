@@ -54,7 +54,7 @@ Situação: todas as rotas de página da fase 0 existem desde a H09. `/` e `/pdv
 | Método e caminho | Handler | Página | Props tipadas | Perfis | Requisitos |
 |---|---|---|---|---|---|
 | GET `/cadastro` | cadastro::create | Cadastro/Create | nenhuma (os três modelos são fixos na página, D-27) | público | RF-01 |
-| GET `/configuracoes` | configuracoes::edit | Configuracoes/Edit | `loja: LojaConfiguracao`, `modelos: ModeloResumo[]` | P-01 | RF-01 |
+| GET `/configuracoes` | configuracoes::edit | Configuracoes/Edit | `nome`, `telefone`, `modelo`, `modulos` (os modelos são fixos na página, como no cadastro) | P-01 | RF-01 |
 
 | Método e caminho | Handler | Entrada validada | Sucesso | Erro esperado | Requisitos |
 |---|---|---|---|---|---|

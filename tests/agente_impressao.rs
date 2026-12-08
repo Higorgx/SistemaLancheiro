@@ -125,6 +125,10 @@ async fn caminho_local_exige_o_segredo_e_imprime() {
     let saida = pasta.join("impressora.bin");
     let agente = Arc::new(Agente::abrir(ImpressoraArquivo { saida: saida.clone() }, pasta.join("dados")).unwrap());
     let base = servir(rotas_locais(agente.clone(), "segredo-local", "https://lancheiro.test").unwrap()).await;
+    // O cliente do teste não passa por ClienteServidor::new, que instala o provedor TLS; sem isto o
+    // teste só passava quando outro teste do arquivo rodava antes.
+    #[allow(deprecated)]
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let http = reqwest::Client::new();
     let pedido = documento(9, "Pedido 9");
 

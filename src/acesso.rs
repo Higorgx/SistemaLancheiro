@@ -68,11 +68,21 @@ pub async fn perfil_na_loja(loja: i64, usuario_id: i64) -> laravel::Result<Optio
     .await
 }
 
-/// Só quem vende abre o PDV: o Contador não cria venda nem opera caixa (matriz de permissões).
-pub async fn exigir_quem_vende(usuario_id: u64) -> laravel::Result<()> {
+/// 403 se o perfil da pessoa na loja ativa não for um dos `chaves` (matriz de permissões).
+async fn exigir_perfil(usuario_id: u64, chaves: &[&str]) -> laravel::Result<()> {
     let perfil = perfil_na_loja(loja_ativa()?, usuario_id as i64).await?;
     match perfil.and_then(|perfil| perfil.chave) {
-        Some(chave) if ["proprietario", "gerente", "vendedor"].contains(&chave.as_str()) => Ok(()),
+        Some(chave) if chaves.contains(&chave.as_str()) => Ok(()),
         _ => Err(laravel::abort(403)),
     }
+}
+
+/// Só quem vende abre o PDV: o Contador não cria venda nem opera caixa (matriz de permissões).
+pub async fn exigir_quem_vende(usuario_id: u64) -> laravel::Result<()> {
+    exigir_perfil(usuario_id, &["proprietario", "gerente", "vendedor"]).await
+}
+
+/// Configuração geral da loja é só do Proprietário (RN-14).
+pub async fn exigir_proprietario(usuario_id: u64) -> laravel::Result<()> {
+    exigir_perfil(usuario_id, &["proprietario"]).await
 }

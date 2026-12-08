@@ -40,6 +40,10 @@ for (const tema of TEMAS) {
             await expect(page.getByText('Nenhum aviso agora.')).toBeVisible();
             await captura('painel');
 
+            await page.goto('/configuracoes');
+            await expect(page.getByRole('heading', { level: 1, name: 'Configurações' })).toBeVisible();
+            await captura('configuracoes');
+
             await page.goto('/pdv');
             await expect(page.getByRole('banner', { name: 'Trilho' })).toBeVisible();
             await captura('pdv');

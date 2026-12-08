@@ -14,7 +14,10 @@ pub enum Modelo {
 }
 
 /// Módulos que a loja liga e desliga (H17 CA1).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, db::Json)]
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, db::Json, laravel::validation::Validate,
+)]
+#[serde(deny_unknown_fields)]
 pub struct Modulos {
     pub mesa: bool,
     pub whatsapp: bool,

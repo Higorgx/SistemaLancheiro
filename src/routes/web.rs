@@ -2,7 +2,9 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
-use crate::http::handlers::{cadastro, lojas_ativas, painel, pdv, sessions, sync_eventos};
+use crate::http::handlers::{
+    cadastro, configuracoes, lojas_ativas, modelos_aplicados, painel, pdv, sessions, sync_eventos,
+};
 use crate::http::middleware::exigir_loja;
 
 pub fn routes(route: &mut Router) {
@@ -21,6 +23,9 @@ pub fn routes(route: &mut Router) {
         route.middleware(exigir_loja).group(|route| {
             route.get("/", painel::index);
             route.get("/pdv", pdv::index);
+            route.get("/configuracoes", configuracoes::edit);
+            route.put("/configuracoes", configuracoes::update);
+            route.post("/configuracoes/modelo", modelos_aplicados::store);
             route.post("/sync/eventos", sync_eventos::store);
         });
     });

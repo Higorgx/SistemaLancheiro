@@ -1,6 +1,8 @@
 pub mod agente;
 pub mod cadastro;
+pub mod configuracoes;
 pub mod lojas_ativas;
+pub mod modelos_aplicados;
 pub mod painel;
 pub mod pdv;
 pub mod sessions;

@@ -2,7 +2,7 @@ use laravel::config::app::Environment;
 use laravel::db::{self, seeder};
 use laravel::model::create;
 
-use crate::models::{Loja, PERFIS_PADRAO, Perfil, User};
+use crate::models::{Loja, Modelo, PERFIS_PADRAO, Perfil, User};
 use crate::tenant::{em_loja, na_plataforma};
 
 /// Senha de todos os usuários de demonstração.
@@ -42,6 +42,7 @@ pub async fn database() -> laravel::Result<()> {
 
     for (nome_loja, dominio, nomes) in PESSOAS {
         let loja = loja(nome_loja).await?;
+        configuracao(loja).await?;
         for (indice, (chave, nome_perfil)) in PERFIS_PADRAO.into_iter().enumerate() {
             let perfil = perfil(loja, chave, nome_perfil).await?;
             let pessoa = if chave == "contador" {
@@ -111,6 +112,23 @@ async fn vincular(loja: i64, usuario_id: i64, perfil_id: i64) -> laravel::Result
             "INSERT INTO vinculos_loja_usuario (tenant_id, usuario_id, perfil_id, created_at, updated_at)
              VALUES ({loja}, {usuario_id}, {perfil_id}, now(), now())
              ON CONFLICT (tenant_id, usuario_id) DO NOTHING"
+        )
+        .insert()
+        .await?;
+        Ok(())
+    })
+    .await
+}
+
+/// Lojas de demonstração usam o modelo mais completo, para mostrar todos os módulos.
+async fn configuracao(loja: i64) -> laravel::Result<()> {
+    let modulos = serde_json::to_string(&Modelo::HamburgueriaCompleta.modulos())?;
+    em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO configuracoes_loja (tenant_id, modelo, modulos, created_at, updated_at)
+             VALUES ({loja}, 'hamburgueria_completa', CAST({modulos} AS jsonb), now(), now())
+             ON CONFLICT (tenant_id) DO NOTHING"
         )
         .insert()
         .await?;
