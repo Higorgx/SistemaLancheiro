@@ -31,6 +31,9 @@
     --color-azulejo: #2f6db5;
     --color-trilho: #16202a;
     --color-trilho-texto: #ffffff;
+    /* QR Code do Pix: preto no branco nos dois temas, como os leitores esperam (H101, D-38). */
+    --color-qr-modulo: #000000;
+    --color-qr-fundo: #ffffff;
 
     --font-*: initial;
     --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;

@@ -180,7 +180,7 @@ async fn vendedor_so_opera_o_caixa_que_abriu(app: Application) -> laravel::Resul
     let proprio = enviar(&app, &vendedor, vec![sangria(20, ze, "VVVV")]).await;
     assert_eq!(proprio[0]["estado"], "confirmado", "{proprio:?}");
 
-    // Gerente opera o caixa do vendedor; o proprietário fecha o do gerente.
+    // Gerente opera o caixa do vendedor; o proprietário opera e fecha o do gerente.
     let (venda, pagamento) = venda_e_pagamento(&app, &gerente, ze, "VVVV", 30).await;
     let do_gerente_no_vendedor = enviar(&app, &gerente, vec![sangria(40, ze, "VVVV"), venda, pagamento]).await;
     assert!(
@@ -199,6 +199,15 @@ async fn vendedor_so_opera_o_caixa_que_abriu(app: Application) -> laravel::Resul
         .json(&fechamento())
         .await
         .assert_redirect_to("/caixa");
+    // O proprietário também movimenta e recebe no caixa de outra pessoa.
+    let (venda, pagamento) = venda_e_pagamento(&app, &dono, ze, "GGGG", 50).await;
+    let do_dono_no_gerente = enviar(&app, &dono, vec![sangria(60, ze, "GGGG"), venda, pagamento]).await;
+    assert!(
+        do_dono_no_gerente
+            .iter()
+            .all(|resultado| resultado["estado"] == "confirmado"),
+        "{do_dono_no_gerente:?}"
+    );
     app.post(&format!("/caixas/{do_gerente}/fechamento"))
         .with_cookies_from(&dono)
         .json(&fechamento())

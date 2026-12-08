@@ -211,7 +211,13 @@ function Fechar({ caixa, registrado, pendentes }: { caixa: number; registrado: R
         { campo: 'cartao', rotulo: 'Comprovantes de cartão (R$)', registrado: registrado.cartao },
         // Forma própria, separada do Pix automático; só aparece em caixa que teve Pix (H102 CA4).
         ...(pix.teve_pix
-            ? [{ campo: 'pix_chave', rotulo: 'Pix pela chave no extrato do banco (R$)', registrado: pix.registrado } as const]
+            ? [
+                  {
+                      campo: 'pix_chave',
+                      rotulo: 'Pix pela chave no extrato do banco (R$)',
+                      registrado: pix.registrado,
+                  } as const,
+              ]
             : []),
     ] as const;
 

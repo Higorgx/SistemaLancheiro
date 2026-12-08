@@ -10,12 +10,20 @@ export interface Cobranca {
     venda: string;
 }
 
+// Tamanhos contam caracteres (pontos de código), como `chars().count()` no Rust.
 function campo(id: string, valor: string): string {
-    return `${id}${String([...valor].length).padStart(2, '0')}${valor}`;
+    return `${id}${String(Array.from(valor).length).padStart(2, '0')}${valor}`;
 }
 
 function textoDoPadrao(texto: string, limite: number): string {
-    return [...texto.trim().normalize('NFD').replace(/\p{Diacritic}/gu, '')].slice(0, limite).join('');
+    return Array.from(
+        texto
+            .trim()
+            .normalize('NFD')
+            .replace(/\p{Diacritic}/gu, ''),
+    )
+        .slice(0, limite)
+        .join('');
 }
 
 export function txidDaVenda(venda: string): string {
@@ -58,7 +66,7 @@ export function decodificar(codigo: string): Record<string, string> {
     }
     const campos: Record<string, string> = {};
     const ler = (texto: string, prefixo: string) => {
-        let letras = [...texto];
+        let letras = Array.from(texto);
         while (letras.length > 0) {
             const id = letras.slice(0, 2).join('');
             const tamanho = Number(letras.slice(2, 4).join(''));

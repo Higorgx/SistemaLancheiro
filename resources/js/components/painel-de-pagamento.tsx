@@ -64,18 +64,16 @@ function descricao(parte: Parte): string {
 /** QR Code desenhado no aparelho, sem internet: cada módulo escuro vira um quadrado do caminho. */
 function QrCode({ texto, rotulo }: { texto: string; rotulo: string }) {
     const { size, data } = useMemo(() => encode(texto, { ecc: 'M', border: 4 }), [texto]);
-    const caminho = data
-        .flatMap((linha, y) => linha.map((escuro, x) => (escuro ? `M${x} ${y}h1v1h-1z` : '')))
-        .join('');
+    const caminho = data.flatMap((linha, y) => linha.map((escuro, x) => (escuro ? `M${x} ${y}h1v1h-1z` : ''))).join('');
     return (
         <svg
             role="img"
             aria-label={rotulo}
             viewBox={`0 0 ${size} ${size}`}
             shapeRendering="crispEdges"
-            className="aspect-square w-full max-w-72 self-center bg-white"
+            className="aspect-square w-full max-w-72 self-center bg-qr-fundo"
         >
-            <path d={caminho} fill="#000" />
+            <path d={caminho} className="fill-qr-modulo" />
         </svg>
     );
 }
@@ -101,7 +99,11 @@ function CobrancaPix({
         try {
             const resposta = await fetch('/pix/impressoes', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': tokenCsrf() },
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-XSRF-TOKEN': tokenCsrf(),
+                },
                 body: JSON.stringify({ venda, valor_centavos: valor }),
             });
             if (!resposta.ok) throw new Error(String(resposta.status));
@@ -131,7 +133,9 @@ function CobrancaPix({
                 />
             </label>
             <div className="flex flex-wrap gap-2">
-                <Botao onClick={() => void navigator.clipboard?.writeText(codigo).then(() => avisar('Código copiado.'))}>
+                <Botao
+                    onClick={() => void navigator.clipboard?.writeText(codigo).then(() => avisar('Código copiado.'))}
+                >
                     Copiar código
                 </Botao>
                 <Botao onClick={() => void imprimir()} disabled={!online || imprimindo}>
@@ -139,7 +143,9 @@ function CobrancaPix({
                 </Botao>
             </div>
             {!online && (
-                <p className="text-apoio text-chapa-suave">Sem internet: o QR Code funciona, a impressão espera a conexão.</p>
+                <p className="text-apoio text-chapa-suave">
+                    Sem internet: o QR Code funciona, a impressão espera a conexão.
+                </p>
             )}
             <Aviso tom="atencao">
                 O sistema não sabe se o Pix caiu. Confira no aplicativo do banco antes de tocar em Confirmar

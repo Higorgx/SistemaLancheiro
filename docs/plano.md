@@ -33,8 +33,8 @@ Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de
 | F2 | Usuários, perfis e permissões | H19–H25 | Convites, perfis, limites e autorização na hora | Feita (tag fase-2, relatório em docs/relatorios/fase-2.md) |
 | F3 | Produtos, categorias, adicionais e combos | H26–H30 | Cadastro de produto com opções e combos | Feita (tag fase-3, relatório em docs/relatorios/fase-3.md) |
 | F4 | PDV de balcão | H31–H35 | Venda rápida com opções, observação e comanda na cozinha | Feita (tag fase-4, relatório em docs/relatorios/fase-4.md) |
-| F5 | Caixa e recebimento local | H36–H40, H100–H102 | Abrir caixa, receber (inclusive Pix pela chave), sangria, suprimento e fechar com diferença | Em andamento |
-| F6 | Impressão de comanda, pontos e estações | H41–H46 | Impressoras, pontos, estações, fila e reimpressão | A fazer |
+| F5 | Caixa e recebimento local | H36–H40, H100–H102 | Abrir caixa, receber (inclusive Pix pela chave), sangria, suprimento e fechar com diferença | Feita (tag fase-5, relatório em docs/relatorios/fase-5.md) |
+| F6 | Impressão de comanda, pontos e estações | H41–H46 | Impressoras, pontos, estações, fila e reimpressão | Em andamento |
 | F7 | Cliente e correções de venda | H47–H51 | Cadastro de cliente e cancelamento/estorno/reabertura auditados | A fazer |
 | F8 | Estoque, fornecedores, compras e ficha técnica | H52–H58 | Compras, ficha técnica, baixa automática, perdas, inventário | A fazer |
 | F9 | Operação com internet instável | H59–H63 | Venda sem internet reconciliada sem duplicar | A fazer |

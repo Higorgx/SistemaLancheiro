@@ -3,7 +3,7 @@
 
 import { expect, test, type Page } from '@playwright/test';
 
-import { entrar, gravarPendente, NOMES, sair, USUARIOS } from './ajuda';
+import { abrirCaixa, entrar, gravarPendente, NOMES, sair, USUARIOS } from './ajuda';
 
 const TELAS = 'docs/relatorios/telas';
 const LARGURAS = [
@@ -110,6 +110,17 @@ for (const tema of TEMAS) {
             await page.goto('/caixa');
             await expect(page.getByRole('heading', { level: 1, name: 'Caixa' })).toBeVisible();
             await captura('caixa');
+
+            // PDV recebendo em Pix (H101): caixa aberto neste aparelho e a chave cadastrada em e2e/pix.spec.ts.
+            await abrirCaixa(page);
+            await page.goto('/pdv');
+            await page
+                .getByRole('list', { name: 'Produtos' })
+                .getByRole('button', { name: /^Refrigerante lata/ })
+                .click();
+            await page.keyboard.press('F4');
+            await expect(page.getByRole('img', { name: 'QR Code do Pix de R$ 7,00' })).toBeVisible();
+            await captura('pdv-pagamento');
         });
     }
 }
