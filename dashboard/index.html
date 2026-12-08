@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 02:55",
+  "atualizado_em": "08/12/2026 às 08:28",
   "agora": {
-    "titulo": "31 de 97 histórias feitas (32%). Sem as fases que esperam você: 31 de 84 (37%).",
-    "resumo": "Fase 4 fechada com a tag fase-4: o PDV de balcão vende com e sem internet e a cozinha recebe a comanda. Estimativa revista pelo ritmo medido: entre 5 e 15 horas de trabalho do agente para as 53 histórias que faltam e não dependem de você. Base: na Fase 4 as 5 histórias levaram 31 minutos (6 por história) e a fase inteira, com o fechamento, cerca de 13 minutos por história. Os 5 vêm de 53 histórias a 6 minutos; os 15 usam os 17 minutos por história da Fase 1, porque caixa, operação sem internet e estoque são mais pesados. A estimativa anterior era de 6 a 17 horas. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix, de nota fiscal e de cobrança. Agora: Fase 5 (pagamento e caixa), a partir da H36."
+    "titulo": "37 de 97 histórias feitas (38%). Sem as fases que esperam você: 37 de 84 (44%).",
+    "resumo": "Fase 5 (caixa e recebimento) em andamento: H36 a H40 e H100 feitas; H101 (QR Code do Pix) quase pronta, esperava a biblioteca do QR Code, já instalada por você; depois a H102 e o fechamento da fase. Estimativa revista pelo ritmo medido: entre 6 e 13 horas de trabalho do agente para as 47 histórias que faltam e não dependem de você. Base: na Fase 5 as 6 primeiras histórias levaram 47 minutos (cerca de 8 por história). Os 6 vêm de 47 histórias a 8 minutos; os 13 usam os 17 minutos por história da Fase 1, para histórias mais pesadas e os fechamentos de fase. A estimativa anterior era de 5 a 15 horas. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança."
   },
   "etapas": [
     {
@@ -51,7 +51,7 @@
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 4 fechadas; histórias da Fase 5 a seguir, uma por commit.",
+    "apoio": "Fases 0 a 4 fechadas; Fase 5 em andamento, uma história por commit.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -182,6 +182,41 @@
         "nome": "Revisão independente da Fase 4",
         "estado": "feita",
         "detalhe": "Preço do combo com adicional pago ganhou teste de integração; um teste de cores quebrado pela cozinha escura foi corrigido."
+      },
+      {
+        "nome": "H36 Abrir caixa",
+        "estado": "feita",
+        "detalhe": "Caixa aberto por aparelho com valor inicial; um caixa aberto por aparelho."
+      },
+      {
+        "nome": "H37 Sangria e suprimento",
+        "estado": "feita",
+        "detalhe": "Movimento com valor e motivo, pela fila do aparelho, sem duplicar."
+      },
+      {
+        "nome": "H38 Receber venda",
+        "estado": "feita",
+        "detalhe": "Dinheiro com troco, cartão com tipo e bandeira, pagamento misto; venda fica pendente até cobrir o total."
+      },
+      {
+        "nome": "H39 Fechar caixa",
+        "estado": "feita",
+        "detalhe": "Registrado, conferido e diferença por forma; não fecha com venda a sincronizar."
+      },
+      {
+        "nome": "H40 Caixa atribuído",
+        "estado": "feita",
+        "detalhe": "Vendedor opera só o caixa que abriu; gerente e proprietário operam qualquer um."
+      },
+      {
+        "nome": "H100 Chave Pix da loja",
+        "estado": "feita",
+        "detalhe": "Só o proprietário altera, com a senha de novo; auditoria mascarada e e-mail a todos os proprietários."
+      },
+      {
+        "nome": "H101 QR Code do Pix",
+        "estado": "andamento",
+        "detalhe": "Copia e cola no Rust e no navegador conferido por vetores; impressão com QR; falta o QR desenhado na tela."
       }
     ]
   },
@@ -352,12 +387,12 @@
     {
       "id": "RF-09",
       "nome": "Operar caixa",
-      "estado": "pendente"
+      "estado": "andamento"
     },
     {
       "id": "RF-10",
       "nome": "Receber venda",
-      "estado": "pendente"
+      "estado": "andamento"
     },
     {
       "id": "RF-11",
@@ -633,9 +668,37 @@
       "nome": "Como a venda é conferida",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]: o servidor guarda cada versão do catálogo entregue e confere a venda pela versão que o aparelho usou; até a Fase 5, Receber confirma sem pagamento."
+    },
+    {
+      "id": "D-34",
+      "nome": "Caixa por aparelho",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: cada aparelho tem no máximo um caixa aberto; o caixa é de quem abriu."
+    },
+    {
+      "id": "D-35",
+      "nome": "Venda pendente até pagar",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: a venda fica pendente até as partes pagas somarem o total; só dinheiro pode passar e vira troco."
+    },
+    {
+      "id": "D-36",
+      "nome": "Quem opera qualquer caixa",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: proprietário e gerente; os outros perfis só o caixa que abriram."
+    },
+    {
+      "id": "D-37",
+      "nome": "Senha antes da chave Pix",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: a senha é conferida antes da chave; o modo automático fica gravado e funciona na Fase 12."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 08:28",
+      "o_que": "Fase 5 em andamento: H36 a H40 e H100 feitas, H101 quase pronta. 165 testes Rust passando (cargo test completo agora). Estimativa revista: 6 a 13 horas."
+    },
     {
       "quando": "08/12 02:55",
       "o_que": "Fase 4 fechada: H31 a H35 e C-009, revisão independente com as correções, relatório docs/relatorios/fase-4.md, tag fase-4 (173 testes: 127 Rust, 46 de navegador). Estimativa revista: 5 a 15 horas."
@@ -858,8 +921,8 @@
     }
   ],
   "testes": {
-    "passando": 173,
-    "texto": "testes automáticos do sistema real passando (127 Rust, 46 de navegador) na suíte completa scripts/suite.sh."
+    "passando": 211,
+    "texto": "testes automáticos passando: 165 Rust (cargo test completo em 08/12 às 08:28) e 46 de navegador na última suíte completa (Fase 4); os testes de navegador novos da Fase 5 rodaram por história e entram na suíte completa no fechamento da fase."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }
