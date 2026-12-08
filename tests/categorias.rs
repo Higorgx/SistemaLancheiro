@@ -212,9 +212,11 @@ async fn categoria_de_outra_loja_nao_e_tocada(app: Application) -> laravel::Resu
         .with_cookies_from(&gerente_centro)
         .await
         .assert_not_found();
+    // A última categoria: se o pedido passasse, ela iria para o topo e a ordem do Zé mudaria.
+    let sobremesas_do_ze = id_da(ze, "Sobremesas").await?;
     app.put("/categorias/ordem")
         .with_cookies_from(&gerente_centro)
-        .json(&json!({ "ids": [lanches_do_ze] }))
+        .json(&json!({ "ids": [sobremesas_do_ze] }))
         .await
         .assert_redirect_to("/categorias");
 

@@ -78,7 +78,8 @@ pub async fn index(
 ) -> laravel::Result<Response> {
     exigir(usuario.id, Permissao::ProdutosVer).await?;
     let loja = loja_ativa()?;
-    let do_aparelho = aparelho.versao.unwrap_or(0);
+    // Aparelho sem catálogo recebe o da loja mesmo na versão 0 (loja que nunca mudou o catálogo).
+    let do_aparelho = aparelho.versao.unwrap_or(-1);
 
     let catalogo = em_loja(loja, async |tx| {
         let versao = db::query!(tx, "SELECT versao FROM versoes_do_catalogo")

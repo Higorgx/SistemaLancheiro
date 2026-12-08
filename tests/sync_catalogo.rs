@@ -78,7 +78,20 @@ async fn toda_alteracao_de_catalogo_aumenta_a_versao(app: Application) -> larave
     assert!(anterior > 0, "o cardápio de demonstração já mudou o catálogo");
     let centro_antes = versao(centro).await?;
 
+    let sobremesas = id_de(ze, "SELECT id FROM categorias WHERE nome = $1", "Sobremesas").await?;
     let alteracoes = [
+        (
+            "produto criado",
+            "POST",
+            "/produtos".to_string(),
+            json!({ "categoria_id": lanches, "nome": "X-Tudo", "preco_centavos": 3900, "disponivel": true }),
+        ),
+        (
+            "categorias reordenadas",
+            "PUT",
+            "/categorias/ordem".to_string(),
+            json!({ "ids": [sobremesas] }),
+        ),
         (
             "categoria criada",
             "POST",
@@ -146,6 +159,16 @@ async fn toda_alteracao_de_catalogo_aumenta_a_versao(app: Application) -> larave
         .assert_redirect();
     assert!(versao(ze).await? > anterior, "grupo excluído com as opções");
 
+    // Só a opção muda, sem tocar no grupo: o gatilho da própria tabela de opções sobe a versão.
+    anterior = versao(ze).await?;
+    em_loja(ze, async |tx| {
+        db::query!(tx, "UPDATE opcoes SET preco_centavos = 450 WHERE id = {bacon}")
+            .update()
+            .await
+    })
+    .await?;
+    assert!(versao(ze).await? > anterior, "opção alterada sozinha");
+
     // A versão é por loja: mexer no Zé não muda a do Centro.
     assert_eq!(versao(centro).await?, centro_antes);
 
@@ -194,8 +217,15 @@ async fn catalogo_nao_traz_itens_de_outra_loja(app: Application) -> laravel::Res
     app.seed(app::seeders::database).await;
     let gerente_centro = entrar(&app, "gerente@hamburgueriacentro.test").await;
 
-    // O Centro não tem catálogo: nem o do Zé aparece.
-    catalogo(&app, &gerente_centro, None).await.assert_no_content();
+    // O Centro nunca mexeu no catálogo: o aparelho sem catálogo recebe a versão 0, vazia, sem nada do Zé.
+    let resposta = catalogo(&app, &gerente_centro, None).await;
+    resposta.assert_ok();
+    let vazio = resposta.json();
+    assert_eq!(vazio["versao"], json!(0));
+    for chave in ["categorias", "produtos", "grupos", "itens_do_combo"] {
+        assert_eq!(vazio[chave], json!([]), "{chave} do Centro na versão 0");
+    }
+    catalogo(&app, &gerente_centro, Some(0)).await.assert_no_content();
 
     app.post("/categorias")
         .with_cookies_from(&gerente_centro)

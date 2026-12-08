@@ -180,7 +180,7 @@ export default function Produtos({ produtos, categorias, pode_editar }: Props) {
         <>
             <Head title="Produtos" />
             <CabecalhoPagina titulo="Produtos" />
-            <div className="grid gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                 <section aria-label="Produtos por categoria" className="flex flex-col gap-6">
                     {secoes.length === 0 ? (
                         <Vazio titulo="Nenhum produto ainda.">

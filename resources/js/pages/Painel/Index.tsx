@@ -50,7 +50,7 @@ function InstalarLancheiro() {
 }
 
 function PrimeirosPassos({ situacao, vende }: { situacao: Situacao; vende: boolean }) {
-    // ponytail: produto, caixa e venda ficam por fazer até existirem as telas da F3, F5 e F4.
+    // ponytail: caixa e venda ficam por fazer até existirem as telas da F5 e F4.
     const passos = [
         { rotulo: 'Cadastrar o primeiro produto', feito: situacao.produtos > 0 },
         { rotulo: 'Abrir o caixa', feito: false },
@@ -181,7 +181,7 @@ export default function Painel({ hoje, situacao }: { hoje: Hoje; situacao?: Situ
                     <Indicador rotulo="Caixa">{hoje.caixa_aberto ? 'Aberto' : 'Fechado'}</Indicador>
                 </dl>
             </section>
-            <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                 <div className="flex flex-col gap-6">
                     {lojaVazia && (
                         <Deferred

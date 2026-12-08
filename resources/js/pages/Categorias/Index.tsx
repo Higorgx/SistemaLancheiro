@@ -93,7 +93,7 @@ export default function Categorias({ categorias, pode_editar }: Props) {
         <>
             <Head title="Categorias" />
             <CabecalhoPagina titulo="Categorias" />
-            <div className="grid gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                 <section aria-labelledby="categorias-da-loja" className="flex flex-col gap-3">
                     <h2 id="categorias-da-loja" className="placa text-secao">
                         Ordem no cardápio e no PDV

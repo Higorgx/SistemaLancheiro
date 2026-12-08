@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 00:55",
+  "atualizado_em": "08/12/2026 às 01:52",
   "agora": {
-    "titulo": "21 de 97 histórias feitas (22%). Sem as fases que esperam você: 21 de 84 (25%).",
-    "resumo": "Fase 2 fechada com a tag fase-2. Estimativa revista pelo ritmo medido: entre 7 e 18 horas de trabalho do agente para as 63 histórias que faltam e não dependem de você. Base: na Fase 2, com a cadência nova, as 7 histórias levaram 22 minutos (uns 3 por história) e o fechamento cerca de 17, o que dá uns 6 minutos por história com o fechamento. Os 7 vêm de 63 histórias a 6 minutos; os 18 usam os 17 minutos por história da Fase 1, porque as próximas fases (PDV, caixa, operação sem internet, estoque) são mais pesadas. A estimativa anterior era de 14 a 24 horas. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix, de nota fiscal e de cobrança. Agora: Fase 3, a partir da H26."
+    "titulo": "26 de 97 histórias feitas (27%). Sem as fases que esperam você: 26 de 84 (31%).",
+    "resumo": "Fase 3 fechada com a tag fase-3. Estimativa revista pelo ritmo medido: entre 6 e 17 horas de trabalho do agente para as 58 histórias que faltam e não dependem de você. Base: na Fase 3 as 5 histórias levaram 35 minutos (7 por história) e a fase inteira, com o fechamento, cerca de 11 minutos por história; na Fase 2 foram 6. Os 6 vêm de 58 histórias a 6 minutos; os 17 usam os 17 minutos por história da Fase 1, porque PDV, caixa, operação sem internet e estoque são mais pesados. A estimativa anterior era de 7 a 18 horas. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix, de nota fiscal e de cobrança. Agora: Fase 4 (PDV de balcão), a partir da H31."
   },
   "etapas": [
     {
@@ -47,11 +47,11 @@
     {
       "nome": "Programação",
       "estado": "andamento",
-      "obs": "Fases 0, 1 e 2 feitas; Fase 3 em andamento"
+      "obs": "Fases 0 a 3 feitas; Fase 4 em andamento"
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0, 1 e 2 fechadas; histórias da Fase 3 a seguir, uma por commit.",
+    "apoio": "Fases 0 a 3 fechadas; histórias da Fase 4 a seguir, uma por commit.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -127,6 +127,31 @@
         "nome": "Revisão independente da Fase 2",
         "estado": "feita",
         "detalhe": "Três perguntas, três respostas \"não\". Ressalvas corrigidas: 403 sem dados conferido em todas as rotas novas e duas asserções apertadas."
+      },
+      {
+        "nome": "H26 e H27 Categorias e produtos",
+        "estado": "feita",
+        "detalhe": "Categorias ordenáveis; produtos com preço, disponibilidade e nome único na loja; categoria com produto não é excluída; o Painel conta os produtos de verdade."
+      },
+      {
+        "nome": "H28 Grupos de opções",
+        "estado": "feita",
+        "detalhe": "Mínimo e máximo de escolhas, adicionais pagos e grátis; produto com grupo inválido não fica disponível."
+      },
+      {
+        "nome": "H29 Combos",
+        "estado": "feita",
+        "detalhe": "Combo com preço próprio, itens fixos e escolhas de produtos da loja (bebida, por exemplo); nasce indisponível."
+      },
+      {
+        "nome": "H30 Catálogo versionado para o PDV",
+        "estado": "feita",
+        "detalhe": "Toda alteração sobe a versão da loja no banco; o PDV baixa o catálogo inteiro só quando há versão nova."
+      },
+      {
+        "nome": "Revisão independente da Fase 3",
+        "estado": "feita",
+        "detalhe": "Um teste de cruzamento que não verificava nada foi corrigido; duas lacunas do teste de versão fechadas; lista de produtos cortada no celular corrigida, com teste."
       }
     ]
   },
@@ -135,7 +160,7 @@
     "endereco": "http://localhost:8000",
     "usuario": "proprietario@lancheriadoze.test",
     "senha": "lancheiro123",
-    "relatorio": "docs/relatorios/fase-2.md",
+    "relatorio": "docs/relatorios/fase-3.md",
     "vazio_titulo": "",
     "vazio_texto": ""
   },
@@ -165,15 +190,15 @@
       "numero": 3,
       "nome": "Produtos, categorias, adicionais e combos",
       "cobre": "RF-03, RF-04, RF-12",
-      "estado": "andamento",
-      "detalhe": "H26 a H30"
+      "estado": "feita",
+      "detalhe": "H26 a H30; revisão feita, tag fase-3"
     },
     {
       "numero": 4,
       "nome": "PDV de balcão",
       "cobre": "RF-02",
-      "estado": "pendente",
-      "detalhe": ""
+      "estado": "andamento",
+      "detalhe": "H31 a H35"
     },
     {
       "numero": 5,
@@ -267,12 +292,12 @@
     {
       "id": "RF-03",
       "nome": "Configurar adicionais e complementos",
-      "estado": "pendente"
+      "estado": "andamento"
     },
     {
       "id": "RF-04",
       "nome": "Configurar combo",
-      "estado": "pendente"
+      "estado": "andamento"
     },
     {
       "id": "RF-05",
@@ -312,7 +337,7 @@
     {
       "id": "RF-12",
       "nome": "Cadastrar produtos e fornecedores",
-      "estado": "pendente"
+      "estado": "andamento"
     },
     {
       "id": "RF-13",
@@ -367,7 +392,7 @@
     {
       "id": "RF-23",
       "nome": "Operar com internet instável",
-      "estado": "pendente"
+      "estado": "andamento"
     },
     {
       "id": "RF-24",
@@ -554,9 +579,31 @@
       "nome": "O que um perfil personalizado pode receber",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]: as permissões do Gerente; as exclusivas do Proprietário ficam de fora."
+    },
+    {
+      "id": "D-30",
+      "nome": "Teste da exclusão de categoria com produto",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: o teste da H26 CA2 entrou com a tabela de produtos (H27)."
+    },
+    {
+      "id": "D-31",
+      "nome": "O que é publicar um produto",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: publicar é deixar disponível para venda; produto com grupo inválido fica indisponível."
+    },
+    {
+      "id": "D-32",
+      "nome": "Como o combo é guardado",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: combo é um produto marcado, com itens fixos e escolhas que apontam para produtos da loja."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 01:52",
+      "o_que": "Fase 3 fechada: H26 a H30, revisão independente com as correções, relatório docs/relatorios/fase-3.md, tag fase-3 (155 testes: 115 Rust, 40 de navegador). Estimativa revista: 6 a 17 horas."
+    },
     {
       "quando": "08/12 00:55",
       "o_que": "Fase 2 fechada: H19 a H25 e C-007, revisão independente com as ressalvas corrigidas, relatório docs/relatorios/fase-2.md, tag fase-2 (129 testes: 93 Rust, 36 de navegador). Estimativa revista: 7 a 18 horas."
@@ -771,8 +818,8 @@
     }
   ],
   "testes": {
-    "passando": 129,
-    "texto": "testes automáticos do sistema real passando (93 Rust, 36 de navegador) na suíte completa scripts/suite.sh."
+    "passando": 155,
+    "texto": "testes automáticos do sistema real passando (115 Rust, 40 de navegador) na suíte completa scripts/suite.sh."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }

@@ -96,7 +96,7 @@ export default function Usuarios({
         <>
             <Head title="Pessoas" />
             <CabecalhoPagina titulo="Pessoas" />
-            <div className="grid gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                 <section aria-labelledby="pessoas-da-loja" className="flex flex-col gap-3">
                     <h2 id="pessoas-da-loja" className="placa text-secao">
                         Quem usa a loja

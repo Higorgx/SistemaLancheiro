@@ -47,7 +47,7 @@ export default function Perfis({ perfis, personalizaveis, modulo_ligado }: Props
         <>
             <Head title="Perfis" />
             <CabecalhoPagina titulo="Perfis" />
-            <div className="grid gap-8 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
                 <section aria-labelledby="perfis-da-loja" className="flex flex-col gap-3">
                     <h2 id="perfis-da-loja" className="placa text-secao">
                         Perfis da loja

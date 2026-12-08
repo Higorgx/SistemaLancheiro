@@ -20,8 +20,19 @@ for (const tema of TEMAS) {
         test(`login, Painel e PDV no tema ${tema.nome}, no ${largura.nome}`, async ({ page }) => {
             await page.setViewportSize({ width: largura.width, height: largura.height });
             await page.emulateMedia({ colorScheme: tema.esquema });
-            const captura = (tela: string) =>
-                page.screenshot({ path: `${TELAS}/${tela}-${tema.nome}-${largura.nome}.png`, animations: 'disabled' });
+            const captura = async (tela: string) => {
+                // Nada da página passa da borda direita da tela (texto longo não alarga a coluna).
+                const fora = await page.evaluate(() =>
+                    [...document.querySelectorAll('main *')]
+                        .filter((elemento) => elemento.getBoundingClientRect().right > window.innerWidth + 1)
+                        .map((elemento) => elemento.outerHTML.slice(0, 80)),
+                );
+                expect(fora, tela).toEqual([]);
+                await page.screenshot({
+                    path: `${TELAS}/${tela}-${tema.nome}-${largura.nome}.png`,
+                    animations: 'disabled',
+                });
+            };
 
             await page.goto('/login');
             await expect(page.locator('html')).toHaveAttribute('data-tema', tema.nome);
@@ -49,12 +60,21 @@ for (const tema of TEMAS) {
                 ['/perfis', 'Perfis', 'perfis'],
                 ['/seguranca', 'Segurança', 'seguranca'],
                 ['/lojas/nova', 'Criar outra loja', 'loja-nova'],
+                ['/categorias', 'Categorias', 'categorias'],
+                ['/produtos', 'Produtos', 'produtos'],
             ] as const) {
                 await page.goto(endereco);
                 await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
                 await expect(page.locator('html')).toHaveAttribute('data-tema', tema.nome);
                 await captura(tela);
             }
+
+            await page
+                .getByRole('link', { name: /^X-Salada/ })
+                .first()
+                .click();
+            await expect(page.getByRole('heading', { level: 1, name: 'X-Salada' })).toBeVisible();
+            await captura('produto');
 
             await page.goto('/pdv');
             await expect(page.getByRole('banner', { name: 'Trilho' })).toBeVisible();
