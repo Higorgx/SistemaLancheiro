@@ -18,7 +18,7 @@ import { FalhasDeImpressao, type DocumentoComFalha } from '@/components/falhas-d
 import { avisar } from '@/components/retorno';
 import { Botao, Carregando, Comanda, NumeroAnimado, Selo, Vazio } from '@/components/ui';
 import { prefixoDoAparelho, proximaSequencia, registrarEvento } from '@/fila';
-import { dinheiro, reais } from '@/formatos';
+import { dinheiro, reais, telefone } from '@/formatos';
 import { naOperacao } from '@/layouts/Operacao';
 import { centavos } from '@/pages/Produtos/Index';
 
@@ -163,14 +163,24 @@ function BotaoDoProduto({ produto, aoTocar }: { produto: Produto; aoTocar: () =>
     );
 }
 
+interface ClienteDoPdv {
+    id: number;
+    nome: string;
+    telefone: string;
+}
+
 interface Props {
     caixas_abertos: string[];
     pix: DadosPix | null;
     pode_cadastrar_pix: boolean;
     impressoes_com_falha: DocumentoComFalha[];
+    clientes: ClienteDoPdv[];
 }
 
-export default function PDV({ caixas_abertos, pix, pode_cadastrar_pix, impressoes_com_falha }: Props) {
+export default function PDV({ caixas_abertos, pix, pode_cadastrar_pix, impressoes_com_falha, clientes }: Props) {
+    const campoDoCliente = useId();
+    // Cliente vinculado à venda (H49): opcional; volta a "Sem cliente" a cada pedido novo.
+    const [cliente, setCliente] = useState('');
     const busca = useId();
     const larga = useTelaLarga();
     const { props } = usePage();
@@ -324,6 +334,7 @@ export default function PDV({ caixas_abertos, pix, pode_cadastrar_pix, impressoe
                     numero,
                     catalogo_versao: catalogo.versao,
                     total_centavos: total,
+                    cliente_id: cliente ? Number(cliente) : null,
                     itens: conferidos.map((item) => ({
                         produto_id: item.produto_id,
                         quantidade: item.quantidade,
@@ -347,6 +358,7 @@ export default function PDV({ caixas_abertos, pix, pode_cadastrar_pix, impressoe
             const troco = trocoDasPartes(pagas);
             setVenda(crypto.randomUUID());
             setItens([]);
+            setCliente('');
             setPartes([]);
             setPagando(null);
             const aConfirmar = pagas.some((parte) => parte.forma === 'pix_chave' && !parte.confirmado);
@@ -506,6 +518,26 @@ export default function PDV({ caixas_abertos, pix, pode_cadastrar_pix, impressoe
                                 />
                             ))}
                         </ul>
+                    )}
+                    {clientes.length > 0 && (
+                        <div className="flex flex-col gap-1">
+                            <label htmlFor={campoDoCliente} className="text-apoio font-semibold">
+                                Cliente
+                            </label>
+                            <select
+                                id={campoDoCliente}
+                                value={cliente}
+                                onChange={(evento) => setCliente(evento.target.value)}
+                                className="min-h-12 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa transition-[border-color] duration-(--duracao-toque) ease-toque hover:border-chapa focus-visible:border-azulejo"
+                            >
+                                <option value="">Sem cliente</option>
+                                {clientes.map((outro) => (
+                                    <option key={outro.id} value={outro.id}>
+                                        {outro.nome}, {telefone(outro.telefone)}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
                     )}
                     {temIndisponivel && (
                         <p role="alert" className="font-semibold text-ketchup">

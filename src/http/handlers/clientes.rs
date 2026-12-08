@@ -1,4 +1,4 @@
-//! Clientes da loja (H47 e H48, RF-25 CA1 a CA3). Quem vende cadastra e consulta (Proprietário, Gerente e
+//! Clientes da loja (H47 a H49, RF-25 CA1 a CA5). Quem vende cadastra e consulta (Proprietário, Gerente e
 //! Vendedor, D-42); o contador não vê dado pessoal de cliente.
 
 use laravel::auth::Authenticated;
@@ -6,11 +6,13 @@ use laravel::db;
 use laravel::http::Request;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use laravel::validation::{ValidatesRequest, invalid};
 use serde::Serialize;
 
 use crate::acesso::{autorizar, exigir, loja_ativa};
 use crate::clientes::{validar_documento, validar_telefone};
+use crate::http::handlers::reimpressoes;
 use crate::models::User;
 use crate::permissoes::Permissao;
 use crate::tenant::em_loja;
@@ -31,6 +33,16 @@ pub struct Endereco {
     pub bairro: String,
     pub cidade: String,
     pub referencia: Option<String>,
+}
+
+/// Compra do cliente no histórico: sem saldo, prazo ou situação de pagamento, porque fiado fica fora
+/// do MVP (RN-10).
+#[derive(Debug, Serialize, db::FromRow)]
+pub struct Compra {
+    pub id: i64,
+    pub numero: String,
+    pub total_centavos: i64,
+    pub criada_no_aparelho_em: Timestamp,
 }
 
 #[laravel::input]
@@ -62,10 +74,14 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     Ok(inertia::render("Clientes/Index", props! { clientes }))
 }
 
-/// Cliente com os endereços; cliente de outra loja responde 404.
+/// Cliente com os endereços e as compras; cliente de outra loja responde 404. Quem não vê todas as
+/// vendas (o vendedor) vê só as compras que ele mesmo registrou (H49 CA3).
 pub async fn show(usuario: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Page> {
     exigir(usuario.id, Permissao::VendasCriar).await?;
-    let encontrado = em_loja(loja_ativa()?, async |tx| {
+    let loja = loja_ativa()?;
+    let usuario_id = usuario.id as i64;
+    let so_proprias = reimpressoes::so_proprios(loja, usuario_id).await?;
+    let encontrado = em_loja(loja, async |tx| {
         let cliente = db::query!(tx, "SELECT id, nome, telefone, documento FROM clientes WHERE id = {id}")
             .select_as::<Cliente>()
             .await?
@@ -81,13 +97,21 @@ pub async fn show(usuario: Authenticated<User>, Params(id): Params<i64>) -> lara
         )
         .select_as::<Endereco>()
         .await?;
-        Ok(Some((cliente, enderecos)))
+        let compras = db::query!(
+            tx,
+            "SELECT id, numero, total_centavos, criada_no_aparelho_em FROM vendas
+             WHERE cliente_id = {id} AND (NOT {so_proprias} OR usuario_id = {usuario_id})
+             ORDER BY criada_no_aparelho_em DESC, id DESC"
+        )
+        .select_as::<Compra>()
+        .await?;
+        Ok(Some((cliente, enderecos, compras)))
     })
     .await?;
-    let Some((cliente, enderecos)) = encontrado else {
+    let Some((cliente, enderecos, compras)) = encontrado else {
         laravel::abort!(404);
     };
-    Ok(inertia::render("Clientes/Show", props! { cliente, enderecos }))
+    Ok(inertia::render("Clientes/Show", props! { cliente, enderecos, compras }))
 }
 
 pub async fn store(Valid(dados): Valid<DadosDoCliente>) -> laravel::Result<Redirect> {

@@ -9,6 +9,7 @@ mod caixa_atribuido;
 mod caixas;
 mod categorias;
 mod chave_pix;
+mod cliente_na_venda;
 mod clientes;
 mod combos;
 mod comum;

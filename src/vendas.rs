@@ -18,6 +18,9 @@ pub struct VendaDoAparelho {
     /// Mesa ou comanda do pedido, quando houver; sai na comanda da cozinha (RF-07 CA4).
     #[serde(default)]
     pub mesa_ou_comanda: Option<String>,
+    /// Cliente da loja vinculado à venda, quando houver (H49, RF-25 CA4).
+    #[serde(default)]
+    pub cliente_id: Option<i64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -227,11 +230,22 @@ pub async fn criar(
     if mesa.is_some_and(|mesa| mesa.chars().count() > 20) {
         return Ok(Err("Mesa ou comanda com mais de 20 caracteres.".to_string()));
     }
+    let cliente = venda.cliente_id;
+    if let Some(cliente) = cliente {
+        let existe = db::query!(tx, "SELECT count(*) FROM clientes WHERE id = {cliente}")
+            .scalar::<i64>()
+            .await?
+            .unwrap_or_default();
+        if existe == 0 {
+            return Ok(Err("Cliente não encontrado nesta loja.".to_string()));
+        }
+    }
     let venda_id = db::query!(
         tx,
         "INSERT INTO vendas (tenant_id, uuid, numero, aparelho, usuario_id, catalogo_versao, total_centavos,
-                             mesa_ou_comanda, criada_no_aparelho_em, created_at, updated_at)
-         VALUES ({loja}, {uuid}, {numero}, {aparelho}, {usuario_id}, {versao}, {total}, {mesa}, {criada}, now(), now())
+                             mesa_ou_comanda, cliente_id, criada_no_aparelho_em, created_at, updated_at)
+         VALUES ({loja}, {uuid}, {numero}, {aparelho}, {usuario_id}, {versao}, {total}, {mesa}, {cliente}, {criada},
+                 now(), now())
          RETURNING id"
     )
     .scalar::<i64>()
@@ -448,6 +462,7 @@ mod tests {
             itens,
             total_centavos: total,
             mesa_ou_comanda: None,
+            cliente_id: None,
         }
     }
 

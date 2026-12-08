@@ -12,6 +12,13 @@ use crate::tenant::em_loja;
 
 /// O PDV recebe os aparelhos com caixa aberto: só recebe quem está num deles (H38, RF-09). Recebe também
 /// a chave Pix da loja, para montar o QR Code no aparelho (H101).
+#[derive(Debug, serde::Serialize, db::FromRow)]
+struct ClienteDoPdv {
+    id: i64,
+    nome: String,
+    telefone: String,
+}
+
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     exigir(usuario.id, Permissao::VendasCriar).await?;
     let loja = loja_ativa()?;
@@ -47,8 +54,16 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     .await?;
     // Documentos que não imprimiram, com "Tentar de novo" (H45, RN-09).
     let impressoes_com_falha = crate::impressao::falhas_da_loja(loja).await?;
+    // Clientes para vincular à venda (H49); a lista vai com a página, que o aparelho guarda para
+    // vender sem internet.
+    let clientes = em_loja(loja, async |tx| {
+        db::query!(tx, "SELECT id, nome, telefone FROM clientes ORDER BY nome, id")
+            .select_as::<ClienteDoPdv>()
+            .await
+    })
+    .await?;
     Ok(inertia::render(
         "PDV/Index",
-        props! { caixas_abertos, pix, pode_cadastrar_pix, impressoes_com_falha },
+        props! { caixas_abertos, pix, pode_cadastrar_pix, impressoes_com_falha, clientes },
     ))
 }

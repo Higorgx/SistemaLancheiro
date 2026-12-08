@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 11:49",
+  "atualizado_em": "08/12/2026 às 13:33",
   "agora": {
-    "titulo": "44 de 97 histórias feitas (45%), mais a H42 parcial. Sem as fases que esperam você: 44 de 84 (52%).",
-    "resumo": "Fase 6 fechada (impressão de comanda, pontos e estações), com a tag fase-6 e a H42 parcial: cupom fiscal, retirada e pré-conta aparecem desativados até as Fases 13, 10 e 11 (C-010). A loja cadastra impressoras, escolhe os documentos de cada ponto, separa a comanda por estação da cozinha, pareia o programa de impressão por código, vê a falha de impressão no PDV e reimprime com registro. Ritmo da fase: cerca de 6 minutos por história. E-mail real agora desligado por padrão: só sai com LANCHEIRO_EMAIL_REAL=sim, e nunca para os usuários de exemplo. Estimativa: entre 4 e 8 horas de trabalho do agente para as 40 histórias que faltam e não dependem de você. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: Fase 7, cliente e correções de venda."
+    "titulo": "47 de 97 histórias feitas (48%), mais a H42 parcial. Sem as fases que esperam você: 47 de 84 (56%).",
+    "resumo": "Fase 7 em andamento (cliente e correções de venda): H47 cadastro de cliente, H48 endereços e H49 cliente na venda com o histórico de compras, sem fiado. Antes da H48, a suíte foi otimizada: de 523 s para 152 s (navegador de 421 s para 115 s), com o conjunto rápido por história em 27 s. Auditoria de segredos em todo o histórico do Git: nada encontrado. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: H50, exportar e excluir dados do cliente."
   },
   "etapas": [
     {
@@ -51,7 +51,7 @@
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 6 fechadas; Fase 7 começando, uma história por commit.",
+    "apoio": "Fases 0 a 6 fechadas; Fase 7 em andamento, uma história por commit.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -282,6 +282,31 @@
         "nome": "Testes de navegador em loja própria",
         "estado": "andamento",
         "detalhe": "Teste novo cria a própria loja; os antigos que dividem a Lancheria do Zé passam aos poucos (C-011)."
+      },
+      {
+        "nome": "H47 Cadastro de cliente",
+        "estado": "feita",
+        "detalhe": "Nome e telefone obrigatórios, CPF ou CNPJ opcional, validados; o contador não vê clientes (D-42)."
+      },
+      {
+        "nome": "H48 Endereços do cliente",
+        "estado": "feita",
+        "detalhe": "Vários endereços por cliente, referência opcional; cliente de outra loja responde 404. Endereço opcional no cadastro; a entrega exige pelo RF-05 na H68 (D-43)."
+      },
+      {
+        "nome": "H49 Cliente na venda e histórico",
+        "estado": "feita",
+        "detalhe": "O PDV escolhe o cliente da venda; o histórico lista as compras sem nada de fiado; o vendedor vê só as próprias vendas no histórico."
+      },
+      {
+        "nome": "Suíte mais rápida",
+        "estado": "feita",
+        "detalhe": "Completa de 523 s para 152 s; navegador em 6 processos com banco próprio; conjunto rápido por história em 27 s (docs/relatorios/tempo-da-suite.md)."
+      },
+      {
+        "nome": "Auditoria de segredos no Git",
+        "estado": "feita",
+        "detalhe": "Todo o histórico conferido: nenhum .env, chave do Resend, senha de e-mail ou de banco em commit."
       }
     ]
   },
@@ -532,7 +557,7 @@
     {
       "id": "RF-25",
       "nome": "Cadastrar cliente",
-      "estado": "pendente"
+      "estado": "andamento"
     }
   ],
   "decisoes": [
@@ -781,9 +806,25 @@
       "nome": "Falha de impressão",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]: \"Tentar de novo\" para quem vende; descarte só com autorização de Gerente ou Proprietário e motivo, registrado na auditoria."
+    },
+    {
+      "id": "D-42",
+      "nome": "Quem cadastra cliente",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: Proprietário, Gerente e Vendedor cadastram e consultam; o contador não vê dado pessoal de cliente; telefone com DDD, guardado só com dígitos."
+    },
+    {
+      "id": "D-43",
+      "nome": "Endereço do cliente opcional",
+      "aprovada": true,
+      "detalhe": "Aceita pelo usuário: o cliente pode não ter endereço; pedido de entrega exige endereço pelo RF-05 CA1, na H68."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 13:33",
+      "o_que": "H48 e H49 feitas (endereços do cliente; cliente na venda e histórico sem fiado). Suíte otimizada de 523 s para 152 s e auditoria de segredos sem achado."
+    },
     {
       "quando": "08/12 11:49",
       "o_que": "Fase 6 fechada com a tag fase-6: H43 a H46 (estações, pareamento, falha e reimpressão) e H42 parcial (C-010). E-mail real desligado por padrão, testes sem serviço externo e testes de navegador novos em loja própria. Suíte completa passando."
@@ -1022,8 +1063,8 @@
     }
   ],
   "testes": {
-    "passando": 255,
-    "texto": "testes automáticos do sistema real passando (199 Rust, 56 de navegador) na suíte completa scripts/suite.sh."
+    "passando": 269,
+    "texto": "testes automáticos do sistema real passando (204 Rust, 65 de navegador) na última suíte completa scripts/suite.sh, em 152 s."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }

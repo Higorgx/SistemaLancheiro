@@ -2,7 +2,7 @@
 
 import { expect, test } from './base';
 
-import { lojaPropria } from './ajuda';
+import { abrirCaixa, lojaPropria, receberEmDinheiro } from './ajuda';
 
 test('H47: cadastra cliente com máscara e mostra o erro no campo inválido', async ({ page }) => {
     await lojaPropria(page);
@@ -72,4 +72,33 @@ test('H48: o cliente ganha mais de um endereço; campo obrigatório vazio não e
     await expect(lista.nth(0)).toContainText('Referência: Portão azul');
     await expect(lista.nth(1)).toContainText('Av. Ipiranga, s/n');
     await expect(lista.nth(1)).toContainText('Azenha, Porto Alegre');
+});
+
+test('H49: a venda leva o cliente escolhido no PDV e aparece no histórico dele', async ({ page }) => {
+    await lojaPropria(page);
+    await page.goto('/clientes');
+    const novo = page.getByRole('region', { name: 'Novo cliente' });
+    await novo.getByLabel('Nome').fill('Carla Dias');
+    await novo.getByLabel('Telefone').fill('(51) 98765-4321');
+    await novo.getByRole('button', { name: 'Cadastrar cliente' }).click();
+    await expect(page.getByRole('link', { name: 'Carla Dias' })).toBeVisible();
+
+    await abrirCaixa(page);
+    await page.goto('/pdv');
+    await page
+        .getByRole('list', { name: 'Produtos' })
+        .getByRole('button', { name: /^Refrigerante lata/ })
+        .click();
+    await page.getByLabel('Cliente').selectOption({ label: 'Carla Dias, (51) 98765-4321' });
+    await receberEmDinheiro(page, 'R$ 7,00');
+    await expect(page.getByText(/^Pedido .* recebido\./)).toBeVisible();
+    await expect(page.getByLabel('Cliente')).toHaveValue('');
+    await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('0 vendas a sincronizar');
+
+    await page.goto('/clientes');
+    await page.getByRole('link', { name: 'Carla Dias' }).click();
+    const compras = page.getByRole('region', { name: 'Compras' }).getByRole('listitem');
+    await expect(compras).toHaveCount(1);
+    await expect(compras.first()).toContainText('R$ 7,00');
+    await expect(page.getByRole('main')).not.toContainText(/fiado|saldo/i);
 });

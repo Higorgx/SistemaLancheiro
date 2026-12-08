@@ -1,9 +1,16 @@
 import { Form, Head } from '@inertiajs/react';
 
 import { Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Vazio } from '@/components/ui';
-import { documento, telefone } from '@/formatos';
+import { data, documento, hora, reais, telefone } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 import type { Cliente } from '@/pages/Clientes/Index';
+
+interface Compra {
+    id: number;
+    numero: string;
+    total_centavos: number;
+    criada_no_aparelho_em: string;
+}
 
 interface Endereco {
     id: number;
@@ -14,7 +21,15 @@ interface Endereco {
     referencia: string | null;
 }
 
-export default function ClienteComEnderecos({ cliente, enderecos }: { cliente: Cliente; enderecos: Endereco[] }) {
+export default function ClienteComEnderecos({
+    cliente,
+    enderecos,
+    compras,
+}: {
+    cliente: Cliente;
+    enderecos: Endereco[];
+    compras: Compra[];
+}) {
     const apoio = [telefone(cliente.telefone), cliente.documento && documento(cliente.documento)]
         .filter(Boolean)
         .join(', ');
@@ -117,6 +132,31 @@ export default function ClienteComEnderecos({ cliente, enderecos }: { cliente: C
                             </>
                         )}
                     </Form>
+                </section>
+                <section aria-labelledby="compras" className="flex flex-col gap-3 xl:col-span-2">
+                    <h2 id="compras" className="placa text-secao">
+                        Compras
+                    </h2>
+                    {compras.length === 0 ? (
+                        <Vazio titulo="Nenhuma compra ainda.">
+                            As vendas com este cliente escolhido no PDV aparecem aqui.
+                        </Vazio>
+                    ) : (
+                        <ul className="flex flex-col bg-papel">
+                            {compras.map((compra) => (
+                                <li
+                                    key={compra.id}
+                                    className="flex min-h-12 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-linha px-4 py-2 last:border-b-0"
+                                >
+                                    <span className="font-semibold">Pedido {compra.numero}</span>
+                                    <span className="numeros text-chapa-suave">
+                                        {data(compra.criada_no_aparelho_em)}, {hora(compra.criada_no_aparelho_em)}
+                                    </span>
+                                    <span className="numeros font-semibold">{reais(compra.total_centavos)}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                 </section>
             </div>
         </>
