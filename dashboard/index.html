@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 10:30",
+  "atualizado_em": "08/12/2026 às 11:49",
   "agora": {
-    "titulo": "41 de 97 histórias feitas (42%). Sem as fases que esperam você: 41 de 84 (49%).",
-    "resumo": "Fase 6 em andamento (impressão de comanda, pontos e estações): H41 e H42 feitas. A loja cadastra impressoras, liga cada uma a um ponto (caixa, balcão, cozinha) e escolhe quais documentos saem em cada ponto. E-mail real ligado pelo Resend em desenvolvimento, com a chave que você passou. Estimativa mantida: entre 6 e 13 horas de trabalho do agente para as 43 histórias que faltam e não dependem de você (cerca de 8 minutos por história na Fase 5, 12 com o fechamento; 17 por história no ritmo mais lento, da Fase 1). As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: H43, comanda separada por estação da cozinha."
+    "titulo": "44 de 97 histórias feitas (45%), mais a H42 parcial. Sem as fases que esperam você: 44 de 84 (52%).",
+    "resumo": "Fase 6 fechada (impressão de comanda, pontos e estações), com a tag fase-6 e a H42 parcial: cupom fiscal, retirada e pré-conta aparecem desativados até as Fases 13, 10 e 11 (C-010). A loja cadastra impressoras, escolhe os documentos de cada ponto, separa a comanda por estação da cozinha, pareia o programa de impressão por código, vê a falha de impressão no PDV e reimprime com registro. Ritmo da fase: cerca de 6 minutos por história. E-mail real agora desligado por padrão: só sai com LANCHEIRO_EMAIL_REAL=sim, e nunca para os usuários de exemplo. Estimativa: entre 4 e 8 horas de trabalho do agente para as 40 histórias que faltam e não dependem de você. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: Fase 7, cliente e correções de venda."
   },
   "etapas": [
     {
@@ -51,7 +51,7 @@
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 5 fechadas; Fase 6 em andamento, uma história por commit.",
+    "apoio": "Fases 0 a 6 fechadas; Fase 7 começando, uma história por commit.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -234,9 +234,9 @@
         "detalhe": "Cadastro de impressoras (USB ou rede, 58 ou 80 mm) e uma impressora por ponto: caixa, balcão e cozinha."
       },
       {
-        "nome": "H42 Documentos por ponto",
-        "estado": "feita",
-        "detalhe": "Cada documento do caixa e do balcão liga e desliga; sangria, suprimento, pagamento e fechamento só vão para a fila quando ativos."
+        "nome": "H42 Documentos por ponto (parcial)",
+        "estado": "andamento",
+        "detalhe": "Pagamento, fechamento, sangria, suprimento e ficha saem quando ligados. Cupom fiscal, retirada e pré-conta aparecem desativados, com a etapa em que chegam: Fases 13, 10 e 11 (C-010)."
       },
       {
         "nome": "Tela preta no login",
@@ -247,6 +247,41 @@
         "nome": "E-mail real",
         "estado": "feita",
         "detalhe": "Resend com a sua chave; teste enviado ao seu Gmail. Hotmail e Gmail por SMTP recusaram login por senha."
+      },
+      {
+        "nome": "H43 Comanda por estação",
+        "estado": "feita",
+        "detalhe": "Estações da cozinha com estação padrão; ligada a separação, cada estação recebe só os itens dela; estação sem impressora segura a comanda."
+      },
+      {
+        "nome": "H44 Pareamento do programa de impressão",
+        "estado": "feita",
+        "detalhe": "Código de uso único por 15 minutos, trocado por token; o servidor guarda só o hash; agente desligado deixa de imprimir."
+      },
+      {
+        "nome": "H45 Falha de impressão",
+        "estado": "feita",
+        "detalhe": "Comanda que falha aparece no PDV com \"Tentar de novo\"; só sai da fila impressa ou descartada com autorização e motivo."
+      },
+      {
+        "nome": "H46 Reimpressão",
+        "estado": "feita",
+        "detalhe": "Tela Impressões; a reimpressão é um documento novo ligado ao original, com quem pediu e quando."
+      },
+      {
+        "nome": "Revisão independente da Fase 6",
+        "estado": "feita",
+        "detalhe": "Chave composta no código de pareamento, hora da reimpressão conferida, 403 e 404 na impressora, ficha do balcão gerada; retirada, pré-conta e cupom fiscal desativados até as fases deles (C-010)."
+      },
+      {
+        "nome": "E-mail desligado por padrão",
+        "estado": "feita",
+        "detalhe": "Tudo vai para o log; envio real só com LANCHEIRO_EMAIL_REAL=sim; usuários de exemplo nunca recebem; teste que falha se a suíte puder usar e-mail, Pix, fiscal ou WhatsApp reais. Até aqui saiu 1 e-mail real, o de teste ao seu Gmail."
+      },
+      {
+        "nome": "Testes de navegador em loja própria",
+        "estado": "andamento",
+        "detalhe": "Teste novo cria a própria loja; os antigos que dividem a Lancheria do Zé passam aos poucos (C-011)."
       }
     ]
   },
@@ -255,7 +290,7 @@
     "endereco": "http://localhost:8000",
     "usuario": "proprietario@lancheriadoze.test",
     "senha": "lancheiro123",
-    "relatorio": "docs/relatorios/fase-5.md",
+    "relatorio": "docs/relatorios/fase-6.md",
     "vazio_titulo": "",
     "vazio_texto": ""
   },
@@ -306,14 +341,14 @@
       "numero": 6,
       "nome": "Impressão de comanda, pontos e estações",
       "cobre": "RF-06, RF-07, RF-08, RF-18",
-      "estado": "andamento",
-      "detalhe": ""
+      "estado": "feita",
+      "detalhe": "H41 a H46, com a H42 parcial (C-010); revisão feita, tag fase-6"
     },
     {
       "numero": 7,
       "nome": "Cliente e correções de venda",
       "cobre": "RF-24, RF-25",
-      "estado": "pendente",
+      "estado": "andamento",
       "detalhe": ""
     },
     {
@@ -402,17 +437,17 @@
     {
       "id": "RF-06",
       "nome": "Configurar impressoras",
-      "estado": "andamento"
+      "estado": "feita"
     },
     {
       "id": "RF-07",
       "nome": "Separar comanda por estação",
-      "estado": "pendente"
+      "estado": "feita"
     },
     {
       "id": "RF-08",
       "nome": "Reimprimir documento",
-      "estado": "pendente"
+      "estado": "feita"
     },
     {
       "id": "RF-09",
@@ -734,9 +769,25 @@
       "nome": "Pix pela chave a confirmar",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]: \"Confirmar depois\" deixa a venda pendente; a confirmação é na tela Caixa; Pix não confirmado aparece em destaque, sem travar o fechamento."
+    },
+    {
+      "id": "D-40",
+      "nome": "Estações da cozinha",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: uma estação padrão por loja; impressora opcional (sem ela, a comanda espera na fila); a mesa ou comanda vem na venda e o PDV passa a pedir na Fase 11."
+    },
+    {
+      "id": "D-41",
+      "nome": "Falha de impressão",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: \"Tentar de novo\" para quem vende; descarte só com autorização de Gerente ou Proprietário e motivo, registrado na auditoria."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 11:49",
+      "o_que": "Fase 6 fechada com a tag fase-6: H43 a H46 (estações, pareamento, falha e reimpressão) e H42 parcial (C-010). E-mail real desligado por padrão, testes sem serviço externo e testes de navegador novos em loja própria. Suíte completa passando."
+    },
     {
       "quando": "08/12 10:30",
       "o_que": "H41 e H42 feitas (impressoras, pontos e documentos por ponto). Corrigida a tela preta no login do ambiente de desenvolvimento. E-mail real pelo Resend, testado no seu Gmail."
@@ -966,13 +1017,13 @@
     {
       "pedido": "Escolher um provedor de e-mail",
       "estado": "andamento",
-      "trava": "Só o envio a clientes de verdade. A conta do Resend está em modo de teste: entrega só ao seu Gmail.",
+      "trava": "Só o envio a clientes de verdade. Em desenvolvimento o e-mail vai para o log; o envio real liga com LANCHEIRO_EMAIL_REAL=sim e a conta do Resend em modo de teste só entrega ao seu Gmail.",
       "como": "Verificar um domínio próprio no Resend antes da produção (PU-015)."
     }
   ],
   "testes": {
-    "passando": 224,
-    "texto": "testes automáticos do sistema real passando (170 Rust, 54 de navegador) na suíte completa scripts/suite.sh."
+    "passando": 255,
+    "texto": "testes automáticos do sistema real passando (199 Rust, 56 de navegador) na suíte completa scripts/suite.sh."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }
