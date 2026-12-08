@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { encode } from 'uqr';
 
 import { avisar } from '@/components/retorno';
-import { Botao, Campo } from '@/components/ui';
+import { Aviso, Botao, Campo } from '@/components/ui';
 import { useOnline } from '@/conexao';
 import { tokenCsrf } from '@/fila';
 import { dinheiro, reais } from '@/formatos';
@@ -22,11 +22,13 @@ export interface DadosPix {
 
 /** Uma parte do pagamento, no formato do evento `pagamento_registrado` (src/pagamentos.rs). */
 export interface Parte {
-    forma: Forma;
+    forma: 'dinheiro' | 'cartao' | 'pix_chave';
     valor_centavos: number;
     recebido_centavos?: number;
     cartao_tipo?: 'credito' | 'debito';
     bandeira?: string;
+    /** Pix pela chave: o operador conferiu no banco (H102). */
+    confirmado?: boolean;
 }
 
 const BANDEIRAS = ['Visa', 'Mastercard', 'Elo', 'Hipercard', 'American Express', 'Outra'];
@@ -51,6 +53,7 @@ export function parteEmDinheiro(recebido: number, falta: number): Parte {
 }
 
 function descricao(parte: Parte): string {
+    if (parte.forma === 'pix_chave') return 'Pix pela chave';
     if (parte.forma === 'dinheiro') {
         const recebido = parte.recebido_centavos ?? parte.valor_centavos;
         return recebido > parte.valor_centavos ? `Dinheiro (recebido ${reais(recebido)})` : 'Dinheiro';
@@ -78,7 +81,17 @@ function QrCode({ texto, rotulo }: { texto: string; rotulo: string }) {
 }
 
 /** Pix pela chave (H101, RF-10 CA6, CA7, CA11): QR Code, copia e cola, valor e recebedor. */
-function CobrancaPix({ pix, venda, valor }: { pix: DadosPix; venda: string; valor: number }) {
+function CobrancaPix({
+    pix,
+    venda,
+    valor,
+    aoPagar,
+}: {
+    pix: DadosPix;
+    venda: string;
+    valor: number;
+    aoPagar: (confirmado: boolean) => void;
+}) {
     const online = useOnline();
     const [imprimindo, setImprimindo] = useState(false);
     const codigo = brCode({ ...pix, valor_centavos: valor, venda });
@@ -125,7 +138,21 @@ function CobrancaPix({ pix, venda, valor }: { pix: DadosPix; venda: string; valo
                     {imprimindo ? 'Enviando…' : 'Imprimir QR Code'}
                 </Botao>
             </div>
-            {!online && <p className="text-apoio text-chapa-suave">Sem internet: o QR Code funciona, a impressão espera a conexão.</p>}
+            {!online && (
+                <p className="text-apoio text-chapa-suave">Sem internet: o QR Code funciona, a impressão espera a conexão.</p>
+            )}
+            <Aviso tom="atencao">
+                O sistema não sabe se o Pix caiu. Confira no aplicativo do banco antes de tocar em Confirmar
+                recebimento.
+            </Aviso>
+            <div className="flex flex-wrap gap-2">
+                <Botao variante="principal" className="min-h-14" onClick={() => aoPagar(true)}>
+                    Confirmar recebimento
+                </Botao>
+                <Botao className="min-h-14" onClick={() => aoPagar(false)}>
+                    Confirmar depois
+                </Botao>
+            </div>
         </div>
     );
 }
@@ -136,6 +163,8 @@ interface PainelProps {
     pix: DadosPix | null;
     /** UUID da venda em aberto: identificador do Pix. */
     venda: string;
+    /** Conclui a venda com o Pix do que falta, confirmado ou a confirmar (H102). */
+    aoPagarPix: (confirmado: boolean) => void;
     partes: Parte[];
     forma: Forma;
     /** Valor digitado em dinheiro, que o F9 lança antes de concluir. */
@@ -151,6 +180,7 @@ export function PainelDePagamento({
     total,
     pix,
     venda,
+    aoPagarPix,
     partes,
     forma,
     recebido,
@@ -220,7 +250,7 @@ export function PainelDePagamento({
 
             {falta > 0 &&
                 (forma === 'pix' ? (
-                    pix && <CobrancaPix pix={pix} venda={venda} valor={falta} />
+                    pix && <CobrancaPix pix={pix} venda={venda} valor={falta} aoPagar={aoPagarPix} />
                 ) : forma === 'dinheiro' ? (
                     <form onSubmit={lancarDinheiro} aria-label="Pagar em dinheiro" className="flex flex-col gap-3">
                         <Campo

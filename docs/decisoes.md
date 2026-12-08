@@ -599,3 +599,19 @@ Alternativas:
 
 Afeta comportamento visível? Sim: o botão Pix do PDV (F4) mostra o QR Code, o copia e cola e o recebedor.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+
+## D-39 [A] Pix pela chave a confirmar
+Contexto: o RF-10 (CA8 e CA9) pede a confirmação manual do Pix pela chave e diz que a venda com Pix não confirmado fica pendente e aparece destacada no fechamento, sem dizer como o Pix não confirmado nasce nem se ele impede o fechamento.
+
+Decisão:
+- No PDV, o painel do Pix tem "Confirmar recebimento" e "Confirmar depois". Os dois concluem o pedido (vai para a cozinha); com "Confirmar depois" a parte em Pix fica registrada sem confirmação e a venda continua pendente.
+- A confirmação posterior é na tela Caixa, pelo evento `pix_confirmado` na fila do aparelho, no caixa em que o Pix foi registrado e com as mesmas regras de quem opera o caixa (D-36).
+- A parte em Pix ainda não confirmada conta para o limite do total (ninguém cobra a venda duas vezes), mas não quita a venda.
+- No fechamento, o Pix pela chave é a forma `pix_chave`: registrado é o Pix confirmado e conferido é o que o operador vê no extrato. Só é exigido em caixa que teve Pix. O Pix não confirmado aparece destacado e não impede o fechamento.
+
+Alternativas:
+- Impedir o fechamento com Pix não confirmado: o RF pede destaque, não bloqueio; um Pix que nunca cai travaria o caixa.
+- Só registrar a venda depois de confirmar o Pix: a venda não ficaria pendente (CA9) e a cozinha esperaria o banco.
+
+Afeta comportamento visível? Sim: botões do Pix no PDV, lista "Pix a confirmar" no Caixa e campo do Pix no fechamento.
+Data: 2026-12-08. Registrada por: agente, em modo autônomo.

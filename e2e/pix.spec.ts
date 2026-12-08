@@ -138,3 +138,48 @@ test('H101: Pix sem chave fica desativado; com chave, o QR Code aparece sem inte
     await pagamento.getByRole('button', { name: 'Imprimir QR Code' }).click();
     await expect(page.getByText('QR Code do Pix enviado para a impressora.')).toBeVisible();
 });
+
+test('H102: Pix pela chave confirmado na hora ou depois no Caixa, destacado e conferido no fechamento', async ({
+    browser,
+}) => {
+    // Depende da chave cadastrada no teste da H101 (mesmo arquivo, em ordem).
+    const page = await (await browser.newContext()).newPage();
+    await entrar(page, USUARIOS.vendedorZe);
+    await abrirCaixa(page);
+    await page.goto('/pdv');
+    const produtos = page.getByRole('list', { name: 'Produtos' });
+    const pagamento = page.getByRole('region', { name: 'Pagamento' });
+
+    // Primeiro pedido: o Pix fica para confirmar depois e a venda fica pendente.
+    await produtos.getByRole('button', { name: /^Refrigerante lata/ }).click();
+    await page.keyboard.press('F4');
+    await expect(pagamento.getByText('O sistema não sabe se o Pix caiu.', { exact: false })).toBeVisible();
+    await pagamento.getByRole('button', { name: 'Confirmar depois' }).click();
+    await expect(page.getByText(/aguardando o Pix\. Confirme na tela Caixa quando cair\./)).toBeVisible();
+
+    // Segundo pedido: confirmado na hora.
+    await produtos.getByRole('button', { name: /^Refrigerante lata/ }).click();
+    await page.keyboard.press('F4');
+    await pagamento.getByRole('button', { name: 'Confirmar recebimento' }).click();
+    await expect(page.getByText(/^Pedido .* recebido\.$/)).toBeVisible();
+
+    await page.goto('/caixa');
+    const aConfirmar = page.getByRole('list', { name: 'Vendas com Pix a confirmar' });
+    await expect(aConfirmar.getByRole('listitem')).toHaveCount(1);
+    await expect(aConfirmar).toContainText('R$ 7,00');
+    await expect(page.getByRole('list', { name: 'Pix não confirmado no fechamento' })).toContainText('R$ 7,00');
+    const fechamento = page.getByRole('form', { name: 'Fechar caixa' });
+    const campoPix = fechamento.getByLabel('Pix pela chave no extrato do banco (R$)');
+    await expect(campoPix).toBeVisible();
+
+    await aConfirmar.getByRole('button', { name: /^Confirmar recebimento do pedido/ }).click();
+    await expect(page.getByText(/^Pix do pedido .* confirmado\.$/)).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Pix não confirmado no fechamento' })).toHaveCount(0);
+    await expect(fechamento).toContainText('Registrado: R$ 14,00');
+
+    await fechamento.getByLabel('Dinheiro na gaveta (R$)').fill('0');
+    await fechamento.getByLabel('Comprovantes de cartão (R$)').fill('0');
+    await campoPix.fill('14,00');
+    await fechamento.getByRole('button', { name: 'Fechar caixa' }).click();
+    await expect(page.getByText('Caixa fechado, sem diferença.', { exact: true })).toBeVisible();
+});

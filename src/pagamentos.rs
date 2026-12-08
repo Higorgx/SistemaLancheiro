@@ -1,4 +1,4 @@
-//! Recebimento da venda (H38, RF-10 CA1 a CA4, RF-09 erro de caixa fechado). O pagamento chega pela
+//! Recebimento da venda (H38, RF-10 CA1 a CA4, RF-09 erro de caixa fechado; Pix pela chave na H102). O pagamento chega pela
 //! fila do aparelho como `pagamento_registrado`, com uma ou mais partes (pagamento misto). Só o
 //! dinheiro pode passar do que falta, e a diferença vira troco.
 
@@ -19,6 +19,9 @@ pub struct Parte {
     /// Cartão: "credito" ou "debito", digitado no PDV sem integração TEF.
     pub cartao_tipo: Option<String>,
     pub bandeira: Option<String>,
+    /// Pix pela chave: o operador conferiu no banco e confirmou (H102). Sem confirmação, a parte
+    /// fica registrada e a venda continua pendente.
+    pub confirmado: Option<bool>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -52,6 +55,7 @@ pub fn conferir(total: i64, ja_pago: i64, partes: &[Parte]) -> Result<Conferido,
                 }
                 troco += recebido - parte.valor_centavos;
             }
+            "pix_chave" => {}
             "cartao" => {
                 if !matches!(parte.cartao_tipo.as_deref(), Some("credito" | "debito")) {
                     return Err("Informe se o cartão é de crédito ou de débito.".to_string());
@@ -124,10 +128,9 @@ pub async fn registrar(
     .scalar::<i64>()
     .await?
     .unwrap_or(0);
-    let conferido = match conferir(total, ja_pago, &pagamento.partes) {
-        Ok(conferido) => conferido,
-        Err(motivo) => return Ok(Err(motivo)),
-    };
+    if let Err(motivo) = conferir(total, ja_pago, &pagamento.partes) {
+        return Ok(Err(motivo));
+    }
 
     let (loja, evento_id, feito_em) = (evento.loja, evento.id, evento.criado_em);
     for (posicao, parte) in pagamento.partes.iter().enumerate() {
@@ -136,29 +139,128 @@ pub async fn registrar(
         let dinheiro = forma == "dinheiro";
         let recebido = dinheiro.then(|| parte.recebido_centavos.unwrap_or(valor));
         let troco = recebido.map_or(0, |recebido| recebido - valor);
-        let cartao_tipo = (!dinheiro).then(|| parte.cartao_tipo.clone()).flatten();
-        let bandeira = (!dinheiro)
+        let cartao = forma == "cartao";
+        let bandeira = cartao
             .then(|| parte.bandeira.as_deref().map(|bandeira| bandeira.trim().to_string()))
             .flatten();
+        let cartao_tipo = cartao.then(|| parte.cartao_tipo.clone()).flatten();
+        let pix_confirmado = forma == "pix_chave" && parte.confirmado == Some(true);
+        let (confirmado_em, confirmado_por) = if pix_confirmado {
+            (Some(feito_em), Some(usuario_id))
+        } else {
+            (None, None)
+        };
         db::query!(
             tx,
             "INSERT INTO pagamentos
                  (tenant_id, venda_id, caixa_id, evento_id, parte, forma, valor_centavos, recebido_centavos,
-                  troco_centavos, cartao_tipo, bandeira, usuario_id, feito_no_aparelho_em, created_at, updated_at)
+                  troco_centavos, cartao_tipo, bandeira, usuario_id, feito_no_aparelho_em,
+                  pix_confirmado_em, pix_confirmado_por, created_at, updated_at)
              VALUES ({loja}, {venda_id}, {caixa}, {evento_id}, {numero_da_parte}, {forma}, {valor}, {recebido},
-                     {troco}, {cartao_tipo}, {bandeira}, {usuario_id}, {feito_em}, now(), now())"
+                     {troco}, {cartao_tipo}, {bandeira}, {usuario_id}, {feito_em},
+                     {confirmado_em}, {confirmado_por}, now(), now())"
         )
         .insert()
         .await?;
+        if pix_confirmado {
+            auditar_pix(tx, loja, usuario_id, &numero, valor).await?;
+        }
     }
-    if conferido.quitada {
-        db::query!(
-            tx,
-            "UPDATE vendas SET situacao = 'paga', updated_at = now() WHERE id = {venda_id}"
-        )
-        .update()
-        .await?;
-    }
+    quitar_se_pago(tx, venda_id, total).await?;
+    Ok(Ok(()))
+}
+
+/// Confirmação do Pix pela chave vai para a auditoria com quem e quando (RF-10 CA8).
+async fn auditar_pix(
+    tx: &mut AnyTransaction<'_>,
+    loja: i64,
+    usuario_id: i64,
+    numero: &str,
+    valor: i64,
+) -> laravel::Result<()> {
+    let motivo = format!("Pix pela chave confirmado na venda {numero}: {}", reais(valor));
+    db::query!(
+        tx,
+        "INSERT INTO auditorias (tenant_id, acao, usuario_id, autorizador_id, motivo, created_at, updated_at)
+         VALUES ({loja}, 'pix_confirmado', {usuario_id}, {usuario_id}, {motivo}, now(), now())"
+    )
+    .insert()
+    .await?;
+    Ok(())
+}
+
+/// A venda passa a paga quando o que entrou de fato cobre o total: Pix pela chave só conta confirmado
+/// (RF-10, erro "Pix pela chave não confirmado não fecha a venda como paga").
+async fn quitar_se_pago(tx: &mut AnyTransaction<'_>, venda_id: i64, total: i64) -> laravel::Result<()> {
+    db::query!(
+        tx,
+        "UPDATE vendas SET situacao = 'paga', updated_at = now()
+         WHERE id = {venda_id} AND {total} = (
+             SELECT coalesce(sum(valor_centavos), 0) FROM pagamentos
+             WHERE venda_id = {venda_id} AND (forma <> 'pix_chave' OR pix_confirmado_em IS NOT NULL))"
+    )
+    .update()
+    .await?;
+    Ok(())
+}
+
+#[derive(Debug, Deserialize)]
+struct PixConfirmado {
+    venda: laravel::str::Uuid,
+}
+
+/// Evento `pix_confirmado` (H102 CA2): confirma o Pix pela chave ainda não confirmado da venda, no
+/// caixa aberto do aparelho. Pela fila, sem duplicar: o evento repetido é ignorado pelo UUID, e um
+/// segundo evento para o mesmo Pix é recusado.
+pub async fn confirmar_pix(
+    tx: &mut AnyTransaction<'_>,
+    evento: &EventoDoAparelho,
+    usuario_id: i64,
+    qualquer_caixa: bool,
+) -> laravel::Result<Result<(), String>> {
+    let pedido: PixConfirmado = match serde_json::from_value(evento.dados.clone()) {
+        Ok(pedido) => pedido,
+        Err(erro) => return Ok(Err(format!("Dados da confirmação inválidos: {erro}"))),
+    };
+    let fechado = "Caixa fechado: abra o caixa deste aparelho para confirmar o Pix.";
+    let caixa = match caixa_do_aparelho(tx, &evento.aparelho, usuario_id, qualquer_caixa, fechado).await? {
+        Ok(caixa) => caixa,
+        Err(motivo) => return Ok(Err(motivo)),
+    };
+    let uuid = pedido.venda;
+    let venda = db::query!(
+        tx,
+        "SELECT id, numero, total_centavos FROM vendas WHERE uuid = {uuid} FOR UPDATE"
+    )
+    .select()
+    .await?;
+    let Some(venda) = venda.first() else {
+        return Ok(Err("A venda deste Pix não foi confirmada no servidor.".to_string()));
+    };
+    let (venda_id, numero, total): (i64, String, i64) = (
+        venda.try_get("id")?,
+        venda.try_get("numero")?,
+        venda.try_get("total_centavos")?,
+    );
+    let feito_em = evento.criado_em;
+    let valor = db::query!(
+        tx,
+        "WITH confirmados AS (
+             UPDATE pagamentos SET pix_confirmado_em = {feito_em}, pix_confirmado_por = {usuario_id},
+                 updated_at = now()
+             WHERE venda_id = {venda_id} AND caixa_id = {caixa} AND forma = 'pix_chave'
+                 AND pix_confirmado_em IS NULL
+             RETURNING valor_centavos)
+         SELECT sum(valor_centavos)::bigint FROM confirmados"
+    )
+    .scalar::<Option<i64>>()
+    .await?
+    .flatten();
+    let Some(valor) = valor else {
+        return Ok(Err(format!("Não há Pix a confirmar na venda {numero} neste caixa.")));
+    };
+    auditar_pix(tx, evento.loja, usuario_id, &numero, valor).await?;
+    quitar_se_pago(tx, venda_id, total).await?;
     Ok(Ok(()))
 }
 
@@ -173,6 +275,7 @@ mod tests {
             recebido_centavos: recebido,
             cartao_tipo: None,
             bandeira: None,
+            confirmado: None,
         }
     }
 
@@ -183,6 +286,7 @@ mod tests {
             recebido_centavos: None,
             cartao_tipo: Some(tipo.to_string()),
             bandeira: Some(bandeira.to_string()),
+            confirmado: None,
         }
     }
 
@@ -245,5 +349,17 @@ mod tests {
         let mut pix = dinheiro(1000, None);
         pix.forma = "pix".to_string();
         assert!(conferir(1000, 0, &[pix]).is_err());
+    }
+
+    #[test]
+    fn pix_pela_chave_entra_no_total_sem_troco() {
+        let mut pix = dinheiro(1000, None);
+        pix.forma = "pix_chave".to_string();
+        assert_eq!(
+            conferir(3000, 2000, std::slice::from_ref(&pix)).map(|c| c.troco_centavos),
+            Ok(0)
+        );
+        pix.valor_centavos = 1001;
+        assert!(conferir(3000, 2000, &[pix]).is_err());
     }
 }

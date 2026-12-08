@@ -42,6 +42,8 @@ pub struct RegistradoNoCaixa {
     pub caixa_id: i64,
     pub dinheiro: i64,
     pub cartao: i64,
+    /// Pix pela chave: confirmado e o que falta confirmar (H102).
+    pub pix_chave: crate::caixa::PixNoCaixa,
 }
 
 #[laravel::input]
@@ -93,6 +95,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
                 caixa_id: caixa.id,
                 dinheiro: registrado.dinheiro,
                 cartao: registrado.cartao,
+                pix_chave: crate::caixa::pix_no_caixa(tx, caixa.id).await?,
             });
         }
         Ok((caixas, movimentos, registrados))

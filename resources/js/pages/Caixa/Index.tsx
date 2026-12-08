@@ -117,10 +117,80 @@ function Movimentar({ aparelho }: { aparelho: string }) {
     );
 }
 
+interface PixAConfirmar {
+    venda: string;
+    numero: string;
+    valor_centavos: number;
+}
+
 interface Registrado {
     caixa_id: number;
     dinheiro: number;
     cartao: number;
+    /** Pix pela chave: o confirmado e o que falta confirmar (H102). */
+    pix_chave: { registrado: number; teve_pix: boolean; a_confirmar: PixAConfirmar[] };
+}
+
+/**
+ * Vendas com Pix pela chave ainda não confirmado, em destaque (H102 CA3). A confirmação vai pela fila
+ * do aparelho, com quem e quando (CA2).
+ */
+function PixAConfirmarNoCaixa({ aparelho, vendas }: { aparelho: string; vendas: PixAConfirmar[] }) {
+    const { props } = usePage();
+    const [confirmados, setConfirmados] = useState<string[]>([]);
+    const visiveis = vendas.filter((venda) => !confirmados.includes(venda.venda));
+    if (visiveis.length === 0) return null;
+
+    const confirmar = async (venda: PixAConfirmar) => {
+        const loja = props.auth.loja?.id;
+        const usuario = props.auth.usuario?.id;
+        if (loja === undefined || usuario === undefined) return;
+        try {
+            await registrarEvento({
+                id: crypto.randomUUID(),
+                loja,
+                usuario,
+                tipo: 'pix_confirmado',
+                aparelho,
+                sequencia: proximaSequencia(),
+                estado: 'pendente',
+                criado_em: new Date().toISOString(),
+                dados: { venda: venda.venda },
+            });
+            setConfirmados((atuais) => [...atuais, venda.venda]);
+            avisar(`Pix do pedido ${venda.numero} confirmado.`);
+        } catch {
+            avisar('Não deu para gravar a confirmação neste aparelho. Tente de novo.', 'erro');
+        }
+    };
+
+    return (
+        <section aria-labelledby="pix-a-confirmar" className="flex max-w-md flex-col gap-3 rounded-ui bg-papel p-4">
+            <h2 id="pix-a-confirmar" className="text-produto font-bold">
+                Pix a confirmar
+            </h2>
+            <Aviso tom="atencao">
+                O sistema não sabe se estes Pix caíram. Confira no aplicativo do banco antes de tocar em Confirmar
+                recebimento.
+            </Aviso>
+            <ul aria-label="Vendas com Pix a confirmar" className="flex flex-col gap-2">
+                {visiveis.map((venda) => (
+                    <li key={venda.venda} className="flex items-center justify-between gap-3">
+                        <span>
+                            Pedido {venda.numero}:{' '}
+                            <span className="numeros font-semibold">{reais(venda.valor_centavos)}</span>
+                        </span>
+                        <Botao
+                            aria-label={`Confirmar recebimento do pedido ${venda.numero}`}
+                            onClick={() => void confirmar(venda)}
+                        >
+                            Confirmar recebimento
+                        </Botao>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
 }
 
 function diferenca(conferido: number | null, registrado: number): string {
@@ -133,11 +203,16 @@ function diferenca(conferido: number | null, registrado: number): string {
 /** Fechamento (H39): conferido por forma ao lado do registrado; só com a fila do aparelho vazia. */
 function Fechar({ caixa, registrado, pendentes }: { caixa: number; registrado: Registrado; pendentes: number }) {
     const online = useOnline();
-    const formulario = useForm({ dinheiro: '', cartao: '', justificativa: '' });
+    const formulario = useForm({ dinheiro: '', cartao: '', pix_chave: '', justificativa: '' });
     const erros = formulario.errors as Record<string, string>;
+    const pix = registrado.pix_chave;
     const linhas = [
         { campo: 'dinheiro', rotulo: 'Dinheiro na gaveta (R$)', registrado: registrado.dinheiro },
         { campo: 'cartao', rotulo: 'Comprovantes de cartão (R$)', registrado: registrado.cartao },
+        // Forma própria, separada do Pix automático; só aparece em caixa que teve Pix (H102 CA4).
+        ...(pix.teve_pix
+            ? [{ campo: 'pix_chave', rotulo: 'Pix pela chave no extrato do banco (R$)', registrado: pix.registrado } as const]
+            : []),
     ] as const;
 
     const fechar = (evento: FormEvent) => {
@@ -145,6 +220,7 @@ function Fechar({ caixa, registrado, pendentes }: { caixa: number; registrado: R
         formulario.transform((dados) => ({
             dinheiro_conferido_centavos: centavos(dados.dinheiro),
             cartao_conferido_centavos: centavos(dados.cartao),
+            pix_chave_conferido_centavos: pix.teve_pix ? centavos(dados.pix_chave) : null,
             pendentes,
             justificativa: dados.justificativa,
         }));
@@ -162,6 +238,18 @@ function Fechar({ caixa, registrado, pendentes }: { caixa: number; registrado: R
                 </Aviso>
             )}
             {erros.pendentes && <Aviso tom="erro">{erros.pendentes}</Aviso>}
+            {pix.a_confirmar.length > 0 && (
+                <Aviso tom="atencao">
+                    <p className="font-semibold">Pix não confirmado: não entra no registrado.</p>
+                    <ul aria-label="Pix não confirmado no fechamento">
+                        {pix.a_confirmar.map((venda) => (
+                            <li key={venda.venda}>
+                                Pedido {venda.numero}: <span className="numeros">{reais(venda.valor_centavos)}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </Aviso>
+            )}
             {linhas.map((linha) => (
                 <div key={linha.campo} className="flex flex-col gap-1">
                     <Campo
@@ -284,6 +372,9 @@ export default function Caixa({
                                     ))}
                                 </ul>
                             </section>
+                        )}
+                        {registrado && podeOperar && (
+                            <PixAConfirmarNoCaixa aparelho={aparelho} vendas={registrado.pix_chave.a_confirmar} />
                         )}
                         {registrado && podeOperar && (
                             <Fechar caixa={desteAparelho.id} registrado={registrado} pendentes={pendentes} />

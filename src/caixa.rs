@@ -2,7 +2,8 @@
 //! aparelho como `movimento_caixa` e entram no caixa aberto desse aparelho.
 
 use laravel::db::{self, AnyTransaction};
-use serde::Deserialize;
+use laravel::str::Uuid;
+use serde::{Deserialize, Serialize};
 
 use crate::sincronizacao::EventoDoAparelho;
 
@@ -146,6 +147,74 @@ pub fn conferir_fechamento(
     Ok(conferencias)
 }
 
+/// Pix pela chave no fechamento (H102 CA4): forma própria, separada do Pix automático. O registrado é
+/// o Pix confirmado; o conferido é o que o operador vê no extrato. Só é exigido de caixa que teve Pix.
+pub fn conferir_pix_chave(
+    registrado: i64,
+    conferido: Option<i64>,
+    teve_pix: bool,
+) -> Result<Option<Conferencia>, String> {
+    match conferido {
+        None if teve_pix => Err("Confira o Pix pela chave no extrato do banco antes de fechar.".to_string()),
+        None => Ok(None),
+        Some(conferido) if conferido < 0 => Err("O valor conferido não pode ser negativo.".to_string()),
+        Some(conferido) => Ok(Some(Conferencia {
+            forma: "pix_chave",
+            registrado,
+            conferido,
+            diferenca: conferido - registrado,
+        })),
+    }
+}
+
+/// Venda com Pix pela chave ainda não confirmado neste caixa (H102 CA3).
+#[derive(Debug, Clone, Serialize, db::FromRow)]
+pub struct PixAConfirmar {
+    pub venda: Uuid,
+    pub numero: String,
+    pub valor_centavos: i64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PixNoCaixa {
+    /// Pix pela chave confirmado.
+    pub registrado: i64,
+    pub teve_pix: bool,
+    pub a_confirmar: Vec<PixAConfirmar>,
+}
+
+pub async fn pix_no_caixa(tx: &mut AnyTransaction<'_>, caixa: i64) -> laravel::Result<PixNoCaixa> {
+    let registrado = db::query!(
+        tx,
+        "SELECT coalesce(sum(valor_centavos), 0)::bigint FROM pagamentos
+         WHERE caixa_id = {caixa} AND forma = 'pix_chave' AND pix_confirmado_em IS NOT NULL"
+    )
+    .scalar::<i64>()
+    .await?
+    .unwrap_or(0);
+    let teve_pix = db::query!(
+        tx,
+        "SELECT EXISTS (SELECT 1 FROM pagamentos WHERE caixa_id = {caixa} AND forma = 'pix_chave')"
+    )
+    .scalar::<bool>()
+    .await?
+    .unwrap_or(false);
+    let a_confirmar = db::query!(
+        tx,
+        "SELECT v.uuid AS venda, v.numero, sum(p.valor_centavos)::bigint AS valor_centavos
+         FROM pagamentos p JOIN vendas v ON v.id = p.venda_id
+         WHERE p.caixa_id = {caixa} AND p.forma = 'pix_chave' AND p.pix_confirmado_em IS NULL
+         GROUP BY v.uuid, v.numero ORDER BY v.numero"
+    )
+    .select_as::<PixAConfirmar>()
+    .await?;
+    Ok(PixNoCaixa {
+        registrado,
+        teve_pix,
+        a_confirmar,
+    })
+}
+
 /// Valores registrados do caixa, somados no banco.
 pub async fn registrado_no_caixa(tx: &mut AnyTransaction<'_>, caixa: i64) -> laravel::Result<Registrado> {
     let linhas = db::query!(
@@ -218,6 +287,25 @@ mod tests {
         );
         assert!(conferir_fechamento(registrado, None, Some(1700)).is_err());
         assert!(conferir_fechamento(registrado, Some(-1), Some(1700)).is_err());
+    }
+
+    #[test]
+    fn pix_pela_chave_so_e_exigido_de_caixa_que_teve_pix() {
+        assert_eq!(conferir_pix_chave(0, None, false), Ok(None));
+        assert_eq!(
+            conferir_pix_chave(4300, None, true),
+            Err("Confira o Pix pela chave no extrato do banco antes de fechar.".to_string())
+        );
+        assert_eq!(
+            conferir_pix_chave(4300, Some(4000), true),
+            Ok(Some(Conferencia {
+                forma: "pix_chave",
+                registrado: 4300,
+                conferido: 4000,
+                diferenca: -300
+            }))
+        );
+        assert!(conferir_pix_chave(4300, Some(-1), true).is_err());
     }
 
     fn movimento(tipo: &str, valor: i64, motivo: &str) -> Movimento {

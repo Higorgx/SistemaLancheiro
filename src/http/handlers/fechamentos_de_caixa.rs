@@ -1,5 +1,6 @@
 //! Fechar caixa (H39, RF-09 CA4 e CA5, RNF-08, UC-03): o operador informa o valor conferido de cada
-//! forma; o sistema registra o valor dele e a diferença. Fecha só com a fila do aparelho vazia.
+//! forma; o sistema registra o valor dele e a diferença. Fecha só com a fila do aparelho vazia. O Pix
+//! pela chave é forma própria (H102); o Pix não confirmado aparece destacado na tela, sem travar.
 
 use laravel::auth::Authenticated;
 use laravel::db;
@@ -9,7 +10,7 @@ use laravel::prelude::*;
 use laravel::validation::{ValidatesRequest, invalid};
 
 use crate::acesso::{autorizar, loja_ativa, perfil_na_loja};
-use crate::caixa::{conferir_fechamento, registrado_no_caixa};
+use crate::caixa::{conferir_fechamento, conferir_pix_chave, pix_no_caixa, registrado_no_caixa};
 use crate::http::handlers::caixas;
 use crate::models::User;
 use crate::permissoes::Permissao;
@@ -21,6 +22,9 @@ pub struct Fechamento {
     dinheiro_conferido_centavos: Option<i64>,
     #[validate(min_value(0).message("O valor conferido não pode ser negativo."))]
     cartao_conferido_centavos: Option<i64>,
+    /// Pix pela chave visto no extrato do banco (H102 CA4).
+    #[validate(min_value(0).message("O valor conferido não pode ser negativo."))]
+    pix_chave_conferido_centavos: Option<i64>,
     /// Eventos ainda na fila do aparelho que pede o fechamento (arquitetura seção 8.5).
     #[validate(required, min_value(0))]
     pendentes: i64,
@@ -66,7 +70,7 @@ pub async fn store(
             return Err(laravel::abort(403));
         }
         let registrado = registrado_no_caixa(tx, id).await?;
-        let conferencias = match conferir_fechamento(
+        let mut conferencias = match conferir_fechamento(
             registrado,
             fechamento.dinheiro_conferido_centavos,
             fechamento.cartao_conferido_centavos,
@@ -74,6 +78,11 @@ pub async fn store(
             Ok(conferencias) => conferencias,
             Err(motivo) => return Ok(Some(Err(motivo))),
         };
+        let pix = pix_no_caixa(tx, id).await?;
+        match conferir_pix_chave(pix.registrado, fechamento.pix_chave_conferido_centavos, pix.teve_pix) {
+            Ok(conferencia) => conferencias.extend(conferencia),
+            Err(motivo) => return Ok(Some(Err(motivo))),
+        }
         for conferencia in &conferencias {
             let (forma, registrado, conferido, diferenca) = (
                 conferencia.forma,
@@ -108,6 +117,7 @@ pub async fn store(
 
     match fechado {
         None => laravel::abort!(404),
+        Some(Err(motivo)) if motivo.contains("Pix") => invalid!(pix_chave_conferido_centavos => motivo),
         Some(Err(motivo)) if motivo.contains("cartão") => invalid!(cartao_conferido_centavos => motivo),
         Some(Err(motivo)) => invalid!(dinheiro_conferido_centavos => motivo),
         Some(Ok(diferenca)) => {

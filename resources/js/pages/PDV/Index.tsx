@@ -268,6 +268,12 @@ export default function PDV({ caixas_abertos, pix, pode_cadastrar_pix }: Props) 
         void confirmar(finais);
     }
 
+    /** Pix pela chave do que falta: confirmado agora ou deixado para o Caixa (H102). */
+    function pagarPix(confirmado: boolean) {
+        if (!podeReceber || falta <= 0) return;
+        void confirmar([...partes, { forma: 'pix_chave', valor_centavos: falta, confirmado }]);
+    }
+
     const atalhos = useRef({ abrirPagamento, receber });
     atalhos.current = { abrirPagamento, receber };
     useEffect(() => {
@@ -341,7 +347,12 @@ export default function PDV({ caixas_abertos, pix, pode_cadastrar_pix }: Props) 
             setItens([]);
             setPartes([]);
             setPagando(null);
-            avisar(`Pedido ${numero} recebido.${troco > 0 ? ` Troco: ${reais(troco)}.` : ''}`);
+            const aConfirmar = pagas.some((parte) => parte.forma === 'pix_chave' && !parte.confirmado);
+            avisar(
+                aConfirmar
+                    ? `Pedido ${numero} aguardando o Pix. Confirme na tela Caixa quando cair.`
+                    : `Pedido ${numero} recebido.${troco > 0 ? ` Troco: ${reais(troco)}.` : ''}`,
+            );
         } catch {
             avisar('Não deu para gravar o pedido neste aparelho. Tente de novo.', 'erro');
         } finally {
@@ -395,6 +406,7 @@ export default function PDV({ caixas_abertos, pix, pode_cadastrar_pix }: Props) 
                             total={total}
                             pix={pix}
                             venda={venda}
+                            aoPagarPix={pagarPix}
                             partes={partes}
                             forma={pagando}
                             recebido={recebido}

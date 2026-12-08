@@ -62,11 +62,12 @@ async fn aplicar(
         "venda_criada" => crate::vendas::criar(tx, evento, usuario_id).await,
         // O lote exige quem vende; movimento e recebimento exigem também quem opera caixa (o perfil é
         // editável).
-        "movimento_caixa" | "pagamento_registrado" if !pode(Permissao::CaixaOperar) => {
+        "movimento_caixa" | "pagamento_registrado" | "pix_confirmado" if !pode(Permissao::CaixaOperar) => {
             Ok(Err("Sem permissão para operar caixa.".to_string()))
         }
         "movimento_caixa" => crate::caixa::movimentar(tx, evento, usuario_id, qualquer_caixa).await,
         "pagamento_registrado" => crate::pagamentos::registrar(tx, evento, usuario_id, qualquer_caixa).await,
+        "pix_confirmado" => crate::pagamentos::confirmar_pix(tx, evento, usuario_id, qualquer_caixa).await,
         tipo => Ok(Err(format!("Tipo de evento desconhecido: {tipo}"))),
     }
 }
