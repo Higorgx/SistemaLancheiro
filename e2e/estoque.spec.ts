@@ -45,3 +45,33 @@ test('H52: a dona cadastra insumos e monta a ficha técnica do produto', async (
     await ficha.getByRole('button', { name: 'Salvar ficha' }).click();
     await expect(ficha.getByText('A quantidade de cada insumo precisa ser maior que zero.')).toBeVisible();
 });
+
+test('H53: a dona cadastra e corrige um fornecedor', async ({ page }) => {
+    await lojaPropria(page, { nome: 'X-Burger', preco: '25,00' });
+    await page.goto('/fornecedores');
+    await expect(page.getByText('Nenhum fornecedor ainda.')).toBeVisible();
+    const novo = page.getByRole('region', { name: 'Novo fornecedor' });
+    await novo.getByLabel('Nome').fill('Padaria Central');
+    await novo.getByLabel('CPF ou CNPJ').fill('11.222.333/0001-81');
+    await novo.getByLabel('Contato').fill('(11) 3333-4444');
+    await novo.getByRole('button', { name: 'Cadastrar fornecedor' }).click();
+    await expect(page.getByText('Fornecedor cadastrado.', { exact: true })).toBeVisible();
+
+    await novo.getByLabel('Nome').fill('Açougue');
+    await novo.getByLabel('CPF ou CNPJ').fill('123');
+    await novo.getByLabel('Contato').fill('Seu Antônio');
+    await novo.getByRole('button', { name: 'Cadastrar fornecedor' }).click();
+    await expect(novo.getByText('CPF ou CNPJ inválido: confira os números.')).toBeVisible();
+    await novo.getByLabel('CPF ou CNPJ').fill('');
+    await novo.getByRole('button', { name: 'Cadastrar fornecedor' }).click();
+
+    const lista = page.getByRole('region', { name: 'Fornecedores da loja' }).getByRole('listitem');
+    await expect(lista).toHaveCount(2);
+    const padaria = lista.filter({ hasText: 'Padaria Central' });
+    await expect(padaria).toContainText('11.222.333/0001-81');
+    await padaria.getByText('Editar Padaria Central').click();
+    await padaria.getByLabel('Contato').fill('pedidos@padaria.test');
+    await padaria.getByRole('button', { name: 'Salvar fornecedor' }).click();
+    await expect(page.getByText('Fornecedor salvo.', { exact: true })).toBeVisible();
+    await expect(padaria).toContainText('pedidos@padaria.test');
+});

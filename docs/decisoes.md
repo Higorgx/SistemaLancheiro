@@ -733,3 +733,18 @@ Alternativas:
 - Ficha com quantidade por unidade alternativa (ex.: gramas de um insumo em kg): conversão a mais sem pedido no RF-13.
 
 Afeta comportamento visível? Sim: tela Insumos e seção Ficha técnica na edição do produto.
+
+## D-47 [A] Fornecedores
+Contexto: a H53 (RF-12 CA2) pede fornecedor com nome, documento opcional e contato, cadastrado por Proprietário e Gerente, sem acesso do vendedor. Não diz o que é o contato nem se o contador consulta.
+
+Decisão:
+- Contato é um texto livre obrigatório (telefone, e-mail ou nome de quem atende), até 120 caracteres; documento é CPF ou CNPJ com dígito verificador, opcional, guardado só com os dígitos (mesma regra do cliente).
+- Nome único na loja, sem diferenciar maiúsculas.
+- A tela e o cadastro pedem `estoque_editar`: só Proprietário e Gerente (os perfis do RF-12). O contador também não acessa, a opção mais restrita; se precisar consultar, basta trocar a leitura para `estoque_ver`.
+- Sem exclusão nesta história: a compra da H54 aponta o fornecedor, e apagar perderia o histórico.
+
+Alternativas:
+- Telefone e e-mail em campos separados e validados: mais campos sem pedido no RF-12.
+- Contador consultando fornecedores: o RF-12 lista só P-01 e P-02.
+
+Afeta comportamento visível? Sim: tela Fornecedores no grupo Estoque.

@@ -20,6 +20,7 @@ pub mod estacoes_das_categorias;
 pub mod exportacoes_de_cliente;
 pub mod fechamentos_de_caixa;
 pub mod fichas_tecnicas;
+pub mod fornecedores;
 pub mod grupos_de_opcoes;
 pub mod impressoes;
 pub mod impressoes_pix;

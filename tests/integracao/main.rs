@@ -24,6 +24,7 @@ mod enderecos_de_cliente;
 mod estacoes;
 mod falha_de_impressao;
 mod fechamento_do_caixa;
+mod fornecedores;
 mod grupos_de_opcoes;
 mod impressao;
 mod impressoras;

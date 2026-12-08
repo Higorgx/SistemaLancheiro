@@ -84,6 +84,9 @@ Lacuna: as rotas das Fases 2 a 6 não foram registradas aqui; a fonte delas é `
 | PUT `/insumos/{insumo}` | insumos::update | nome, minimo | nome e mínimo novos (unidade não muda, D-46) | mesmos erros do cadastro; 404 para insumo de outra loja | RF-13 |
 | PUT `/produtos/{produto}/ficha-tecnica` | fichas_tecnicas::update | itens [{insumo_id, quantidade}] | ficha do produto trocada inteira; redirect `/produtos/{produto}/edit` (a página recebe `fichas`, `insumos` e `pode_editar_ficha`) | quantidade zero ou inválida, insumo repetido ou de outra loja (erro em `itens`); 404 para produto de outra loja; 403 sem `estoque_editar` | RF-13 |
 | PUT `/opcoes/{opcao}/ficha-tecnica` | fichas_tecnicas::update_da_opcao | itens [{insumo_id, quantidade}] | ficha da opção trocada inteira; redirect para a edição do produto da opção | mesmos erros da ficha do produto | RF-13 |
+| GET `/fornecedores` | fornecedores::index | — | página `Fornecedores/Index` com `fornecedores` (id, nome, documento só com dígitos ou nulo, contato) | 403 para quem não tem `estoque_editar` (vendedor e contador) | RF-12 |
+| POST `/fornecedores` | fornecedores::store | nome, documento (CPF ou CNPJ, opcional), contato | fornecedor da loja; redirect `/fornecedores` | nome vazio ou repetido na loja, documento inválido, contato vazio; 403 sem `estoque_editar` | RF-12 |
+| PUT `/fornecedores/{fornecedor}` | fornecedores::update | nome, documento, contato | dados novos; documento vazio apaga o documento | mesmos erros do cadastro; 404 para fornecedor de outra loja | RF-12 |
 
 ## API JSON para consumidores externos
 
@@ -107,3 +110,4 @@ Exceções futuras:
 | 2026-12-08 | `/clientes/{cliente}`, `/clientes/{cliente}/exportacao` | Proprietário exporta e exclui os dados do cliente (D-44); `pode_gerir_dados` na página do cliente | H50 |
 | 2026-12-08 | `/vendas`, `/vendas/{venda}`, `/vendas/{venda}/correcoes` | Tela Vendas com cancelamento, estorno, devolução e reabertura no painel lateral de autorização (D-45); item Vendas no menu, grupo Operação | H51 |
 | 2026-12-08 | `/insumos`, `/produtos/{produto}/ficha-tecnica`, `/opcoes/{opcao}/ficha-tecnica` | Cadastro de insumos e ficha técnica do produto e de cada opção na edição do produto (D-46); item Insumos no menu, grupo Estoque | H52 |
+| 2026-12-08 | `/fornecedores` | Cadastro de fornecedores (D-47); item Fornecedores no menu, grupo Estoque | H53 |

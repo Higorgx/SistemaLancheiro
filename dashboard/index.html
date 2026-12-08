@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 14:25",
+  "atualizado_em": "08/12/2026 às 14:34",
   "agora": {
-    "titulo": "50 de 97 histórias feitas (52%), mais a H42 parcial. Sem as fases que esperam você: 50 de 84 (60%).",
-    "resumo": "Fase 8 começou: na H52, cadastro de insumos (nome, unidade, saldo, custo médio e estoque mínimo) e ficha técnica do produto e de cada opção, na edição do produto. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: H53, fornecedores."
+    "titulo": "51 de 97 histórias feitas (53%), mais a H42 parcial. Sem as fases que esperam você: 51 de 84 (61%).",
+    "resumo": "Fase 8 em andamento: H52 (insumos e ficha técnica do produto e de cada opção) e H53 (fornecedores com nome, CPF ou CNPJ opcional e contato) feitas. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: H54, compra e entrada de mercadoria."
   },
   "etapas": [
     {
@@ -332,6 +332,11 @@
         "nome": "H52 Insumos e ficha técnica",
         "estado": "feita",
         "detalhe": "Tela Insumos no grupo Estoque; ficha técnica do produto e de cada opção na edição do produto; saldo e custo médio só mudam por movimento; quantidades com até três casas (D-46)."
+      },
+      {
+        "nome": "H53 Fornecedores",
+        "estado": "feita",
+        "detalhe": "Tela Fornecedores no grupo Estoque: nome, CPF ou CNPJ opcional e contato; só Proprietário e Gerente acessam (D-47)."
       }
     ]
   },
@@ -861,9 +866,23 @@
       "nome": "Insumos e ficha técnica",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]: saldo e custo médio nascem zerados e só mudam por movimento; unidade não muda depois do cadastro; cada opção tem a própria ficha; combo não tem ficha."
+    },
+    {
+      "id": "D-47",
+      "nome": "Fornecedores",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: contato é texto livre obrigatório; documento opcional com dígito verificador; só Proprietário e Gerente acessam, contador também não; sem exclusão, para não perder o histórico das compras."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 14:34",
+      "o_que": "H53 feita: cadastro de fornecedores."
+    },
+    {
+      "quando": "08/12 14:31",
+      "o_que": "H53 em andamento: tela e teste de integração dos fornecedores passando."
+    },
     {
       "quando": "08/12 14:25",
       "o_que": "H52 feita: insumos e ficha técnica do produto e das opções."

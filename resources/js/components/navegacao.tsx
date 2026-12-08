@@ -27,6 +27,7 @@ import {
     ShoppingBasket,
     Sun,
     Tags,
+    Truck,
     Users,
     Wifi,
     WifiOff,
@@ -121,6 +122,13 @@ const ITENS: Item[] = [
         icone: Wheat,
         grupo: 'Estoque',
         permissao: 'estoque_ver',
+    },
+    {
+        href: '/fornecedores',
+        rotulo: 'Fornecedores',
+        icone: Truck,
+        grupo: 'Estoque',
+        permissao: 'estoque_editar',
     },
     {
         href: '/usuarios',
