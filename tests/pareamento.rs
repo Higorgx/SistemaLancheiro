@@ -158,6 +158,17 @@ async fn token_revogado_deixa_de_funcionar(app: Application) -> laravel::Result<
         .await
         .assert_not_found();
     app.get("/agente/documentos").token(&token_de_fora).await.assert_ok();
+    // O código só se liga a agente da própria loja (chave estrangeira composta).
+    let ligacao = em_loja(loja, async |tx| {
+        db::query!(tx, "UPDATE codigos_de_pareamento SET agente_id = {de_fora}")
+            .update()
+            .await
+    })
+    .await;
+    assert!(
+        matches!(&ligacao, Err(erro) if db::is_foreign_key_violation(erro)),
+        "{ligacao:?}"
+    );
 
     app.delete(&format!("/agentes/{agente}"))
         .with_cookies_from(&gerente)

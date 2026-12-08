@@ -273,8 +273,19 @@ pub async fn criar(
         .insert()
         .await?;
     }
+    crate::impressao::gerar_se_ativo(tx, loja, "ficha", &ficha(numero, mesa, &itens), usuario_id).await?;
     PedidoConfirmado::new(loja, uuid, numero).dispatch().await?;
     Ok(Ok(()))
+}
+
+/// Ficha do balcão (RF-18 CA2): o número do pedido e os itens, para quem retira.
+pub fn ficha(numero: &str, mesa: Option<&str>, itens: &[ItemConferido]) -> String {
+    let mut linhas = vec![format!("FICHA - Pedido {numero}")];
+    if let Some(mesa) = mesa {
+        linhas.push(format!("Mesa/comanda: {mesa}"));
+    }
+    linhas.extend(itens.iter().map(|item| format!("{}x {}", item.quantidade, item.nome)));
+    linhas.join("\n")
 }
 
 /// Uma comanda por estação quando a loja separa; senão, uma só, sem estação.

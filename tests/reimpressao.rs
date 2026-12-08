@@ -83,21 +83,28 @@ async fn reimpressao_cria_documento_novo_ligado_ao_original(app: Application) ->
     .await?;
     let vendedor = entrar(&app, "vendedor@lancheriadoze.test", SENHA_DEMONSTRACAO).await;
 
+    let antes = em_loja(loja, async |tx| {
+        db::query!(tx, "SELECT extract(epoch FROM now())::float8")
+            .scalar::<f64>()
+            .await
+    })
+    .await?
+    .unwrap();
     reimprimir(&app, &vendedor, original)
         .await
         .assert_redirect_to("/impressoes");
     let linhas = em_loja(loja, async |tx| {
         db::query!(
             tx,
-            "SELECT id, original_id, usuario_id, estado, conteudo, created_at IS NOT NULL FROM documentos_impressao
+            "SELECT id, original_id, usuario_id, estado, conteudo, extract(epoch FROM created_at)::float8 FROM documentos_impressao
              WHERE id = {original} OR original_id = {original} ORDER BY original_id NULLS FIRST"
         )
-        .select_as::<(Uuid, Option<Uuid>, Option<i64>, String, String, bool)>()
+        .select_as::<(Uuid, Option<Uuid>, Option<i64>, String, String, f64)>()
         .await
     })
     .await?;
     assert_eq!(linhas.len(), 2, "{linhas:?}");
-    let (copia, ligado_a, quem, estado, conteudo, com_horario) = linhas[1].clone();
+    let (copia, ligado_a, quem, estado, conteudo, horario) = linhas[1].clone();
     assert_ne!(copia, original);
     assert_eq!(ligado_a, Some(original));
     assert_eq!(quem, Some(vendedor_id));
@@ -106,7 +113,10 @@ async fn reimpressao_cria_documento_novo_ligado_ao_original(app: Application) ->
         conteudo,
         format!("COZINHA - Pedido A1B2-0010\n1x X-Burger\n{MARCA_DE_REIMPRESSAO}")
     );
-    assert!(com_horario);
+    assert!(
+        horario >= antes && horario - antes < 60.0,
+        "hora da reimpressão: {horario} (antes {antes})"
+    );
     assert_eq!(linhas[0].3, "impresso", "o original não muda");
 
     app.get("/impressoes")

@@ -216,5 +216,46 @@ async fn so_proprietario_e_gerente_editam_impressoras(app: Application) -> larav
         .json(&nova)
         .await
         .assert_redirect_to("/impressoras");
+
+    // Editar a impressora: Vendedor recebe 403; impressora de outra loja é 404 e não muda.
+    let balcao = impressora(ze, "Balcão").await?;
+    let alterada = json!({ "nome": "Balcão 2", "conexao": "rede", "endereco": "192.168.0.40", "largura_mm": 80 });
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    app.put(&format!("/impressoras/{balcao}"))
+        .with_cookies_from(&vendedor)
+        .json(&alterada)
+        .await
+        .assert_forbidden();
+    let centro = loja("Hamburgueria Centro").await?;
+    let do_centro = em_loja(centro, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO impressoras (tenant_id, nome, conexao, endereco, largura_mm, created_at, updated_at)
+             VALUES ({centro}, 'Do Centro', 'usb', '/dev/usb/lp0', 80, now(), now()) RETURNING id"
+        )
+        .scalar::<i64>()
+        .await
+    })
+    .await?
+    .expect("impressora do Centro");
+    app.put(&format!("/impressoras/{do_centro}"))
+        .with_cookies_from(&dono)
+        .json(&alterada)
+        .await
+        .assert_not_found();
+    let nomes = em_loja(centro, async |tx| {
+        db::query!(tx, "SELECT nome FROM impressoras")
+            .select_as::<(String,)>()
+            .await
+    })
+    .await?;
+    assert_eq!(nomes, vec![("Do Centro".to_string(),)]);
+    let nomes = em_loja(ze, async |tx| {
+        db::query!(tx, "SELECT nome FROM impressoras ORDER BY nome")
+            .select_as::<(String,)>()
+            .await
+    })
+    .await?;
+    assert_eq!(nomes, vec![("Balcão".to_string(),)], "o 404 e o 403 não alteram nada");
     Ok(())
 }

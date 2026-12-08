@@ -296,6 +296,10 @@ async fn pagamento_ativo_gera_o_comprovante(app: Application) -> laravel::Result
     let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
     let (_, total) = caixa_com_venda(&app, &vendedor, loja).await?;
     let antes = fila(loja).await?;
+    assert!(
+        antes.iter().all(|(tipo, _)| tipo != "ficha"),
+        "ficha desligada não sai com a venda: {antes:?}"
+    );
 
     let resultado = enviar(
         &app,
@@ -317,6 +321,31 @@ async fn pagamento_ativo_gera_o_comprovante(app: Application) -> laravel::Result
         novos[0].1.starts_with("PAGAMENTO - Pedido A1B2-0001") && novos[0].1.contains("Troco: R$ 3,00"),
         "{}",
         novos[0].1
+    );
+    Ok(())
+}
+
+// CA2 e CA3: com a ficha do balcão ativa, a venda confirmada gera a ficha com o número e os itens.
+#[laravel::test]
+async fn ficha_ativa_sai_com_a_venda(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let loja = loja_do_ze().await?;
+    let ze = entrar(&app, "proprietario@lancheriadoze.test").await;
+    ativar(&app, &ze, &["ficha"]).await.assert_redirect_to("/impressoras");
+    let antes = fila(loja).await?;
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    caixa_com_venda(&app, &vendedor, loja).await?;
+    let fichas: Vec<_> = entraram(loja, &antes)
+        .await?
+        .into_iter()
+        .filter(|(tipo, _)| tipo == "ficha")
+        .collect();
+    assert_eq!(
+        fichas,
+        vec![(
+            "ficha".to_string(),
+            "FICHA - Pedido A1B2-0001\n1x Refrigerante lata".to_string()
+        )]
     );
     Ok(())
 }
