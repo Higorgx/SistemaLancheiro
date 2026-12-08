@@ -21,6 +21,7 @@ pub mod routes;
 pub mod seeders;
 pub mod segundo_fator;
 pub mod sincronizacao;
+pub mod smtp;
 pub mod tenant;
 pub mod testing;
 pub mod vendas;
