@@ -3,11 +3,11 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    cadastro, caixas, categorias, chave_pix, codigos_de_login, configuracoes, convites, convites_aceitos, cozinha,
-    documentos_ativos, estacoes, estacoes_das_categorias, fechamentos_de_caixa, grupos_de_opcoes, impressoes_pix,
-    impressoras, itens_do_combo, lojas, lojas_ativas, modelos_aplicados, ordem_das_categorias, painel, pdv,
-    pedidos_prontos, perfis, pontos_de_impressao, produtos, seguranca, separacao_por_estacao, sessions, sync_catalogo,
-    sync_eventos, usuarios,
+    agentes, cadastro, caixas, categorias, chave_pix, codigos_de_login, codigos_de_pareamento, configuracoes, convites,
+    convites_aceitos, cozinha, documentos_ativos, estacoes, estacoes_das_categorias, fechamentos_de_caixa,
+    grupos_de_opcoes, impressoes_pix, impressoras, itens_do_combo, lojas, lojas_ativas, modelos_aplicados,
+    ordem_das_categorias, painel, pdv, pedidos_prontos, perfis, pontos_de_impressao, produtos, seguranca,
+    separacao_por_estacao, sessions, sync_catalogo, sync_eventos, usuarios,
 };
 use crate::http::middleware::exigir_loja;
 
@@ -50,6 +50,8 @@ pub fn routes(route: &mut Router) {
             route.put("/impressoras/{impressora}", impressoras::update);
             route.put("/pontos-de-impressao", pontos_de_impressao::update);
             route.put("/documentos-ativos", documentos_ativos::update);
+            route.post("/codigos-de-pareamento", codigos_de_pareamento::store);
+            route.delete("/agentes/{agente}", agentes::destroy);
             route.post("/estacoes", estacoes::store);
             route.put("/estacoes/{estacao}", estacoes::update);
             route.put("/separacao-por-estacao", separacao_por_estacao::update);

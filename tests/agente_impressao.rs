@@ -5,7 +5,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use app::impressao::agente::{Agente, ClienteServidor, ImpressoraArquivo, rotas_locais, sincronizar};
+use app::impressao::agente::{Agente, ClienteServidor, ImpressoraArquivo, parear, rotas_locais, sincronizar};
 use app::impressao::{DocumentoParaImprimir, escpos};
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
@@ -187,4 +187,65 @@ fn origem_invalida_impede_a_partida_do_caminho_local() {
             "{origem:?} deveria ser recusada"
         );
     }
+}
+
+// H44 CA3: o mesmo documento chega pelo caminho local (sem internet) e depois pelo servidor; sai no
+// papel uma vez só, e o servidor fica sabendo que foi impresso.
+#[tokio::test]
+async fn documento_pelos_dois_caminhos_imprime_uma_vez() {
+    let pasta = pasta_de_teste("dois-caminhos");
+    let saida = pasta.join("impressora.bin");
+    let agente = Agente::abrir(ImpressoraArquivo { saida: saida.clone() }, pasta.join("dados")).unwrap();
+    let comanda = documento(7, "Pedido 7");
+
+    agente.guardar_local(&comanda).unwrap();
+    agente.processar_fila_local().unwrap();
+    let recebidos = Recebidos::default();
+    let base = servir(servidor_falso(vec![comanda.clone()], recebidos.clone())).await;
+    sincronizar(&agente, &ClienteServidor::new(&base, TOKEN)).await.unwrap();
+
+    assert_eq!(
+        fs::read(&saida).unwrap(),
+        escpos::renderizar("Pedido 7"),
+        "uma impressão só"
+    );
+    assert_eq!(
+        recebidos.lock().unwrap().clone(),
+        vec![(
+            comanda.id.to_string(),
+            json!({ "resultado": "impresso", "motivo": null })
+        )]
+    );
+
+    // A ordem inversa também: primeiro o servidor, depois o caminho local.
+    let outra = documento(8, "Pedido 8");
+    let base = servir(servidor_falso(vec![outra.clone()], Recebidos::default())).await;
+    sincronizar(&agente, &ClienteServidor::new(&base, TOKEN)).await.unwrap();
+    agente.guardar_local(&outra).unwrap();
+    agente.processar_fila_local().unwrap();
+    let mut esperado = escpos::renderizar("Pedido 7");
+    esperado.extend(escpos::renderizar("Pedido 8"));
+    assert_eq!(fs::read(&saida).unwrap(), esperado);
+    assert_eq!(agente.fila_local().unwrap(), 0);
+}
+
+// H44: o agente troca o código pelo token; código recusado vira erro.
+#[tokio::test]
+async fn agente_troca_o_codigo_pelo_token() {
+    let rotas = Router::new().route(
+        "/agente/pareamento",
+        post(async |Json(corpo): Json<Value>| {
+            if corpo["codigo"] == "1-certo" {
+                (StatusCode::CREATED, Json(json!({ "token": TOKEN })))
+            } else {
+                (
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    Json(json!({ "errors": { "codigo": ["inválido"] } })),
+                )
+            }
+        }),
+    );
+    let base = servir(rotas).await;
+    assert_eq!(parear(&base, "1-certo").await.unwrap(), TOKEN);
+    assert!(parear(&base, "1-errado").await.is_err());
 }

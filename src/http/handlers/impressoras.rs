@@ -31,6 +31,13 @@ pub struct Ponto {
 }
 
 #[derive(Debug, Serialize, db::FromRow)]
+pub struct AgenteAtivo {
+    pub id: i64,
+    pub nome: String,
+    pub ultimo_contato: Option<String>,
+}
+
+#[derive(Debug, Serialize, db::FromRow)]
 pub struct CategoriaComEstacao {
     pub id: i64,
     pub nome: String,
@@ -107,9 +114,19 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
             ))
         })
         .await?;
+    let agentes = em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "SELECT id, nome, to_char(ultimo_contato_em AT TIME ZONE 'America/Sao_Paulo', 'DD/MM HH24:MI') AS ultimo_contato
+             FROM agentes_impressao WHERE revogado_em IS NULL ORDER BY nome, id"
+        )
+        .select_as::<AgenteAtivo>()
+        .await
+    })
+    .await?;
     Ok(inertia::render(
         "Impressoras/Index",
-        props! { impressoras, pontos, documentos_ativos, estacoes, categorias, separar_por_estacao },
+        props! { impressoras, pontos, documentos_ativos, estacoes, categorias, separar_por_estacao, agentes },
     ))
 }
 

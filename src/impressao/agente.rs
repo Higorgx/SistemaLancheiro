@@ -14,6 +14,7 @@ use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use laravel::str::Uuid;
+use serde::Deserialize;
 
 use super::{DocumentoParaImprimir, Resultado, ResultadoImpressao, escpos};
 
@@ -195,6 +196,26 @@ impl ClienteServidor {
             .error_for_status()?;
         Ok(())
     }
+}
+
+/// Pareamento (H44): troca o código de uso único gerado na tela Impressoras pelo token do agente.
+pub async fn parear(base: &str, codigo: &str) -> reqwest::Result<String> {
+    #[allow(deprecated)]
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    #[derive(Deserialize)]
+    struct Token {
+        token: String,
+    }
+    let resposta: Token = reqwest::Client::new()
+        .post(format!("{}/agente/pareamento", base.trim_end_matches('/')))
+        .header("accept", "application/json")
+        .json(&serde_json::json!({ "codigo": codigo }))
+        .send()
+        .await?
+        .error_for_status()?
+        .json()
+        .await?;
+    Ok(resposta.token)
 }
 
 /// Caminho com internet: busca a fila da loja, imprime e informa cada resultado ao servidor.

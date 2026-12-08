@@ -2,4 +2,5 @@
 //! pelo token do agente no cabeçalho `Authorization: Bearer`.
 
 pub mod documentos;
+pub mod pareamento;
 pub mod resultados;

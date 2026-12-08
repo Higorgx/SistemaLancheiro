@@ -63,5 +63,10 @@ declare module '@inertiajs/core' {
             };
             status: string | null;
         };
+        flashDataType: {
+            aviso?: string;
+            /** Código de pareamento do agente de impressão; aparece uma vez (H44). */
+            codigo_pareamento?: string;
+        };
     }
 }

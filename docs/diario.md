@@ -320,3 +320,4 @@ Dúvidas: nenhuma. O CA3 do plano foi ajustado: a exigência de login na página
 - 2026-12-08 PU-015: transporte SMTP (lettre, STARTTLS, TLS verificado) e comando email:teste; aguardando a senha de app no .env.
 - 2026-12-08 PU-015: e-mail real pelo Resend (nativo do framework) com a chave do usuário; teste enviado. Domínio próprio ainda pendente.
 - 2026-12-08 H43: estações da cozinha (tabela estacoes com RLS e no cruzamento), estação por categoria e padrão, comanda separada por estação com mesa/comanda; estação sem impressora segura a comanda na fila. D-40.
+- 2026-12-08 H44: pareamento do agente por código de uso único (15 min, só o hash no banco, tabela codigos_de_pareamento com RLS e no cruzamento), troca por token, revogação na tela Impressoras; teste do agente com o mesmo documento pelos dois caminhos.

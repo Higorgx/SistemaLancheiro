@@ -1,7 +1,8 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 
+import { Confirmacao } from '@/components/retorno';
 import { Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Vazio } from '@/components/ui';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 
@@ -22,6 +23,7 @@ interface Props {
     estacoes: Estacao[];
     categorias: { id: number; nome: string; estacao_id: number | null }[];
     separar_por_estacao: boolean;
+    agentes: { id: number; nome: string; ultimo_contato: string | null }[];
 }
 
 interface Estacao {
@@ -404,6 +406,91 @@ function CozinhaPorEstacao({ impressoras, estacoes, categorias, separar_por_esta
     );
 }
 
+/** Um agente ativo, com a revogação confirmada antes (H44 CA2). */
+function LinhaDoAgente({ agente }: { agente: Props['agentes'][number] }) {
+    const [revogando, setRevogando] = useState(false);
+    return (
+        <li className="flex items-center justify-between gap-3 rounded-ui bg-papel p-4">
+            <span className="flex flex-col">
+                <span className="font-semibold">{agente.nome}</span>
+                <span className="text-apoio text-chapa-suave">
+                    {agente.ultimo_contato
+                        ? `Último contato: ${agente.ultimo_contato}`
+                        : 'Ainda não buscou documentos.'}
+                </span>
+            </span>
+            <Botao aria-label={`Revogar ${agente.nome}`} onClick={() => setRevogando(true)}>
+                Revogar
+            </Botao>
+            <Confirmacao
+                aberta={revogando}
+                aoMudar={setRevogando}
+                titulo={`Revogar o agente ${agente.nome}?`}
+                confirmar="Revogar agente"
+                cancelar="Manter agente"
+                aoConfirmar={() => {
+                    setRevogando(false);
+                    router.delete(`/agentes/${agente.id}`, { preserveScroll: true });
+                }}
+            >
+                O computador para de imprimir na hora. Para voltar, gere um novo código.
+            </Confirmacao>
+        </li>
+    );
+}
+
+/** Pareamento do programa de impressão do caixa (H44 CA1). */
+function ProgramaDeImpressao({ agentes }: { agentes: Props['agentes'] }) {
+    const codigo = usePage().flash.codigo_pareamento;
+    const formulario = useForm({ nome: '' });
+    const gerar = (evento: FormEvent) => {
+        evento.preventDefault();
+        formulario.post('/codigos-de-pareamento', { preserveScroll: true, onSuccess: () => formulario.reset() });
+    };
+    return (
+        <section aria-labelledby="programa-de-impressao" className="flex flex-col gap-4">
+            <h2 id="programa-de-impressao" className="text-produto font-bold">
+                Programa de impressão
+            </h2>
+            {agentes.length > 0 && (
+                <ul className="flex flex-col gap-3">
+                    {agentes.map((agente) => (
+                        <LinhaDoAgente key={agente.id} agente={agente} />
+                    ))}
+                </ul>
+            )}
+            {codigo && (
+                <div role="status" className="flex flex-col gap-1 rounded-ui bg-papel p-4">
+                    <span className="font-semibold">Código de pareamento</span>
+                    <code className="text-produto font-bold break-all select-all">{codigo}</code>
+                    <span className="text-apoio text-chapa-suave">
+                        Vale por 15 minutos e uma vez só. Informe no programa de impressão do computador.
+                    </span>
+                </div>
+            )}
+            <form
+                onSubmit={gerar}
+                aria-label="Ligar um computador"
+                className="flex flex-col gap-3 rounded-ui bg-papel p-4"
+            >
+                <Campo
+                    rotulo="Nome do computador"
+                    value={formulario.data.nome}
+                    onChange={(evento) => formulario.setData('nome', evento.target.value)}
+                    maxLength={80}
+                    autoComplete="off"
+                    placeholder="Ex.: Caixa 1"
+                    required
+                    erro={formulario.errors.nome}
+                />
+                <Botao type="submit" className="self-start" disabled={formulario.processing}>
+                    Gerar código de pareamento
+                </Botao>
+            </form>
+        </section>
+    );
+}
+
 export default function Impressoras(props: Props) {
     const { impressoras, pontos, documentos_ativos } = props;
     const [editando, setEditando] = useState<number | null>(null);
@@ -468,6 +555,7 @@ export default function Impressoras(props: Props) {
                         <DocumentosAtivos key={documentos_ativos.join()} ativos={documentos_ativos} />
                     </section>
                     <CozinhaPorEstacao key={String(props.separar_por_estacao)} {...props} />
+                    <ProgramaDeImpressao agentes={props.agentes} />
                 </div>
             </div>
         </>

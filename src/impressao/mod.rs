@@ -190,6 +190,90 @@ pub async fn criar_agente(loja: i64, nome: &str) -> laravel::Result<(AgenteImpre
     Ok((agente, token))
 }
 
+/// Minutos que o código de pareamento vale.
+pub const VALIDADE_DO_CODIGO_MIN: i32 = 15;
+
+/// Gera um código de pareamento de uso único para um agente com esse nome. Só o hash fica no banco;
+/// o código (`{loja}-{segredo}`) aparece uma vez, para o gerente levar ao agente.
+pub async fn gerar_codigo_de_pareamento(loja: i64, nome: &str, usuario_id: i64) -> laravel::Result<String> {
+    let segredo = str::random(12);
+    let hash = hash_do_segredo(&segredo);
+    let minutos = VALIDADE_DO_CODIGO_MIN;
+    em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO codigos_de_pareamento (tenant_id, nome, codigo_hash, criado_por, expira_em, created_at, updated_at)
+             VALUES ({loja}, {nome}, {hash}, {usuario_id}, now() + make_interval(mins => {minutos}), now(), now())"
+        )
+        .insert()
+        .await?;
+        Ok(())
+    })
+    .await?;
+    Ok(format!("{loja}-{segredo}"))
+}
+
+/// Troca o código de pareamento pelo token do agente. Código desconhecido, já usado ou vencido
+/// devolve `None`, sem dizer qual das três coisas; o código vale uma vez só.
+pub async fn trocar_codigo_por_token(codigo: &str) -> laravel::Result<Option<String>> {
+    let Some((loja, segredo)) = codigo
+        .trim()
+        .split_once('-')
+        .and_then(|(loja, segredo)| Some((loja.parse::<i64>().ok()?, segredo)))
+        .filter(|(_, segredo)| !segredo.is_empty())
+    else {
+        return Ok(None);
+    };
+    let hash = hash_do_segredo(segredo);
+    let segredo_do_agente = str::random(48);
+    let hash_do_agente = hash_do_segredo(&segredo_do_agente);
+    let agente = em_loja(loja, async |tx| {
+        let Some((codigo_id, nome)) = db::query!(
+            tx,
+            "UPDATE codigos_de_pareamento SET usado_em = now(), updated_at = now()
+             WHERE codigo_hash = {hash} AND usado_em IS NULL AND expira_em > now()
+             RETURNING id, nome"
+        )
+        .select_as::<(i64, String)>()
+        .await?
+        .into_iter()
+        .next() else {
+            return Ok(None);
+        };
+        let agente = db::query!(
+            tx,
+            "INSERT INTO agentes_impressao (tenant_id, nome, segredo_hash, created_at, updated_at)
+             VALUES ({loja}, {nome}, {hash_do_agente}, now(), now()) RETURNING id"
+        )
+        .scalar::<i64>()
+        .await?;
+        db::query!(
+            tx,
+            "UPDATE codigos_de_pareamento SET agente_id = {agente} WHERE id = {codigo_id}"
+        )
+        .update()
+        .await?;
+        Ok(agente)
+    })
+    .await?;
+    Ok(agente.map(|agente| format!("{loja}.{agente}.{segredo_do_agente}")))
+}
+
+/// Revoga o agente: o token dele deixa de entrar. Devolve se havia agente ativo com esse id.
+pub async fn revogar_agente(loja: i64, agente: i64) -> laravel::Result<bool> {
+    let alterados = em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE agentes_impressao SET revogado_em = now(), updated_at = now()
+             WHERE id = {agente} AND revogado_em IS NULL"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    Ok(alterados > 0)
+}
+
 /// Separa o token em loja, agente e segredo. Token malformado não identifica ninguém.
 pub fn ler_token(token: &str) -> Option<(i64, i64, &str)> {
     let mut partes = token.splitn(3, '.');

@@ -161,6 +161,12 @@ const TABELAS: &[TabelaDeLoja] = &[
         inserir: "INSERT INTO estacoes (tenant_id, nome, impressora_id, created_at, updated_at)
                   VALUES ($1, 'Chapa ' || left(gen_random_uuid()::text, 8), (SELECT max(id) FROM impressoras), now(), now())",
     },
+    TabelaDeLoja {
+        nome: "codigos_de_pareamento",
+        inserir: "INSERT INTO codigos_de_pareamento (tenant_id, nome, codigo_hash, criado_por, expira_em, created_at, updated_at)
+                  VALUES ($1, 'Caixa 1', md5(random()::text) || md5(random()::text), (SELECT max(id) FROM users),
+                          now() + interval '15 minutes', now(), now())",
+    },
 ];
 
 async fn preparar_duas_lojas() -> laravel::Result<(i64, i64)> {
