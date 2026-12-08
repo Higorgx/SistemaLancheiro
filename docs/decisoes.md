@@ -416,3 +416,16 @@ Alternativas:
 
 Afeta comportamento visível? Sim: define o que aparece ligado na loja recém-criada.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+
+## D-28 [A] Loja nova só pelo cadastro, por enquanto
+
+Contexto: o UC-01 tem como pré-condição "proprietário autenticado". O cadastro da H16 cria a conta e a loja juntos e entra com a pessoa. A revisão da Fase 1 apontou que quem já tem conta (um contador, um proprietário que abre a segunda loja) não tem como criar outra loja: `/cadastro` é só para visitante e recusa e-mail já cadastrado.
+
+Decisão: na Fase 1 a loja nasce só pelo cadastro, que autentica a pessoa no mesmo passo. Criar loja com a conta já existente fica como pendência C-007, para a Fase 2 (usuários e perfis), reaproveitando `lojas::criar` com o usuário da sessão.
+
+Alternativas:
+- Rota autenticada de loja nova já na Fase 1: mais uma tela e outro caminho de criação antes de existir a gestão de pessoas que define quem pode abrir loja.
+- Deixar o cadastro aceitar e-mail existente pedindo a senha: mistura cadastro e login num formulário só.
+
+Afeta comportamento visível? Sim: quem já tem conta ainda não abre uma segunda loja sozinho.
+Data: 2026-12-08. Registrada por: agente, em modo autônomo.

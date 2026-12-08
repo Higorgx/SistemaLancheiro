@@ -27,5 +27,7 @@ test('o proprietário cria a loja pelo cadastro e cai no painel dela', async ({ 
     await page.getByLabel('Nome da loja').fill('Outra loja');
     await page.getByRole('button', { name: 'Criar loja' }).click();
     await expect(page.getByText('Este e-mail já tem conta.')).toBeVisible();
+    // O foco vai para o campo que errou (docs/design.md, 14).
+    await expect(page.getByLabel('E-mail')).toBeFocused();
     await expect(page).toHaveURL(/\/cadastro$/);
 });

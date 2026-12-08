@@ -2,6 +2,20 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-08 — Fechamento da Fase 1: correções da revisão independente
+
+O que foi feito (relatório em `docs/relatorios/fase-1.md`):
+- Migration `cadastro_so_na_loja_em_criacao`: o INSERT da plataforma em `perfis` e `configuracoes_loja` só vale para a loja marcada em `app.loja_em_criacao` na transação do cadastro.
+- Cadastro: até 5 por minuto por IP; mensagens de tamanho em português; senha com no máximo 128 caracteres; só a unicidade de `users.email` vira "já tem conta".
+- Configurações: permissão no `authorize`, antes da validação; `WHERE tenant_id` nos UPDATE; 404 quando a loja não tem configuração.
+- Interface: foco no primeiro campo com erro (`FocoNoPrimeiroErro`), erro dos módulos visível, "Aplicar modelo" com estado de envio e erro, confirmação ao sair com alteração não salva, `select` com o mesmo estilo dos campos.
+
+Testes: política com `with_check` em `tests/isolamento.rs`; inserção da plataforma sem marca e com marca de outra loja, falha no último passo do cadastro e limite de cadastro em `tests/cadastro.rs`; 403 com corpo inválido e 404 sem configuração em `tests/configuracoes.rs`; foco no erro e confirmação ao sair em `e2e/cadastro.spec.ts` e `e2e/configuracoes.spec.ts`. Suíte completa passou (68 Rust, 35 de navegador).
+
+Decisões: D-28 [A] (loja nova só pelo cadastro por enquanto; C-007 na Fase 2).
+
+Dúvidas: nenhuma.
+
 ## 2026-12-08 — H18 Instalar o aplicativo e painel inicial com estados
 
 O que foi feito:

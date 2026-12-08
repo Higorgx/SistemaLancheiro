@@ -1,8 +1,8 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 
 import { Confirmacao } from '@/components/retorno';
-import { Botao, CabecalhoPagina, Campo } from '@/components/ui';
+import { Aviso, Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro } from '@/components/ui';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 import { MODELOS } from '@/pages/Cadastro/Create';
 
@@ -33,22 +33,52 @@ export default function Configuracoes({ nome, telefone, modelo, modulos }: Props
     const formulario = useForm({ nome, telefone: telefone ?? '', modulos });
     const [novoModelo, setNovoModelo] = useState(modelo);
     const [confirmando, setConfirmando] = useState(false);
+    const [aplicando, setAplicando] = useState(false);
+    const [erroDoModelo, setErroDoModelo] = useState<string | null>(null);
+    const alterado = formulario.isDirty;
+    const erroDosModulos = Object.entries(formulario.errors).find(([campo]) => campo.startsWith('modulos'))?.[1];
+
+    // Sair com alteração não salva pede confirmação (docs/design.md, 14).
+    useEffect(() => {
+        if (!alterado) return;
+        const aoFechar = (evento: BeforeUnloadEvent) => evento.preventDefault();
+        window.addEventListener('beforeunload', aoFechar);
+        const pararDeOuvir = router.on('before', (evento) => {
+            if (evento.detail.visit.method !== 'get') return;
+            if (!window.confirm('Sair sem salvar as configurações?')) evento.preventDefault();
+        });
+        return () => {
+            window.removeEventListener('beforeunload', aoFechar);
+            pararDeOuvir();
+        };
+    }, [alterado]);
     const nomeDoModelo = (valor: string) => MODELOS.find((item) => item.valor === valor)?.nome ?? valor;
 
     const salvar = (evento: FormEvent) => {
         evento.preventDefault();
-        formulario.put('/configuracoes', { preserveScroll: true });
+        formulario.put('/configuracoes', {
+            preserveScroll: true,
+            onSuccess: () => formulario.setDefaults(),
+        });
     };
 
     const aplicar = () => {
         setConfirmando(false);
+        setErroDoModelo(null);
         router.post(
             '/configuracoes/modelo',
             { modelo: novoModelo },
             {
                 preserveScroll: true,
+                onStart: () => setAplicando(true),
+                onFinish: () => setAplicando(false),
                 // O formulário guarda os módulos de antes; o modelo acabou de trocá-los.
-                onSuccess: (pagina) => formulario.setData('modulos', (pagina.props as unknown as Props).modulos),
+                onSuccess: (pagina) => {
+                    const { modulos: novos } = pagina.props as unknown as Props;
+                    formulario.setDefaults('modulos', novos);
+                    formulario.setData('modulos', novos);
+                },
+                onError: (erros) => setErroDoModelo(erros.modelo ?? 'Não deu para aplicar o modelo. Tente de novo.'),
             },
         );
     };
@@ -58,9 +88,12 @@ export default function Configuracoes({ nome, telefone, modelo, modulos }: Props
             <Head title="Configurações" />
             <CabecalhoPagina titulo="Configurações" />
             <form onSubmit={salvar} className="flex max-w-xl flex-col gap-5">
+                <FocoNoPrimeiroErro erros={formulario.errors} />
                 <Campo
                     rotulo="Nome da loja"
                     name="nome"
+                    autoComplete="organization"
+                    maxLength={120}
                     required
                     value={formulario.data.nome}
                     onChange={(evento) => formulario.setData('nome', evento.target.value)}
@@ -97,6 +130,11 @@ export default function Configuracoes({ nome, telefone, modelo, modulos }: Props
                             </label>
                         ))}
                     </div>
+                    {erroDosModulos && (
+                        <p role="alert" className="text-apoio text-ketchup">
+                            {erroDosModulos}
+                        </p>
+                    )}
                 </fieldset>
                 <Botao type="submit" variante="principal" className="self-start" disabled={formulario.processing}>
                     {formulario.processing ? 'Salvando…' : 'Salvar configurações'}
@@ -117,7 +155,7 @@ export default function Configuracoes({ nome, telefone, modelo, modulos }: Props
                         name="modelo"
                         value={novoModelo}
                         onChange={(evento) => setNovoModelo(evento.target.value)}
-                        className="min-h-12 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3"
+                        className="min-h-12 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa transition-[border-color] duration-(--duracao-toque) ease-toque hover:border-chapa focus-visible:border-azulejo"
                     >
                         {MODELOS.map((item) => (
                             <option key={item.valor} value={item.valor}>
@@ -126,8 +164,13 @@ export default function Configuracoes({ nome, telefone, modelo, modulos }: Props
                         ))}
                     </select>
                 </label>
-                <Botao type="button" className="self-start" onClick={() => setConfirmando(true)}>
-                    Aplicar modelo
+                {erroDoModelo && (
+                    <Aviso tom="erro">
+                        <p>{erroDoModelo}</p>
+                    </Aviso>
+                )}
+                <Botao type="button" className="self-start" disabled={aplicando} onClick={() => setConfirmando(true)}>
+                    {aplicando ? 'Aplicando…' : 'Aplicar modelo'}
                 </Botao>
                 <Confirmacao
                     aberta={confirmando}

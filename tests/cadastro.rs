@@ -5,6 +5,7 @@ mod comum;
 use app::lojas::{self, Cadastro, NovaLoja};
 use app::models::{ConfiguracaoLoja, Loja, Modelo, Modulos, Perfil, User, Vinculo};
 use app::tenant::{em_loja, na_plataforma};
+use laravel::db;
 use laravel::hash::Password;
 use laravel::testing::prelude::*;
 
@@ -154,6 +155,99 @@ async fn erro_no_cadastro_nao_deixa_nada_pela_metade(app: Application) -> larave
     .await;
     assert!(erro.is_err());
     assert_eq!(totais().await?, antes);
+
+    // Falha no último passo (a configuração): usuário, loja, perfis e vínculo também voltam.
+    db::query!(
+        "CREATE FUNCTION falhar_configuracao() RETURNS trigger LANGUAGE plpgsql
+            AS $$ BEGIN RAISE EXCEPTION 'falha simulada'; END $$;
+         CREATE TRIGGER falhar BEFORE INSERT ON configuracoes_loja
+            FOR EACH ROW EXECUTE FUNCTION falhar_configuracao();"
+    )
+    .unprepared()
+    .await?;
+    let erro = lojas::criar(NovaLoja {
+        nome_pessoa: "Ana Souza",
+        email: "ana@lancheria.test",
+        senha: &senha,
+        nome_loja: "Lanches da Ana",
+        modelo: Modelo::SoDelivery,
+    })
+    .await;
+    assert!(erro.is_err());
+    assert_eq!(totais().await?, antes);
+    let sobras = db::query!("SELECT count(*) FROM perfis WHERE tenant_id NOT IN (SELECT id FROM lojas)")
+        .scalar::<i64>()
+        .await?;
+    assert_eq!(sobras, Some(0));
+
+    Ok(())
+}
+
+// A plataforma só insere perfil na loja que o cadastro marcou na mesma transação.
+#[laravel::test]
+async fn plataforma_nao_insere_perfil_em_loja_que_nao_esta_criando(_app: Application) -> laravel::Result<()> {
+    let senha = Password::from("senha-da-loja".to_string());
+    let Cadastro::Criada { loja, .. } = lojas::criar(NovaLoja {
+        nome_pessoa: "Dono",
+        email: "dono@loja.test",
+        senha: &senha,
+        nome_loja: "Loja existente",
+        modelo: Modelo::SoDelivery,
+    })
+    .await?
+    else {
+        panic!("cadastro recusado");
+    };
+    let alvo = loja.id;
+
+    let sem_marca = na_plataforma(async |tx| {
+        // Nos testes tudo roda numa transação externa, e a marca do `criar` acima ainda vale;
+        // em produção cada `na_plataforma` começa sem ela.
+        db::query!(tx, "SELECT set_config('app.loja_em_criacao', '', true)")
+            .scalar::<String>()
+            .await?;
+        db::query!(
+            tx,
+            "INSERT INTO perfis (tenant_id, nome, created_at, updated_at) VALUES ({alvo}, 'Intruso', now(), now())"
+        )
+        .insert()
+        .await
+    })
+    .await;
+    assert!(sem_marca.is_err(), "inseriu sem marca de loja em criação");
+
+    let outra_marca = na_plataforma(async |tx| {
+        let marca = (alvo + 1).to_string();
+        db::query!(tx, "SELECT set_config('app.loja_em_criacao', {marca}, true)")
+            .scalar::<String>()
+            .await?;
+        db::query!(
+            tx,
+            "INSERT INTO perfis (tenant_id, nome, created_at, updated_at) VALUES ({alvo}, 'Intruso', now(), now())"
+        )
+        .insert()
+        .await
+    })
+    .await;
+    assert!(outra_marca.is_err(), "inseriu em loja diferente da marcada");
+
+    Ok(())
+}
+
+// Mais de 5 cadastros no mesmo minuto pelo mesmo IP: o sexto recebe 429.
+#[laravel::test]
+async fn cadastro_tem_limite_por_ip(app: Application) -> laravel::Result<()> {
+    for indice in 0..5 {
+        let email = format!("dono{indice}@limite.test");
+        app.post("/cadastro")
+            .form(formulario(&email, &format!("Loja {indice}"), "so_delivery"))
+            .await
+            .assert_redirect_to("/");
+    }
+    app.post("/cadastro")
+        .form(formulario("dono5@limite.test", "Loja 5", "so_delivery"))
+        .await
+        .assert_status(429);
 
     Ok(())
 }

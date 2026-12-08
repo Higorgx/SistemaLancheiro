@@ -1,11 +1,11 @@
 # Status — Sistema Lancheiro
 Atualizado em: 2026-12-08
 
-Etapa atual: execução — Fase 1 (Etapa C)
+Etapa atual: execução — Fase 2 (Etapa C)
 Versão da arquitetura: 0.4, revisada em 2026-12-07 (Pix pela chave, D-23; serviço de WhatsApp por QR Code, D-17)
 Último gate aprovado: Gate 6 em 2026-12-07 (Gates 4 e 5 com aprovação antecipada conferida)
 Última história concluída: H18 (instalação e painel inicial)
-Em andamento: Fase 1 (H16 a H18). Fase 0 fechada com a tag `fase-0` (relatório em `docs/relatorios/fase-0.md`).
+Em andamento: Fase 2 (H19 a H25). Fases 0 e 1 fechadas com as tags `fase-0` e `fase-1` (relatórios em `docs/relatorios/`).
 Bloqueios: nenhum
 - D-07 não está bloqueada: prova offline 3/3 e atualização adiada 3/3 (`docs/provas/service-worker.md`).
 - D-05 (tempo real em produção) segue [A], adiada pelo usuário; desenvolvimento usa Reverb local.
@@ -15,7 +15,7 @@ Ambiente desta máquina:
 - Repositório: `SistemaLancheiro/` (pasta com `.git`).
 - PostgreSQL 18 em container `lancheiro-pg`, 127.0.0.1:55432, papel `lancheiro_dev` (D-11). Subir com `docker start lancheiro-pg`.
 - Ferramentas: `. "$HOME/.cargo/env"; . "$HOME/.config/laravel-cli/env.sh"` antes de `cargo` e `laravel`.
-- Suíte completa: `scripts/suite.sh`, com o Vite de desenvolvimento desligado (o arquivo `public/hot` desvia os assets dos testes de navegador). Servidor para o usuário testar sem Vite: `npm run build` e `cargo run` (porta 8000). Última suíte completa: 65 testes Rust e 34 de navegador passando. Bancos e papéis: `scripts/preparar-banco.sh`. Testes de navegador sobem o servidor sozinhos (`scripts/servidor-e2e.sh`, porta 8100, banco `lancheiro_e2e`).
+- Suíte completa: `scripts/suite.sh`, com o Vite de desenvolvimento desligado (o arquivo `public/hot` desvia os assets dos testes de navegador). Servidor para o usuário testar sem Vite: `npm run build` e `cargo run` (porta 8000). Última suíte completa: 68 testes Rust e 35 de navegador passando. Bancos e papéis: `scripts/preparar-banco.sh`. Testes de navegador sobem o servidor sozinhos (`scripts/servidor-e2e.sh`, porta 8100, banco `lancheiro_e2e`).
 - Acesso ao banco: sempre por `tenant::em_loja` ou `tenant::na_plataforma` (`src/tenant.rs`). Tabela de loja nova: `lancheiro_proteger_tabela_de_loja` na migration e uma linha em `TABELAS` de `tests/cruzamento_lojas.rs`.
 - Usuários de demonstração (seeder): `proprietario@lancheriadoze.test` (José Almeida), `gerente@lancheriadoze.test` (Ana Souza), `vendedor@lancheriadoze.test` (Bruno Lima), `contador@lancheiro.test` (Carla Mendes, nas duas lojas) e os da Hamburgueria Centro; senha `lancheiro123`.
 - Interface: toda tela nova nasce em `layouts/Retaguarda.tsx` ou `layouts/Operacao.tsx` (D-19), entra no menu em `components/navegacao.tsx` só quando existe, com os perfis que podem abrir, e passa por `e2e/telas.spec.ts` nos dois temas.
@@ -26,5 +26,5 @@ Requisito novo (2026-12-07): RF-17 com conexão de WhatsApp por QR Code (D-17), 
 Requisito novo (2026-12-07): Pix em dois modos por loja (RN-15, RN-16, D-23). Modo 1 (Pix pela chave) entra no RF-10 e na Fase 5 como H100 a H102; modo 2 é o RF-11 da Fase 12. PRD 1.3, arquitetura 0.4. E-mail real dos avisos: PU-015.
 
 Próximos passos:
-  1. Fechar a Fase 1: revisão independente, relatório, correções e tag `fase-1`.
+  1. Fase 2: H19 em diante (usuários, perfis e permissões), com C-007 (loja nova para quem já tem conta).
 Versões: PRD 1.3 · arquitetura 0.4 · Laravel for Rust 0.2.0

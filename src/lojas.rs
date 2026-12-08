@@ -33,6 +33,11 @@ pub async fn criar(nova: NovaLoja<'_>) -> laravel::Result<Cadastro> {
         .await?;
         let loja = create!(Loja { nome: nova.nome_loja }).await?;
         let (loja_id, usuario_id) = (loja.id, usuario.id as i64);
+        // Libera o INSERT da plataforma só nesta loja e só nesta transação (política plataforma_cria).
+        let marca = loja_id.to_string();
+        db::query!(tx, "SELECT set_config('app.loja_em_criacao', {marca}, true)")
+            .scalar::<String>()
+            .await?;
 
         let mut proprietario = None;
         for (chave, nome) in PERFIS_PADRAO {
@@ -77,7 +82,10 @@ pub async fn criar(nova: NovaLoja<'_>) -> laravel::Result<Cadastro> {
     .await;
 
     match resultado {
-        Err(erro) if db::is_unique_violation(&erro) => Ok(Cadastro::EmailJaCadastrado),
+        // Só a unicidade do e-mail vira "já tem conta"; outra colisão segue como erro.
+        Err(erro) if db::is_unique_violation(&erro) && erro.to_string().contains("users_email") => {
+            Ok(Cadastro::EmailJaCadastrado)
+        }
         outro => outro,
     }
 }

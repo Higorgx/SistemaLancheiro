@@ -56,6 +56,14 @@ interface CampoProps extends InputHTMLAttributes<HTMLInputElement> {
     erro?: string;
 }
 
+/** Leva o foco ao primeiro campo com erro quando chegam erros novos (docs/design.md, 14). */
+export function FocoNoPrimeiroErro({ erros }: { erros: Record<string, string> }) {
+    useEffect(() => {
+        if (Object.keys(erros).length > 0) document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    }, [erros]);
+    return null;
+}
+
 export function Campo({ rotulo, ajuda, erro, className = '', ...resto }: CampoProps) {
     const id = useId();
     const descricao = erro || ajuda ? `${id}-descricao` : undefined;

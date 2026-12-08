@@ -1,6 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 
-import { Botao, Campo } from '@/components/ui';
+import { Botao, Campo, FocoNoPrimeiroErro } from '@/components/ui';
 import { Placa } from '@/pages/Auth/Login';
 
 // Os mesmos três modelos de `Modelo` em src/models/configuracao.rs (D-27).
@@ -29,12 +29,21 @@ export default function Cadastro() {
                 >
                     {({ errors, processing }) => (
                         <>
-                            <Campo rotulo="Seu nome" name="nome" autoComplete="name" required erro={errors.nome} />
+                            <FocoNoPrimeiroErro erros={errors} />
+                            <Campo
+                                rotulo="Seu nome"
+                                name="nome"
+                                autoComplete="name"
+                                required
+                                maxLength={120}
+                                erro={errors.nome}
+                            />
                             <Campo
                                 rotulo="E-mail"
                                 name="email"
                                 type="email"
                                 autoComplete="username"
+                                maxLength={255}
                                 spellCheck={false}
                                 required
                                 erro={errors.email}
@@ -45,6 +54,7 @@ export default function Cadastro() {
                                 type="password"
                                 autoComplete="new-password"
                                 minLength={8}
+                                maxLength={128}
                                 required
                                 ajuda="Pelo menos 8 caracteres."
                                 erro={errors.password}
@@ -53,6 +63,7 @@ export default function Cadastro() {
                                 rotulo="Nome da loja"
                                 name="loja"
                                 autoComplete="organization"
+                                maxLength={120}
                                 required
                                 erro={errors.loja}
                             />

@@ -29,8 +29,8 @@ Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de
 | Fase | Objetivo | Histórias | O que o usuário verá | Estado |
 |---|---|---|---|---|
 | F0 | Fundação e prova técnica no projeto real | H06–H15, H99 | Login, PDV abrindo sem servidor, canal da cozinha por loja, fila de impressão simulada | Feita (tag fase-0, relatório em docs/relatorios/fase-0.md) |
-| F1 | Criar loja, login e configuração inicial | H16–H18 | Cadastro próprio da loja com modelo pronto e configurações | Em andamento |
-| F2 | Usuários, perfis e permissões | H19–H25 | Convites, perfis, limites e autorização na hora | A fazer |
+| F1 | Criar loja, login e configuração inicial | H16–H18 | Cadastro próprio da loja com modelo pronto e configurações | Feita |
+| F2 | Usuários, perfis e permissões | H19–H25 | Convites, perfis, limites e autorização na hora | Em andamento |
 | F3 | Produtos, categorias, adicionais e combos | H26–H30 | Cadastro de produto com opções e combos | A fazer |
 | F4 | PDV de balcão | H31–H35 | Venda rápida com opções, observação e comanda na cozinha | A fazer |
 | F5 | Caixa e recebimento local | H36–H40, H100–H102 | Abrir caixa, receber (inclusive Pix pela chave), sangria, suprimento e fechar com diferença | A fazer |
@@ -1234,3 +1234,4 @@ Testes automáticos: integração. Feito quando: commit `H94: suporte auditado (
 | C-004 | Revisão F0 (F10) | Teste automático do caminho do `sw.js` novo em espera (`SKIP_WAITING` e `controllerchange`) com venda pendente; hoje só o caminho do 409 do Inertia é testado | F9 |
 | C-005 | Revisão F0 (F16) | A cópia do `/pdv` guardada para uso sem internet mantém nome e e-mail do último operador quando a sessão expira sem sair; sem rede, o próximo operador vê o anterior | F4, com o PDV real |
 | C-006 | H99 | Uma visita parcial do Inertia em voo durante o reinício do servidor deixou o cliente com a versão nova sem recarregar (visto no teste de atualização, corrigido no teste); investigar se acontece num deploy real | F9 |
+| C-007 | H16 | Quem já tem conta não cria outra loja: `/cadastro` é só para visitante (D-28). Rota autenticada de loja nova com `lojas::criar` e o usuário da sessão | F2 |

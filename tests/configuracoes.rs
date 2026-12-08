@@ -164,5 +164,46 @@ async fn so_o_proprietario_mexe_na_configuracao(app: Application) -> laravel::Re
     }
     assert_eq!(configuracao(loja).await?.modelo, Modelo::HamburgueriaCompleta);
 
+    // Corpo inválido também recebe 403: a permissão vem antes da validação.
+    app.put("/configuracoes")
+        .with_cookies_from(&gerente)
+        .json(&json!({ "nome": "", "modulos": Modulos::default() }))
+        .await
+        .assert_forbidden();
+    app.post("/configuracoes/modelo")
+        .with_cookies_from(&vendedor)
+        .json(&json!({ "modelo": "nao_existe" }))
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+
+// Loja sem configuração: as três rotas respondem 404 em vez de fingir que salvaram.
+#[laravel::test]
+async fn loja_sem_configuracao_responde_404(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let loja = loja_do_ze().await?;
+    em_loja(loja, async |tx| {
+        db::query!(tx, "DELETE FROM configuracoes_loja").delete().await
+    })
+    .await?;
+    let ze = entrar(&app, "proprietario@lancheriadoze.test").await;
+
+    app.get("/configuracoes")
+        .with_cookies_from(&ze)
+        .await
+        .assert_not_found();
+    app.put("/configuracoes")
+        .with_cookies_from(&ze)
+        .json(&alteracao(Modulos::default()))
+        .await
+        .assert_not_found();
+    app.post("/configuracoes/modelo")
+        .with_cookies_from(&ze)
+        .json(&json!({ "modelo": "so_delivery" }))
+        .await
+        .assert_not_found();
+
     Ok(())
 }

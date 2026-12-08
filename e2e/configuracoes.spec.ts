@@ -37,6 +37,25 @@ test('o proprietário altera telefone e módulos e reaplica o modelo da loja', a
     await dialogo.getByRole('button', { name: 'Aplicar modelo' }).click();
     await expect(page.getByText('Modelo aplicado. Os módulos voltaram ao padrão dele.', { exact: true })).toBeVisible();
     await expect(page.getByRole('checkbox', { name: 'Mesas' })).toBeChecked();
+
+    // Sair com alteração não salva pede confirmação; recusar mantém a pessoa na tela.
+    await page.getByLabel('Telefone').fill('(11) 95555-4444');
+    const menu = page.getByRole('navigation', { name: 'Menu principal' });
+    page.once('dialog', (dialogo) => void dialogo.dismiss());
+    await menu.getByRole('link', { name: 'Painel' }).click();
+    await expect(page).toHaveURL(/\/configuracoes$/);
+    page.once('dialog', (dialogo) => void dialogo.accept());
+    await menu.getByRole('link', { name: 'Painel' }).click();
+    await expect(page).toHaveURL(/\/$/);
+});
+
+test('o primeiro campo com erro recebe o foco', async ({ page }) => {
+    await entrar(page, USUARIOS.proprietarioZe);
+    await page.goto('/configuracoes');
+    await page.getByLabel('Nome da loja').fill(' ');
+    await page.getByRole('button', { name: 'Salvar configurações' }).click();
+    await expect(page.getByText('Informe o nome da loja.')).toBeVisible();
+    await expect(page.getByLabel('Nome da loja')).toBeFocused();
 });
 
 test('quem não é proprietário não vê Configurações no menu', async ({ page }) => {

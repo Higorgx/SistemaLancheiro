@@ -117,6 +117,14 @@ async fn toda_tabela_com_tenant_tem_rls_forcada(_app: Application) -> laravel::R
         .scalar::<String>()
         .await?;
         assert_eq!(comando.as_deref(), Some("INSERT"), "{tabela}");
+        // Só na loja que o cadastro marcou na própria transação, nunca em qualquer loja.
+        let checagem = db::query!(
+            "SELECT with_check FROM pg_policies WHERE tablename = {tabela} AND policyname = 'plataforma_cria'"
+        )
+        .scalar::<String>()
+        .await?
+        .unwrap_or_default();
+        assert!(checagem.contains("app.loja_em_criacao"), "{tabela}: {checagem}");
     }
     esperadas.sort();
     assert_eq!(politicas, esperadas);

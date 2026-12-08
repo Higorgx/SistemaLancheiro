@@ -2,7 +2,8 @@ use laravel::auth::Auth;
 use laravel::hash::Password;
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
-use laravel::validation::invalid;
+use laravel::rate_limit::{self, Limit};
+use laravel::validation::{ValidRequest, invalid};
 
 use crate::acesso::SESSAO_LOJA;
 use crate::http::handlers::painel;
@@ -12,21 +13,22 @@ use crate::models::{Modelo, User};
 #[laravel::input]
 #[validate(anyone)]
 pub struct NovoCadastro {
-    #[validate(required.message("Informe seu nome."), max_length(120))]
+    #[validate(required.message("Informe seu nome."), max_length(120).message("Use no máximo 120 caracteres."))]
     nome: String,
     #[transform(lowercase)]
     #[validate(
         required.message("Informe o e-mail."),
         email.message("Informe um e-mail válido."),
-        max_length(255)
+        max_length(255).message("Use no máximo 255 caracteres.")
     )]
     email: String,
     #[validate(
         required.message("Crie uma senha."),
-        min_length(8).message("A senha precisa de pelo menos 8 caracteres.")
+        min_length(8).message("A senha precisa de pelo menos 8 caracteres."),
+        max_length(128).message("Use no máximo 128 caracteres.")
     )]
     password: Password,
-    #[validate(required.message("Informe o nome da loja."), max_length(120))]
+    #[validate(required.message("Informe o nome da loja."), max_length(120).message("Use no máximo 120 caracteres."))]
     loja: String,
     modelo: Modelo,
 }
@@ -36,7 +38,13 @@ pub async fn create() -> Page {
 }
 
 /// Cria a conta e a loja, entra com a pessoa e abre o painel da loja nova (RF-01, UC-01).
-pub async fn store(auth: Auth<User>, session: Session, Valid(novo): Valid<NovoCadastro>) -> laravel::Result<Redirect> {
+/// Até 5 cadastros por minuto por IP: segura quem testa e-mails em massa ou cria lojas em série.
+pub async fn store(auth: Auth<User>, session: Session, novo: ValidRequest<NovoCadastro>) -> laravel::Result<Redirect> {
+    let limite = Limit::per_minute(5);
+    let chave = format!("cadastro:{}", novo.request().ip());
+    rate_limit::check(&chave, limite).await??;
+    rate_limit::hit(&chave, limite).await?;
+
     let cadastro = lojas::criar(NovaLoja {
         nome_pessoa: &novo.nome,
         email: &novo.email,

@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 00:01",
+  "atualizado_em": "08/12/2026 às 00:16",
   "agora": {
     "titulo": "14 de 97 histórias feitas (14%). Sem as fases que esperam você: 14 de 84 (17%).",
-    "resumo": "Estimativa revista com o modelo Fable 5.2: entre 12 e 20 horas de trabalho do agente para as 73 histórias que não dependem de você. A base ainda é fraca, uma história só: a H16 (cadastro da loja) levou cerca de 11 minutos do início à suíte, contra 14 minutos de média na Fase 0. Os 12 vêm de 73 histórias a 10 minutos; os 20 somam uma revisão por fase (18 minutos na Fase 0, 12 fases) e folga para histórias pesadas. A estimativa anterior era de 17 a 62 horas. Vou corrigir o número a cada fase fechada. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix, de nota fiscal e de cobrança. H16 a H18 feitas. Agora: revisão independente da Fase 1."
+    "resumo": "Fase 1 fechada com a tag fase-1. Estimativa revista pelo ritmo medido: entre 14 e 24 horas de trabalho do agente para as 70 histórias que não dependem de você. Base: na Fase 1, as três histórias levaram 11, 14 e 7 minutos, e a revisão com as correções levou cerca de 20 minutos, o que dá uns 17 minutos por história com a revisão. Os 14 vêm de 70 histórias a 12 minutos; os 24 somam 17 minutos por história e folga para as fases pesadas (PDV, operação sem internet, estoque). A estimativa anterior era de 12 a 20 horas. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix, de nota fiscal e de cobrança. Agora: Fase 2, a partir da H19."
   },
   "etapas": [
     {
@@ -51,7 +51,7 @@
     }
   ],
   "trabalho": {
-    "apoio": "Fase 0 fechada; histórias da Fase 1 a seguir, uma por commit.",
+    "apoio": "Fases 0 e 1 fechadas; histórias da Fase 2 a seguir, uma por commit.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -95,8 +95,8 @@
       },
       {
         "nome": "Revisão independente da Fase 1",
-        "estado": "andamento",
-        "detalhe": "Revisão por agente separado, relatório e tag fase-1."
+        "estado": "feita",
+        "detalhe": "14 achados (0 altos, 6 médios, 8 baixos) e 2 suspeitas: 11 corrigidos com teste, 1 decisão com pendência (D-28, C-007), 4 aceitos com motivo no relatório."
       }
     ]
   },
@@ -105,7 +105,7 @@
     "endereco": "http://localhost:8000",
     "usuario": "proprietario@lancheriadoze.test",
     "senha": "lancheiro123",
-    "relatorio": "docs/relatorios/fase-0.md",
+    "relatorio": "docs/relatorios/fase-1.md",
     "vazio_titulo": "",
     "vazio_texto": ""
   },
@@ -121,15 +121,15 @@
       "numero": 1,
       "nome": "Criar loja, login e configuração inicial",
       "cobre": "RF-01",
-      "estado": "andamento",
-      "detalhe": "H16 a H18 feitas; revisão da fase em andamento"
+      "estado": "feita",
+      "detalhe": "H16 a H18; revisão feita, tag fase-1"
     },
     {
       "numero": 2,
       "nome": "Usuários, perfis e permissões",
       "cobre": "RF-19",
-      "estado": "pendente",
-      "detalhe": ""
+      "estado": "andamento",
+      "detalhe": "H19 a H25 e C-007"
     },
     {
       "numero": 3,
@@ -227,7 +227,7 @@
     {
       "id": "RF-01",
       "nome": "Criar loja por autoatendimento",
-      "estado": "pendente"
+      "estado": "andamento"
     },
     {
       "id": "RF-02",
@@ -512,9 +512,19 @@
       "nome": "Conteúdo dos três modelos prontos de loja",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]."
+    },
+    {
+      "id": "D-28",
+      "nome": "Loja nova só pelo cadastro, por enquanto",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]. Quem já tem conta cria outra loja na Fase 2 (C-007)."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 00:16",
+      "o_que": "Fase 1 fechada: revisão independente com 11 correções, relatório docs/relatorios/fase-1.md, tag fase-1 (103 testes: 68 Rust, 35 de navegador). Estimativa revista: 14 a 24 horas."
+    },
     {
       "quando": "08/12 00:01",
       "o_que": "H18 concluída: instalação do aplicativo e painel inicial (99 testes: 65 Rust, 34 de navegador)."
@@ -721,8 +731,8 @@
     }
   ],
   "testes": {
-    "passando": 99,
-    "texto": "testes automáticos do sistema real passando (65 Rust, 34 de navegador) na suíte completa scripts/suite.sh."
+    "passando": 103,
+    "texto": "testes automáticos do sistema real passando (68 Rust, 35 de navegador) na suíte completa scripts/suite.sh."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }
