@@ -35,6 +35,14 @@ pub struct MovimentoDoCaixa {
     pub feito_no_aparelho_em: Timestamp,
 }
 
+/// Valor que o sistema registrou em cada forma, para a conferência do fechamento (H39 CA1).
+#[derive(Debug, Serialize)]
+pub struct RegistradoNoCaixa {
+    pub caixa_id: i64,
+    pub dinheiro: i64,
+    pub cartao: i64,
+}
+
 #[laravel::input]
 pub struct Abertura {
     #[validate(
@@ -58,7 +66,7 @@ impl ValidatesRequest for Abertura {
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     exigir(usuario.id, Permissao::CaixaOperar).await?;
     let loja = loja_ativa()?;
-    let (caixas, movimentos) = em_loja(loja, async |tx| {
+    let (caixas, movimentos, registrados) = em_loja(loja, async |tx| {
         let caixas = db::query!(
             tx,
             "SELECT caixas.id, caixas.aparelho, users.name AS operador, caixas.valor_inicial_centavos, caixas.aberto_em
@@ -77,11 +85,23 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         )
         .select_as::<MovimentoDoCaixa>()
         .await?;
-        Ok((caixas, movimentos))
+        let mut registrados = Vec::with_capacity(caixas.len());
+        for caixa in &caixas {
+            let registrado = crate::caixa::registrado_no_caixa(tx, caixa.id).await?;
+            registrados.push(RegistradoNoCaixa {
+                caixa_id: caixa.id,
+                dinheiro: registrado.dinheiro,
+                cartao: registrado.cartao,
+            });
+        }
+        Ok((caixas, movimentos, registrados))
     })
     .await?;
 
-    Ok(inertia::render("Caixa/Index", props! { caixas, movimentos }))
+    Ok(inertia::render(
+        "Caixa/Index",
+        props! { caixas, movimentos, registrados },
+    ))
 }
 
 pub async fn store(usuario: Authenticated<User>, Valid(abertura): Valid<Abertura>) -> laravel::Result<Redirect> {

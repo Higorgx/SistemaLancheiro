@@ -126,3 +126,36 @@ test('H38: recebe pelo teclado em cartão e dinheiro, mostra o troco; sem caixa 
     );
     expect(estados.sort()).toEqual(['pagamento_registrado:confirmado', 'venda_criada:confirmado']);
 });
+
+test('H39: fecha o caixa com o conferido por forma e a diferença; com fila no aparelho não fecha', async ({
+    page,
+    context,
+}) => {
+    await entrar(page, USUARIOS.gerenteZe);
+    await abrirCaixa(page);
+    const fechar = page.getByRole('form', { name: 'Fechar caixa' });
+    const botao = fechar.getByRole('button', { name: 'Fechar caixa' });
+
+    // Suprimento sem internet fica na fila: o caixa não fecha até ela esvaziar.
+    await context.setOffline(true);
+    const movimento = page.getByRole('form', { name: 'Sangria ou suprimento' });
+    await movimento.getByLabel('Suprimento').check();
+    await movimento.getByLabel('Valor (R$)').fill('20,00');
+    await movimento.getByLabel('Motivo').fill('Troco');
+    await movimento.getByRole('button', { name: 'Registrar suprimento' }).click();
+    await expect(fechar).toContainText('Há 1 venda a sincronizar neste aparelho.');
+    await expect(botao).toBeDisabled();
+    await context.setOffline(false);
+    await expect(fechar).not.toContainText('a sincronizar neste aparelho', { timeout: 15_000 });
+
+    // Registrado: 0,00 inicial + 20,00 de suprimento. Conferido 19,00: falta 1,00.
+    await expect(fechar).toContainText('Registrado: R$ 20,00');
+    await fechar.getByLabel('Dinheiro na gaveta (R$)').fill('19,00');
+    await expect(fechar).toContainText('Falta R$ 1,00');
+    await fechar.getByLabel('Comprovantes de cartão (R$)').fill('0');
+    await expect(fechar).toContainText('Sem diferença');
+    await fechar.getByLabel('Justificativa da diferença').fill('Moeda perdida');
+    await botao.click();
+    await expect(page.getByRole('region', { name: /^Avisos/ })).toContainText('Caixa fechado. Faltaram R$ 1,00.');
+    await expect(page.getByRole('button', { name: 'Abrir caixa' })).toBeVisible();
+});

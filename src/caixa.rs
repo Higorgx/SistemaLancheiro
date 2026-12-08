@@ -72,9 +72,130 @@ pub async fn movimentar(
     Ok(Ok(()))
 }
 
+/// O que o sistema registrou no caixa, por forma (H39 CA1). O dinheiro soma o valor inicial, os
+/// suprimentos e o recebido em dinheiro (já sem o troco) e tira as sangrias.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
+pub struct Registrado {
+    pub dinheiro: i64,
+    pub cartao: i64,
+}
+
+pub fn registrado(valor_inicial: i64, suprimentos: i64, sangrias: i64, em_dinheiro: i64, em_cartao: i64) -> Registrado {
+    Registrado {
+        dinheiro: valor_inicial + suprimentos - sangrias + em_dinheiro,
+        cartao: em_cartao,
+    }
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Conferencia {
+    pub forma: &'static str,
+    pub registrado: i64,
+    pub conferido: i64,
+    /// Positiva: sobrou; negativa: faltou (H39 CA2).
+    pub diferenca: i64,
+}
+
+/// Conferência por forma; sem o valor conferido de alguma forma, não fecha (H39 CA3).
+pub fn conferir_fechamento(
+    registrado: Registrado,
+    dinheiro: Option<i64>,
+    cartao: Option<i64>,
+) -> Result<Vec<Conferencia>, String> {
+    let mut conferencias = Vec::with_capacity(2);
+    for (forma, nome, registrado, conferido) in [
+        ("dinheiro", "o dinheiro", registrado.dinheiro, dinheiro),
+        ("cartao", "o cartão", registrado.cartao, cartao),
+    ] {
+        let Some(conferido) = conferido else {
+            return Err(format!("Confira {nome} antes de fechar."));
+        };
+        if conferido < 0 {
+            return Err("O valor conferido não pode ser negativo.".to_string());
+        }
+        conferencias.push(Conferencia {
+            forma,
+            registrado,
+            conferido,
+            diferenca: conferido - registrado,
+        });
+    }
+    Ok(conferencias)
+}
+
+/// Valores registrados do caixa, somados no banco.
+pub async fn registrado_no_caixa(tx: &mut AnyTransaction<'_>, caixa: i64) -> laravel::Result<Registrado> {
+    let linhas = db::query!(
+        tx,
+        "SELECT c.valor_inicial_centavos AS inicial,
+                coalesce((SELECT sum(valor_centavos) FROM movimentos_do_caixa
+                          WHERE caixa_id = c.id AND tipo = 'suprimento'), 0)::bigint AS suprimentos,
+                coalesce((SELECT sum(valor_centavos) FROM movimentos_do_caixa
+                          WHERE caixa_id = c.id AND tipo = 'sangria'), 0)::bigint AS sangrias,
+                coalesce((SELECT sum(valor_centavos) FROM pagamentos
+                          WHERE caixa_id = c.id AND forma = 'dinheiro'), 0)::bigint AS dinheiro,
+                coalesce((SELECT sum(valor_centavos) FROM pagamentos
+                          WHERE caixa_id = c.id AND forma = 'cartao'), 0)::bigint AS cartao
+         FROM caixas c WHERE c.id = {caixa}"
+    )
+    .select()
+    .await?;
+    let linha = linhas.first().ok_or_else(|| laravel::abort(404))?;
+    Ok(registrado(
+        linha.try_get("inicial")?,
+        linha.try_get("suprimentos")?,
+        linha.try_get("sangrias")?,
+        linha.try_get("dinheiro")?,
+        linha.try_get("cartao")?,
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn registrado_em_dinheiro_soma_inicial_suprimento_e_recebido_e_tira_sangria() {
+        assert_eq!(
+            registrado(10000, 2000, 5000, 4300, 1700),
+            Registrado {
+                dinheiro: 11300,
+                cartao: 1700
+            }
+        );
+    }
+
+    #[test]
+    fn diferenca_por_forma_e_conferencia_incompleta() {
+        let registrado = Registrado {
+            dinheiro: 11300,
+            cartao: 1700,
+        };
+        let conferencias = conferir_fechamento(registrado, Some(11000), Some(1750)).unwrap();
+        assert_eq!(
+            conferencias,
+            [
+                Conferencia {
+                    forma: "dinheiro",
+                    registrado: 11300,
+                    conferido: 11000,
+                    diferenca: -300
+                },
+                Conferencia {
+                    forma: "cartao",
+                    registrado: 1700,
+                    conferido: 1750,
+                    diferenca: 50
+                },
+            ]
+        );
+        assert_eq!(
+            conferir_fechamento(registrado, Some(11300), None),
+            Err("Confira o cartão antes de fechar.".to_string())
+        );
+        assert!(conferir_fechamento(registrado, None, Some(1700)).is_err());
+        assert!(conferir_fechamento(registrado, Some(-1), Some(1700)).is_err());
+    }
 
     fn movimento(tipo: &str, valor: i64, motivo: &str) -> Movimento {
         Movimento {

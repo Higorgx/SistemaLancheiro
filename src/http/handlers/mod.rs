@@ -7,6 +7,7 @@ pub mod configuracoes;
 pub mod convites;
 pub mod convites_aceitos;
 pub mod cozinha;
+pub mod fechamentos_de_caixa;
 pub mod grupos_de_opcoes;
 pub mod itens_do_combo;
 pub mod lojas;

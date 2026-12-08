@@ -4,8 +4,9 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     cadastro, caixas, categorias, codigos_de_login, configuracoes, convites, convites_aceitos, cozinha,
-    grupos_de_opcoes, itens_do_combo, lojas, lojas_ativas, modelos_aplicados, ordem_das_categorias, painel, pdv,
-    pedidos_prontos, perfis, produtos, seguranca, sessions, sync_catalogo, sync_eventos, usuarios,
+    fechamentos_de_caixa, grupos_de_opcoes, itens_do_combo, lojas, lojas_ativas, modelos_aplicados,
+    ordem_das_categorias, painel, pdv, pedidos_prontos, perfis, produtos, seguranca, sessions, sync_catalogo,
+    sync_eventos, usuarios,
 };
 use crate::http::middleware::exigir_loja;
 
@@ -35,6 +36,7 @@ pub fn routes(route: &mut Router) {
             route.get("/pdv", pdv::index);
             route.get("/caixa", caixas::index);
             route.post("/caixas", caixas::store);
+            route.post("/caixas/{caixa}/fechamento", fechamentos_de_caixa::store);
             route.get("/cozinha", cozinha::index);
             route.put("/cozinha/{pedido}/pronto", pedidos_prontos::update);
             route.get("/configuracoes", configuracoes::edit);

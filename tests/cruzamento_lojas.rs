@@ -130,6 +130,12 @@ const TABELAS: &[TabelaDeLoja] = &[
                   VALUES ($1, (SELECT max(id) FROM vendas), (SELECT max(id) FROM caixas), gen_random_uuid(), 1,
                       'dinheiro', 100, 100, (SELECT max(id) FROM users), now(), now(), now())",
     },
+    TabelaDeLoja {
+        nome: "conferencias_do_caixa",
+        inserir: "INSERT INTO conferencias_do_caixa (tenant_id, caixa_id, forma, registrado_centavos,
+                      conferido_centavos, diferenca_centavos, created_at, updated_at)
+                  VALUES ($1, (SELECT max(id) FROM caixas), 'dinheiro', 100, 90, -10, now(), now())",
+    },
 ];
 
 async fn preparar_duas_lojas() -> laravel::Result<(i64, i64)> {

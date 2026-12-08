@@ -116,7 +116,101 @@ function Movimentar({ aparelho }: { aparelho: string }) {
     );
 }
 
-export default function Caixa({ caixas, movimentos }: { caixas: CaixaAberto[]; movimentos: Movimento[] }) {
+interface Registrado {
+    caixa_id: number;
+    dinheiro: number;
+    cartao: number;
+}
+
+function diferenca(conferido: number | null, registrado: number): string {
+    if (conferido === null) return 'A conferir';
+    const valor = conferido - registrado;
+    if (valor === 0) return 'Sem diferença';
+    return valor > 0 ? `Sobra ${reais(valor)}` : `Falta ${reais(-valor)}`;
+}
+
+/** Fechamento (H39): conferido por forma ao lado do registrado; só com a fila do aparelho vazia. */
+function Fechar({ caixa, registrado, pendentes }: { caixa: number; registrado: Registrado; pendentes: number }) {
+    const online = useOnline();
+    const formulario = useForm({ dinheiro: '', cartao: '', justificativa: '' });
+    const erros = formulario.errors as Record<string, string>;
+    const linhas = [
+        { campo: 'dinheiro', rotulo: 'Dinheiro na gaveta (R$)', registrado: registrado.dinheiro },
+        { campo: 'cartao', rotulo: 'Comprovantes de cartão (R$)', registrado: registrado.cartao },
+    ] as const;
+
+    const fechar = (evento: FormEvent) => {
+        evento.preventDefault();
+        formulario.transform((dados) => ({
+            dinheiro_conferido_centavos: centavos(dados.dinheiro),
+            cartao_conferido_centavos: centavos(dados.cartao),
+            pendentes,
+            justificativa: dados.justificativa,
+        }));
+        formulario.post(`/caixas/${caixa}/fechamento`, { preserveScroll: true });
+    };
+
+    return (
+        <form onSubmit={fechar} aria-label="Fechar caixa" className="flex max-w-md flex-col gap-4">
+            <h2 className="text-produto font-bold">Fechar caixa</h2>
+            <FocoNoPrimeiroErro erros={erros} />
+            {pendentes > 0 && (
+                <Aviso tom="atencao">
+                    {pendentes === 1 ? 'Há 1 venda' : `Há ${pendentes} vendas`} a sincronizar neste aparelho. O caixa
+                    fecha quando a fila esvaziar.
+                </Aviso>
+            )}
+            {erros.pendentes && <Aviso tom="erro">{erros.pendentes}</Aviso>}
+            {linhas.map((linha) => (
+                <div key={linha.campo} className="flex flex-col gap-1">
+                    <Campo
+                        rotulo={linha.rotulo}
+                        value={formulario.data[linha.campo]}
+                        onChange={(evento) => formulario.setData(linha.campo, evento.target.value)}
+                        inputMode="decimal"
+                        autoComplete="off"
+                        placeholder="0,00"
+                        erro={erros[`${linha.campo}_conferido_centavos`]}
+                    />
+                    <p className="flex justify-between text-apoio">
+                        <span>
+                            Registrado: <span className="numeros font-semibold">{reais(linha.registrado)}</span>
+                        </span>
+                        <span className="font-semibold">
+                            {diferenca(centavos(formulario.data[linha.campo]), linha.registrado)}
+                        </span>
+                    </p>
+                </div>
+            ))}
+            <Campo
+                rotulo="Justificativa da diferença"
+                value={formulario.data.justificativa}
+                onChange={(evento) => formulario.setData('justificativa', evento.target.value)}
+                maxLength={280}
+                autoComplete="off"
+                erro={erros.justificativa}
+            />
+            <Botao
+                type="submit"
+                variante="principal"
+                className="min-h-14 self-start"
+                disabled={!online || pendentes > 0 || formulario.processing}
+            >
+                Fechar caixa
+            </Botao>
+        </form>
+    );
+}
+
+export default function Caixa({
+    caixas,
+    movimentos,
+    registrados,
+}: {
+    caixas: CaixaAberto[];
+    movimentos: Movimento[];
+    registrados: Registrado[];
+}) {
     const [aparelho] = useState(prefixoDoAparelho);
     const online = useOnline();
     const formulario = useForm({ valor: '' });
@@ -125,10 +219,11 @@ export default function Caixa({ caixas, movimentos }: { caixas: CaixaAberto[]; m
     const erros = formulario.errors as Record<string, string>;
     const pendentes = usePendentes();
     const doCaixa = movimentos.filter((movimento) => movimento.caixa_id === desteAparelho?.id);
+    const registrado = registrados.find((caixa) => caixa.caixa_id === desteAparelho?.id);
 
     // O movimento subiu pela fila: a lista vem de novo do servidor.
     useEffect(() => {
-        if (online) router.reload({ only: ['movimentos'] });
+        if (online) router.reload({ only: ['movimentos', 'registrados'] });
     }, [pendentes, online]);
 
     const abrir = (evento: FormEvent) => {
@@ -176,6 +271,9 @@ export default function Caixa({ caixas, movimentos }: { caixas: CaixaAberto[]; m
                                     ))}
                                 </ul>
                             </section>
+                        )}
+                        {registrado && (
+                            <Fechar caixa={desteAparelho.id} registrado={registrado} pendentes={pendentes} />
                         )}
                     </>
                 ) : (
