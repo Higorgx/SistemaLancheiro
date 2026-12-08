@@ -2,6 +2,21 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-07 — H07 Tokens de design, fonte Archivo e layouts base
+
+O que foi feito:
+- `resources/css/app.css` é o único arquivo de cor, tipografia, espaço e forma: as 10 cores do `docs/design.md`, paleta padrão do Tailwind desligada (`--color-*: initial`), escala de texto (placa, seção, produto, corpo, apoio), raio de 3 px, sem sombras, comanda com base serrilhada.
+- Fonte Archivo variável (peso e largura) empacotada pelo `@fontsource-variable/archivo`; removidas as fontes externas e a página de boas-vindas gerada (WebGPU, imagens).
+- Componentes base em `resources/js/components/ui.tsx`: botão principal, secundário e destrutivo, campo com rótulo/ajuda/erro, selo de estado, aviso, comanda, carregando, vazio e link para pular ao conteúdo.
+- Layout de operação com o trilho (loja e caixa, conexão, vendas a sincronizar, operador) e layout de retaguarda com menu. Páginas `Painel/Index` e `PDV/Index` com estado vazio; página de erro em português.
+- Revisão `web-design-guidelines`: aplicados link para pular ao conteúdo, hover só em botão ativo, `touch-action`, `scroll-padding-top` por causa do trilho fixo, `Intl.NumberFormat` para valores e `name`/`autocomplete` no campo. Não aplicado: título em caixa de título (o `docs/design.md` pede frase normal em português) e `theme-color` (entra com o manifesto na H10).
+
+Testes: `tests/interface.rs` (3: nenhuma cor fora do `app.css`, tokens do design presentes, detector de cor), `e2e/interface.spec.ts` (6: fonte só do próprio servidor, trilho na ordem e "Sem internet" offline, menu da retaguarda, componentes no PDV com um só botão principal, página de erro, pular para o conteúdo). Suíte completa passou.
+
+Decisões: nenhuma nova. O trilho lê os dados compartilhados `auth.loja`, `auth.caixa` e `auth.usuario`, nulos até a H09.
+
+Dúvidas: nenhuma.
+
 ## 2026-12-07 — H06 Projeto real, versão fixada e suíte completa
 
 O que foi feito:

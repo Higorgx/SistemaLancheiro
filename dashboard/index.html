@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "07/12/2026 às 21:10",
+  "atualizado_em": "07/12/2026 às 21:15",
   "agora": {
-    "titulo": "Fase 0: projeto real criado e suíte completa passando.",
-    "resumo": "O sistema de verdade está na raiz do repositório com a versão do framework fixada. Uma suíte única roda formatação, testes Rust, tipos, build e testes de navegador. Próxima: identidade visual e layouts (H07)."
+    "titulo": "Fase 0: base visual pronta. Começando o isolamento entre lojas.",
+    "resumo": "Cores, fonte Archivo e os layouts do balcão e da retaguarda estão no sistema real, com o trilho no topo do PDV. Próxima: lojas, usuários e perfis com isolamento no banco (H08)."
   },
   "etapas": [
     {
@@ -56,10 +56,15 @@
       {
         "nome": "H06 Projeto real, versão fixada e suíte completa",
         "estado": "feita",
-        "detalhe": "5 testes Rust e 1 de navegador; suíte completa passou."
+        "detalhe": "Suíte única: formatação, testes Rust, tipos, build e navegador."
       },
       {
         "nome": "H07 Tokens de design, fonte Archivo e layouts base",
+        "estado": "feita",
+        "detalhe": "Trilho, menu, comanda, botões e página de erro em português; fonte sem internet."
+      },
+      {
+        "nome": "H08 Lojas, usuários, perfis e vínculos com RLS forçada",
         "estado": "andamento",
         "detalhe": "Próxima história."
       }
@@ -403,6 +408,10 @@
   ],
   "registro": [
     {
+      "quando": "07/12 21:15",
+      "o_que": "H07 concluída: base visual do design.md no sistema real (15 testes)."
+    },
+    {
       "quando": "07/12 21:10",
       "o_que": "H06 concluída: projeto real na raiz, versão 0.2.0 fixada, suíte completa passando (6 testes)."
     },
@@ -508,8 +517,8 @@
     }
   ],
   "testes": {
-    "passando": 6,
-    "texto": "testes automáticos do sistema real passando (5 Rust, 1 de navegador) na suíte completa scripts/suite.sh."
+    "passando": 15,
+    "texto": "testes automáticos do sistema real passando (8 Rust, 7 de navegador) na suíte completa scripts/suite.sh."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }

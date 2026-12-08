@@ -1,4 +1,9 @@
+/*
+ * Único arquivo de cores, tipografia, espaço e forma do Lancheiro (docs/design.md).
+ * Telas usam só as classes geradas destes tokens; nenhum outro arquivo define cor.
+ */
 @import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
 
 @source '../js';
 
@@ -7,8 +12,113 @@
 @source not '../../target';
 
 @theme {
-    --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+    /* Sem a paleta padrão do Tailwind: só as cores do balcão existem. */
+    --color-*: initial;
+    --color-transparent: transparent;
+    --color-balcao: #eef1f4;
+    --color-papel: #ffffff;
+    --color-chapa: #16202a;
+    --color-chapa-suave: #4a5763;
+    --color-linha: #d5dbe1;
+    --color-mostarda: #f2b705;
+    --color-mostarda-escura: #8a6200;
+    --color-ketchup: #c8281e;
+    --color-alface: #1e7f4f;
+    --color-azulejo: #2f6db5;
+
+    --font-*: initial;
+    --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+
+    /* Escala: placa (títulos, preços, senha), seção, produto, corpo, apoio. */
+    --text-*: initial;
+    --text-placa-g: 3.75rem;
+    --text-placa-g--line-height: 1.05;
+    --text-placa: 2.125rem;
+    --text-placa--line-height: 1.05;
+    --text-preco: 1.5rem;
+    --text-preco--line-height: 1.1;
+    --text-secao: 1.625rem;
+    --text-secao--line-height: 1.1;
+    --text-produto: 1.125rem;
+    --text-produto--line-height: 1.3;
+    --text-corpo: 1rem;
+    --text-corpo--line-height: 1.5;
+    --text-apoio: 0.9375rem;
+    --text-apoio--line-height: 1.45;
+
+    /* Escala de espaço de 4 px: 1, 2, 3, 4, 6, 8, 12 = 4, 8, 12, 16, 24, 32, 48. */
+    --spacing: 0.25rem;
+
+    --radius-*: initial;
+    --radius-ui: 3px;
+
+    --shadow-*: initial;
+
+    --ease-toque: cubic-bezier(0.2, 0, 0, 1);
+    --animate-entra: entra 150ms var(--ease-toque);
+
+    @keyframes entra {
+        from {
+            opacity: 0;
+            transform: translateY(-4px);
+        }
+    }
+}
+
+@utility placa {
+    font-stretch: 75%;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+@utility numeros {
+    font-variant-numeric: tabular-nums;
+}
+
+@layer base {
+    html {
+        @apply bg-balcao font-sans text-corpo text-chapa antialiased;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        /* O trilho fica preso no topo: o foco do teclado não pode ficar escondido atrás dele. */
+        scroll-padding-top: 4rem;
+    }
+
+    h1,
+    h2 {
+        text-wrap: balance;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--color-azulejo);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}
+
+@layer components {
+    /* A comanda (docs/design.md, 5.1): papel, canto reto, base serrilhada do picote. */
+    .comanda {
+        position: relative;
+        background: var(--color-papel);
+        color: var(--color-chapa);
+        padding: 1rem 1rem 1.75rem;
+        --dente: 10px;
+        mask:
+            conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--dente)
+                calc(var(--dente) / 2) repeat-x,
+            linear-gradient(#000 0 0) top / 100% calc(100% - var(--dente) / 2) no-repeat;
+    }
+
+    .comanda-picote {
+        border-top: 2px dashed var(--color-linha);
+    }
 }

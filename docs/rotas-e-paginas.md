@@ -22,17 +22,19 @@ O que liga backend e frontend: cada rota entrega uma página Inertia e props tip
 
 Objetivo da fase: projeto real com login, contexto de loja com RLS, PWA com o PDV abrindo sem servidor, canal de tempo real por loja, fila de impressão com agente simulado, adaptadores com provedor falso e sincronização idempotente.
 
-Tipos TypeScript em `resources/js/types/`, escritos à mão com os mesmos nomes de campo das structs Rust.
+Tipos TypeScript em `resources/js/types/` (dados compartilhados em `inertia.d.ts`), escritos à mão com os mesmos nomes de campo das structs Rust.
 
-Dados compartilhados (todas as páginas autenticadas): `auth.usuario { id, nome, email }`, `auth.loja { id, nome, public_id } | null`, `auth.lojas: { id, nome }[]`, `auth.permissoes: string[]`, `flash.success | flash.error`.
+Dados compartilhados (todas as páginas autenticadas): `auth.usuario { id, nome, email }`, `auth.loja { id, nome, public_id } | null`, `auth.caixa: string | null` (caixa em uso, a partir da Fase 5), `auth.lojas: { id, nome }[]`, `auth.permissoes: string[]`, `flash.success | flash.error`.
 
 ### Rotas de página da fase 0
+
+Situação: `/` e `/pdv` existem desde a H07, com layouts e estados vazios; até a H09 abrem sem login e os dados compartilhados chegam nulos. Página de erro (`Error`) em português para 403, 404, 419, 429, 503 e 500.
 
 | Método e caminho | Handler | Página | Props tipadas | Perfis | Requisitos |
 |---|---|---|---|---|---|
 | GET `/login` | sessions::create | Auth/Login | `status: string \| null` | público | RNF-12 |
 | GET `/` | painel::index | Painel/Index | compartilhadas | P-01 a P-04 | RN-01 |
-| GET `/pdv` | pdv::index | PDV/Index | `loja: LojaResumo`, `operador: string` | P-01, P-02, P-03 | RF-23, RNF-15, RNF-16 |
+| GET `/pdv` | pdv::index | PDV/Index | compartilhadas (o trilho lê `auth.loja`, `auth.caixa` e `auth.usuario`) | P-01, P-02, P-03 | RF-23, RNF-15, RNF-16 |
 | GET `/lojas` | lojas_ativas::index | Lojas/Escolher | `lojas: { id: number; nome: string }[]` | usuário com vínculo | RN-01 |
 
 ### Rotas de ação da fase 0

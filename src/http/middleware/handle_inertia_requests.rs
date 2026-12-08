@@ -6,7 +6,7 @@ pub struct HandleInertiaRequests;
 impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         Ok(props! {
-            name => laravel::config().app.name.clone(),
+            auth => serde_json::json!({ "usuario": null, "loja": null, "caixa": null }),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
         })
     }

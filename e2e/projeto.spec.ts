@@ -7,6 +7,6 @@ test('a aplicação abre no navegador sem erro de script', async ({ page }) => {
     const resposta = await page.goto('/');
 
     expect(resposta?.status()).toBe(200);
-    await expect(page.locator('#app > *').first()).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     expect(erros).toEqual([]);
 });
