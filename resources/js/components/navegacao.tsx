@@ -7,6 +7,7 @@ import * as Menu from '@radix-ui/react-dropdown-menu';
 import * as Dica from '@radix-ui/react-tooltip';
 import {
     Check,
+    ChefHat,
     ChevronDown,
     LayoutDashboard,
     LogOut,
@@ -55,6 +56,13 @@ const ITENS: Item[] = [
         href: '/pdv',
         rotulo: 'PDV',
         icone: ShoppingBasket,
+        grupo: 'Operação',
+        permissao: 'vendas_criar',
+    },
+    {
+        href: '/cozinha',
+        rotulo: 'Cozinha',
+        icone: ChefHat,
         grupo: 'Operação',
         permissao: 'vendas_criar',
     },

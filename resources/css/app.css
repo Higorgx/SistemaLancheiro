@@ -141,7 +141,8 @@
     --duracao-tela: 280ms;
 }
 
-:root[data-tema='escuro'] {
+:root[data-tema='escuro'],
+[data-tema='escuro'] {
     color-scheme: dark;
     --color-balcao: #0f161d;
     --color-papel: #18222c;

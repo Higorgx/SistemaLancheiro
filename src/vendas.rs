@@ -6,6 +6,7 @@ use laravel::db::{self, AnyTransaction};
 use serde::{Deserialize, Serialize};
 
 use crate::catalogo::{self, Catalogo, EscolhasDoGrupo};
+use crate::events::PedidoConfirmado;
 use crate::sincronizacao::EventoDoAparelho;
 
 #[derive(Debug, Clone, Deserialize)]
@@ -236,7 +237,39 @@ pub async fn criar(
         .insert()
         .await?;
     }
+
+    // Comanda da cozinha (H34 CA1): vai para a fila de impressão e avisa a tela da cozinha. O aviso
+    // sai pela fila de transmissão só depois do commit; se a transação desfizer, ele some junto.
+    let comanda = comanda_da_cozinha(numero, &itens);
+    db::query!(
+        tx,
+        "INSERT INTO documentos_impressao (tenant_id, tipo, conteudo, created_at, updated_at)
+         VALUES ({loja}, 'comanda_cozinha', {comanda}, now(), now())"
+    )
+    .insert()
+    .await?;
+    PedidoConfirmado::new(loja, uuid, numero).dispatch().await?;
     Ok(Ok(()))
+}
+
+/// Texto da comanda da cozinha: quantidade e nome do item, e embaixo o que vem junto, as opções e a
+/// observação, nunca escondida (docs/design.md, 6.2).
+pub fn comanda_da_cozinha(numero: &str, itens: &[ItemConferido]) -> String {
+    let mut linhas = vec![format!("COZINHA - Pedido {numero}")];
+    for item in itens {
+        linhas.push(format!("{}x {}", item.quantidade, item.nome));
+        if !item.inclui.is_empty() {
+            linhas.push(format!("   Inclui {}", item.inclui.join(", ")));
+        }
+        for opcao in &item.opcoes {
+            let sinal = if opcao.preco_centavos > 0 { "+ " } else { "" };
+            linhas.push(format!("   {sinal}{}", opcao.nome));
+        }
+        if let Some(observacao) = &item.observacao {
+            linhas.push(format!("   Obs.: {observacao}"));
+        }
+    }
+    linhas.join("\n")
 }
 
 #[cfg(test)]
@@ -336,6 +369,19 @@ mod tests {
             ["Ao ponto", "Bacon", "Cebola"]
         );
         assert_eq!(itens[1].inclui, ["1 Refrigerante"]);
+    }
+
+    #[test]
+    fn comanda_mostra_quantidade_inclui_opcoes_e_observacao() {
+        let mut lanche = item(1, 3200, vec![100, 110]);
+        lanche.observacao = Some("sem tomate".to_string());
+        lanche.quantidade = 2;
+        let itens = conferir(&catalogo(), &venda(vec![lanche, item(4, 3900, vec![])], 10300)).unwrap();
+        assert_eq!(
+            comanda_da_cozinha("A1B2-0001", &itens),
+            "COZINHA - Pedido A1B2-0001\n2x X-Salada\n   Ao ponto\n   + Bacon\n   Obs.: sem tomate\n\
+             1x Combo\n   Inclui 1 Refrigerante"
+        );
     }
 
     #[test]

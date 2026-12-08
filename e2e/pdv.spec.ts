@@ -172,3 +172,50 @@ test('H33: confirmar grava a venda no aparelho com UUID e número do aparelho, e
         .toBe('confirmado');
     await expect(page.getByText('0 vendas a sincronizar')).toBeVisible();
 });
+
+test('H34: a cozinha, no tema escuro, mostra os pedidos do mais antigo para o mais novo e "Pronto" tira da fila', async ({
+    page,
+}) => {
+    await entrar(page, USUARIOS.vendedorZe);
+    await page.goto('/pdv');
+    const produtos = page.getByRole('list', { name: 'Produtos' });
+    const avisos = page.getByRole('region', { name: /^Avisos/ });
+    const numeros: string[] = [];
+
+    for (const [produto, observacao] of [
+        ['Pudim', 'sem calda'],
+        ['Suco natural', ''],
+    ]) {
+        await produtos.getByRole('button', { name: new RegExp(`^${produto}`) }).click();
+        if (observacao) {
+            const pedido = page.getByRole('region', { name: 'Pedido em aberto' });
+            await pedido.getByRole('button', { name: `Observação de ${produto}` }).click();
+            await pedido.getByRole('textbox', { name: `Observação de ${produto}` }).fill(observacao);
+            await page.keyboard.press('Enter');
+        }
+        await page.getByRole('button', { name: /^F9 Receber/ }).click();
+        const aviso = avisos.getByText(/^Pedido [0-9A-F]{4}-\d{4} confirmado\.$/).last();
+        await expect(aviso).toBeVisible();
+        numeros.push((await aviso.textContent())!.match(/[0-9A-F]{4}-\d{4}/)![0]);
+        await avisos.getByRole('button', { name: 'Dispensar aviso' }).last().click();
+    }
+    await expect(page.getByText('0 vendas a sincronizar')).toBeVisible({ timeout: 15_000 });
+
+    await page.goto('/cozinha');
+    const area = page.locator('[data-tema="escuro"]').filter({ has: page.getByRole('heading', { name: 'Cozinha' }) });
+    expect(await area.evaluate((elemento) => getComputedStyle(elemento).backgroundColor)).toBe('rgb(15, 22, 29)');
+    const fila = page.getByRole('list', { name: 'Fila da cozinha' });
+    const primeiro = fila.getByRole('region', { name: `Pedido ${numeros[0]}` });
+    const segundo = fila.getByRole('region', { name: `Pedido ${numeros[1]}` });
+    await expect(primeiro).toContainText('1 Pudim');
+    await expect(primeiro).toContainText('Obs.: sem calda');
+    await expect(segundo).toContainText('1 Suco natural');
+
+    // O mais antigo vem antes (à esquerda).
+    const ordem = await fila.getByRole('region').evaluateAll((pedidos) => pedidos.map((pedido) => pedido.ariaLabel));
+    expect(ordem.indexOf(`Pedido ${numeros[0]}`)).toBeLessThan(ordem.indexOf(`Pedido ${numeros[1]}`));
+
+    await primeiro.getByRole('button', { name: 'Pronto' }).click();
+    await expect(primeiro).toBeHidden();
+    await expect(segundo).toBeVisible();
+});
