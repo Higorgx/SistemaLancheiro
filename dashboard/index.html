@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 00:16",
+  "atualizado_em": "08/12/2026 às 00:55",
   "agora": {
-    "titulo": "14 de 97 histórias feitas (14%). Sem as fases que esperam você: 14 de 84 (17%).",
-    "resumo": "Fase 1 fechada com a tag fase-1. Estimativa revista pelo ritmo medido: entre 14 e 24 horas de trabalho do agente para as 70 histórias que não dependem de você. Base: na Fase 1, as três histórias levaram 11, 14 e 7 minutos, e a revisão com as correções levou cerca de 20 minutos, o que dá uns 17 minutos por história com a revisão. Os 14 vêm de 70 histórias a 12 minutos; os 24 somam 17 minutos por história e folga para as fases pesadas (PDV, operação sem internet, estoque). A estimativa anterior era de 12 a 20 horas. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix, de nota fiscal e de cobrança. Agora: Fase 2, a partir da H19."
+    "titulo": "21 de 97 histórias feitas (22%). Sem as fases que esperam você: 21 de 84 (25%).",
+    "resumo": "Fase 2 fechada com a tag fase-2. Estimativa revista pelo ritmo medido: entre 7 e 18 horas de trabalho do agente para as 63 histórias que faltam e não dependem de você. Base: na Fase 2, com a cadência nova, as 7 histórias levaram 22 minutos (uns 3 por história) e o fechamento cerca de 17, o que dá uns 6 minutos por história com o fechamento. Os 7 vêm de 63 histórias a 6 minutos; os 18 usam os 17 minutos por história da Fase 1, porque as próximas fases (PDV, caixa, operação sem internet, estoque) são mais pesadas. A estimativa anterior era de 14 a 24 horas. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix, de nota fiscal e de cobrança. Agora: Fase 3, a partir da H26."
   },
   "etapas": [
     {
@@ -47,11 +47,11 @@
     {
       "nome": "Programação",
       "estado": "andamento",
-      "obs": "Fase 0 feita; Fase 1 em andamento"
+      "obs": "Fases 0, 1 e 2 feitas; Fase 3 em andamento"
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 e 1 fechadas; histórias da Fase 2 a seguir, uma por commit.",
+    "apoio": "Fases 0, 1 e 2 fechadas; histórias da Fase 3 a seguir, uma por commit.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -97,6 +97,36 @@
         "nome": "Revisão independente da Fase 1",
         "estado": "feita",
         "detalhe": "14 achados (0 altos, 6 médios, 8 baixos) e 2 suspeitas: 11 corrigidos com teste, 1 decisão com pendência (D-28, C-007), 4 aceitos com motivo no relatório."
+      },
+      {
+        "nome": "H19 Perfis padrão e permissões",
+        "estado": "feita",
+        "detalhe": "Matriz de permissões num lugar só; toda rota de loja confere a permissão e responde 403 sem dados; menu por perfil."
+      },
+      {
+        "nome": "H20 e H21 Convite por e-mail e contador em várias lojas",
+        "estado": "feita",
+        "detalhe": "Link de 7 dias e uso único, guardado só como hash; conta nova ou existente no aceite; o mesmo login atende várias lojas."
+      },
+      {
+        "nome": "H22 e H23 Perfis personalizados e gestão de pessoas",
+        "estado": "feita",
+        "detalhe": "Perfis com permissões e limite de desconto; mudar perfil e desativar pessoa sem deixar a loja sem Proprietário."
+      },
+      {
+        "nome": "H24 e H25 Autorização sensível e segundo fator",
+        "estado": "feita",
+        "detalhe": "Gerente ou Proprietário autoriza com senha e motivo, com auditoria (tela no PDV na Fase 4, C-008); código de aplicativo autenticador para o Proprietário."
+      },
+      {
+        "nome": "C-007 Criar outra loja com a mesma conta",
+        "estado": "feita",
+        "detalhe": "Quem já tem conta cria outra loja pela escolha de lojas e vira Proprietário dela."
+      },
+      {
+        "nome": "Revisão independente da Fase 2",
+        "estado": "feita",
+        "detalhe": "Três perguntas, três respostas \"não\". Ressalvas corrigidas: 403 sem dados conferido em todas as rotas novas e duas asserções apertadas."
       }
     ]
   },
@@ -105,7 +135,7 @@
     "endereco": "http://localhost:8000",
     "usuario": "proprietario@lancheriadoze.test",
     "senha": "lancheiro123",
-    "relatorio": "docs/relatorios/fase-1.md",
+    "relatorio": "docs/relatorios/fase-2.md",
     "vazio_titulo": "",
     "vazio_texto": ""
   },
@@ -128,15 +158,15 @@
       "numero": 2,
       "nome": "Usuários, perfis e permissões",
       "cobre": "RF-19",
-      "estado": "andamento",
-      "detalhe": "H19 a H25 e C-007"
+      "estado": "feita",
+      "detalhe": "H19 a H25 e C-007; revisão feita, tag fase-2"
     },
     {
       "numero": 3,
       "nome": "Produtos, categorias, adicionais e combos",
       "cobre": "RF-03, RF-04, RF-12",
-      "estado": "pendente",
-      "detalhe": ""
+      "estado": "andamento",
+      "detalhe": "H26 a H30"
     },
     {
       "numero": 4,
@@ -227,7 +257,7 @@
     {
       "id": "RF-01",
       "nome": "Criar loja por autoatendimento",
-      "estado": "andamento"
+      "estado": "feita"
     },
     {
       "id": "RF-02",
@@ -317,7 +347,7 @@
     {
       "id": "RF-19",
       "nome": "Convidar usuários e gerenciar perfis",
-      "estado": "pendente"
+      "estado": "andamento"
     },
     {
       "id": "RF-20",
@@ -517,10 +547,20 @@
       "id": "D-28",
       "nome": "Loja nova só pelo cadastro, por enquanto",
       "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]. Quem já tem conta cria outra loja na Fase 2 (C-007)."
+      "detalhe": "Registrada pelo agente [A]. Quem já tem conta cria outra loja pela escolha de lojas (C-007, feita na Fase 2)."
+    },
+    {
+      "id": "D-29",
+      "nome": "O que um perfil personalizado pode receber",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: as permissões do Gerente; as exclusivas do Proprietário ficam de fora."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 00:55",
+      "o_que": "Fase 2 fechada: H19 a H25 e C-007, revisão independente com as ressalvas corrigidas, relatório docs/relatorios/fase-2.md, tag fase-2 (129 testes: 93 Rust, 36 de navegador). Estimativa revista: 7 a 18 horas."
+    },
     {
       "quando": "08/12 00:16",
       "o_que": "Fase 1 fechada: revisão independente com 11 correções, relatório docs/relatorios/fase-1.md, tag fase-1 (103 testes: 68 Rust, 35 de navegador). Estimativa revista: 14 a 24 horas."
@@ -731,8 +771,8 @@
     }
   ],
   "testes": {
-    "passando": 103,
-    "texto": "testes automáticos do sistema real passando (68 Rust, 35 de navegador) na suíte completa scripts/suite.sh."
+    "passando": 129,
+    "texto": "testes automáticos do sistema real passando (93 Rust, 36 de navegador) na suíte completa scripts/suite.sh."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }

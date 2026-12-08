@@ -29,9 +29,9 @@ Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de
 | Fase | Objetivo | Histórias | O que o usuário verá | Estado |
 |---|---|---|---|---|
 | F0 | Fundação e prova técnica no projeto real | H06–H15, H99 | Login, PDV abrindo sem servidor, canal da cozinha por loja, fila de impressão simulada | Feita (tag fase-0, relatório em docs/relatorios/fase-0.md) |
-| F1 | Criar loja, login e configuração inicial | H16–H18 | Cadastro próprio da loja com modelo pronto e configurações | Feita |
-| F2 | Usuários, perfis e permissões | H19–H25 | Convites, perfis, limites e autorização na hora | Em andamento |
-| F3 | Produtos, categorias, adicionais e combos | H26–H30 | Cadastro de produto com opções e combos | A fazer |
+| F1 | Criar loja, login e configuração inicial | H16–H18 | Cadastro próprio da loja com modelo pronto e configurações | Feita (tag fase-1, relatório em docs/relatorios/fase-1.md) |
+| F2 | Usuários, perfis e permissões | H19–H25 | Convites, perfis, limites e autorização na hora | Feita (tag fase-2, relatório em docs/relatorios/fase-2.md) |
+| F3 | Produtos, categorias, adicionais e combos | H26–H30 | Cadastro de produto com opções e combos | Em andamento |
 | F4 | PDV de balcão | H31–H35 | Venda rápida com opções, observação e comanda na cozinha | A fazer |
 | F5 | Caixa e recebimento local | H36–H40, H100–H102 | Abrir caixa, receber (inclusive Pix pela chave), sangria, suprimento e fechar com diferença | A fazer |
 | F6 | Impressão de comanda, pontos e estações | H41–H46 | Impressoras, pontos, estações, fila e reimpressão | A fazer |
