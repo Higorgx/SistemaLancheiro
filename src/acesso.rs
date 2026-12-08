@@ -85,6 +85,12 @@ impl PerfilNaLoja {
             None => da_lista(&self.permissoes_proprias),
         }
     }
+
+    /// Proprietário e Gerente operam qualquer caixa da loja; os outros, só o que abriram (matriz:
+    /// "Caixa: apenas caixa atribuído"; H40, D-36).
+    pub fn opera_qualquer_caixa(&self) -> bool {
+        matches!(self.chave.as_deref(), Some("proprietario" | "gerente"))
+    }
 }
 
 /// Único ponto de verificação de permissão (H19 CA2): 403 sem dados se o perfil da pessoa na loja

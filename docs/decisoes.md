@@ -549,3 +549,19 @@ Alternativas:
 
 Afeta comportamento visível? Sim: painel de pagamento, troco no aviso "Pedido X recebido. Troco: R$ Y." e "Receber" travado sem caixa aberto.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+
+## D-36 [A] Quem opera qualquer caixa
+Contexto: a matriz diz "Caixa: operar — Vendedor: apenas caixa atribuído", e a H40 pede que gerente e proprietário possam operar o caixa de outra pessoa. Perfis criados pela loja (H22) não aparecem na matriz.
+
+Decisão:
+- O caixa atribuído é o que a pessoa abriu (D-34).
+- Proprietário e Gerente operam qualquer caixa da loja: movimento, recebimento e fechamento.
+- Vendedor e perfis criados pela loja operam só o caixa que abriram, mesmo com a permissão "Caixa: operar".
+- O PDV só oferece receber nos aparelhos cujo caixa a pessoa pode operar.
+
+Alternativas:
+- Uma permissão nova "operar qualquer caixa": não está na matriz.
+- Perfis criados pela loja operarem qualquer caixa: daria a um perfil personalizado mais que ao Vendedor sem que o Proprietário escolhesse isso.
+
+Afeta comportamento visível? Sim: na tela Caixa, quem não abriu o caixa vê o aviso no lugar dos formulários.
+Data: 2026-12-08. Registrada por: agente, em modo autônomo.

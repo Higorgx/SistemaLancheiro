@@ -10,6 +10,7 @@ use laravel::time::Timestamp;
 use laravel::validation::ValidatesRequest;
 use serde::Serialize;
 
+use crate::acesso::PerfilNaLoja;
 use crate::permissoes::Permissao;
 use crate::tenant::em_loja;
 
@@ -53,17 +54,19 @@ async fn aplicar(
     tx: &mut AnyTransaction<'_>,
     evento: &EventoDoAparelho,
     usuario_id: i64,
-    permissoes: &[Permissao],
+    perfil: Option<&PerfilNaLoja>,
 ) -> laravel::Result<Result<(), String>> {
+    let pode = |permissao| perfil.is_some_and(|perfil| perfil.permissoes().contains(&permissao));
+    let qualquer_caixa = perfil.is_some_and(PerfilNaLoja::opera_qualquer_caixa);
     match evento.tipo.as_str() {
         "venda_criada" => crate::vendas::criar(tx, evento, usuario_id).await,
         // O lote exige quem vende; movimento e recebimento exigem também quem opera caixa (o perfil é
         // editável).
-        "movimento_caixa" | "pagamento_registrado" if !permissoes.contains(&Permissao::CaixaOperar) => {
+        "movimento_caixa" | "pagamento_registrado" if !pode(Permissao::CaixaOperar) => {
             Ok(Err("Sem permissão para operar caixa.".to_string()))
         }
-        "movimento_caixa" => crate::caixa::movimentar(tx, evento, usuario_id).await,
-        "pagamento_registrado" => crate::pagamentos::registrar(tx, evento, usuario_id).await,
+        "movimento_caixa" => crate::caixa::movimentar(tx, evento, usuario_id, qualquer_caixa).await,
+        "pagamento_registrado" => crate::pagamentos::registrar(tx, evento, usuario_id, qualquer_caixa).await,
         tipo => Ok(Err(format!("Tipo de evento desconhecido: {tipo}"))),
     }
 }
@@ -78,14 +81,11 @@ pub async fn receber(
         return Err(laravel::abort(403));
     }
     eventos.sort_by(|a, b| (&a.aparelho, a.sequencia).cmp(&(&b.aparelho, b.sequencia)));
-    let permissoes = crate::acesso::perfil_na_loja(loja, usuario_id)
-        .await?
-        .map(|perfil| perfil.permissoes())
-        .unwrap_or_default();
+    let perfil = crate::acesso::perfil_na_loja(loja, usuario_id).await?;
 
     let mut resultados = Vec::with_capacity(eventos.len());
     for evento in &eventos {
-        resultados.push(receber_um(loja, usuario_id, &permissoes, evento).await?);
+        resultados.push(receber_um(loja, usuario_id, perfil.as_ref(), evento).await?);
     }
     Ok(resultados)
 }
@@ -93,7 +93,7 @@ pub async fn receber(
 async fn receber_um(
     loja: i64,
     usuario_id: i64,
-    permissoes: &[Permissao],
+    perfil: Option<&PerfilNaLoja>,
     evento: &EventoDoAparelho,
 ) -> laravel::Result<ResultadoDoEvento> {
     em_loja(loja, async |tx| {
@@ -109,7 +109,7 @@ async fn receber_um(
         }
 
         // Efeito e registro na mesma transação: se o registro falhar, o efeito é desfeito.
-        let (estado, motivo) = match aplicar(tx, evento, usuario_id, permissoes).await? {
+        let (estado, motivo) = match aplicar(tx, evento, usuario_id, perfil).await? {
             Ok(()) => ("confirmado", None),
             Err(motivo) => ("rejeitado", Some(motivo)),
         };

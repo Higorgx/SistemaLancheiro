@@ -31,11 +31,40 @@ pub fn conferir(movimento: &Movimento) -> Result<(), String> {
     Ok(())
 }
 
+/// Caixa aberto do aparelho que a pessoa pode operar: o que ela abriu ou, para quem opera qualquer
+/// caixa, o de outra pessoa (H40). `Ok(Err(motivo))` quando não há.
+pub async fn caixa_do_aparelho(
+    tx: &mut AnyTransaction<'_>,
+    aparelho: &str,
+    usuario_id: i64,
+    qualquer_caixa: bool,
+    fechado: &str,
+) -> laravel::Result<Result<i64, String>> {
+    let linhas = db::query!(
+        tx,
+        "SELECT id, usuario_id FROM caixas WHERE aparelho = {aparelho} AND fechado_em IS NULL"
+    )
+    .select()
+    .await?;
+    let Some(linha) = linhas.first() else {
+        return Ok(Err(fechado.to_string()));
+    };
+    let (caixa, dono): (i64, i64) = (linha.try_get("id")?, linha.try_get("usuario_id")?);
+    if dono != usuario_id && !qualquer_caixa {
+        return Ok(Err(OUTRA_PESSOA.to_string()));
+    }
+    Ok(Ok(caixa))
+}
+
+pub const OUTRA_PESSOA: &str =
+    "Este caixa foi aberto por outra pessoa: só ela, o gerente ou o proprietário operam nele.";
+
 /// Grava o movimento no caixa aberto do aparelho do evento. `Ok(Err(motivo))` rejeita sem gravar.
 pub async fn movimentar(
     tx: &mut AnyTransaction<'_>,
     evento: &EventoDoAparelho,
     usuario_id: i64,
+    qualquer_caixa: bool,
 ) -> laravel::Result<Result<(), String>> {
     let movimento: Movimento = match serde_json::from_value(evento.dados.clone()) {
         Ok(movimento) => movimento,
@@ -45,17 +74,11 @@ pub async fn movimentar(
         return Ok(Err(motivo));
     }
 
-    let (loja, aparelho) = (evento.loja, &evento.aparelho);
-    let caixa = db::query!(
-        tx,
-        "SELECT id FROM caixas WHERE aparelho = {aparelho} AND fechado_em IS NULL"
-    )
-    .scalar::<i64>()
-    .await?;
-    let Some(caixa) = caixa else {
-        return Ok(Err(
-            "Caixa fechado: abra o caixa deste aparelho antes de registrar sangria ou suprimento.".to_string(),
-        ));
+    let loja = evento.loja;
+    let fechado = "Caixa fechado: abra o caixa deste aparelho antes de registrar sangria ou suprimento.";
+    let caixa = match caixa_do_aparelho(tx, &evento.aparelho, usuario_id, qualquer_caixa, fechado).await? {
+        Ok(caixa) => caixa,
+        Err(motivo) => return Ok(Err(motivo)),
     };
 
     let (id, tipo, valor, feito_em) = (evento.id, &movimento.tipo, movimento.valor_centavos, evento.criado_em);

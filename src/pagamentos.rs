@@ -5,6 +5,7 @@
 use laravel::db::{self, AnyTransaction};
 use serde::Deserialize;
 
+use crate::caixa::caixa_do_aparelho;
 use crate::sincronizacao::EventoDoAparelho;
 use crate::vendas::reais;
 
@@ -82,23 +83,17 @@ pub async fn registrar(
     tx: &mut AnyTransaction<'_>,
     evento: &EventoDoAparelho,
     usuario_id: i64,
+    qualquer_caixa: bool,
 ) -> laravel::Result<Result<(), String>> {
     let pagamento: Pagamento = match serde_json::from_value(evento.dados.clone()) {
         Ok(pagamento) => pagamento,
         Err(erro) => return Ok(Err(format!("Dados do pagamento inválidos: {erro}"))),
     };
 
-    let aparelho = &evento.aparelho;
-    let caixa = db::query!(
-        tx,
-        "SELECT id FROM caixas WHERE aparelho = {aparelho} AND fechado_em IS NULL"
-    )
-    .scalar::<i64>()
-    .await?;
-    let Some(caixa) = caixa else {
-        return Ok(Err(
-            "Caixa fechado: abra o caixa deste aparelho para receber.".to_string()
-        ));
+    let fechado = "Caixa fechado: abra o caixa deste aparelho para receber.";
+    let caixa = match caixa_do_aparelho(tx, &evento.aparelho, usuario_id, qualquer_caixa, fechado).await? {
+        Ok(caixa) => caixa,
+        Err(motivo) => return Ok(Err(motivo)),
     };
 
     let uuid = pagamento.venda;

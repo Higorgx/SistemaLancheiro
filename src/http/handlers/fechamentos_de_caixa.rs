@@ -8,7 +8,7 @@ use laravel::inertia;
 use laravel::prelude::*;
 use laravel::validation::{ValidatesRequest, invalid};
 
-use crate::acesso::{autorizar, loja_ativa};
+use crate::acesso::{autorizar, loja_ativa, perfil_na_loja};
 use crate::caixa::{conferir_fechamento, registrado_no_caixa};
 use crate::http::handlers::caixas;
 use crate::models::User;
@@ -50,15 +50,20 @@ pub async fn store(
         .map(str::trim)
         .filter(|texto| !texto.is_empty())
         .map(str::to_string);
+    let qualquer_caixa = perfil_na_loja(loja, usuario_id)
+        .await?
+        .is_some_and(|perfil| perfil.opera_qualquer_caixa());
     let fechado = em_loja(loja, async |tx| {
-        let aberto = db::query!(
+        let dono = db::query!(
             tx,
-            "SELECT id FROM caixas WHERE id = {id} AND fechado_em IS NULL FOR UPDATE"
+            "SELECT usuario_id FROM caixas WHERE id = {id} AND fechado_em IS NULL FOR UPDATE"
         )
         .scalar::<i64>()
         .await?;
-        if aberto.is_none() {
-            return Ok(None);
+        let Some(dono) = dono else { return Ok(None) };
+        // Vendedor só fecha o caixa que abriu (H40).
+        if dono != usuario_id && !qualquer_caixa {
+            return Err(laravel::abort(403));
         }
         let registrado = registrado_no_caixa(tx, id).await?;
         let conferencias = match conferir_fechamento(

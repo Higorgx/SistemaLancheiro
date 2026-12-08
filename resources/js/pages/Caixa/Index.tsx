@@ -12,6 +12,7 @@ import { centavos } from '@/pages/Produtos/Index';
 
 interface CaixaAberto {
     id: number;
+    usuario_id: number;
     aparelho: string;
     operador: string;
     valor_inicial_centavos: number;
@@ -206,11 +207,15 @@ export default function Caixa({
     caixas,
     movimentos,
     registrados,
+    opera_qualquer_caixa,
 }: {
     caixas: CaixaAberto[];
     movimentos: Movimento[];
     registrados: Registrado[];
+    /** Proprietário e Gerente operam qualquer caixa; os outros, só o que abriram (H40). */
+    opera_qualquer_caixa: boolean;
 }) {
+    const { props } = usePage();
     const [aparelho] = useState(prefixoDoAparelho);
     const online = useOnline();
     const formulario = useForm({ valor: '' });
@@ -220,6 +225,7 @@ export default function Caixa({
     const pendentes = usePendentes();
     const doCaixa = movimentos.filter((movimento) => movimento.caixa_id === desteAparelho?.id);
     const registrado = registrados.find((caixa) => caixa.caixa_id === desteAparelho?.id);
+    const podeOperar = opera_qualquer_caixa || desteAparelho?.usuario_id === props.auth.usuario?.id;
 
     // O movimento subiu pela fila: a lista vem de novo do servidor.
     useEffect(() => {
@@ -252,7 +258,14 @@ export default function Caixa({
                                 de valor inicial.
                             </p>
                         </section>
-                        <Movimentar aparelho={aparelho} />
+                        {podeOperar ? (
+                            <Movimentar aparelho={aparelho} />
+                        ) : (
+                            <Aviso tom="informacao">
+                                Só quem abriu este caixa, o gerente ou o proprietário registram sangria e suprimento,
+                                recebem e fecham.
+                            </Aviso>
+                        )}
                         {doCaixa.length > 0 && (
                             <section aria-labelledby="movimentos" className="flex max-w-md flex-col gap-2">
                                 <h2 id="movimentos" className="text-produto font-bold">
@@ -272,7 +285,7 @@ export default function Caixa({
                                 </ul>
                             </section>
                         )}
-                        {registrado && (
+                        {registrado && podeOperar && (
                             <Fechar caixa={desteAparelho.id} registrado={registrado} pendentes={pendentes} />
                         )}
                     </>

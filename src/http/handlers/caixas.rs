@@ -10,7 +10,7 @@ use laravel::time::Timestamp;
 use laravel::validation::{ValidatesRequest, invalid};
 use serde::Serialize;
 
-use crate::acesso::{autorizar, exigir, loja_ativa};
+use crate::acesso::{autorizar, exigir, loja_ativa, perfil_na_loja};
 use crate::models::User;
 use crate::permissoes::Permissao;
 use crate::tenant::em_loja;
@@ -18,6 +18,7 @@ use crate::tenant::em_loja;
 #[derive(Debug, Serialize, db::FromRow)]
 pub struct CaixaAberto {
     pub id: i64,
+    pub usuario_id: i64,
     pub aparelho: String,
     pub operador: String,
     pub valor_inicial_centavos: i64,
@@ -69,7 +70,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     let (caixas, movimentos, registrados) = em_loja(loja, async |tx| {
         let caixas = db::query!(
             tx,
-            "SELECT caixas.id, caixas.aparelho, users.name AS operador, caixas.valor_inicial_centavos, caixas.aberto_em
+            "SELECT caixas.id, caixas.usuario_id, caixas.aparelho, users.name AS operador, caixas.valor_inicial_centavos, caixas.aberto_em
              FROM caixas JOIN users ON users.id = caixas.usuario_id
              WHERE caixas.fechado_em IS NULL ORDER BY caixas.aberto_em, caixas.id"
         )
@@ -98,9 +99,13 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     })
     .await?;
 
+    let opera_qualquer_caixa = perfil_na_loja(loja, usuario.id as i64)
+        .await?
+        .is_some_and(|perfil| perfil.opera_qualquer_caixa());
+
     Ok(inertia::render(
         "Caixa/Index",
-        props! { caixas, movimentos, registrados },
+        props! { caixas, movimentos, registrados, opera_qualquer_caixa },
     ))
 }
 
