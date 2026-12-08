@@ -149,6 +149,21 @@ pub async fn store(Valid(novo): Valid<DadosDoProduto>) -> laravel::Result<Redire
 }
 
 /// Produto com os grupos de opções (docs/design.md 6.3) e o que impede publicá-lo (H28 CA3).
+#[derive(Debug, Serialize, db::FromRow)]
+pub struct ItemDaFicha {
+    pub produto_id: Option<i64>,
+    pub opcao_id: Option<i64>,
+    pub insumo_id: i64,
+    pub quantidade_milesimos: i64,
+}
+
+#[derive(Debug, Serialize, db::FromRow)]
+pub struct InsumoParaFicha {
+    pub id: i64,
+    pub nome: String,
+    pub unidade: String,
+}
+
 pub async fn edit(usuario: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Page> {
     exigir(usuario.id, Permissao::ProdutosEditar).await?;
     let loja = loja_ativa()?;
@@ -192,16 +207,34 @@ pub async fn edit(usuario: Authenticated<User>, Params(id): Params<i64>) -> lara
         )
         .select_as::<ProdutoParaCombo>()
         .await?;
-        Ok(Some((produto, categorias, grupos, problemas, itens, produtos)))
+        // Ficha técnica do produto e das opções dele (H52), com os insumos para escolher.
+        let fichas = db::query!(
+            tx,
+            "SELECT f.produto_id, f.opcao_id, f.insumo_id, (f.quantidade * 1000)::bigint AS quantidade_milesimos
+             FROM itens_da_ficha f
+             WHERE f.produto_id = {id}
+                OR f.opcao_id IN (SELECT o.id FROM opcoes o JOIN grupos_de_opcoes g ON g.id = o.grupo_id
+                                  WHERE g.produto_id = {id})
+             ORDER BY f.id"
+        )
+        .select_as::<ItemDaFicha>()
+        .await?;
+        let insumos = db::query!(tx, "SELECT id, nome, unidade FROM insumos ORDER BY lower(nome), id")
+            .select_as::<InsumoParaFicha>()
+            .await?;
+        Ok(Some((produto, categorias, grupos, problemas, itens, produtos, fichas, insumos)))
     })
     .await?;
-    let Some((produto, categorias, grupos, problemas, itens, produtos)) = encontrado else {
+    let Some((produto, categorias, grupos, problemas, itens, produtos, fichas, insumos)) = encontrado else {
         laravel::abort!(404);
     };
+    let pode_editar_ficha = perfil_na_loja(loja, usuario.id as i64)
+        .await?
+        .is_some_and(|perfil| perfil.permissoes().contains(&Permissao::EstoqueEditar));
 
     Ok(inertia::render(
         "Produtos/Edit",
-        props! { produto, categorias, grupos, problemas, itens, produtos },
+        props! { produto, categorias, grupos, problemas, itens, produtos, fichas, insumos, pode_editar_ficha },
     ))
 }
 

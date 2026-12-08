@@ -16,6 +16,7 @@ import {
     Monitor,
     Moon,
     Package,
+    Wheat,
     Printer,
     ReceiptText,
     QrCode,
@@ -113,6 +114,13 @@ const ITENS: Item[] = [
         icone: Tags,
         grupo: 'Catálogo',
         permissao: 'produtos_ver',
+    },
+    {
+        href: '/insumos',
+        rotulo: 'Insumos',
+        icone: Wheat,
+        grupo: 'Estoque',
+        permissao: 'estoque_ver',
     },
     {
         href: '/usuarios',

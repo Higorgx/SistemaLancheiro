@@ -79,6 +79,11 @@ Lacuna: as rotas das Fases 2 a 6 não foram registradas aqui; a fonte delas é `
 | GET `/vendas` | vendas::index | — | página `Vendas/Index` com `vendas` (id, numero, total_centavos, situacao, vendedor, criada_no_aparelho_em; as 50 últimas; quem não tem `vendas_ver_todas` vê só as próprias), `venda` nulo e `autoriza_sozinho` | 403 para quem não vende (contador) | RF-24 |
 | GET `/vendas/{venda}` | vendas::show | — | mesma página com `venda` (itens com `devolvidos`, pagamentos com `desfeito`, saídas do caixa) | 404 para venda de outra loja ou, para o vendedor, de outra pessoa | RF-24 |
 | POST `/vendas/{venda}/correcoes` | correcoes_de_venda::store | acao (cancelamento, estorno, devolucao, reabertura), motivo, email e senha de quem autoriza (só para quem não é Gerente nem Proprietário), itens [{item_id, quantidade}] na devolução | correção, auditoria com `valor_anterior` e saídas do caixa numa transação; redirect `/vendas/{venda}` | motivo vazio; autorização recusada (erro em `email`); venda já revertida, devolução acima do restante, caixa já fechado, Pix não confirmado (erro em `acao`); 404; 403 para o contador | RF-24, RN-03 |
+| GET `/insumos` | insumos::index | — | página `Insumos/Index` com `insumos` (id, nome, unidade, custo_medio_centavos, saldo_milesimos, minimo_milesimos) e `pode_editar` | 403 para quem não tem `estoque_ver` | RF-13 |
+| POST `/insumos` | insumos::store | nome, unidade (un, kg, g, l, ml), minimo (texto com até três casas) | insumo com saldo e custo médio zerados; redirect `/insumos` | nome vazio ou repetido na loja, unidade fora da lista, mínimo inválido; 403 sem `estoque_editar` | RF-13 |
+| PUT `/insumos/{insumo}` | insumos::update | nome, minimo | nome e mínimo novos (unidade não muda, D-46) | mesmos erros do cadastro; 404 para insumo de outra loja | RF-13 |
+| PUT `/produtos/{produto}/ficha-tecnica` | fichas_tecnicas::update | itens [{insumo_id, quantidade}] | ficha do produto trocada inteira; redirect `/produtos/{produto}/edit` (a página recebe `fichas`, `insumos` e `pode_editar_ficha`) | quantidade zero ou inválida, insumo repetido ou de outra loja (erro em `itens`); 404 para produto de outra loja; 403 sem `estoque_editar` | RF-13 |
+| PUT `/opcoes/{opcao}/ficha-tecnica` | fichas_tecnicas::update_da_opcao | itens [{insumo_id, quantidade}] | ficha da opção trocada inteira; redirect para a edição do produto da opção | mesmos erros da ficha do produto | RF-13 |
 
 ## API JSON para consumidores externos
 
@@ -101,3 +106,4 @@ Exceções futuras:
 | 2026-12-08 | `/pdv`, `/clientes/{cliente}`, evento `venda_criada` | PDV recebe `clientes` e escolhe o cliente da venda (`cliente_id` no evento, rejeitado se não for da loja); página do cliente lista as compras | H49 |
 | 2026-12-08 | `/clientes/{cliente}`, `/clientes/{cliente}/exportacao` | Proprietário exporta e exclui os dados do cliente (D-44); `pode_gerir_dados` na página do cliente | H50 |
 | 2026-12-08 | `/vendas`, `/vendas/{venda}`, `/vendas/{venda}/correcoes` | Tela Vendas com cancelamento, estorno, devolução e reabertura no painel lateral de autorização (D-45); item Vendas no menu, grupo Operação | H51 |
+| 2026-12-08 | `/insumos`, `/produtos/{produto}/ficha-tecnica`, `/opcoes/{opcao}/ficha-tecnica` | Cadastro de insumos e ficha técnica do produto e de cada opção na edição do produto (D-46); item Insumos no menu, grupo Estoque | H52 |

@@ -717,3 +717,19 @@ Alternativas:
 
 Afeta comportamento visível? Sim: tela Vendas com a lista, a venda escolhida e o painel de correção; saídas no registrado do caixa.
 
+## D-46 [A] Insumos e ficha técnica
+Contexto: a H52 (RF-13, RF-12) pede insumo com nome, unidade, custo médio, saldo e estoque mínimo, e ficha técnica no produto e na opção. Não diz como o saldo e o custo médio nascem, se a unidade muda depois, nem quem edita a ficha.
+
+Decisão:
+- Saldo e custo médio nascem zerados e só mudam por movimento (compra na H54, baixa na H55, perda e ajuste na H56, inventário na H57); o cadastro edita nome e estoque mínimo.
+- A unidade (un, kg, g, l, ml) não muda depois do cadastro, para não mudar o sentido das fichas e dos saldos já gravados.
+- Quantidades em `NUMERIC(12,3)` (até três casas); a tela aceita vírgula ou ponto e as props andam em milésimos. Custo médio em `NUMERIC(14,4)` de centavos, mostrado arredondado.
+- Nome do insumo único na loja, sem diferenciar maiúsculas.
+- Cada opção tem a própria ficha, além da do produto; a ficha é trocada inteira a cada gravação e cada insumo entra uma vez. Combo não tem ficha: baixa pelos produtos que o compõem (H55).
+- Quem tem `estoque_ver` vê os insumos; quem tem `estoque_editar` cadastra insumo e edita a ficha.
+
+Alternativas:
+- Saldo inicial no cadastro: criaria movimento sem registro; o saldo inicial entra por compra ou ajuste.
+- Ficha com quantidade por unidade alternativa (ex.: gramas de um insumo em kg): conversão a mais sem pedido no RF-13.
+
+Afeta comportamento visível? Sim: tela Insumos e seção Ficha técnica na edição do produto.

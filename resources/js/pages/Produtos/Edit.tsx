@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 
 import { Confirmacao } from '@/components/retorno';
 import { Aviso, Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Vazio } from '@/components/ui';
-import { dinheiro, reais } from '@/formatos';
+import { dinheiro, quantidadeNoCampo, reais } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 import { centavos, FormularioDoProduto, type Categoria, type Produto } from '@/pages/Produtos/Index';
 
@@ -43,7 +43,26 @@ interface Props {
     problemas: string[];
     itens: ItemDoCombo[];
     produtos: ProdutoParaCombo[];
+    fichas: ItemDaFicha[];
+    insumos: InsumoParaFicha[];
+    pode_editar_ficha: boolean;
 }
+
+interface ItemDaFicha {
+    produto_id: number | null;
+    opcao_id: number | null;
+    insumo_id: number;
+    quantidade_milesimos: number;
+}
+
+interface InsumoParaFicha {
+    id: number;
+    nome: string;
+    unidade: string;
+}
+
+/** De quem é a ficha: o próprio produto ou uma das opções dele. */
+type DonoDaFicha = { tipo: 'produto'; id: number; nome: string } | { tipo: 'opcao'; id: number; nome: string };
 
 const CLASSE_SELECT =
     'min-h-11 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa hover:border-chapa focus-visible:border-azulejo';
@@ -390,7 +409,188 @@ function ItensFixos({
     );
 }
 
-export default function EditarProduto({ produto, categorias, grupos, problemas, itens, produtos }: Props) {
+/** Ficha técnica (H52, RF-13): insumos e quantidade gasta por unidade vendida do produto ou da opção. */
+function FichaTecnica({
+    dono,
+    itens,
+    insumos,
+}: {
+    dono: DonoDaFicha;
+    itens: ItemDaFicha[];
+    insumos: InsumoParaFicha[];
+}) {
+    const formulario = useForm({
+        itens: itens.map((item) => ({
+            insumo_id: item.insumo_id,
+            quantidade: quantidadeNoCampo(item.quantidade_milesimos),
+        })),
+    });
+    const erros = formulario.errors as Record<string, string>;
+    const lista = formulario.data.itens;
+    const unidade = (id: number) => insumos.find((insumo) => insumo.id === id)?.unidade ?? '';
+    const mudar = (indice: number, mudanca: Partial<(typeof lista)[number]>) =>
+        formulario.setData(
+            'itens',
+            lista.map((item, outro) => (outro === indice ? { ...item, ...mudanca } : item)),
+        );
+    const enviar = (evento: FormEvent) => {
+        evento.preventDefault();
+        const endereco = dono.tipo === 'produto' ? `/produtos/${dono.id}` : `/opcoes/${dono.id}`;
+        formulario.put(`${endereco}/ficha-tecnica`, { preserveScroll: true });
+    };
+
+    return (
+        <form
+            onSubmit={enviar}
+            aria-label={`Ficha técnica de ${dono.nome}`}
+            className="flex flex-col gap-3 bg-papel p-5"
+        >
+            <FocoNoPrimeiroErro erros={erros} />
+            {lista.length === 0 && <p className="text-apoio text-chapa-suave">Nenhum insumo na ficha.</p>}
+            {lista.map((item, indice) => (
+                <div key={indice} className="flex flex-wrap items-end gap-3">
+                    <div className="flex min-w-48 flex-1 flex-col gap-1">
+                        <label htmlFor={`ficha-${dono.tipo}-${dono.id}-${indice}`} className="font-semibold">
+                            {`Insumo ${indice + 1}`}
+                        </label>
+                        <select
+                            id={`ficha-${dono.tipo}-${dono.id}-${indice}`}
+                            value={item.insumo_id}
+                            onChange={(evento) => mudar(indice, { insumo_id: Number(evento.target.value) })}
+                            className={CLASSE_SELECT}
+                        >
+                            {insumos.map((insumo) => (
+                                <option key={insumo.id} value={insumo.id}>
+                                    {insumo.nome}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <Campo
+                        rotulo={`Quantidade do insumo ${indice + 1} (${unidade(item.insumo_id)})`}
+                        className="w-40"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        value={item.quantidade}
+                        onChange={(evento) => mudar(indice, { quantidade: evento.target.value })}
+                        required
+                    />
+                    <Botao
+                        aria-label={`Tirar o insumo ${indice + 1}`}
+                        className="size-11 px-0"
+                        onClick={() =>
+                            formulario.setData(
+                                'itens',
+                                lista.filter((_, outro) => outro !== indice),
+                            )
+                        }
+                    >
+                        <Trash2 aria-hidden className="size-5" />
+                    </Botao>
+                </div>
+            ))}
+            {erros.itens && (
+                <p role="alert" className="text-apoio text-ketchup">
+                    {erros.itens}
+                </p>
+            )}
+            <div className="flex flex-wrap gap-3">
+                <Botao
+                    disabled={insumos.length === 0}
+                    onClick={() =>
+                        formulario.setData('itens', [...lista, { insumo_id: insumos[0]?.id ?? 0, quantidade: '' }])
+                    }
+                >
+                    <Plus aria-hidden className="size-5" />
+                    Adicionar insumo
+                </Botao>
+                <Botao type="submit" variante="principal" disabled={!formulario.isDirty || formulario.processing}>
+                    {formulario.processing ? 'Salvando…' : 'Salvar ficha'}
+                </Botao>
+            </div>
+        </form>
+    );
+}
+
+function SecaoDaFicha({
+    produto,
+    grupos,
+    fichas,
+    insumos,
+}: {
+    produto: Produto;
+    grupos: Grupo[];
+    fichas: ItemDaFicha[];
+    insumos: InsumoParaFicha[];
+}) {
+    const donos: DonoDaFicha[] = [
+        { tipo: 'produto', id: produto.id, nome: produto.nome },
+        ...grupos.flatMap((grupo) =>
+            grupo.opcoes.map((opcao) => ({
+                tipo: 'opcao' as const,
+                id: opcao.id,
+                nome: `${grupo.nome}: ${opcao.nome}`,
+            })),
+        ),
+    ];
+    const [escolhido, setEscolhido] = useState(0);
+    const dono = donos[escolhido] ?? donos[0];
+    const itens = fichas.filter((item) =>
+        dono.tipo === 'produto' ? item.produto_id === dono.id : item.opcao_id === dono.id,
+    );
+    return (
+        <section aria-labelledby="ficha-tecnica" className="flex flex-col gap-3">
+            <h2 id="ficha-tecnica" className="placa text-secao">
+                Ficha técnica
+            </h2>
+            <p className="text-apoio text-chapa-suave">
+                Quanto de cada insumo sai do estoque a cada unidade vendida. Adicional escolhido baixa a ficha dele.
+            </p>
+            {insumos.length === 0 ? (
+                <Vazio titulo="Nenhum insumo cadastrado.">
+                    Cadastre os insumos na tela Insumos para montar a ficha.
+                </Vazio>
+            ) : (
+                <>
+                    {donos.length > 1 && (
+                        <label className="flex flex-col gap-1 self-start">
+                            <span className="font-semibold">Ficha de</span>
+                            <select
+                                value={escolhido}
+                                onChange={(evento) => setEscolhido(Number(evento.target.value))}
+                                className={CLASSE_SELECT}
+                            >
+                                {donos.map((outro, indice) => (
+                                    <option key={`${outro.tipo}-${outro.id}`} value={indice}>
+                                        {outro.tipo === 'produto' ? `${outro.nome} (o produto)` : outro.nome}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    )}
+                    <FichaTecnica
+                        key={`${dono.tipo}-${dono.id}-${itens.map((item) => `${item.insumo_id}x${item.quantidade_milesimos}`).join(',')}`}
+                        dono={dono}
+                        itens={itens}
+                        insumos={insumos}
+                    />
+                </>
+            )}
+        </section>
+    );
+}
+
+export default function EditarProduto({
+    produto,
+    categorias,
+    grupos,
+    problemas,
+    itens,
+    produtos,
+    fichas,
+    insumos,
+    pode_editar_ficha: podeEditarFicha,
+}: Props) {
     const produtosDoCombo = produto.combo ? produtos : undefined;
     const [criando, setCriando] = useState(false);
 
@@ -477,6 +677,9 @@ export default function EditarProduto({ produto, categorias, grupos, problemas, 
                         </Botao>
                     )}
                 </section>
+                {podeEditarFicha && !produto.combo && (
+                    <SecaoDaFicha produto={produto} grupos={grupos} fichas={fichas} insumos={insumos} />
+                )}
             </div>
         </>
     );

@@ -6,9 +6,10 @@ use crate::http::handlers::{
     agentes, cadastro, caixas, categorias, chave_pix, clientes, codigos_de_login, codigos_de_pareamento, configuracoes,
     convites, convites_aceitos, correcoes_de_venda, cozinha, descartes_de_impressao, documentos_ativos,
     enderecos_de_cliente, estacoes, estacoes_das_categorias, exportacoes_de_cliente, fechamentos_de_caixa,
-    grupos_de_opcoes, impressoes, impressoes_pix, impressoras, itens_do_combo, lojas, lojas_ativas, modelos_aplicados,
-    novas_tentativas_de_impressao, ordem_das_categorias, painel, pdv, pedidos_prontos, perfis, pontos_de_impressao,
-    produtos, reimpressoes, seguranca, separacao_por_estacao, sessions, sync_catalogo, sync_eventos, usuarios, vendas,
+    fichas_tecnicas, grupos_de_opcoes, impressoes, impressoes_pix, impressoras, insumos, itens_do_combo, lojas,
+    lojas_ativas, modelos_aplicados, novas_tentativas_de_impressao, ordem_das_categorias, painel, pdv, pedidos_prontos,
+    perfis, pontos_de_impressao, produtos, reimpressoes, seguranca, separacao_por_estacao, sessions, sync_catalogo,
+    sync_eventos, usuarios, vendas,
 };
 use crate::http::middleware::exigir_loja;
 
@@ -94,6 +95,11 @@ pub fn routes(route: &mut Router) {
             route.put("/produtos/{produto}", produtos::update);
             route.post("/produtos/{produto}/grupos", grupos_de_opcoes::store);
             route.put("/produtos/{produto}/itens-do-combo", itens_do_combo::update);
+            route.put("/produtos/{produto}/ficha-tecnica", fichas_tecnicas::update);
+            route.put("/opcoes/{opcao}/ficha-tecnica", fichas_tecnicas::update_da_opcao);
+            route.get("/insumos", insumos::index);
+            route.post("/insumos", insumos::store);
+            route.put("/insumos/{insumo}", insumos::update);
             route.put("/grupos-de-opcoes/{grupo}", grupos_de_opcoes::update);
             route.delete("/grupos-de-opcoes/{grupo}", grupos_de_opcoes::destroy);
         });

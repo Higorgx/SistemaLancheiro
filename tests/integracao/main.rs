@@ -27,6 +27,7 @@ mod fechamento_do_caixa;
 mod grupos_de_opcoes;
 mod impressao;
 mod impressoras;
+mod insumos;
 mod interface;
 mod isolamento;
 mod lgpd_do_cliente;

@@ -35,3 +35,15 @@ export function documento(numero: string): string {
         ? `CPF ${numero.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')}`
         : `CNPJ ${numero.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5')}`;
 }
+
+const QUANTIDADE = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 });
+
+/** Quantidade de estoque em milésimos, com a unidade: 2500 em kg vira "2,5 kg". */
+export function quantidade(milesimos: number, unidade: string): string {
+    return `${QUANTIDADE.format(milesimos / 1000)} ${unidade}`;
+}
+
+/** Quantidade em milésimos para um campo de texto: 150 vira "0,15". */
+export function quantidadeNoCampo(milesimos: number): string {
+    return QUANTIDADE.format(milesimos / 1000).replace(/\./g, '');
+}

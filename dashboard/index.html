@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 14:08",
+  "atualizado_em": "08/12/2026 às 14:25",
   "agora": {
-    "titulo": "49 de 97 histórias feitas (51%), mais a H42 parcial. Sem as fases que esperam você: 49 de 84 (58%).",
-    "resumo": "Fase 7 fechada (cliente e correções de venda): cadastro, endereços e histórico do cliente, exportação e exclusão dos dados (LGPD) e cancelar, estornar, devolver e reabrir venda com autorização na hora no painel ao lado. Revisão independente sem achado grave; três reforços nos testes da H51. Suíte completa passando em 171 s, agora também com o Vite de desenvolvimento ligado. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: Fase 8, estoque, compras e ficha técnica."
+    "titulo": "50 de 97 histórias feitas (52%), mais a H42 parcial. Sem as fases que esperam você: 50 de 84 (60%).",
+    "resumo": "Fase 8 começou: na H52, cadastro de insumos (nome, unidade, saldo, custo médio e estoque mínimo) e ficha técnica do produto e de cada opção, na edição do produto. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: H53, fornecedores."
   },
   "etapas": [
     {
@@ -51,7 +51,7 @@
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 7 fechadas; Fase 8 começando, uma história por commit.",
+    "apoio": "Fases 0 a 7 fechadas; Fase 8 em andamento, uma história por commit.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -327,6 +327,11 @@
         "nome": "Testes de navegador com o Vite de dev ligado",
         "estado": "feita",
         "detalhe": "O servidor dos testes usa uma raiz sem public/hot: a suíte passa mesmo com npm run dev rodando."
+      },
+      {
+        "nome": "H52 Insumos e ficha técnica",
+        "estado": "feita",
+        "detalhe": "Tela Insumos no grupo Estoque; ficha técnica do produto e de cada opção na edição do produto; saldo e custo médio só mudam por movimento; quantidades com até três casas (D-46)."
       }
     ]
   },
@@ -517,7 +522,7 @@
     {
       "id": "RF-13",
       "nome": "Controlar estoque",
-      "estado": "pendente"
+      "estado": "andamento"
     },
     {
       "id": "RF-14",
@@ -850,9 +855,19 @@
       "nome": "Regras das correções de venda",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]: estorno, devolução e reabertura só em venda paga; a saída entra no caixa do pagamento e caixa fechado não muda; devolução tira dos pagamentos mais antigos primeiro; venda com devolução não reabre."
+    },
+    {
+      "id": "D-46",
+      "nome": "Insumos e ficha técnica",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: saldo e custo médio nascem zerados e só mudam por movimento; unidade não muda depois do cadastro; cada opção tem a própria ficha; combo não tem ficha."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 14:25",
+      "o_que": "H52 feita: insumos e ficha técnica do produto e das opções."
+    },
     {
       "quando": "08/12 14:08",
       "o_que": "Fase 7 fechada: revisão independente, suíte completa (225 Rust, 69 de navegador, 171 s), build de release e tag fase-7."
