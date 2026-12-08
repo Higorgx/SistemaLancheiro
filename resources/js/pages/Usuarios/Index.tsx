@@ -1,10 +1,13 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, useForm } from '@inertiajs/react';
 
 import { Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Selo, Vazio } from '@/components/ui';
 import { data } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 
 interface Pessoa {
+    vinculo_id: number;
+    perfil_id: number;
+    editavel: boolean;
     nome: string;
     email: string;
     perfil: string;
@@ -21,6 +24,63 @@ interface Convite {
 interface Perfil {
     id: number;
     nome: string;
+}
+
+function LinhaDaPessoa({ pessoa, perfis }: { pessoa: Pessoa; perfis: Perfil[] }) {
+    const formulario = useForm({ perfil_id: pessoa.perfil_id, ativo: pessoa.ativo });
+    const salvar = () => formulario.put(`/usuarios/${pessoa.vinculo_id}`, { preserveScroll: true });
+
+    return (
+        <li className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border-b border-linha px-4 py-2 last:border-b-0">
+            <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">{pessoa.nome}</span>
+                <span className="block truncate text-apoio text-chapa-suave">{pessoa.email}</span>
+            </span>
+            {pessoa.editavel ? (
+                <>
+                    <label className="flex items-center gap-2">
+                        <span className="sr-only">Perfil de {pessoa.nome}</span>
+                        <select
+                            value={formulario.data.perfil_id}
+                            onChange={(evento) => formulario.setData('perfil_id', Number(evento.target.value))}
+                            className="min-h-11 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa hover:border-chapa focus-visible:border-azulejo"
+                        >
+                            {!perfis.some((perfil) => perfil.id === pessoa.perfil_id) && (
+                                <option value={pessoa.perfil_id}>{pessoa.perfil}</option>
+                            )}
+                            {perfis.map((perfil) => (
+                                <option key={perfil.id} value={perfil.id}>
+                                    {perfil.nome}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <label className="flex min-h-11 cursor-pointer items-center gap-2">
+                        <input
+                            type="checkbox"
+                            checked={formulario.data.ativo}
+                            onChange={(evento) => formulario.setData('ativo', evento.target.checked)}
+                            className="size-5 accent-(--color-chapa)"
+                        />
+                        Ativo
+                    </label>
+                    <Botao onClick={salvar} disabled={!formulario.isDirty || formulario.processing}>
+                        {formulario.processing ? 'Salvando…' : 'Salvar'}
+                    </Botao>
+                    {formulario.errors.perfil_id && (
+                        <p role="alert" className="w-full text-apoio text-ketchup">
+                            {formulario.errors.perfil_id}
+                        </p>
+                    )}
+                </>
+            ) : (
+                <>
+                    <span>{pessoa.perfil}</span>
+                    {!pessoa.ativo && <Selo estado="bloqueada">Desativado</Selo>}
+                </>
+            )}
+        </li>
+    );
 }
 
 export default function Usuarios({
@@ -43,17 +103,11 @@ export default function Usuarios({
                     </h2>
                     <ul className="flex flex-col bg-papel">
                         {pessoas.map((pessoa) => (
-                            <li
-                                key={pessoa.email}
-                                className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 border-b border-linha px-4 py-2 last:border-b-0"
-                            >
-                                <span className="min-w-0 flex-1">
-                                    <span className="block truncate font-semibold">{pessoa.nome}</span>
-                                    <span className="block truncate text-apoio text-chapa-suave">{pessoa.email}</span>
-                                </span>
-                                <span>{pessoa.perfil}</span>
-                                {!pessoa.ativo && <Selo estado="bloqueada">Desativado</Selo>}
-                            </li>
+                            <LinhaDaPessoa
+                                key={`${pessoa.vinculo_id}-${pessoa.perfil_id}-${pessoa.ativo}`}
+                                pessoa={pessoa}
+                                perfis={perfis}
+                            />
                         ))}
                     </ul>
                     <h2 className="placa text-secao">Convites aguardando</h2>

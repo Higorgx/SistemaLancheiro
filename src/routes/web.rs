@@ -33,6 +33,7 @@ pub fn routes(route: &mut Router) {
             route.post("/configuracoes/modelo", modelos_aplicados::store);
             route.post("/sync/eventos", sync_eventos::store);
             route.get("/usuarios", usuarios::index);
+            route.put("/usuarios/{vinculo}", usuarios::update);
             route.post("/convites", convites::store);
             route.get("/perfis", perfis::index);
             route.post("/perfis", perfis::store);

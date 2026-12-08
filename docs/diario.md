@@ -9,6 +9,7 @@ Uma entrada por história, da mais recente para a mais antiga.
 - H20 convite e aceite: tabela `convites` (RLS, só o hash do token, 7 dias, no teste de cruzamento); `/usuarios` lista pessoas e convites e convida; e-mail `ConviteParaLoja` pela fila; aceite público em `/convites/{loja}/{segredo}` cria a conta ou pede a senha de quem já tem, com limite de 5 tentativas por minuto; Gerente só convida Vendedor. Testes: `tests/convites.rs` (CA1 a CA4).
 - H21 contador em várias lojas: nenhum código novo; o aceite da H20 já vincula a conta existente. Teste `tests/contador.rs` (CA1 sem usuário novo; CA2 três lojas no mesmo login e a comanda com falha de uma loja não aparece no Painel da outra).
 - H22 perfis personalizados: `perfis.permissoes` (jsonb) e `limite_desconto` (0 a 100); `/perfis` lista e cria; só permissões do Gerente (D-29 [A]); módulo desligado recusa; `auth.permissoes` e `auth.perfil.limite_desconto` seguem o perfil. Testes: `tests/perfis.rs` (CA1 a CA3).
+- H23 gestão de usuários: `PUT /usuarios/{vinculo}` muda perfil e ativo; último Proprietário ativo protegido com `FOR UPDATE` nos vínculos de dono; Gerente só mexe em vendedor; linha editável na página de Pessoas. Testes: `tests/usuarios.rs` (CA1 a CA3).
 
 ## 2026-12-08 — Fechamento da Fase 1: correções da revisão independente
 
