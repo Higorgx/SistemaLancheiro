@@ -672,6 +672,7 @@ Decisão:
 - O cliente pode ter nenhum, um ou vários endereços; o endereço é cadastrado na página do cliente (`/clientes/{cliente}`).
 - Rua ou avenida, número (aceita "s/n"), bairro e cidade são obrigatórios; referência é opcional.
 - O endereço fica na mesma loja do cliente (chave composta); cliente de outra loja responde 404.
+- Opcional só no cadastro do cliente. Pedido de entrega exige endereço completo antes da confirmação pelo RF-05 (CA1 e erro), na H68 (Fase 10); retirada não exige (RF-05 CA6).
 
 Alternativas:
 - Exigir um endereço no cadastro do cliente: atrasaria o balcão e mudaria o CA1 da H47.

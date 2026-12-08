@@ -83,3 +83,97 @@ fn a_suite_roda_todas_as_etapas_e_para_no_primeiro_erro() {
         .collect();
     assert!(posicoes.is_sorted(), "etapas fora de ordem em scripts/suite.sh");
 }
+
+/// Custo mínimo seguro do bcrypt fora dos testes (padrão do Laravel).
+const CUSTO_SEGURO_DE_SENHA: u32 = 12;
+
+// O custo baixo de senha (4) vale só nos testes: o padrão do framework e o `.env.example` ficam no
+// valor seguro, e só a configuração dos testes Rust e o servidor dos testes de navegador baixam.
+#[test]
+fn o_custo_de_senha_fora_dos_testes_e_seguro() {
+    use laravel::config::Env;
+    use laravel::config::hashing::Hashing;
+
+    let padrao = Hashing::from_env(&Env::from_iter(std::iter::empty::<(&str, &str)>()));
+    assert!(
+        padrao.rounds >= CUSTO_SEGURO_DE_SENHA,
+        "sem BCRYPT_ROUNDS o custo é {}",
+        padrao.rounds
+    );
+
+    let raiz = env!("CARGO_MANIFEST_DIR");
+    let exemplo = std::fs::read_to_string(format!("{raiz}/.env.example")).unwrap();
+    let custo: u32 = exemplo
+        .lines()
+        .find_map(|linha| linha.strip_prefix("BCRYPT_ROUNDS="))
+        .expect("BCRYPT_ROUNDS no .env.example")
+        .trim()
+        .parse()
+        .unwrap();
+    assert!(custo >= CUSTO_SEGURO_DE_SENHA, "o .env.example usa custo {custo}");
+
+    // Só estes arquivos podem mexer no custo, e só eles valem para testes.
+    let permitidos = ["scripts/servidor-e2e.sh", "src/testing.rs"];
+    let mut mexem = Vec::new();
+    for pasta in ["src", "scripts", "database", "bootstrap", "config"] {
+        let Ok(entradas) = std::fs::read_dir(format!("{raiz}/{pasta}")) else {
+            continue;
+        };
+        let mut pilha: Vec<_> = entradas.flatten().map(|entrada| entrada.path()).collect();
+        while let Some(caminho) = pilha.pop() {
+            if caminho.is_dir() {
+                pilha.extend(
+                    std::fs::read_dir(&caminho)
+                        .unwrap()
+                        .flatten()
+                        .map(|entrada| entrada.path()),
+                );
+                continue;
+            }
+            let Ok(texto) = std::fs::read_to_string(&caminho) else {
+                continue;
+            };
+            if texto.contains("BCRYPT_ROUNDS") || texto.contains("hashing.rounds") {
+                mexem.push(
+                    caminho
+                        .strip_prefix(raiz)
+                        .unwrap()
+                        .to_string_lossy()
+                        .trim_start_matches('/')
+                        .to_string(),
+                );
+            }
+        }
+    }
+    mexem.sort();
+    assert_eq!(mexem, permitidos, "custo de senha configurado fora dos testes");
+    let testes = std::fs::read_to_string(format!("{raiz}/src/testing.rs")).unwrap();
+    assert!(
+        testes.contains(".for_testing("),
+        "src/testing.rs só monta o aplicativo de testes"
+    );
+}
+
+// A otimização das dependências vale só no perfil de desenvolvimento e testes; o de release fica
+// com o padrão do Cargo (docs/relatorios/tempo-da-suite.md).
+#[test]
+fn a_otimizacao_leve_fica_fora_do_release() {
+    let manifesto = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml")).unwrap();
+    let mut secao = String::new();
+    let mut onde = Vec::new();
+    for linha in manifesto.lines() {
+        if linha.starts_with('[') {
+            secao = linha.trim().to_string();
+        } else if linha.trim_start().starts_with("opt-level") {
+            onde.push((secao.clone(), linha.trim().to_string()));
+        }
+    }
+    assert_eq!(
+        onde,
+        vec![("[profile.dev.package.\"*\"]".to_string(), "opt-level = 1".to_string())]
+    );
+    assert!(
+        !manifesto.contains("[profile.release"),
+        "o perfil de release não é alterado"
+    );
+}
