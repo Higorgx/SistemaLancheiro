@@ -247,6 +247,51 @@ async fn venda_invalida_fica_rejeitada_e_a_conferencia_usa_a_versao_informada(ap
     assert!(motivos[3].starts_with("Dados da venda inválidos"), "{}", motivos[3]);
     assert!(vendas(ze).await?.is_empty());
 
+    // Combo (H29 CA2 e CA3, C-009): sem a escolha obrigatória não confirma, e o preço vale para o
+    // conjunto: cobrar os itens avulsos (X-Burger 25,00 + Batata 22,00 + Suco 9,00) não confere.
+    let combo = produto(&antigo, "Combo X-Burger");
+    let suco = opcao(&antigo, "Suco natural");
+    let do_combo = |preco: i64, opcoes: Vec<i64>| {
+        json!({
+            "numero": "A1B2-0003",
+            "catalogo_versao": versao_antiga,
+            "total_centavos": preco,
+            "itens": [{ "produto_id": combo, "quantidade": 1, "preco_centavos": preco, "opcoes": opcoes }],
+        })
+    };
+    let combos = enviar(
+        &app,
+        &vendedor,
+        vec![
+            evento("0195f4a0-0000-7000-8000-0000000000a5", ze, 7, do_combo(3900, vec![])),
+            evento(
+                "0195f4a0-0000-7000-8000-0000000000a6",
+                ze,
+                8,
+                do_combo(5600, vec![suco]),
+            ),
+        ],
+    )
+    .await;
+    assert_eq!(combos[0]["estado"], "rejeitado");
+    assert!(
+        combos[0]["motivo"].as_str().unwrap().starts_with("Combo X-Burger:"),
+        "{}",
+        combos[0]
+    );
+    assert!(
+        combos[0]["motivo"].as_str().unwrap().contains("Bebida"),
+        "{}",
+        combos[0]
+    );
+    assert_eq!(combos[1]["estado"], "rejeitado");
+    assert!(
+        combos[1]["motivo"].as_str().unwrap().contains("R$ 41,00"),
+        "{}",
+        combos[1]
+    );
+    assert!(vendas(ze).await?.is_empty());
+
     // O preço muda e o aparelho baixa a versão nova. A venda feita com a versão antiga confere pela antiga;
     // na versão nova, o preço antigo não confere mais.
     em_loja(ze, async |tx| {
@@ -282,6 +327,67 @@ async fn venda_invalida_fica_rejeitada_e_a_conferencia_usa_a_versao_informada(ap
     assert_eq!(resultado[1]["estado"], "rejeitado", "{}", resultado[1]);
     assert!(resultado[1]["motivo"].as_str().unwrap().contains("R$ 30,00"));
     assert_eq!(vendas(ze).await?, [("A1B2-0002".to_string(), 2800)]);
+
+    Ok(())
+}
+
+// H29 CA3 (C-009): adicionais pagos dentro do combo somam ao preço do conjunto. O adicional é um grupo
+// do próprio combo (D-32), como a escolha da bebida.
+#[laravel::test]
+async fn adicional_pago_dentro_do_combo_soma_ao_preco_do_conjunto(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let ze = loja("Lancheria do Zé").await?;
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    em_loja(ze, async |tx| {
+        let grupo = db::query!(
+            tx,
+            "INSERT INTO grupos_de_opcoes (tenant_id, produto_id, nome, minimo, maximo, created_at, updated_at)
+             SELECT {ze}, id, 'Adicionais do lanche', 0, 2, now(), now() FROM produtos WHERE nome = 'Combo X-Burger'
+             RETURNING id"
+        )
+        .scalar::<i64>()
+        .await?;
+        db::query!(
+            tx,
+            "INSERT INTO opcoes (tenant_id, grupo_id, nome, preco_centavos, ordem, created_at, updated_at)
+             VALUES ({ze}, {grupo}, 'Bacon no lanche', 400, 0, now(), now())"
+        )
+        .insert()
+        .await
+    })
+    .await?;
+    let catalogo = baixar(&app, &vendedor).await;
+    let versao = catalogo["versao"].as_i64().unwrap();
+    let combo = produto(&catalogo, "Combo X-Burger");
+    let opcoes = vec![opcao(&catalogo, "Suco natural"), opcao(&catalogo, "Bacon no lanche")];
+    let venda = |numero: &str, preco: i64| {
+        json!({
+            "numero": numero,
+            "catalogo_versao": versao,
+            "total_centavos": preco,
+            "itens": [{ "produto_id": combo, "quantidade": 1, "preco_centavos": preco, "opcoes": opcoes }],
+        })
+    };
+
+    let resultado = enviar(
+        &app,
+        &vendedor,
+        vec![
+            // Sem o adicional no preço: 39,00 + 2,00 do suco não confere.
+            evento("0195f4a0-0000-7000-8000-0000000000d1", ze, 1, venda("A1B2-0001", 4100)),
+            // 39,00 do combo + 2,00 do suco + 4,00 do bacon.
+            evento("0195f4a0-0000-7000-8000-0000000000d2", ze, 2, venda("A1B2-0002", 4500)),
+        ],
+    )
+    .await;
+    assert_eq!(resultado[0]["estado"], "rejeitado", "{}", resultado[0]);
+    assert!(
+        resultado[0]["motivo"].as_str().unwrap().contains("R$ 45,00"),
+        "{}",
+        resultado[0]
+    );
+    assert_eq!(resultado[1]["estado"], "confirmado", "{}", resultado[1]);
+    assert_eq!(vendas(ze).await?, [("A1B2-0002".to_string(), 4500)]);
 
     Ok(())
 }

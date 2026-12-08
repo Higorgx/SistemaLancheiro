@@ -21,10 +21,18 @@ for (const tema of TEMAS) {
             await page.setViewportSize({ width: largura.width, height: largura.height });
             await page.emulateMedia({ colorScheme: tema.esquema });
             const captura = async (tela: string) => {
-                // Nada da página passa da borda direita da tela (texto longo não alarga a coluna).
+                // Nada da página passa da borda direita da tela (texto longo não alarga a coluna). O que
+                // fica dentro de uma faixa que rola de lado (a fila da cozinha) é alcançado rolando; a
+                // faixa em si continua conferida.
                 const fora = await page.evaluate(() =>
                     [...document.querySelectorAll('main *')]
                         .filter((elemento) => elemento.getBoundingClientRect().right > window.innerWidth + 1)
+                        .filter((elemento) => {
+                            for (let pai = elemento.parentElement; pai; pai = pai.parentElement) {
+                                if (['auto', 'scroll'].includes(getComputedStyle(pai).overflowX)) return false;
+                            }
+                            return true;
+                        })
                         .map((elemento) => elemento.outerHTML.slice(0, 80)),
                 );
                 expect(fora, tela).toEqual([]);
@@ -84,7 +92,19 @@ for (const tema of TEMAS) {
                 await page.getByRole('banner', { name: 'Trilho' }).getByRole('button', { name: 'Menu' }).click();
                 await expect(page.getByRole('dialog', { name: 'Lancheiro' })).toBeVisible();
                 await captura('gaveta');
+                await page.keyboard.press('Escape');
             }
+
+            // PDV com pedido e o painel de opções aberto (H31, H32), e a cozinha (H34).
+            const produtos = page.getByRole('list', { name: 'Produtos' });
+            await produtos.getByRole('button', { name: /^Refrigerante lata/ }).click();
+            await produtos.getByRole('button', { name: /^X-Salada/ }).click();
+            await expect(page.getByRole('region', { name: 'Montar X-Salada' })).toBeVisible();
+            await captura('pdv-pedido');
+
+            await page.goto('/cozinha');
+            await expect(page.getByRole('heading', { level: 1, name: 'Cozinha' })).toBeVisible();
+            await captura('cozinha');
         });
     }
 }

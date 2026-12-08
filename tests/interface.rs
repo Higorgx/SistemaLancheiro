@@ -96,7 +96,7 @@ fn o_app_css_tem_as_cores_do_design_e_desliga_a_paleta_padrao() {
 
     // Tema escuro com os valores de partida de docs/design.md, 13, no mesmo arquivo.
     let escuro = css
-        .split(":root[data-tema='escuro'] {")
+        .split("[data-tema='escuro'] {")
         .nth(1)
         .and_then(|resto| resto.split('}').next())
         .expect("bloco do tema escuro em app.css");

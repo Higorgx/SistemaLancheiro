@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 01:52",
+  "atualizado_em": "08/12/2026 às 02:55",
   "agora": {
-    "titulo": "26 de 97 histórias feitas (27%). Sem as fases que esperam você: 26 de 84 (31%).",
-    "resumo": "Fase 3 fechada com a tag fase-3. Estimativa revista pelo ritmo medido: entre 6 e 17 horas de trabalho do agente para as 58 histórias que faltam e não dependem de você. Base: na Fase 3 as 5 histórias levaram 35 minutos (7 por história) e a fase inteira, com o fechamento, cerca de 11 minutos por história; na Fase 2 foram 6. Os 6 vêm de 58 histórias a 6 minutos; os 17 usam os 17 minutos por história da Fase 1, porque PDV, caixa, operação sem internet e estoque são mais pesados. A estimativa anterior era de 7 a 18 horas. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix, de nota fiscal e de cobrança. Agora: Fase 4 (PDV de balcão), a partir da H31."
+    "titulo": "31 de 97 histórias feitas (32%). Sem as fases que esperam você: 31 de 84 (37%).",
+    "resumo": "Fase 4 fechada com a tag fase-4: o PDV de balcão vende com e sem internet e a cozinha recebe a comanda. Estimativa revista pelo ritmo medido: entre 5 e 15 horas de trabalho do agente para as 53 histórias que faltam e não dependem de você. Base: na Fase 4 as 5 histórias levaram 31 minutos (6 por história) e a fase inteira, com o fechamento, cerca de 13 minutos por história. Os 5 vêm de 53 histórias a 6 minutos; os 15 usam os 17 minutos por história da Fase 1, porque caixa, operação sem internet e estoque são mais pesados. A estimativa anterior era de 6 a 17 horas. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix, de nota fiscal e de cobrança. Agora: Fase 5 (pagamento e caixa), a partir da H36."
   },
   "etapas": [
     {
@@ -47,11 +47,11 @@
     {
       "nome": "Programação",
       "estado": "andamento",
-      "obs": "Fases 0 a 3 feitas; Fase 4 em andamento"
+      "obs": "Fases 0 a 4 feitas; Fase 5 em andamento"
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 3 fechadas; histórias da Fase 4 a seguir, uma por commit.",
+    "apoio": "Fases 0 a 4 fechadas; histórias da Fase 5 a seguir, uma por commit.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -152,6 +152,36 @@
         "nome": "Revisão independente da Fase 3",
         "estado": "feita",
         "detalhe": "Um teste de cruzamento que não verificava nada foi corrigido; duas lacunas do teste de versão fechadas; lista de produtos cortada no celular corrigida, com teste."
+      },
+      {
+        "nome": "H31 Vitrine do PDV",
+        "estado": "feita",
+        "detalhe": "Catálogo guardado no aparelho; busca sem acento e categorias funcionam sem internet; produto indisponível aparece desativado."
+      },
+      {
+        "nome": "H32 Opções e combos no PDV",
+        "estado": "feita",
+        "detalhe": "Painel ao lado da comanda; Adicionar só libera com as escolhas obrigatórias; adicional pago soma; observação por item."
+      },
+      {
+        "nome": "H33 Confirmar a venda",
+        "estado": "feita",
+        "detalhe": "Venda gravada primeiro no aparelho e conferida no servidor pela versão do catálogo usada; reenvio não duplica."
+      },
+      {
+        "nome": "H34 Cozinha",
+        "estado": "feita",
+        "detalhe": "Comanda na fila de impressão e aviso em tempo real; tela da cozinha no tema escuro, do mais antigo ao mais novo, com Pronto."
+      },
+      {
+        "nome": "H35 Produto que fica indisponível e tempo de venda",
+        "estado": "feita",
+        "detalhe": "Item que ficou indisponível trava o Receber sem perder o pedido; venda típica em menos de 1 segundo no teste."
+      },
+      {
+        "nome": "Revisão independente da Fase 4",
+        "estado": "feita",
+        "detalhe": "Preço do combo com adicional pago ganhou teste de integração; um teste de cores quebrado pela cozinha escura foi corrigido."
       }
     ]
   },
@@ -160,7 +190,7 @@
     "endereco": "http://localhost:8000",
     "usuario": "proprietario@lancheriadoze.test",
     "senha": "lancheiro123",
-    "relatorio": "docs/relatorios/fase-3.md",
+    "relatorio": "docs/relatorios/fase-4.md",
     "vazio_titulo": "",
     "vazio_texto": ""
   },
@@ -197,14 +227,14 @@
       "numero": 4,
       "nome": "PDV de balcão",
       "cobre": "RF-02",
-      "estado": "andamento",
-      "detalhe": "H31 a H35"
+      "estado": "feita",
+      "detalhe": "H31 a H35; revisão feita, tag fase-4"
     },
     {
       "numero": 5,
       "nome": "Caixa e recebimento",
       "cobre": "RF-09, RF-10",
-      "estado": "pendente",
+      "estado": "andamento",
       "detalhe": "H36 a H40 e H100 a H102 (Pix pela chave, pedido em 07/12)"
     },
     {
@@ -287,7 +317,7 @@
     {
       "id": "RF-02",
       "nome": "Operar PDV no pico",
-      "estado": "pendente"
+      "estado": "andamento"
     },
     {
       "id": "RF-03",
@@ -597,9 +627,19 @@
       "nome": "Como o combo é guardado",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]: combo é um produto marcado, com itens fixos e escolhas que apontam para produtos da loja."
+    },
+    {
+      "id": "D-33",
+      "nome": "Como a venda é conferida",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: o servidor guarda cada versão do catálogo entregue e confere a venda pela versão que o aparelho usou; até a Fase 5, Receber confirma sem pagamento."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 02:55",
+      "o_que": "Fase 4 fechada: H31 a H35 e C-009, revisão independente com as correções, relatório docs/relatorios/fase-4.md, tag fase-4 (173 testes: 127 Rust, 46 de navegador). Estimativa revista: 5 a 15 horas."
+    },
     {
       "quando": "08/12 01:52",
       "o_que": "Fase 3 fechada: H26 a H30, revisão independente com as correções, relatório docs/relatorios/fase-3.md, tag fase-3 (155 testes: 115 Rust, 40 de navegador). Estimativa revista: 6 a 17 horas."
@@ -818,8 +858,8 @@
     }
   ],
   "testes": {
-    "passando": 155,
-    "texto": "testes automáticos do sistema real passando (115 Rust, 40 de navegador) na suíte completa scripts/suite.sh."
+    "passando": 173,
+    "texto": "testes automáticos do sistema real passando (127 Rust, 46 de navegador) na suíte completa scripts/suite.sh."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }

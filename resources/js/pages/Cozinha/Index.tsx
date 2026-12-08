@@ -64,7 +64,7 @@ export default function Cozinha({ pedidos }: { pedidos: PedidoNaCozinha[] }) {
                 ) : (
                     <ol aria-label="Fila da cozinha" className="flex gap-4 overflow-x-auto pb-2">
                         {pedidos.map((pedido) => (
-                            <li key={pedido.id} className="flex w-72 shrink-0">
+                            <li key={pedido.id} className="flex w-72 shrink-0 *:w-full">
                                 <Comanda
                                     numero={pedido.numero}
                                     rotulo={`Pedido ${pedido.numero}`}

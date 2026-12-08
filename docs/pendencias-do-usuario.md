@@ -20,6 +20,7 @@ O que depende do usuário. O agente segue no que não depende destes itens.
 | PU-012 | Impressora térmica física (58 mm USB e 80 mm rede) para a prova física do agente | Não bloqueia; o agente é testado com impressora simulada que grava ESC/POS em arquivo | Pendente |
 | PU-014 | Teste da conexão de WhatsApp por QR Code com número real (H95 a H98). Depende de um celular do usuário; o agente não conecta nenhum número real sem o usuário fornecer | Não bloqueia; os testes usam conexão simulada e serviço falso | Pendente |
 | PU-015 | Provedor real de e-mail (conta e credenciais) para o aviso aos proprietários quando a chave Pix ou as credenciais mudam (RN-16, H100). O agente não usa credencial que não foi fornecida | Não bloqueia; desenvolvimento grava o e-mail em log e os testes usam `mail::fake` | Pendente |
+| PU-016 | Desconto no PDV: a matriz de permissões (requisitos, RN-03) e os perfis (H22) têm limite de desconto, mas nenhuma história do plano aplica desconto na venda. Confirmar se o desconto entra e em qual fase; até lá, o agente não cria a funcionalidade (fora de RF com história) | Não bloqueia; o PDV vende sem desconto. A autorização na hora (C-008) entra na F7 com cancelamento, estorno e reabertura | Pendente |
 | PU-013 | Medição do RNF-14 (pedido na cozinha em menos de 1 s) em piloto, decisão da D-05 e hospedagem (Q-07) | Produção; desenvolvimento usa Reverb local | Adiada pelo usuário |
 
 ## Pendências fechadas

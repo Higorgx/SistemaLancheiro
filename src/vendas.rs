@@ -5,7 +5,7 @@
 use laravel::db::{self, AnyTransaction};
 use serde::{Deserialize, Serialize};
 
-use crate::catalogo::{self, Catalogo, EscolhasDoGrupo};
+use crate::catalogo::{self, Catalogo, EscolhaNoCombo, EscolhasDoGrupo};
 use crate::events::PedidoConfirmado;
 use crate::sincronizacao::EventoDoAparelho;
 
@@ -124,10 +124,21 @@ pub fn conferir(catalogo: &Catalogo, venda: &VendaDoAparelho) -> Result<Vec<Item
             return Err(format!("{}: {}", produto.nome, faltas.join(" ")));
         }
 
-        let preco = catalogo::preco_do_item(
-            produto.preco_centavos,
-            &opcoes.iter().map(|opcao| opcao.preco_centavos).collect::<Vec<_>>(),
-        );
+        let precos: Vec<i64> = opcoes.iter().map(|opcao| opcao.preco_centavos).collect();
+        // No combo, escolhas e adicionais pagos são grupos do próprio combo (D-32): cada opção soma
+        // ao preço do conjunto, sem o preço avulso dos itens fixos.
+        let preco = if produto.combo {
+            let escolhas: Vec<EscolhaNoCombo> = precos
+                .iter()
+                .map(|&acrescimo| EscolhaNoCombo {
+                    acrescimo,
+                    adicionais: Vec::new(),
+                })
+                .collect();
+            catalogo::preco_do_combo(produto.preco_centavos, &escolhas, &[])
+        } else {
+            catalogo::preco_do_item(produto.preco_centavos, &precos)
+        };
         if preco != item.preco_centavos {
             return Err(format!(
                 "Preço de {} não confere: o catálogo da versão {} dá {}.",
