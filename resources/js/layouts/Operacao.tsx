@@ -3,6 +3,7 @@ import { Menu } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import AvisoAtualizacao from '@/components/AvisoAtualizacao';
+import AvisoDeLimite from '@/components/aviso-de-limite';
 import { Gaveta } from '@/components/navegacao';
 import { useMudouDeConexao, useOnline } from '@/conexao';
 import { usePendentes } from '@/fila';
@@ -77,6 +78,7 @@ export default function Operacao({ children }: { children: ReactNode }) {
             <div className="flex min-h-dvh flex-col">
                 <Trilho aoAbrirMenu={() => setGaveta(true)} menuAberto={gaveta} />
                 <AvisoAtualizacao />
+                <AvisoDeLimite />
                 <main id="conteudo" className="flex flex-1 flex-col">
                     {children}
                 </main>

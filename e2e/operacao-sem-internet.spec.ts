@@ -2,7 +2,7 @@
 
 import { expect, test, type Page } from './base';
 
-import { abrirCaixa, lojaPropria, receberEmDinheiro } from './ajuda';
+import { abrirCaixa, lojaPropria, receberEmDinheiro, sessaoDaPagina } from './ajuda';
 
 /**
  * Toca no alvo e devolve quantos milissegundos a página levou para mudar o que mostra: do toque
@@ -143,4 +143,110 @@ test('H59 CA3: sem internet, abrir e fechar caixa, cancelar, estornar e reabrir 
         await correcao.getByRole('button', { name: 'Voltar' }).click();
     }
     await context.setOffline(false);
+});
+
+/** Espera a fila desta pessoa esvaziar: o trilho mostra exatamente "0 vendas a sincronizar". */
+async function filaVazia(page: Page) {
+    await expect(
+        page.getByRole('banner', { name: 'Trilho' }).getByText('0 vendas a sincronizar', { exact: true }),
+    ).toBeVisible({ timeout: 30_000 });
+}
+
+/** Grava `quantos` eventos pendentes desta pessoa na fila do aparelho, criados há `horas` horas. */
+async function encherFila(page: Page, quantos: number, horas = 0) {
+    const sessao = await sessaoDaPagina(page);
+    await page.evaluate(
+        ({ sessao, quantos, horas }) =>
+            new Promise<void>((resolver, rejeitar) => {
+                const pedido = indexedDB.open('lancheiro', 1);
+                pedido.onsuccess = () => {
+                    const transacao = pedido.result.transaction('eventos', 'readwrite');
+                    const criado = new Date(Date.now() - horas * 3_600_000).toISOString();
+                    const aparelho = crypto.randomUUID().slice(0, 4).toUpperCase();
+                    for (let indice = 0; indice < quantos; indice++) {
+                        transacao.objectStore('eventos').put({
+                            id: crypto.randomUUID(),
+                            ...sessao,
+                            tipo: 'evento_de_teste',
+                            aparelho,
+                            sequencia: indice + 1,
+                            estado: 'pendente',
+                            criado_em: criado,
+                            dados: {},
+                        });
+                    }
+                    transacao.oncomplete = () => resolver();
+                    transacao.onerror = () => rejeitar(transacao.error);
+                };
+                pedido.onerror = () => rejeitar(pedido.error);
+            }),
+        { sessao, quantos, horas },
+    );
+}
+
+test('H60 CA1: aviso a 80% do limite de eventos pendentes ou de horas sem sincronizar', async ({ page, context }) => {
+    await lojaPropria(page);
+    await abrirCaixa(page);
+    await page.goto('/pdv');
+    await expect(page.getByRole('list', { name: 'Produtos' })).toBeVisible();
+    await context.setOffline(true);
+    const aviso = page.getByRole('status').filter({ hasText: 'Perto do limite sem sincronizar.' });
+
+    // 399 eventos: ainda abaixo de 80% de 500.
+    await encherFila(page, 399);
+    await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('399 vendas a sincronizar');
+    await expect(aviso).toHaveCount(0);
+    await encherFila(page, 1);
+    await expect(aviso).toContainText('400 de 500 eventos a sincronizar');
+    await expect(page.getByRole('button', { name: /^F9 Receber/ })).toBeVisible();
+
+    // Horas: o evento mais antigo com 9 h (abaixo de 80% de 12 h) não avisa por tempo; com 10 h, avisa.
+    await context.setOffline(false);
+    await filaVazia(page);
+    await expect(aviso).toHaveCount(0);
+    await context.setOffline(true);
+    await encherFila(page, 1, 9);
+    await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('1 venda a sincronizar');
+    await expect(aviso).toHaveCount(0);
+    await encherFila(page, 1, 10);
+    await expect(aviso).toContainText('2 de 500 eventos a sincronizar, 10 h de 12 h sem sincronizar.');
+    await context.setOffline(false);
+    await expect(aviso).toHaveCount(0, { timeout: 15_000 });
+});
+
+test('H60 CA2: no limite, novas vendas ficam bloqueadas até sincronizar', async ({ page, context }) => {
+    await lojaPropria(page);
+    await abrirCaixa(page);
+    await page.goto('/pdv');
+    const produto = page.getByRole('list', { name: 'Produtos' }).getByRole('button', { name: /^Refrigerante lata/ });
+    await expect(produto).toBeVisible();
+    await context.setOffline(true);
+    const bloqueio = page.getByRole('alert').filter({ hasText: 'Limite sem sincronizar atingido' });
+    const receber = page.getByRole('button', { name: 'F9 Receber R$ 7,00' });
+
+    // 500 eventos pendentes: o PDV não vende.
+    await encherFila(page, 500);
+    await expect(bloqueio).toContainText('500 de 500 eventos a sincronizar');
+    await produto.click();
+    await expect(receber).toBeDisabled();
+    await page.keyboard.press('F9');
+    await expect(page.getByRole('region', { name: 'Pagamento' })).toHaveCount(0);
+
+    // Ao sincronizar, a venda volta.
+    await context.setOffline(false);
+    await filaVazia(page);
+    await expect(bloqueio).toHaveCount(0);
+    await receberEmDinheiro(page, 'R$ 7,00');
+    await expect(page.getByText(/^Pedido .* recebido\./)).toBeVisible();
+    await filaVazia(page);
+
+    // 12 h sem sincronizar também bloqueia, mesmo com um evento só.
+    await context.setOffline(true);
+    await encherFila(page, 1, 12);
+    await expect(bloqueio).toContainText('1 de 500 eventos a sincronizar, 12 h de 12 h sem sincronizar.');
+    await produto.click();
+    await expect(receber).toBeDisabled();
+    await context.setOffline(false);
+    await expect(bloqueio).toHaveCount(0, { timeout: 15_000 });
+    await expect(receber).toBeEnabled();
 });

@@ -17,7 +17,7 @@ import {
 import { FalhasDeImpressao, type DocumentoComFalha } from '@/components/falhas-de-impressao';
 import { avisar } from '@/components/retorno';
 import { Botao, Carregando, Comanda, NumeroAnimado, Selo, Vazio } from '@/components/ui';
-import { prefixoDoAparelho, proximaSequencia, registrarEvento, tokenCsrf } from '@/fila';
+import { prefixoDoAparelho, proximaSequencia, registrarEvento, tokenCsrf, useLimiteSemInternet } from '@/fila';
 import { dinheiro, quantidade, reais, telefone } from '@/formatos';
 import { naOperacao } from '@/layouts/Operacao';
 import { centavos } from '@/pages/Produtos/Index';
@@ -267,7 +267,10 @@ export default function PDV({
     const [confirmando, setConfirmando] = useState(false);
     // A conferência do estoque espera a rede: o PDV mostra na hora que está conferindo (RF-23 CA1).
     const [conferindo, setConferindo] = useState(false);
-    const podeReceber = conferidos.length > 0 && !temIndisponivel && caixaAberto && !confirmando && !conferindo;
+    // No limite sem sincronizar, novas vendas param até a fila subir (H60).
+    const noLimite = useLimiteSemInternet().situacao === 'bloqueio';
+    const podeReceber =
+        conferidos.length > 0 && !temIndisponivel && caixaAberto && !confirmando && !conferindo && !noLimite;
     const [faltaEstoque, setFaltaEstoque] = useState<{ texto: string; bloqueia: boolean } | null>(null);
     useEffect(() => setFaltaEstoque(null), [itens]);
 
@@ -386,7 +389,8 @@ export default function PDV({
             temIndisponivel ||
             loja === undefined ||
             usuario === undefined ||
-            confirmando
+            confirmando ||
+            noLimite
         )
             return;
         setConfirmando(true);

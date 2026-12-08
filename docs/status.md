@@ -5,7 +5,7 @@ Etapa atual: execução — Fase 9 (Etapa C)
 Versão da arquitetura: 0.4, revisada em 2026-12-07 (Pix pela chave, D-23; serviço de WhatsApp por QR Code, D-17)
 Último gate aprovado: Gate 6 em 2026-12-07 (Gates 4 e 5 com aprovação antecipada conferida)
 Última história concluída: H59 parcial (C-013): trilho e operações que exigem servidor; desconto, link, Pix automático e NFC-e ganham o desligamento sem internet nas próprias histórias (F12, F13, PU-016). H42 parcial (C-010): cupom fiscal, retirada e pré-conta ainda não são gerados; entram nas F13, F10 e F11
-Em andamento: Fase 9 (operação com internet instável), H60 a seguir. Fases 0 a 8 fechadas com as tags `fase-0` a `fase-8` (relatórios em `docs/relatorios/`).
+Em andamento: Fase 9 (operação com internet instável), H61 a seguir. Fases 0 a 8 fechadas com as tags `fase-0` a `fase-8` (relatórios em `docs/relatorios/`).
 Bloqueios: nenhum
 - D-07 não está bloqueada: prova offline 3/3 e atualização adiada 3/3 (`docs/provas/service-worker.md`).
 - D-05 (tempo real em produção) segue [A], adiada pelo usuário; desenvolvimento usa Reverb local.
@@ -30,6 +30,7 @@ Ambiente desta máquina:
 - Testes de navegador novos rodam em loja própria (`lojaPropria` em `e2e/ajuda.ts`, C-011).
 - Clientes: `clientes` e `enderecos_de_cliente` (chave composta), venda com `cliente_id` opcional (evento `venda_criada`); página `/clientes/{cliente}` com endereços e compras (vendedor vê só as próprias vendas). Fiado fora do MVP (RN-10). Exportação e exclusão (anonimização) só pelo Proprietário (D-44).
 - Estoque: `insumos` (saldo e custo médio só por movimento) e `itens_da_ficha` (do produto ou da opção); quantidades em milésimos (`estoque::milesimos`); tela `/insumos` e ficha na edição do produto (D-46). Fornecedores em `/fornecedores`, só Proprietário e Gerente (D-47). Compras em `/compras`: a entrada soma ao saldo e recalcula o custo médio ponderado (`estoque::custo_medio`, D-48). A venda baixa os insumos pela ficha e a correção reverte (`movimentos_de_estoque`, D-49); saldo negativo aparece como aviso na tela Insumos. Perdas e ajustes com motivo na página do insumo (D-50). Inventário em `/inventarios`: contagem, diferença contra o saldo da conclusão e ajuste (D-51). Mínimo avisa na tela Insumos e no Painel; a loja escolhe avisar ou bloquear a venda com internet sem estoque, conferida pelo PDV antes de receber; com bloquear, erro do servidor na conferência não deixa vender (D-52).
+- Operação sem internet: trilho com conexão e vendas a sincronizar; limites por aparelho em `resources/js/fila.ts` (500 eventos ou 12 h, aviso em 80%, D-54); testes em `e2e/operacao-sem-internet.spec.ts`.
 - Correções de venda: `/vendas` e `src/correcoes.rs`; saída no caixa por pagamento (`saidas_de_correcao`), descontada do registrado; caixa fechado não muda (D-45).
 - Documentação do framework instalado: `~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/laravel-rust-0.2.0/docs`.
 
@@ -37,6 +38,6 @@ Requisito novo (2026-12-07): RF-17 com conexão de WhatsApp por QR Code (D-17), 
 Requisito novo (2026-12-07): Pix em dois modos por loja (RN-15, RN-16, D-23). Modo 1 (Pix pela chave) entra no RF-10 e na Fase 5 como H100 a H102; modo 2 é o RF-11 da Fase 12. PRD 1.3, arquitetura 0.4. E-mail real dos avisos: PU-015.
 
 Próximos passos:
-  1. Fase 9: H60 a H63, com C-012 (venda cancelada na fila da cozinha) e C-005.
+  1. Fase 9: H61 a H63, com C-012 (venda cancelada na fila da cozinha) e C-005.
   2. Pendências replanejadas: C-005 na F9, C-010 nas F10, F11 e F13, PU-016 (desconto sem história) com o usuário.
 Versões: PRD 1.3 · arquitetura 0.4 · Laravel for Rust 0.2.0

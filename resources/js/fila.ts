@@ -211,10 +211,46 @@ export function contarPendentes(lista: EventoLocal[]): number {
     ).length;
 }
 
+/** Limites da operação sem sincronizar, por aparelho (arquitetura 8.7, D-07): aviso em 80%, bloqueio no limite. */
+export const LIMITE_DE_EVENTOS = 500;
+export const LIMITE_DE_HORAS = 12;
+
+export type SituacaoDoLimite = 'normal' | 'aviso' | 'bloqueio';
+
+/** Situação da fila deste aparelho: eventos pendentes e horas desde o mais antigo. */
+export function situacaoDoLimite(eventos: number, horas: number): SituacaoDoLimite {
+    if (eventos >= LIMITE_DE_EVENTOS || horas >= LIMITE_DE_HORAS) return 'bloqueio';
+    if (eventos >= LIMITE_DE_EVENTOS * 0.8 || horas >= LIMITE_DE_HORAS * 0.8) return 'aviso';
+    return 'normal';
+}
+
+/** Todos os pendentes do aparelho, de qualquer loja ou pessoa: o limite é do aparelho. */
+async function filaDoAparelho(): Promise<{ eventos: number; horas: number }> {
+    const banco = await abrir();
+    try {
+        const todos = await pedido<EventoLocal[]>(
+            banco.transaction(LOJA_EVENTOS, 'readonly').objectStore(LOJA_EVENTOS).index('estado').getAll('pendente'),
+        );
+        const maisAntigo = Math.min(...todos.map((evento) => Date.parse(evento.criado_em)));
+        return {
+            eventos: todos.length,
+            horas: todos.length > 0 ? Math.max(0, (Date.now() - maisAntigo) / 3_600_000) : 0,
+        };
+    } finally {
+        banco.close();
+    }
+}
+
+// Retrato da fila do aparelho para o aviso de limite: "situação|eventos|horas inteiras".
+let limite = 'normal|0|0';
+
 export async function atualizarPendentes(): Promise<number> {
     const contagem = sessaoAtual ? contarPendentes(await pendentesDa(sessaoAtual)) : 0;
-    if (contagem !== pendentes) {
+    const fila = await filaDoAparelho();
+    const retrato = `${situacaoDoLimite(fila.eventos, fila.horas)}|${fila.eventos}|${Math.floor(fila.horas)}`;
+    if (contagem !== pendentes || retrato !== limite) {
         pendentes = contagem;
+        limite = retrato;
         ouvintes.forEach((avisar) => avisar());
     }
     return contagem;
@@ -238,4 +274,14 @@ function assinar(avisar: () => void) {
 
 export function usePendentes(): number {
     return useSyncExternalStore(assinar, pendentesAgora, () => 0);
+}
+
+/** Situação do aparelho frente aos limites sem sincronizar (H60). */
+export function useLimiteSemInternet(): { situacao: SituacaoDoLimite; eventos: number; horas: number } {
+    const [situacao, eventos, horas] = useSyncExternalStore(
+        assinar,
+        () => limite,
+        () => 'normal|0|0',
+    ).split('|');
+    return { situacao: situacao as SituacaoDoLimite, eventos: Number(eventos), horas: Number(horas) };
 }

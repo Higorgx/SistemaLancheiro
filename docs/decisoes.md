@@ -845,3 +845,20 @@ Alternativas:
 - Tirar a conferência de estoque do caminho do pagamento quando a rede está lenta: com "Bloquear", a venda passaria sem conferir estando com internet (D-52).
 
 Afeta comportamento visível? Sim: "Conferindo o estoque…" no PDV e o motivo no fechamento do caixa sem internet.
+
+## D-54 [A] Limites da operação sem sincronizar (H60)
+Contexto: a arquitetura (8.7) e a D-07 fixam até 12 horas ou 500 eventos pendentes por aparelho, com aviso em 80% e bloqueio de novas vendas no limite. A H60 pede os testes com os limites reduzidos por configuração de teste.
+
+Decisão:
+- O limite é do aparelho: conta todos os eventos pendentes guardados nele, de qualquer loja ou pessoa. Conta eventos, não vendas: uma venda paga são dois eventos (venda e pagamento).
+- As horas contam desde o evento pendente mais antigo. Fila vazia não conta tempo.
+- Aviso a partir de 400 eventos ou 9,6 h; bloqueio a partir de 500 eventos ou 12 h. O aviso aparece no modo de operação, abaixo do trilho, com os números. No bloqueio, os botões de receber ficam desligados e o PDV não grava venda nova.
+- O bloqueio sai quando a fila volta para baixo do limite. Daí em diante vale o aviso, até a fila esvaziar.
+- Os limites ficam no código (`LIMITE_DE_EVENTOS` e `LIMITE_DE_HORAS` em `resources/js/fila.ts`). Os testes de navegador enchem a fila do aparelho com 400 e 500 eventos, ou com eventos de 10 e 12 h atrás, e conferem os limites de verdade, sem configuração só para teste.
+
+Alternativas:
+- Limite por pessoa ou por loja: um aparelho com eventos de outra pessoa passaria do limite sem aviso.
+- Limites reduzidos por configuração: exigiria um ajuste só para teste no PDV, que alguém poderia usar para mudar o limite real.
+- Manter o bloqueio até a fila esvaziar de todo: fila grande demora a subir com internet ruim, e a loja ficaria parada com a fila já abaixo do limite.
+
+Afeta comportamento visível? Sim: aviso "Perto do limite sem sincronizar" e bloqueio "Limite sem sincronizar atingido" no modo de operação.
