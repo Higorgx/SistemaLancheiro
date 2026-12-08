@@ -256,8 +256,9 @@ test('o Painel mostra esqueleto enquanto carrega os avisos e os primeiros passos
     await expect(page.getByRole('status', { name: 'Carregando os avisos' })).toHaveCount(0);
 
     const passos = page.getByRole('region', { name: 'Primeiros passos' });
-    await expect(passos).toContainText('0 de 4 feitos');
-    await expect(passos.getByRole('progressbar', { name: 'Primeiros passos feitos' })).toHaveAttribute('value', '0');
+    // O cardápio de exemplo do seeder já cumpre o primeiro passo (produto).
+    await expect(passos).toContainText('1 de 4 feitos');
+    await expect(passos.getByRole('progressbar', { name: 'Primeiros passos feitos' })).toHaveAttribute('value', '1');
     await expect(passos.getByRole('link', { name: 'Abrir o PDV' })).toBeVisible();
     await expect(page.getByRole('term').filter({ hasText: 'Vendas' })).toBeVisible();
     await expect(page.locator('dl')).toContainText('R$ 0,00');

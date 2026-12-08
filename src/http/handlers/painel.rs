@@ -19,12 +19,12 @@ async fn situacao(loja: i64) -> laravel::Result<Situacao> {
         let agentes = db::query!(tx, "SELECT count(*) FROM agentes_impressao WHERE revogado_em IS NULL")
             .scalar::<i64>()
             .await?;
+        let produtos = db::query!(tx, "SELECT count(*) FROM produtos").scalar::<i64>().await?;
         let falhas = db::query!(tx, "SELECT count(*) FROM documentos_impressao WHERE estado = 'falha'")
             .scalar::<i64>()
             .await?;
         Ok(Situacao {
-            // ponytail: sem produtos até existir a tabela de produtos (F3, H26); aí vira um count(*).
-            produtos: 0,
+            produtos: produtos.unwrap_or(0),
             impressora_configurada: agentes.unwrap_or(0) > 0,
             falhas_de_impressao: falhas.unwrap_or(0),
         })

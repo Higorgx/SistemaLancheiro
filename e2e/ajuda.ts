@@ -5,6 +5,8 @@ export const SENHA = 'lancheiro123';
 
 export const USUARIOS = {
     proprietarioZe: 'proprietario@lancheriadoze.test',
+    /** Loja sem cardápio de exemplo (o seeder só dá produtos à Lancheria do Zé). */
+    proprietarioCentro: 'proprietario@hamburgueriacentro.test',
     vendedorZe: 'vendedor@lancheriadoze.test',
     contador: 'contador@lancheiro.test',
 };

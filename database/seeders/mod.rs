@@ -143,6 +143,19 @@ async fn configuracao(loja: i64) -> laravel::Result<()> {
 /// Categorias do cardápio de exemplo da Lancheria do Zé (D-22). Cresce a cada história da Fase 3.
 pub const CATEGORIAS_DO_ZE: [&str; 4] = ["Lanches", "Porções", "Bebidas", "Sobremesas"];
 
+/// Produtos de exemplo: categoria, nome, preço em centavos e se está disponível.
+pub const PRODUTOS_DO_ZE: [(&str, &str, i64, bool); 9] = [
+    ("Lanches", "X-Burger", 2500, true),
+    ("Lanches", "X-Salada", 2800, true),
+    ("Lanches", "X-Bacon", 3200, true),
+    ("Porções", "Batata frita", 2200, true),
+    ("Porções", "Onion rings", 2400, true),
+    ("Bebidas", "Refrigerante lata", 700, true),
+    ("Bebidas", "Suco natural", 900, true),
+    ("Sobremesas", "Pudim", 1000, true),
+    ("Sobremesas", "Milkshake", 1600, false),
+];
+
 async fn cardapio(loja: i64) -> laravel::Result<()> {
     em_loja(loja, async |tx| {
         for (ordem, nome) in CATEGORIAS_DO_ZE.into_iter().enumerate() {
@@ -151,6 +164,16 @@ async fn cardapio(loja: i64) -> laravel::Result<()> {
                 tx,
                 "INSERT INTO categorias (tenant_id, nome, ordem, created_at, updated_at)
                  VALUES ({loja}, {nome}, {ordem}, now(), now())
+                 ON CONFLICT (tenant_id, nome) DO NOTHING"
+            )
+            .insert()
+            .await?;
+        }
+        for (categoria, nome, preco, disponivel) in PRODUTOS_DO_ZE {
+            db::query!(
+                tx,
+                "INSERT INTO produtos (tenant_id, categoria_id, nome, preco_centavos, disponivel, created_at, updated_at)
+                 SELECT {loja}, id, {nome}, {preco}, {disponivel}, now(), now() FROM categorias WHERE nome = {categoria}
                  ON CONFLICT (tenant_id, nome) DO NOTHING"
             )
             .insert()

@@ -12,6 +12,7 @@ pub mod ordem_das_categorias;
 pub mod painel;
 pub mod pdv;
 pub mod perfis;
+pub mod produtos;
 pub mod seguranca;
 pub mod sessions;
 pub mod sync_eventos;

@@ -38,8 +38,8 @@ test('CA1: o painel mostra "Instalar o Lancheiro" quando o navegador oferece e e
 });
 
 test('CA2: a loja sem produtos vê o nome da loja e o próximo passo', async ({ page }) => {
-    await entrar(page, USUARIOS.proprietarioZe);
-    await expect(page.getByRole('main').getByText('Lancheria do Zé', { exact: true })).toBeVisible();
+    await entrar(page, USUARIOS.proprietarioCentro);
+    await expect(page.getByRole('main').getByText('Hamburgueria Centro', { exact: true })).toBeVisible();
 
     const primeiro = page.getByRole('region', { name: 'Primeiros passos' }).getByRole('listitem').first();
     await expect(primeiro).toContainText('Cadastrar o primeiro produto');

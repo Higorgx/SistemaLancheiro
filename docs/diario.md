@@ -5,6 +5,7 @@ Uma entrada por história, da mais recente para a mais antiga.
 ## 2026-12-08 — Fase 3
 
 - H26 categorias: tabela `categorias` com RLS forçada e no teste de cruzamento; `/categorias` lista para quem vê produtos e cria, renomeia, ordena (`PUT /categorias/ordem`) e exclui para quem edita; seeder dá à Lancheria do Zé Lanches, Porções, Bebidas e Sobremesas; item Categorias no grupo Catálogo do menu. Teste do CA2 com a H27 (D-30). Testes: `tests/categorias.rs` (3).
+- H27 produtos: tabela `produtos` (preço em centavos, disponível, nome único na loja) com chave composta `(tenant_id, categoria_id)`, que recusa categoria de outra loja (CA3) e categoria com produto na exclusão (H26 CA2, D-30); `/produtos` por categoria, com edição na linha; Painel conta os produtos de verdade; seeder dá 9 produtos ao Zé, e os testes de "loja sem produtos" usam a Hamburgueria Centro. Testes: `tests/produtos.rs` (4), `e2e/catalogo.spec.ts` (2).
 
 ## 2026-12-08 — Fase 2
 

@@ -4,7 +4,8 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     cadastro, categorias, codigos_de_login, configuracoes, convites, convites_aceitos, lojas, lojas_ativas,
-    modelos_aplicados, ordem_das_categorias, painel, pdv, perfis, seguranca, sessions, sync_eventos, usuarios,
+    modelos_aplicados, ordem_das_categorias, painel, pdv, perfis, produtos, seguranca, sessions, sync_eventos,
+    usuarios,
 };
 use crate::http::middleware::exigir_loja;
 
@@ -48,6 +49,9 @@ pub fn routes(route: &mut Router) {
             route.put("/categorias/ordem", ordem_das_categorias::update);
             route.put("/categorias/{categoria}", categorias::update);
             route.delete("/categorias/{categoria}", categorias::destroy);
+            route.get("/produtos", produtos::index);
+            route.post("/produtos", produtos::store);
+            route.put("/produtos/{produto}", produtos::update);
         });
     });
 

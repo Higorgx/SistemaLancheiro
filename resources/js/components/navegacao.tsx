@@ -12,6 +12,7 @@ import {
     LogOut,
     Monitor,
     Moon,
+    Package,
     Settings,
     ShieldCheck,
     KeyRound,
@@ -56,6 +57,13 @@ const ITENS: Item[] = [
         icone: ShoppingBasket,
         grupo: 'Operação',
         permissao: 'vendas_criar',
+    },
+    {
+        href: '/produtos',
+        rotulo: 'Produtos',
+        icone: Package,
+        grupo: 'Catálogo',
+        permissao: 'produtos_ver',
     },
     {
         href: '/categorias',

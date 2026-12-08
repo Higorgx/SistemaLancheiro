@@ -454,7 +454,7 @@ Contexto: a H26 CA2 pede que categoria com produto não seja excluída, mas a ta
 
 Decisão:
 - A H26 já trata a recusa: a exclusão que bate em chave estrangeira mostra "Essa categoria tem produtos".
-- A chave estrangeira `produtos.categoria_id` com `ON DELETE RESTRICT` e o teste do CA2 entram no commit da H27, em `tests/produtos.rs`.
+- A chave estrangeira `(tenant_id, categoria_id)` de `produtos` (ação padrão, que recusa a exclusão) e o teste do CA2 entram no commit da H27, em `tests/produtos.rs`.
 
 Alternativas:
 - Criar a tabela de produtos na H26: adianta a H27 e mistura duas histórias num commit.
