@@ -748,3 +748,21 @@ Alternativas:
 - Contador consultando fornecedores: o RF-12 lista só P-01 e P-02.
 
 Afeta comportamento visível? Sim: tela Fornecedores no grupo Estoque.
+
+## D-48 [A] Compra e entrada de mercadoria
+Contexto: a H54 (RF-12 CA2 a CA4) pede compra com itens ligados a um fornecedor, entrada que soma ao saldo e recalcula o custo médio ponderado, e que quantidade ou custo menor ou igual a zero impeça confirmar. O RF-12 CA4 fala em "regra configurada", sem dizer qual outra regra existiria; não diz se a compra tem rascunho nem como fica o custo com saldo zerado ou negativo.
+
+Decisão:
+- A compra é registrada quando a mercadoria chega e é confirmada ao gravar ("Confirmar entrada"): sem rascunho nem edição depois. Quantidade ou custo menor ou igual a zero recusa a compra inteira; o banco também recusa (`CHECK`).
+- Regra de custo única: custo médio ponderado. Novo custo = (saldo × custo médio + quantidade × custo unitário) ÷ (saldo + quantidade). Com saldo zerado ou negativo (venda sem internet abaixo de zero, H55), vale o custo da entrada. Outra regra fica para quando houver pedido.
+- Custo unitário por unidade do insumo, em centavos; custo médio guardado com quatro casas de centavo (`NUMERIC(14,4)`), arredondado para a tela.
+- O item da compra guarda saldo e custo médio de antes da entrada, para conferir o cálculo.
+- O mesmo insumo pode aparecer em mais de uma linha: as linhas entram em ordem.
+- Tela e registro pedem `estoque_editar` (Proprietário e Gerente), como os fornecedores (D-47).
+- Compra registrada errada se corrige com ajuste de estoque (H56); não há estorno de compra no MVP.
+
+Alternativas:
+- Rascunho com confirmação depois: dois passos sem pedido no plano para o balcão.
+- Custo do último preço pago: não é o que o CA2 da H54 pede.
+
+Afeta comportamento visível? Sim: tela Compras no grupo Estoque; saldo e custo médio na tela Insumos.

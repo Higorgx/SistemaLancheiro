@@ -75,3 +75,49 @@ test('H53: a dona cadastra e corrige um fornecedor', async ({ page }) => {
     await expect(page.getByText('Fornecedor salvo.', { exact: true })).toBeVisible();
     await expect(padaria).toContainText('pedidos@padaria.test');
 });
+
+test('H54: a dona confirma a entrada de uma compra e o custo médio muda', async ({ page }) => {
+    await lojaPropria(page, { nome: 'X-Burger', preco: '25,00' });
+    await page.goto('/compras');
+    await expect(page.getByText('Cadastre um fornecedor.')).toBeVisible();
+
+    await page.goto('/fornecedores');
+    const fornecedor = page.getByRole('region', { name: 'Novo fornecedor' });
+    await fornecedor.getByLabel('Nome').fill('Açougue do Bairro');
+    await fornecedor.getByLabel('Contato').fill('Seu Antônio');
+    await fornecedor.getByRole('button', { name: 'Cadastrar fornecedor' }).click();
+    await expect(page.getByText('Fornecedor cadastrado.', { exact: true })).toBeVisible();
+    await page.goto('/insumos');
+    const insumo = page.getByRole('region', { name: 'Novo insumo' });
+    await insumo.getByLabel('Nome').fill('Carne');
+    await insumo.getByLabel('Unidade').selectOption('kg');
+    await insumo.getByRole('button', { name: 'Cadastrar insumo' }).click();
+    await expect(page.getByText('Insumo cadastrado.', { exact: true })).toBeVisible();
+
+    await page.goto('/compras');
+    const nova = page.getByRole('form', { name: 'Nova compra' });
+    await nova.getByLabel('Quantidade do item 1 (kg)').fill('0');
+    await nova.getByLabel('Custo por kg do item 1 (R$)').fill('20,00');
+    await nova.getByRole('button', { name: 'Confirmar entrada' }).click();
+    await expect(nova.getByText('A quantidade de cada item precisa ser maior que zero.')).toBeVisible();
+
+    await nova.getByLabel('Quantidade do item 1 (kg)').fill('10');
+    await expect(nova.getByText('Total R$ 200,00')).toBeVisible();
+    await nova.getByRole('button', { name: 'Confirmar entrada' }).click();
+    await expect(page.getByText('Entrada confirmada: saldo e custo médio atualizados.', { exact: true })).toBeVisible();
+    await nova.getByLabel('Quantidade do item 1 (kg)').fill('5');
+    await nova.getByLabel('Custo por kg do item 1 (R$)').fill('26,00');
+    await nova.getByRole('button', { name: 'Confirmar entrada' }).click();
+
+    const compras = page.getByRole('region', { name: 'Compras recebidas' }).getByRole('listitem').filter({
+        hasText: 'Açougue do Bairro',
+    });
+    await expect(compras).toHaveCount(2);
+    await expect(compras.first()).toContainText('R$ 130,00');
+    await expect(compras.first()).toContainText('5 kg a R$ 26,00/kg');
+
+    await page.goto('/insumos');
+    const carne = page.getByRole('region', { name: 'Insumos da loja' }).getByRole('listitem');
+    await expect(carne).toContainText('Saldo15 kg');
+    await expect(carne).toContainText('Custo médioR$ 22,00/kg');
+});

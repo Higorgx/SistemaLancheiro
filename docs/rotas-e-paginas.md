@@ -87,6 +87,8 @@ Lacuna: as rotas das Fases 2 a 6 não foram registradas aqui; a fonte delas é `
 | GET `/fornecedores` | fornecedores::index | — | página `Fornecedores/Index` com `fornecedores` (id, nome, documento só com dígitos ou nulo, contato) | 403 para quem não tem `estoque_editar` (vendedor e contador) | RF-12 |
 | POST `/fornecedores` | fornecedores::store | nome, documento (CPF ou CNPJ, opcional), contato | fornecedor da loja; redirect `/fornecedores` | nome vazio ou repetido na loja, documento inválido, contato vazio; 403 sem `estoque_editar` | RF-12 |
 | PUT `/fornecedores/{fornecedor}` | fornecedores::update | nome, documento, contato | dados novos; documento vazio apaga o documento | mesmos erros do cadastro; 404 para fornecedor de outra loja | RF-12 |
+| GET `/compras` | compras::index | — | página `Compras/Index` com `compras` (id, fornecedor, usuario, total_centavos, recebida_em, itens com insumo, unidade, quantidade_milesimos e custo_unitario_centavos; as 50 últimas), `fornecedores` (id, nome) e `insumos` (id, nome, unidade) | 403 para quem não tem `estoque_editar` (vendedor e contador) | RF-12 |
+| POST `/compras` | compras::store | fornecedor_id, itens [{insumo_id, quantidade, custo_unitario_centavos}] | compra confirmada: cada item soma ao saldo e recalcula o custo médio ponderado, com saldo e custo anteriores no item, numa transação (D-48); redirect `/compras` | lista vazia, quantidade ou custo menor ou igual a zero, custo ausente, insumo de outra loja (erro em `itens`); fornecedor de outra loja (erro em `fornecedor_id`); 403 sem `estoque_editar` | RF-12 |
 
 ## API JSON para consumidores externos
 
@@ -111,3 +113,4 @@ Exceções futuras:
 | 2026-12-08 | `/vendas`, `/vendas/{venda}`, `/vendas/{venda}/correcoes` | Tela Vendas com cancelamento, estorno, devolução e reabertura no painel lateral de autorização (D-45); item Vendas no menu, grupo Operação | H51 |
 | 2026-12-08 | `/insumos`, `/produtos/{produto}/ficha-tecnica`, `/opcoes/{opcao}/ficha-tecnica` | Cadastro de insumos e ficha técnica do produto e de cada opção na edição do produto (D-46); item Insumos no menu, grupo Estoque | H52 |
 | 2026-12-08 | `/fornecedores` | Cadastro de fornecedores (D-47); item Fornecedores no menu, grupo Estoque | H53 |
+| 2026-12-08 | `/compras` | Compra recebida com entrada de mercadoria e custo médio ponderado (D-48); item Compras no menu, grupo Estoque | H54 |

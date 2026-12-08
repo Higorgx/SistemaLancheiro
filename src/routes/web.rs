@@ -3,8 +3,8 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    agentes, cadastro, caixas, categorias, chave_pix, clientes, codigos_de_login, codigos_de_pareamento, configuracoes,
-    convites, convites_aceitos, correcoes_de_venda, cozinha, descartes_de_impressao, documentos_ativos,
+    agentes, cadastro, caixas, categorias, chave_pix, clientes, codigos_de_login, codigos_de_pareamento, compras,
+    configuracoes, convites, convites_aceitos, correcoes_de_venda, cozinha, descartes_de_impressao, documentos_ativos,
     enderecos_de_cliente, estacoes, estacoes_das_categorias, exportacoes_de_cliente, fechamentos_de_caixa,
     fichas_tecnicas, fornecedores, grupos_de_opcoes, impressoes, impressoes_pix, impressoras, insumos, itens_do_combo,
     lojas, lojas_ativas, modelos_aplicados, novas_tentativas_de_impressao, ordem_das_categorias, painel, pdv,
@@ -103,6 +103,8 @@ pub fn routes(route: &mut Router) {
             route.get("/fornecedores", fornecedores::index);
             route.post("/fornecedores", fornecedores::store);
             route.put("/fornecedores/{fornecedor}", fornecedores::update);
+            route.get("/compras", compras::index);
+            route.post("/compras", compras::store);
             route.put("/grupos-de-opcoes/{grupo}", grupos_de_opcoes::update);
             route.delete("/grupos-de-opcoes/{grupo}", grupos_de_opcoes::destroy);
         });

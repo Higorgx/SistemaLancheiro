@@ -7,6 +7,7 @@ pub mod chave_pix;
 pub mod clientes;
 pub mod codigos_de_login;
 pub mod codigos_de_pareamento;
+pub mod compras;
 pub mod configuracoes;
 pub mod convites;
 pub mod convites_aceitos;

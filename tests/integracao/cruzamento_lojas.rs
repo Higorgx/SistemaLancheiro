@@ -200,6 +200,17 @@ const TABELAS: &[TabelaDeLoja] = &[
         inserir: "INSERT INTO fornecedores (tenant_id, nome, contato, created_at, updated_at)
                   VALUES ($1, 'Fornecedor de cruzamento', '(11) 3333-4444', now(), now())",
     },
+    TabelaDeLoja {
+        nome: "compras",
+        inserir: "INSERT INTO compras (tenant_id, fornecedor_id, usuario_id, created_at, updated_at)
+                  VALUES ($1, (SELECT max(id) FROM fornecedores), (SELECT max(id) FROM users), now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "itens_da_compra",
+        inserir: "INSERT INTO itens_da_compra (tenant_id, compra_id, insumo_id, quantidade, custo_unitario_centavos,
+                                               saldo_anterior, custo_medio_anterior_centavos, created_at, updated_at)
+                  VALUES ($1, (SELECT max(id) FROM compras), (SELECT max(id) FROM insumos), 2, 1500, 0, 0, now(), now())",
+    },
 ];
 
 async fn preparar_duas_lojas() -> laravel::Result<(i64, i64)> {

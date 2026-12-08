@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 14:34",
+  "atualizado_em": "08/12/2026 às 14:41",
   "agora": {
-    "titulo": "51 de 97 histórias feitas (53%), mais a H42 parcial. Sem as fases que esperam você: 51 de 84 (61%).",
-    "resumo": "Fase 8 em andamento: H52 (insumos e ficha técnica do produto e de cada opção) e H53 (fornecedores com nome, CPF ou CNPJ opcional e contato) feitas. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: H54, compra e entrada de mercadoria."
+    "titulo": "52 de 97 histórias feitas (54%), mais a H42 parcial. Sem as fases que esperam você: 52 de 84 (62%).",
+    "resumo": "Fase 8 em andamento: insumos e ficha técnica (H52), fornecedores (H53) e, na H54, compra recebida: confirmar a entrada soma ao saldo e recalcula o custo médio ponderado; quantidade ou custo zerado impede confirmar. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: H55, baixa dos insumos pela ficha técnica na venda."
   },
   "etapas": [
     {
@@ -337,6 +337,11 @@
         "nome": "H53 Fornecedores",
         "estado": "feita",
         "detalhe": "Tela Fornecedores no grupo Estoque: nome, CPF ou CNPJ opcional e contato; só Proprietário e Gerente acessam (D-47)."
+      },
+      {
+        "nome": "H54 Compra e entrada de mercadoria",
+        "estado": "feita",
+        "detalhe": "Tela Compras no grupo Estoque: fornecedor, itens com quantidade e custo; a entrada soma ao saldo e recalcula o custo médio ponderado; quantidade ou custo menor ou igual a zero impede confirmar (D-48)."
       }
     ]
   },
@@ -872,9 +877,19 @@
       "nome": "Fornecedores",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]: contato é texto livre obrigatório; documento opcional com dígito verificador; só Proprietário e Gerente acessam, contador também não; sem exclusão, para não perder o histórico das compras."
+    },
+    {
+      "id": "D-48",
+      "nome": "Compra e entrada de mercadoria",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: a compra é confirmada ao gravar, sem rascunho; regra de custo única, o custo médio ponderado; com saldo zerado ou negativo vale o custo da entrada; compra errada se corrige com ajuste (H56)."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 14:41",
+      "o_que": "H54 feita: compra recebida com entrada e custo médio ponderado."
+    },
     {
       "quando": "08/12 14:34",
       "o_que": "H53 feita: cadastro de fornecedores."

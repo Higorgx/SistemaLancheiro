@@ -11,6 +11,7 @@ mod chave_pix;
 mod cliente_na_venda;
 mod clientes;
 mod combos;
+mod compras;
 mod comum;
 mod configuracoes;
 mod contador;
