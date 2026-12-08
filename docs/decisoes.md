@@ -191,3 +191,33 @@ Alternativas:
 
 Afeta comportamento visível? Não.
 Data: 2026-12-07. Registrada por: agente, em modo autônomo.
+
+## D-13 [A] Papéis da aplicação nos testes por `SET LOCAL ROLE`
+
+Contexto: a D-10 separa o dono das tabelas, `lancheiro_app_loja` e `lancheiro_app_plataforma`. Em produção cada papel tem sua conexão (`DATABASE_URL` e `PLATFORM_DATABASE_URL`, conexão `plataforma`). Nos testes o framework empresta uma cópia do banco de teste dentro de uma transação que nunca é confirmada, e uma conexão nomeada extra aponta para o banco configurado, não para essa cópia: ela não enxerga os dados do teste.
+
+Decisão: nos testes `PLATFORM_DATABASE_URL` fica vazio e a conexão `plataforma` não é registrada. Os pontos únicos de acesso (`tenant::em_loja` e o equivalente de plataforma, H08) abrem uma transação na conexão padrão e aplicam `SET LOCAL ROLE` ao papel certo, mais `set_config('app.current_tenant_id', ..., true)` para a loja. Ao sair, restauram papel e loja explicitamente, porque nos testes a transação vira savepoint e configurações locais sobreviveriam a ele. As migrations criam os papéis se faltarem e dão ao dono a permissão de assumi-los (`GRANT ... WITH SET TRUE, INHERIT FALSE`). O servidor dos testes de navegador (`scripts/servidor-e2e.sh`) conecta com os dois papéis reais, como em produção.
+
+Motivo: é o caminho mais simples que testa as permissões reais de cada papel sem depender de conexões extras que o isolamento de testes do framework não cobre.
+
+Alternativas:
+- Testes conectando direto como `lancheiro_app_loja`: o papel não pode criar a cópia do banco de teste (precisa de CREATEDB).
+- Rodar os testes como dono sem trocar papel: esconderia falta de GRANT; a RLS forçada ainda valeria, mas as permissões não seriam testadas.
+
+Afeta comportamento visível? Não.
+Data: 2026-12-07. Registrada por: agente, em modo autônomo.
+
+## D-14 [A] Testes de navegador com o Chrome da máquina e servidor próprio
+
+Contexto: o Playwright 1.65.2 pede o Chromium 1255, que não está baixado nesta máquina. Baixar navegador é instalar software fora do repositório.
+
+Decisão: `playwright.config.ts` usa `channel: 'chrome'` (Google Chrome instalado). O `webServer` roda `scripts/servidor-e2e.sh`, que recria o banco `lancheiro_e2e` com o papel dono (migrations e seed) e sobe a aplicação na porta 8100 com os papéis da aplicação.
+
+Motivo: opção mais simples que roda os testes de navegador já instalados, isolados do banco de desenvolvimento.
+
+Alternativas:
+- `npx playwright install chromium`: baixa navegador fora do repositório; pode ser adotado no CI.
+- Brave, usado nas provas: caminho de snap específico da máquina.
+
+Afeta comportamento visível? Não.
+Data: 2026-12-07. Registrada por: agente, em modo autônomo.

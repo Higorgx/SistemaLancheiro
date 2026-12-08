@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "07/12/2026 às 20:57",
+  "atualizado_em": "07/12/2026 às 21:10",
   "agora": {
-    "titulo": "Plano aprovado. Começando a Fase 0 no sistema real.",
-    "resumo": "O plano tem 89 histórias, da H06 à H94, cada uma com critérios de aceite e testes. Todo requisito funcional tem história. As Fases 12, 13 e 15 ficam planejadas e adiadas até as contas de teste dos provedores."
+    "titulo": "Fase 0: projeto real criado e suíte completa passando.",
+    "resumo": "O sistema de verdade está na raiz do repositório com a versão do framework fixada. Uma suíte única roda formatação, testes Rust, tipos, build e testes de navegador. Próxima: identidade visual e layouts (H07)."
   },
   "etapas": [
     {
@@ -51,52 +51,17 @@
     }
   ],
   "trabalho": {
-    "apoio": "Provas técnicas feitas em uma pasta separada, antes de escrever o sistema de verdade.",
+    "apoio": "Histórias da Fase 0, uma por commit.",
     "itens": [
       {
-        "nome": "Isolamento entre lojas no PostgreSQL",
+        "nome": "H06 Projeto real, versão fixada e suíte completa",
         "estado": "feita",
-        "detalhe": "Cinco casos testados à mão: uma loja não lê, não altera e não apaga dados de outra, e consulta sem loja definida falha."
+        "detalhe": "5 testes Rust e 1 de navegador; suíte completa passou."
       },
       {
-        "nome": "Isolamento entre lojas pelo framework",
-        "estado": "feita",
-        "detalhe": "Quatro testes automáticos passando, incluindo duas transações seguidas na mesma conexão."
-      },
-      {
-        "nome": "Duas conexões com permissões diferentes",
-        "estado": "feita",
-        "detalhe": "O framework aceita uma conexão para as lojas e outra para a administração da plataforma."
-      },
-      {
-        "nome": "Proteção contra injeção de SQL",
-        "estado": "feita",
-        "detalhe": "O valor da loja entra na consulta como parâmetro, conforme a documentação do framework."
-      },
-      {
-        "nome": "Funcionar sem internet (service worker)",
-        "estado": "feita",
-        "detalhe": "Prova oficial aprovada: recarga offline da rota / passou em 3/3 com fromServiceWorker=true (docs/provas/service-worker.md)."
-      },
-      {
-        "nome": "Atualização de versão sem perder vendas",
-        "estado": "feita",
-        "detalhe": "Teste de navegador aprovado em 3/3: com vendas pendentes, update adiado; com fila vazia, update aplicado (docs/provas/service-worker.md)."
-      },
-      {
-        "nome": "Lista de conferência do Gate 4",
-        "estado": "feita",
-        "detalhe": "Gate 4 aprovado antecipadamente no modo autônomo."
-      },
-      {
-        "nome": "Estrutura inicial do plano de desenvolvimento",
-        "estado": "feita",
-        "detalhe": "docs/plano.md criado com fases F0-F15 e histórias iniciais da Fase 0."
-      },
-      {
-        "nome": "H06 scaffold de loja",
+        "nome": "H07 Tokens de design, fonte Archivo e layouts base",
         "estado": "andamento",
-        "detalhe": "Criadas migration `create_lojas_table` e model `Loja` em laravel-rust-prova; Etapa C pausada neste ponto."
+        "detalhe": "Próxima história."
       }
     ]
   },
@@ -422,9 +387,25 @@
       "nome": "Programa de impressão no mesmo repositório",
       "aprovada": false,
       "detalhe": "Tomada pelo agente: segundo programa do mesmo pacote."
+    },
+    {
+      "id": "D-13",
+      "nome": "Papéis do banco nos testes por troca de papel na transação",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]."
+    },
+    {
+      "id": "D-14",
+      "nome": "Testes de navegador com o Chrome da máquina",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]."
     }
   ],
   "registro": [
+    {
+      "quando": "07/12 21:10",
+      "o_que": "H06 concluída: projeto real na raiz, versão 0.2.0 fixada, suíte completa passando (6 testes)."
+    },
     {
       "quando": "07/12 20:57",
       "o_que": "Plano completo gravado (H06 a H94). Gates 5 e 6 registrados conforme a aprovação antecipada."
@@ -485,14 +466,14 @@
   "fila": [
     {
       "pedido": "Criar conta de teste em um provedor de nota fiscal",
-      "estado": "pendente",
-      "trava": "A Fase 13 e a prova fiscal da Fase 0.",
+      "estado": "adiada",
+      "trava": "A Fase 13 com provedor real. Até lá o sistema usa um provedor falso.",
       "como": "Abrir conta de teste na Focus NFe, Nuvem Fiscal, PlugNotas ou NFE.io e passar a credencial."
     },
     {
       "pedido": "Criar conta de teste em um provedor de Pix",
-      "estado": "pendente",
-      "trava": "A Fase 12 e a prova de Pix da Fase 0.",
+      "estado": "adiada",
+      "trava": "A Fase 12 com provedor real. Até lá o sistema usa um provedor falso.",
       "como": "Abrir conta de teste no Mercado Pago, Asaas ou Efí e passar a credencial."
     },
     {
@@ -509,20 +490,26 @@
     },
     {
       "pedido": "Decidir a atualização em tempo real",
-      "estado": "pendente",
+      "estado": "adiada",
       "trava": "Nada por enquanto. Em desenvolvimento usa a versão local.",
       "como": "Decidir depois da Fase 0, com os números na mão."
     },
     {
       "pedido": "Escolher o provedor de cobrança da assinatura",
-      "estado": "pendente",
+      "estado": "adiada",
       "trava": "A Fase 15.",
       "como": "Só precisa estar decidido antes da primeira loja pagar."
+    },
+    {
+      "pedido": "Corrigir o acesso do papel lancheiro_dev no PostgreSQL da máquina",
+      "estado": "pendente",
+      "trava": "Nada. O sistema usa um PostgreSQL próprio em container na porta 55432.",
+      "como": "Ver PU-010 em docs/pendencias-do-usuario.md."
     }
   ],
   "testes": {
-    "passando": 4,
-    "texto": "testes automáticos de isolamento seguem passando na pasta de prova. Provas de navegador da D-07 aprovadas: offline 3/3 e mudança de versão 3/3 (docs/provas/service-worker.md)."
+    "passando": 6,
+    "texto": "testes automáticos do sistema real passando (5 Rust, 1 de navegador) na suíte completa scripts/suite.sh."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }

@@ -66,13 +66,13 @@ Como responsável técnico, quero o projeto real na raiz com a versão fixada e 
 Critérios de aceite:
   CA1. `Cargo.toml` fixa `laravel-rust = "=0.2.0"`; `Cargo.lock` versionado.
   CA2. `scripts/suite.sh` roda formatação, testes Rust, tipos, build e testes de navegador, e para no primeiro erro.
-  CA3. A rota `/up` responde 200 e a página inicial exige login.
+  CA3. A rota `/up` responde 200 e a aplicação abre no navegador sem erro de script (a exigência de login entra na H09, CA5).
   CA4. `.env` fora do Git; `.env.example` sem segredo.
 Tarefas:
   1. Gerar com `laravel new --rust` em pasta temporária e trazer para a raiz, preservando `docs/`, `dashboard/`, `.github/` e `.claude/`.
-  2. Fixar versão, configurar banco de desenvolvimento e de teste (`lancheiro_dev_app`, `lancheiro_test`).
+  2. Fixar versão, configurar bancos `lancheiro_desenvolvimento`, `lancheiro_teste` e `lancheiro_e2e` e os papéis da aplicação (`scripts/preparar-banco.sh`).
   3. Escrever `scripts/suite.sh` e o workflow de CI equivalente.
-Testes automáticos: integração (`/up`), verificação do `Cargo.toml` (teste que lê o arquivo e exige `=0.2.0`).
+Testes automáticos: integração (`/up`), verificação do `Cargo.toml` e do `Cargo.lock` (exigem `0.2.0`), verificação do `.gitignore` e do `.env.example`, navegador (`e2e/projeto.spec.ts`).
 Feito quando: definição de feito + commit `H06: projeto real e suíte completa`.
 
 #### H07 Tokens de design, fonte Archivo e layouts base
