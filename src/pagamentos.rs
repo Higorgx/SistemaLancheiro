@@ -121,9 +121,13 @@ pub async fn registrar(
     if situacao == "paga" {
         return Ok(Err(format!("A venda {numero} já está paga.")));
     }
+    if situacao != "pendente" {
+        return Ok(Err(format!("A venda {numero} foi {situacao} e não recebe pagamento.")));
+    }
     let ja_pago = db::query!(
         tx,
-        "SELECT coalesce(sum(valor_centavos), 0)::bigint FROM pagamentos WHERE venda_id = {venda_id}"
+        "SELECT coalesce(sum(valor_centavos), 0)::bigint FROM pagamentos
+         WHERE venda_id = {venda_id} AND revertido_em IS NULL"
     )
     .scalar::<i64>()
     .await?
@@ -228,7 +232,8 @@ async fn quitar_se_pago(tx: &mut AnyTransaction<'_>, venda_id: i64, total: i64) 
         "UPDATE vendas SET situacao = 'paga', updated_at = now()
          WHERE id = {venda_id} AND {total} = (
              SELECT coalesce(sum(valor_centavos), 0) FROM pagamentos
-             WHERE venda_id = {venda_id} AND (forma <> 'pix_chave' OR pix_confirmado_em IS NOT NULL))"
+             WHERE venda_id = {venda_id} AND revertido_em IS NULL
+                 AND (forma <> 'pix_chave' OR pix_confirmado_em IS NOT NULL))"
     )
     .update()
     .await?;

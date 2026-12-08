@@ -25,7 +25,7 @@ pub enum AcaoSensivel {
 }
 
 impl AcaoSensivel {
-    fn nome(self) -> &'static str {
+    pub fn nome(self) -> &'static str {
         match self {
             AcaoSensivel::DescontoAcimaDoLimite => "desconto_acima_do_limite",
             AcaoSensivel::Cancelamento => "cancelamento",
@@ -65,34 +65,41 @@ impl Recusa {
     }
 }
 
-/// Confere quem autoriza e grava a auditoria. Devolve o id da auditoria quando aceita.
-// ponytail: a auditoria grava numa transação própria; quando a ação (cancelamento, estorno) existir,
-// as duas devem ir na mesma transação.
-pub async fn sensivel(pedido: Pedido<'_>) -> laravel::Result<Result<i64, Recusa>> {
+/// Gerente ou Proprietário ativo da loja que autoriza na hora: confere e-mail e senha, com limite de
+/// tentativas. Não grava nada; quem chama grava a auditoria junto com a ação.
+pub async fn quem_autoriza(loja: i64, email: &str, senha: &str) -> laravel::Result<Result<i64, Recusa>> {
     // Até 5 tentativas por minuto para o mesmo autorizador na mesma loja.
     let limite = Limit::per_minute(5);
-    let chave = format!("autorizacao:{}|{}", pedido.loja, pedido.email.to_lowercase());
+    let chave = format!("autorizacao:{}|{}", loja, email.to_lowercase());
     if rate_limit::check(&chave, limite).await?.is_err() {
         return Ok(Err(Recusa::MuitasTentativas));
     }
 
-    let autorizador = match usuario_pelo_email(&pedido.email.to_lowercase()).await? {
-        Some(usuario) if laravel::hash::check(pedido.senha, &usuario.password).await => usuario,
+    let autorizador = match usuario_pelo_email(&email.to_lowercase()).await? {
+        Some(usuario) if laravel::hash::check(senha, &usuario.password).await => usuario,
         _ => {
             rate_limit::hit(&chave, limite).await?;
             return Ok(Err(Recusa::CredenciaisInvalidas));
         }
     };
     let autorizador_id = autorizador.id as i64;
-    let Some(perfil) = perfil_na_loja(pedido.loja, autorizador_id).await? else {
+    let Some(perfil) = perfil_na_loja(loja, autorizador_id).await? else {
         rate_limit::hit(&chave, limite).await?;
         return Ok(Err(Recusa::CredenciaisInvalidas));
     };
-    if !matches!(perfil.chave.as_deref(), Some("proprietario" | "gerente")) {
+    if !perfil.opera_qualquer_caixa() {
         return Ok(Err(Recusa::SemPerfilParaAutorizar));
     }
-
     rate_limit::clear(&chave).await?;
+    Ok(Ok(autorizador_id))
+}
+
+/// Confere quem autoriza e grava a auditoria. Devolve o id da auditoria quando aceita.
+pub async fn sensivel(pedido: Pedido<'_>) -> laravel::Result<Result<i64, Recusa>> {
+    let autorizador_id = match quem_autoriza(pedido.loja, pedido.email, pedido.senha).await? {
+        Ok(autorizador_id) => autorizador_id,
+        Err(recusa) => return Ok(Err(recusa)),
+    };
     let (loja, solicitante, acao, motivo) = (pedido.loja, pedido.solicitante_id, pedido.acao.nome(), pedido.motivo);
     let id = em_loja(loja, async |tx| {
         db::query!(

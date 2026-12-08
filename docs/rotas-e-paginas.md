@@ -76,6 +76,9 @@ Lacuna: as rotas das Fases 2 a 6 não foram registradas aqui; a fonte delas é `
 | POST `/clientes/{cliente}/enderecos` | enderecos_de_cliente::store | logradouro, numero, bairro, cidade, referencia opcional | endereço salvo; redirect `/clientes/{cliente}` | campo obrigatório vazio (erro no campo); 404 para cliente de outra loja; 403 para o contador | RF-25 |
 | DELETE `/clientes/{cliente}` | clientes::destroy | — | dados do cliente anonimizados (nome, telefone, documento, endereços), vendas mantidas, auditoria `cliente_dados_excluidos`; redirect `/clientes` | 403 para quem não é Proprietário; 404 para cliente de outra loja ou já excluído | RNF-10, RF-25 |
 | GET `/clientes/{cliente}/exportacao` | exportacoes_de_cliente::show | — | download `cliente-{id}.json` (cliente, enderecos, compras com itens, exportado_em); auditoria `cliente_dados_exportados` | 403 para quem não é Proprietário; 404 para cliente de outra loja ou já excluído | RNF-10, RF-25 |
+| GET `/vendas` | vendas::index | — | página `Vendas/Index` com `vendas` (id, numero, total_centavos, situacao, vendedor, criada_no_aparelho_em; as 50 últimas; quem não tem `vendas_ver_todas` vê só as próprias), `venda` nulo e `autoriza_sozinho` | 403 para quem não vende (contador) | RF-24 |
+| GET `/vendas/{venda}` | vendas::show | — | mesma página com `venda` (itens com `devolvidos`, pagamentos com `desfeito`, saídas do caixa) | 404 para venda de outra loja ou, para o vendedor, de outra pessoa | RF-24 |
+| POST `/vendas/{venda}/correcoes` | correcoes_de_venda::store | acao (cancelamento, estorno, devolucao, reabertura), motivo, email e senha de quem autoriza (só para quem não é Gerente nem Proprietário), itens [{item_id, quantidade}] na devolução | correção, auditoria com `valor_anterior` e saídas do caixa numa transação; redirect `/vendas/{venda}` | motivo vazio; autorização recusada (erro em `email`); venda já revertida, devolução acima do restante, caixa já fechado, Pix não confirmado (erro em `acao`); 404; 403 para o contador | RF-24, RN-03 |
 
 ## API JSON para consumidores externos
 
@@ -97,3 +100,4 @@ Exceções futuras:
 | 2026-12-08 | `/clientes/{cliente}` | Página do cliente com vários endereços | H48 |
 | 2026-12-08 | `/pdv`, `/clientes/{cliente}`, evento `venda_criada` | PDV recebe `clientes` e escolhe o cliente da venda (`cliente_id` no evento, rejeitado se não for da loja); página do cliente lista as compras | H49 |
 | 2026-12-08 | `/clientes/{cliente}`, `/clientes/{cliente}/exportacao` | Proprietário exporta e exclui os dados do cliente (D-44); `pode_gerir_dados` na página do cliente | H50 |
+| 2026-12-08 | `/vendas`, `/vendas/{venda}`, `/vendas/{venda}/correcoes` | Tela Vendas com cancelamento, estorno, devolução e reabertura no painel lateral de autorização (D-45); item Vendas no menu, grupo Operação | H51 |

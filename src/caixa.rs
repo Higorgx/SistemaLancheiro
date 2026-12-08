@@ -193,8 +193,10 @@ pub struct PixNoCaixa {
 pub async fn pix_no_caixa(tx: &mut AnyTransaction<'_>, caixa: i64) -> laravel::Result<PixNoCaixa> {
     let registrado = db::query!(
         tx,
-        "SELECT coalesce(sum(valor_centavos), 0)::bigint FROM pagamentos
-         WHERE caixa_id = {caixa} AND forma = 'pix_chave' AND pix_confirmado_em IS NOT NULL"
+        "SELECT coalesce((SELECT sum(valor_centavos) FROM pagamentos
+                           WHERE caixa_id = {caixa} AND forma = 'pix_chave' AND pix_confirmado_em IS NOT NULL), 0)::bigint
+              - coalesce((SELECT sum(valor_centavos) FROM saidas_de_correcao
+                           WHERE caixa_id = {caixa} AND forma = 'pix_chave'), 0)::bigint"
     )
     .scalar::<i64>()
     .await?
@@ -222,7 +224,8 @@ pub async fn pix_no_caixa(tx: &mut AnyTransaction<'_>, caixa: i64) -> laravel::R
     })
 }
 
-/// Valores registrados do caixa, somados no banco.
+/// Valores registrados do caixa, somados no banco. Saída de correção de venda (H51) desconta da
+/// forma em que o pagamento entrou.
 pub async fn registrado_no_caixa(tx: &mut AnyTransaction<'_>, caixa: i64) -> laravel::Result<Registrado> {
     let linhas = db::query!(
         tx,
@@ -232,9 +235,13 @@ pub async fn registrado_no_caixa(tx: &mut AnyTransaction<'_>, caixa: i64) -> lar
                 coalesce((SELECT sum(valor_centavos) FROM movimentos_do_caixa
                           WHERE caixa_id = c.id AND tipo = 'sangria'), 0)::bigint AS sangrias,
                 coalesce((SELECT sum(valor_centavos) FROM pagamentos
-                          WHERE caixa_id = c.id AND forma = 'dinheiro'), 0)::bigint AS dinheiro,
+                          WHERE caixa_id = c.id AND forma = 'dinheiro'), 0)::bigint
+                - coalesce((SELECT sum(valor_centavos) FROM saidas_de_correcao
+                            WHERE caixa_id = c.id AND forma = 'dinheiro'), 0)::bigint AS dinheiro,
                 coalesce((SELECT sum(valor_centavos) FROM pagamentos
-                          WHERE caixa_id = c.id AND forma = 'cartao'), 0)::bigint AS cartao
+                          WHERE caixa_id = c.id AND forma = 'cartao'), 0)::bigint
+                - coalesce((SELECT sum(valor_centavos) FROM saidas_de_correcao
+                            WHERE caixa_id = c.id AND forma = 'cartao'), 0)::bigint AS cartao
          FROM caixas c WHERE c.id = {caixa}"
     )
     .select()

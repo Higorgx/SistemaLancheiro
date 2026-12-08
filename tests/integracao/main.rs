@@ -15,6 +15,7 @@ mod comum;
 mod configuracoes;
 mod contador;
 mod convites;
+mod correcoes_de_venda;
 mod cozinha;
 mod cruzamento_lojas;
 mod demonstracao;

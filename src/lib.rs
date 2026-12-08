@@ -8,6 +8,7 @@ pub mod clientes;
 pub mod config;
 mod console;
 pub mod convites;
+pub mod correcoes;
 pub mod email;
 pub mod events;
 pub mod http;

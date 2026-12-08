@@ -19,6 +19,7 @@ import {
     Printer,
     ReceiptText,
     QrCode,
+    Receipt,
     Settings,
     ShieldCheck,
     KeyRound,
@@ -70,6 +71,13 @@ const ITENS: Item[] = [
         icone: Landmark,
         grupo: 'Operação',
         permissao: 'caixa_operar',
+    },
+    {
+        href: '/vendas',
+        rotulo: 'Vendas',
+        icone: Receipt,
+        grupo: 'Operação',
+        permissao: 'vendas_criar',
     },
     {
         href: '/cozinha',

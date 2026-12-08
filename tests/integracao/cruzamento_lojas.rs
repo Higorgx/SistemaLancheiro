@@ -177,6 +177,14 @@ const TABELAS: &[TabelaDeLoja] = &[
                   VALUES ($1, 'Caixa 1', md5(random()::text) || md5(random()::text), (SELECT max(id) FROM users),
                           now() + interval '15 minutes', now(), now())",
     },
+    TabelaDeLoja {
+        nome: "saidas_de_correcao",
+        inserir: "INSERT INTO saidas_de_correcao (tenant_id, auditoria_id, venda_id, pagamento_id, caixa_id, acao, forma,
+                                                  valor_centavos, created_at, updated_at)
+                  VALUES ($1, (SELECT max(id) FROM auditorias), (SELECT max(id) FROM vendas),
+                          (SELECT max(id) FROM pagamentos), (SELECT max(id) FROM caixas), 'estorno', 'dinheiro', 100,
+                          now(), now())",
+    },
 ];
 
 async fn preparar_duas_lojas() -> laravel::Result<(i64, i64)> {

@@ -695,3 +695,25 @@ Alternativas:
 - Apagar a linha do cliente e soltar as vendas: perde o vínculo que a obrigação fiscal pode pedir.
 
 Afeta comportamento visível? Sim: botões "Exportar dados" e "Excluir dados" na página do cliente, só para o Proprietário.
+
+## D-45 [A] Regras das correções de venda
+Contexto: a H51 (RF-24, RN-03, UC-09) pede cancelamento, estorno, devolução e reabertura com motivo, autorização na hora, efeito no caixa por forma de pagamento e auditoria com o estado anterior. Não diz a diferença entre cancelar e estornar, em que caixa entra a saída, em que forma sai a devolução nem o que a reabertura desfaz.
+
+Decisão:
+- Cancelamento vale para venda em aberto ou paga; estorno, devolução e reabertura só para venda paga. Venda cancelada ou estornada não aceita outra correção nem pagamento.
+- Cancelamento, estorno e reabertura tiram do caixa tudo o que ainda está nele, uma saída por pagamento, na forma em que entrou. Devolução tira o valor dos itens devolvidos (preço da unidade vezes a quantidade), dos pagamentos mais antigos para os mais novos; a venda continua paga e o item guarda quantos foram devolvidos.
+- Reabertura volta a venda para em aberto, tira o recebido do caixa e marca os pagamentos como desfeitos; a venda é recebida de novo no PDV. Venda com devolução não reabre (cancele ou estorne o que restou).
+- A saída entra no caixa em que o pagamento foi recebido. Se esse caixa já fechou, a correção é recusada: um caixa conferido não muda.
+- Venda com Pix pela chave ainda não confirmado não é corrigida antes da confirmação.
+- Gerente e Proprietário autorizam a própria correção (eles são o autorizador); os outros perfis informam e-mail e senha de Gerente ou Proprietário no painel ao lado da venda. Devolução pede a mesma autorização, embora não esteja na RN-03, porque o RF-24 CA1 a inclui.
+- A correção é rota de servidor, na tela Vendas (`/vendas`); não há evento de correção na fila do aparelho, então sem conexão não corrige.
+- Correção, auditoria (com o estado anterior em JSON e o estado novo) e saídas vão numa transação, com a venda travada.
+- O descarte de impressão (H45) continua na janela do aviso de falha, que aparece em várias telas sem coluna lateral; usa a mesma conferência de quem autoriza (`autorizacao::quem_autoriza`).
+- Estoque (RF-24 CA4) e NFC-e (CA5) ficam para as fases deles (F8 e F13).
+
+Alternativas:
+- Lançar a saída no caixa aberto de quem corrige: permitiria corrigir depois do fechamento, mas mistura dinheiro de dois caixas.
+- Pedir a forma da devolução ao operador: mais um campo no pico e risco de devolver em dinheiro o que entrou no cartão.
+
+Afeta comportamento visível? Sim: tela Vendas com a lista, a venda escolhida e o painel de correção; saídas no registrado do caixa.
+

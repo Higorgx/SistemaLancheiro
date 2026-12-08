@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 14:40",
+  "atualizado_em": "08/12/2026 às 15:40",
   "agora": {
-    "titulo": "48 de 97 histórias feitas (49%), mais a H42 parcial. Sem as fases que esperam você: 48 de 84 (57%).",
-    "resumo": "Fase 7 em andamento (cliente e correções de venda): H47 cadastro de cliente, H48 endereços, H49 cliente na venda e H50 exportação e exclusão dos dados do cliente (LGPD), só pelo Proprietário e com auditoria. O cadastro de cliente (RF-25) está completo. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: H51, cancelar, estornar, devolver e reabrir venda."
+    "titulo": "49 de 97 histórias feitas (51%), mais a H42 parcial. Sem as fases que esperam você: 49 de 84 (58%).",
+    "resumo": "Fase 7 com as cinco histórias feitas: cadastro, endereços e histórico do cliente, exportação e exclusão dos dados (LGPD) e, na H51, cancelar, estornar, devolver e reabrir venda na tela Vendas, com motivo, autorização na hora no painel ao lado e a saída do caixa por forma de pagamento. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: fechamento da Fase 7 (suíte completa, revisão e tag)."
   },
   "etapas": [
     {
@@ -51,7 +51,7 @@
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 6 fechadas; Fase 7 em andamento, uma história por commit.",
+    "apoio": "Fases 0 a 6 fechadas; Fase 7 com as histórias feitas, em fechamento.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -312,6 +312,11 @@
         "nome": "H50 Dados do cliente (LGPD)",
         "estado": "feita",
         "detalhe": "O Proprietário baixa os dados do cliente em JSON e pode excluí-los: nome, telefone, documento e endereços somem, as vendas ficam; cada ação vai para a auditoria sem dado pessoal (D-44)."
+      },
+      {
+        "nome": "H51 Correções de venda",
+        "estado": "feita",
+        "detalhe": "Cancelar, estornar, devolver itens e reabrir, com motivo e Gerente ou Proprietário autorizando na hora; a saída sai do caixa em que o pagamento entrou; caixa fechado não muda; a auditoria guarda o estado anterior (D-45)."
       }
     ]
   },
@@ -557,7 +562,7 @@
     {
       "id": "RF-24",
       "nome": "Cancelar, estornar, devolver e reabrir venda",
-      "estado": "pendente"
+      "estado": "andamento"
     },
     {
       "id": "RF-25",
@@ -829,9 +834,19 @@
       "nome": "Exportar e excluir dados do cliente",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]: só o Proprietário exporta e exclui; a exclusão anonimiza e mantém as vendas; o cliente excluído some das telas e do PDV."
+    },
+    {
+      "id": "D-45",
+      "nome": "Regras das correções de venda",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: estorno, devolução e reabertura só em venda paga; a saída entra no caixa do pagamento e caixa fechado não muda; devolução tira dos pagamentos mais antigos primeiro; venda com devolução não reabre."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 15:40",
+      "o_que": "H51 feita: correções de venda com o painel lateral de autorização. Fase 7 vai para o fechamento."
+    },
     {
       "quando": "08/12 14:40",
       "o_que": "H50 feita: exportação e exclusão dos dados do cliente, com auditoria sem dado pessoal."
