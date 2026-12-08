@@ -202,6 +202,45 @@ async fn fila_da_cozinha_do_mais_antigo_e_pronto_tira_da_fila(app: Application) 
     Ok(())
 }
 
+// C-012 (D-58): venda cancelada depois de ir para a cozinha continua na fila com a situação, para a
+// cozinha não preparar; "Pronto" a tira da fila como qualquer pedido.
+#[laravel::test]
+async fn venda_cancelada_fica_na_fila_marcada_ate_a_cozinha_tirar(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let ze = loja("Lancheria do Zé").await?;
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    vender(&app, &vendedor, ze, UM, "A1B2-0001", "2026-12-08T12:00:00-03:00", false).await;
+    let pagina = app.get("/cozinha").with_cookies_from(&vendedor).await.assert_inertia();
+    let pagina = pagina.equals("pedidos.0.situacao", "pendente");
+    let venda = pagina.prop("pedidos.0.id").and_then(Value::as_i64).unwrap();
+
+    let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
+    app.post(&format!("/vendas/{venda}/correcoes"))
+        .with_cookies_from(&gerente)
+        .header("referer", format!("/vendas/{venda}"))
+        .json(&json!({ "acao": "cancelamento", "motivo": "Cliente desistiu" }))
+        .await
+        .assert_redirect_to(&format!("/vendas/{venda}"));
+
+    app.get("/cozinha")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .has_count("pedidos", 1)
+        .equals("pedidos.0.numero", "A1B2-0001")
+        .equals("pedidos.0.situacao", "cancelada");
+    app.put(&format!("/cozinha/{venda}/pronto"))
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_redirect_to("/cozinha");
+    app.get("/cozinha")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .has_count("pedidos", 0);
+    Ok(())
+}
+
 // CA3: usuário de outra loja não vê a cozinha desta loja nem marca pedido dela como pronto.
 #[laravel::test]
 async fn outra_loja_nao_ve_nem_mexe_na_cozinha(app: Application) -> laravel::Result<()> {

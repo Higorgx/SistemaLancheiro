@@ -16,6 +16,7 @@ interface ItemNaCozinha {
 interface PedidoNaCozinha {
     id: number;
     numero: string;
+    situacao: string;
     criada_no_aparelho_em: string;
     itens: ItemNaCozinha[];
 }
@@ -63,51 +64,75 @@ export default function Cozinha({ pedidos }: { pedidos: PedidoNaCozinha[] }) {
                     <Vazio titulo="Nenhum pedido na fila.">Os pedidos confirmados no PDV aparecem aqui.</Vazio>
                 ) : (
                     <ol aria-label="Fila da cozinha" className="flex gap-4 overflow-x-auto pb-2">
-                        {pedidos.map((pedido) => (
-                            <li key={pedido.id} className="flex w-72 shrink-0 *:w-full">
-                                <Comanda
-                                    numero={pedido.numero}
-                                    rotulo={`Pedido ${pedido.numero}`}
-                                    cabecalho={
-                                        <p className="text-chapa-suave">
-                                            {espera(pedido.criada_no_aparelho_em, agora)}
-                                        </p>
-                                    }
-                                    rodape={
-                                        <Botao
-                                            className="min-h-14 w-full"
-                                            onClick={() =>
-                                                router.put(`/cozinha/${pedido.id}/pronto`, {}, { preserveScroll: true })
-                                            }
-                                        >
-                                            Pronto
-                                        </Botao>
-                                    }
-                                >
-                                    <ul className="flex flex-col gap-3">
-                                        {pedido.itens.map((item, posicao) => (
-                                            <li key={posicao} className="flex flex-col gap-1">
-                                                <p className="text-produto font-bold">
-                                                    <span className="numeros">{item.quantidade}</span> {item.nome}
+                        {pedidos.map((pedido) => {
+                            // Cancelada ou estornada depois de chegar: fica na fila, riscada, até a cozinha tirar (D-58).
+                            const desfeita =
+                                pedido.situacao === 'cancelada'
+                                    ? 'Cancelada'
+                                    : pedido.situacao === 'estornada'
+                                      ? 'Estornada'
+                                      : null;
+                            return (
+                                <li key={pedido.id} className="flex w-72 shrink-0 *:w-full">
+                                    <Comanda
+                                        numero={pedido.numero}
+                                        rotulo={`Pedido ${pedido.numero}`}
+                                        cabecalho={
+                                            <>
+                                                <p className="text-chapa-suave">
+                                                    {espera(pedido.criada_no_aparelho_em, agora)}
                                                 </p>
-                                                <ul className="flex flex-col pl-6">
-                                                    {item.inclui.length > 0 && <li>Inclui {item.inclui.join(', ')}</li>}
-                                                    {item.opcoes.map((opcao) => (
-                                                        <li key={opcao.nome}>
-                                                            {opcao.preco_centavos > 0 ? '+ ' : ''}
-                                                            {opcao.nome}
-                                                        </li>
-                                                    ))}
-                                                    {item.observacao && (
-                                                        <li className="font-semibold">Obs.: {item.observacao}</li>
-                                                    )}
-                                                </ul>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </Comanda>
-                            </li>
-                        ))}
+                                                {desfeita && (
+                                                    <p className="text-produto font-bold text-ketchup">
+                                                        {desfeita}: não preparar
+                                                    </p>
+                                                )}
+                                            </>
+                                        }
+                                        rodape={
+                                            <Botao
+                                                className="min-h-14 w-full"
+                                                onClick={() =>
+                                                    router.put(
+                                                        `/cozinha/${pedido.id}/pronto`,
+                                                        {},
+                                                        { preserveScroll: true },
+                                                    )
+                                                }
+                                            >
+                                                {desfeita ? 'Tirar da fila' : 'Pronto'}
+                                            </Botao>
+                                        }
+                                    >
+                                        <ul
+                                            className={`flex flex-col gap-3 ${desfeita ? 'line-through opacity-70' : ''}`}
+                                        >
+                                            {pedido.itens.map((item, posicao) => (
+                                                <li key={posicao} className="flex flex-col gap-1">
+                                                    <p className="text-produto font-bold">
+                                                        <span className="numeros">{item.quantidade}</span> {item.nome}
+                                                    </p>
+                                                    <ul className="flex flex-col pl-6">
+                                                        {item.inclui.length > 0 && (
+                                                            <li>Inclui {item.inclui.join(', ')}</li>
+                                                        )}
+                                                        {item.opcoes.map((opcao) => (
+                                                            <li key={opcao.nome}>
+                                                                {opcao.preco_centavos > 0 ? '+ ' : ''}
+                                                                {opcao.nome}
+                                                            </li>
+                                                        ))}
+                                                        {item.observacao && (
+                                                            <li className="font-semibold">Obs.: {item.observacao}</li>
+                                                        )}
+                                                    </ul>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </Comanda>
+                                </li>
+                            );
+                        })}
                     </ol>
                 )}
             </div>

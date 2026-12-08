@@ -1,5 +1,6 @@
 //! Tela da cozinha (H34, RF-02 CA3, RF-04 CA2): pedidos confirmados que ainda não ficaram prontos,
-//! do mais antigo para o mais novo, com itens, opções e observações.
+//! do mais antigo para o mais novo, com itens, opções e observações. Venda cancelada ou estornada
+//! continua na fila, com a situação, até a cozinha tirar: some sem aviso seria pior (D-58).
 
 use laravel::auth::Authenticated;
 use laravel::db;
@@ -16,6 +17,7 @@ use crate::tenant::em_loja;
 pub struct PedidoNaCozinha {
     id: i64,
     numero: String,
+    situacao: String,
     criada_no_aparelho_em: Timestamp,
     #[db(json)]
     itens: serde_json::Value,
@@ -27,7 +29,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     let pedidos = em_loja(loja, async |tx| {
         db::query!(
             tx,
-            "SELECT v.id, v.numero, v.criada_no_aparelho_em,
+            "SELECT v.id, v.numero, v.situacao, v.criada_no_aparelho_em,
                     coalesce((SELECT jsonb_agg(jsonb_build_object('nome', i.nome, 'quantidade', i.quantidade,
                                                'observacao', i.observacao, 'opcoes', i.opcoes, 'inclui', i.inclui)
                                                ORDER BY i.ordem, i.id)

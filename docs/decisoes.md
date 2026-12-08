@@ -914,6 +914,30 @@ Alternativas:
 Afeta comportamento visível? Sim: o aviso de versão nova também espera a venda aberta e diz o motivo.
 
 
+## D-58 [A] Venda desfeita continua na fila da cozinha, marcada (C-012)
+Contexto: venda cancelada ou estornada depois de ir para a cozinha continuava na fila como se nada tivesse mudado; a cozinha podia preparar um pedido desfeito. O RF-24 não pede tirar da fila, e a decisão de sumir ou riscar ficou para a F9.
+
+Decisão: o pedido desfeito continua na fila, com "Cancelada: não preparar" ou "Estornada: não preparar" em destaque e os itens riscados; o botão passa a "Tirar da fila" (o mesmo "Pronto"). A fila já é relida a cada 15 s, então a marca chega sem aviso novo no canal.
+
+Alternativas:
+- Sumir da fila: quem já começou a preparar não saberia por que o pedido sumiu e poderia achar que foi um erro da tela.
+- Aviso sonoro ou no canal da cozinha: nenhuma história pede; a releitura de 15 s já mostra a mudança.
+
+Afeta comportamento visível? Sim: na tela Cozinha.
+
+## D-59 [A] Sessão sem rede no PDV guardado (C-005)
+Contexto: a cópia do `/pdv` guardada para uso sem internet traz nome e e-mail de quem entrou por último. Se a sessão vence sem a pessoa sair e o aparelho fica sem rede, o PDV guardado abre com o operador anterior.
+
+Decisão:
+- Sem rede, o aparelho não confere quem está nele: o PDV guardado continua sendo da última pessoa que entrou, e o trilho mostra o nome dela. A fila é por loja e pessoa (D-24); as vendas guardadas sobem com a sessão de quem as fez.
+- Com rede, sessão vencida leva ao login, e o login apaga a cópia guardada (já era assim desde a H10). Sair também apaga. O teste `e2e/sessao-sem-rede.spec.ts` confere a cópia antes e depois e que, sem rede, o nome de quem saiu não aparece.
+
+Alternativas:
+- Fazer a cópia vencer junto com a sessão: o PDV deixaria de abrir sem internet depois de algumas horas, contra o limite de 12 h da H60.
+- Pedir senha local no PDV sem rede: credencial guardada no aparelho; nenhuma história pede.
+
+Afeta comportamento visível? Não; registra a regra.
+
 ## D-90 [A] Contas a pagar e a receber (H84)
 Contexto: a H84 (RF-20 CA1) pede conta com tipo, valor, vencimento, status e origem, e parcelas com uma conta por vencimento. O requisito não diz o que é a origem, nem como os vencimentos das parcelas se espaçam e como o valor se divide. A Fase 14 corre em paralelo com a F9 a F11, feita por outra sessão; por isso as decisões desta fase começam em D-90 e as migrations em `2026_12_08_9000NN`.
 
