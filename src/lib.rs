@@ -2,6 +2,7 @@ pub mod acesso;
 pub mod adapters;
 mod app;
 pub mod autorizacao;
+pub mod caixa;
 pub mod catalogo;
 pub mod config;
 mod console;

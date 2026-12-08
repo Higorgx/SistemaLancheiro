@@ -5,6 +5,7 @@ Uma entrada por história, da mais recente para a mais antiga.
 ## 2026-12-08 — Fase 5
 
 - H36 abrir caixa: tabela `caixas` (RLS forçada, cruzamento) com um caixa aberto por aparelho na loja (índice parcial); `/caixa` na moldura Operação mostra o caixa deste aparelho ou abre com o valor inicial (`POST /caixas`, permissão `caixa_operar`, botão desativado sem internet); o trilho mostra "caixa XXXX" (`auth.caixa`); item Caixa no menu; evento de abertura pela fila é rejeitado (D-34). Testes: `tests/caixas.rs` (3), `e2e/caixa.spec.ts` (1), captura `caixa` em `e2e/telas.spec.ts`.
+- H37 sangria e suprimento: tabela `movimentos_do_caixa` (RLS forçada, cruzamento, UUID do evento único na loja) e o evento `movimento_caixa` da fila do aparelho (`src/caixa.rs`): valor positivo e motivo de 1 a 140 letras, grava o usuário; entra só no caixa aberto do aparelho do evento (caixa fechado ou de outro aparelho rejeita); o lote continua exigindo quem vende e o movimento exige também `caixa_operar`, lido uma vez antes da transação. A tela Caixa ganhou o formulário (funciona sem internet) e a lista dos movimentos. O movimento usa a mesma sequência do aparelho que numera as vendas, então o número da venda pode pular. Testes: `tests/movimentos_do_caixa.rs` (4), unidade em `src/caixa.rs` (1), `e2e/caixa.spec.ts` (+1).
 
 ## 2026-12-08 — Fase 4
 

@@ -24,6 +24,17 @@ pub struct CaixaAberto {
     pub aberto_em: Timestamp,
 }
 
+#[derive(Debug, Serialize, db::FromRow)]
+pub struct MovimentoDoCaixa {
+    pub id: i64,
+    pub caixa_id: i64,
+    pub tipo: String,
+    pub valor_centavos: i64,
+    pub motivo: String,
+    pub operador: String,
+    pub feito_no_aparelho_em: Timestamp,
+}
+
 #[laravel::input]
 pub struct Abertura {
     #[validate(
@@ -47,19 +58,30 @@ impl ValidatesRequest for Abertura {
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     exigir(usuario.id, Permissao::CaixaOperar).await?;
     let loja = loja_ativa()?;
-    let caixas = em_loja(loja, async |tx| {
-        db::query!(
+    let (caixas, movimentos) = em_loja(loja, async |tx| {
+        let caixas = db::query!(
             tx,
             "SELECT caixas.id, caixas.aparelho, users.name AS operador, caixas.valor_inicial_centavos, caixas.aberto_em
              FROM caixas JOIN users ON users.id = caixas.usuario_id
              WHERE caixas.fechado_em IS NULL ORDER BY caixas.aberto_em, caixas.id"
         )
         .select_as::<CaixaAberto>()
-        .await
+        .await?;
+        let movimentos = db::query!(
+            tx,
+            "SELECT m.id, m.caixa_id, m.tipo, m.valor_centavos, m.motivo, users.name AS operador, m.feito_no_aparelho_em
+             FROM movimentos_do_caixa m
+             JOIN caixas ON caixas.id = m.caixa_id AND caixas.fechado_em IS NULL
+             JOIN users ON users.id = m.usuario_id
+             ORDER BY m.feito_no_aparelho_em, m.id"
+        )
+        .select_as::<MovimentoDoCaixa>()
+        .await?;
+        Ok((caixas, movimentos))
     })
     .await?;
 
-    Ok(inertia::render("Caixa/Index", props! { caixas }))
+    Ok(inertia::render("Caixa/Index", props! { caixas, movimentos }))
 }
 
 pub async fn store(usuario: Authenticated<User>, Valid(abertura): Valid<Abertura>) -> laravel::Result<Redirect> {

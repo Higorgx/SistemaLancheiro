@@ -48,14 +48,20 @@ pub struct ResultadoDoEvento {
 }
 
 /// Aplica o efeito do evento na mesma transação. Os outros tipos entram nas fases seguintes
-/// (`pagamento_registrado`, `movimento_caixa`, `impressao_solicitada`). `Ok(Err(motivo))` rejeita.
+/// (`pagamento_registrado`, `impressao_solicitada`). `Ok(Err(motivo))` rejeita.
 async fn aplicar(
     tx: &mut AnyTransaction<'_>,
     evento: &EventoDoAparelho,
     usuario_id: i64,
+    permissoes: &[Permissao],
 ) -> laravel::Result<Result<(), String>> {
     match evento.tipo.as_str() {
         "venda_criada" => crate::vendas::criar(tx, evento, usuario_id).await,
+        // O lote exige quem vende; o movimento exige também quem opera caixa (o perfil é editável).
+        "movimento_caixa" if !permissoes.contains(&Permissao::CaixaOperar) => {
+            Ok(Err("Sem permissão para operar caixa.".to_string()))
+        }
+        "movimento_caixa" => crate::caixa::movimentar(tx, evento, usuario_id).await,
         tipo => Ok(Err(format!("Tipo de evento desconhecido: {tipo}"))),
     }
 }
@@ -70,15 +76,24 @@ pub async fn receber(
         return Err(laravel::abort(403));
     }
     eventos.sort_by(|a, b| (&a.aparelho, a.sequencia).cmp(&(&b.aparelho, b.sequencia)));
+    let permissoes = crate::acesso::perfil_na_loja(loja, usuario_id)
+        .await?
+        .map(|perfil| perfil.permissoes())
+        .unwrap_or_default();
 
     let mut resultados = Vec::with_capacity(eventos.len());
     for evento in &eventos {
-        resultados.push(receber_um(loja, usuario_id, evento).await?);
+        resultados.push(receber_um(loja, usuario_id, &permissoes, evento).await?);
     }
     Ok(resultados)
 }
 
-async fn receber_um(loja: i64, usuario_id: i64, evento: &EventoDoAparelho) -> laravel::Result<ResultadoDoEvento> {
+async fn receber_um(
+    loja: i64,
+    usuario_id: i64,
+    permissoes: &[Permissao],
+    evento: &EventoDoAparelho,
+) -> laravel::Result<ResultadoDoEvento> {
     em_loja(loja, async |tx| {
         let id = evento.id;
         let anterior = db::query!(
@@ -92,7 +107,7 @@ async fn receber_um(loja: i64, usuario_id: i64, evento: &EventoDoAparelho) -> la
         }
 
         // Efeito e registro na mesma transação: se o registro falhar, o efeito é desfeito.
-        let (estado, motivo) = match aplicar(tx, evento, usuario_id).await? {
+        let (estado, motivo) = match aplicar(tx, evento, usuario_id, permissoes).await? {
             Ok(()) => ("confirmado", None),
             Err(motivo) => ("rejeitado", Some(motivo)),
         };

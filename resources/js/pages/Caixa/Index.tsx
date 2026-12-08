@@ -1,10 +1,11 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, router, usePage, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
+import { avisar } from '@/components/retorno';
 import { Aviso, Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro } from '@/components/ui';
 import { useOnline } from '@/conexao';
-import { prefixoDoAparelho } from '@/fila';
+import { prefixoDoAparelho, proximaSequencia, registrarEvento, usePendentes } from '@/fila';
 import { hora, reais } from '@/formatos';
 import { naOperacao } from '@/layouts/Operacao';
 import { centavos } from '@/pages/Produtos/Index';
@@ -17,13 +18,118 @@ interface CaixaAberto {
     aberto_em: string;
 }
 
-export default function Caixa({ caixas }: { caixas: CaixaAberto[] }) {
+interface Movimento {
+    id: number;
+    caixa_id: number;
+    tipo: 'sangria' | 'suprimento';
+    valor_centavos: number;
+    motivo: string;
+    operador: string;
+    feito_no_aparelho_em: string;
+}
+
+const NOME = { sangria: 'Sangria', suprimento: 'Suprimento' } as const;
+
+/** Sangria e suprimento entram pela fila do aparelho: funcionam sem internet (H37, RF-23 CA3). */
+function Movimentar({ aparelho }: { aparelho: string }) {
+    const { props } = usePage();
+    const [tipo, setTipo] = useState<Movimento['tipo']>('sangria');
+    const [valor, setValor] = useState('');
+    const [motivo, setMotivo] = useState('');
+    const [erros, setErros] = useState<Record<string, string>>({});
+
+    const registrar = async (evento: FormEvent) => {
+        evento.preventDefault();
+        const loja = props.auth.loja?.id;
+        const usuario = props.auth.usuario?.id;
+        const centavosInformados = centavos(valor);
+        const novos: Record<string, string> = {};
+        if (!centavosInformados) novos.valor = 'Informe um valor maior que zero.';
+        if (!motivo.trim()) novos.motivo = 'Informe o motivo.';
+        setErros(novos);
+        if (Object.keys(novos).length > 0 || loja === undefined || usuario === undefined) return;
+
+        await registrarEvento({
+            id: crypto.randomUUID(),
+            loja,
+            usuario,
+            tipo: 'movimento_caixa',
+            aparelho,
+            sequencia: proximaSequencia(),
+            estado: 'pendente',
+            criado_em: new Date().toISOString(),
+            dados: { tipo, valor_centavos: centavosInformados, motivo: motivo.trim() },
+        });
+        setValor('');
+        setMotivo('');
+        avisar(`${NOME[tipo]} de ${reais(centavosInformados ?? 0)} registrad${tipo === 'sangria' ? 'a' : 'o'}.`);
+    };
+
+    return (
+        <form onSubmit={registrar} aria-label="Sangria ou suprimento" className="flex max-w-md flex-col gap-4">
+            <FocoNoPrimeiroErro erros={erros} />
+            <fieldset className="flex flex-col gap-2">
+                <legend className="font-semibold">Movimento</legend>
+                <div className="flex gap-2">
+                    {(['sangria', 'suprimento'] as const).map((opcao) => (
+                        <label
+                            key={opcao}
+                            className="flex min-h-11 flex-1 cursor-pointer items-center gap-3 rounded-ui border-[1.5px] border-chapa-suave px-3 has-checked:border-chapa"
+                        >
+                            <input
+                                type="radio"
+                                name="tipo"
+                                checked={tipo === opcao}
+                                onChange={() => setTipo(opcao)}
+                                className="size-5 accent-(--color-chapa)"
+                            />
+                            {NOME[opcao]}
+                        </label>
+                    ))}
+                </div>
+                <p className="text-apoio text-chapa-suave">
+                    Sangria tira dinheiro da gaveta; suprimento põe dinheiro para troco.
+                </p>
+            </fieldset>
+            <Campo
+                rotulo="Valor (R$)"
+                value={valor}
+                onChange={(evento) => setValor(evento.target.value)}
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="0,00"
+                erro={erros.valor}
+            />
+            <Campo
+                rotulo="Motivo"
+                value={motivo}
+                onChange={(evento) => setMotivo(evento.target.value)}
+                maxLength={140}
+                autoComplete="off"
+                placeholder="Ex.: depósito no banco"
+                erro={erros.motivo}
+            />
+            <Botao type="submit" className="min-h-14 self-start">
+                Registrar {NOME[tipo].toLowerCase()}
+            </Botao>
+        </form>
+    );
+}
+
+export default function Caixa({ caixas, movimentos }: { caixas: CaixaAberto[]; movimentos: Movimento[] }) {
     const [aparelho] = useState(prefixoDoAparelho);
     const online = useOnline();
     const formulario = useForm({ valor: '' });
     const desteAparelho = caixas.find((caixa) => caixa.aparelho === aparelho);
     const outros = caixas.filter((caixa) => caixa !== desteAparelho);
     const erros = formulario.errors as Record<string, string>;
+    const pendentes = usePendentes();
+    const doCaixa = movimentos.filter((movimento) => movimento.caixa_id === desteAparelho?.id);
+
+    // O movimento subiu pela fila: a lista vem de novo do servidor.
+    useEffect(() => {
+        if (online) router.reload({ only: ['movimentos'] });
+    }, [pendentes, online]);
 
     const abrir = (evento: FormEvent) => {
         evento.preventDefault();
@@ -37,17 +143,41 @@ export default function Caixa({ caixas }: { caixas: CaixaAberto[] }) {
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
                 <CabecalhoPagina titulo="Caixa" apoio={`Este aparelho: ${aparelho}`} />
                 {desteAparelho ? (
-                    <section
-                        aria-label="Caixa deste aparelho"
-                        className="flex max-w-md flex-col gap-2 rounded-ui bg-papel p-4"
-                    >
-                        <h2 className="text-produto font-bold">Caixa aberto</h2>
-                        <p>
-                            Aberto por {desteAparelho.operador} às {hora(desteAparelho.aberto_em)}, com{' '}
-                            <span className="numeros font-semibold">{reais(desteAparelho.valor_inicial_centavos)}</span>{' '}
-                            de valor inicial.
-                        </p>
-                    </section>
+                    <>
+                        <section
+                            aria-label="Caixa deste aparelho"
+                            className="flex max-w-md flex-col gap-2 rounded-ui bg-papel p-4"
+                        >
+                            <h2 className="text-produto font-bold">Caixa aberto</h2>
+                            <p>
+                                Aberto por {desteAparelho.operador} às {hora(desteAparelho.aberto_em)}, com{' '}
+                                <span className="numeros font-semibold">
+                                    {reais(desteAparelho.valor_inicial_centavos)}
+                                </span>{' '}
+                                de valor inicial.
+                            </p>
+                        </section>
+                        <Movimentar aparelho={aparelho} />
+                        {doCaixa.length > 0 && (
+                            <section aria-labelledby="movimentos" className="flex max-w-md flex-col gap-2">
+                                <h2 id="movimentos" className="text-produto font-bold">
+                                    Movimentos deste caixa
+                                </h2>
+                                <ul className="flex flex-col gap-1">
+                                    {doCaixa.map((movimento) => (
+                                        <li key={movimento.id}>
+                                            {NOME[movimento.tipo]} de{' '}
+                                            <span className="numeros font-semibold">
+                                                {reais(movimento.valor_centavos)}
+                                            </span>
+                                            : {movimento.motivo} ({movimento.operador},{' '}
+                                            {hora(movimento.feito_no_aparelho_em)})
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
+                    </>
                 ) : (
                     <form onSubmit={abrir} className="flex max-w-md flex-col gap-4" aria-label="Abrir caixa">
                         <FocoNoPrimeiroErro erros={erros} />
