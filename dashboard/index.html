@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "07/12/2026 às 23:54",
+  "atualizado_em": "08/12/2026 às 00:01",
   "agora": {
-    "titulo": "13 de 97 histórias feitas (13%). Sem as fases que esperam você: 13 de 84 (15%).",
-    "resumo": "Estimativa revista com o modelo Fable 5.2: entre 12 e 20 horas de trabalho do agente para as 73 histórias que não dependem de você. A base ainda é fraca, uma história só: a H16 (cadastro da loja) levou cerca de 11 minutos do início à suíte, contra 14 minutos de média na Fase 0. Os 12 vêm de 73 histórias a 10 minutos; os 20 somam uma revisão por fase (18 minutos na Fase 0, 12 fases) e folga para histórias pesadas. A estimativa anterior era de 17 a 62 horas. Vou corrigir o número a cada fase fechada. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix, de nota fiscal e de cobrança. H17 (configuração da loja) feita. Agora: H18 (instalação e painel inicial)."
+    "titulo": "14 de 97 histórias feitas (14%). Sem as fases que esperam você: 14 de 84 (17%).",
+    "resumo": "Estimativa revista com o modelo Fable 5.2: entre 12 e 20 horas de trabalho do agente para as 73 histórias que não dependem de você. A base ainda é fraca, uma história só: a H16 (cadastro da loja) levou cerca de 11 minutos do início à suíte, contra 14 minutos de média na Fase 0. Os 12 vêm de 73 histórias a 10 minutos; os 20 somam uma revisão por fase (18 minutos na Fase 0, 12 fases) e folga para histórias pesadas. A estimativa anterior era de 17 a 62 horas. Vou corrigir o número a cada fase fechada. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix, de nota fiscal e de cobrança. H16 a H18 feitas. Agora: revisão independente da Fase 1."
   },
   "etapas": [
     {
@@ -87,6 +87,16 @@
         "nome": "H17 Configuração da loja",
         "estado": "feita",
         "detalhe": "Proprietário muda nome, telefone e módulos e reaplica o modelo sem duplicar nada; os outros perfis recebem 403."
+      },
+      {
+        "nome": "H18 Instalação e painel inicial",
+        "estado": "feita",
+        "detalhe": "Botão \"Instalar o Lancheiro\" quando o navegador oferece; painel com o nome da loja e o próximo passo."
+      },
+      {
+        "nome": "Revisão independente da Fase 1",
+        "estado": "andamento",
+        "detalhe": "Revisão por agente separado, relatório e tag fase-1."
       }
     ]
   },
@@ -112,7 +122,7 @@
       "nome": "Criar loja, login e configuração inicial",
       "cobre": "RF-01",
       "estado": "andamento",
-      "detalhe": "H16 e H17 feitas; H18 a seguir"
+      "detalhe": "H16 a H18 feitas; revisão da fase em andamento"
     },
     {
       "numero": 2,
@@ -506,6 +516,10 @@
   ],
   "registro": [
     {
+      "quando": "08/12 00:01",
+      "o_que": "H18 concluída: instalação do aplicativo e painel inicial (99 testes: 65 Rust, 34 de navegador)."
+    },
+    {
       "quando": "07/12 23:54",
       "o_que": "H17 concluída: configuração da loja e modelo reaplicado sem duplicar (96 testes: 64 Rust, 32 de navegador)."
     },
@@ -707,8 +721,8 @@
     }
   ],
   "testes": {
-    "passando": 96,
-    "texto": "testes automáticos do sistema real passando (64 Rust, 32 de navegador) na suíte completa scripts/suite.sh."
+    "passando": 99,
+    "texto": "testes automáticos do sistema real passando (65 Rust, 34 de navegador) na suíte completa scripts/suite.sh."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }

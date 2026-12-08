@@ -45,8 +45,47 @@ export async function aplicarAtualizacao(): Promise<boolean> {
     return true;
 }
 
+// Instalação (H18): o navegador oferece pelo evento `beforeinstallprompt`, que guardamos até a pessoa
+// tocar em "Instalar o Lancheiro". Instalado, o evento some e o botão também.
+interface PedidoDeInstalacao extends Event {
+    prompt: () => Promise<unknown>;
+}
+
+let instalacao: PedidoDeInstalacao | null = null;
+const ouvintesDaInstalacao = new Set<() => void>();
+
+function mudarInstalacao(pedido: PedidoDeInstalacao | null) {
+    instalacao = pedido;
+    ouvintesDaInstalacao.forEach((avisar) => avisar());
+}
+
+/** Verdadeiro quando o navegador oferece instalar o aplicativo. */
+export function usePodeInstalar(): boolean {
+    return useSyncExternalStore(
+        (avisar) => {
+            ouvintesDaInstalacao.add(avisar);
+            return () => ouvintesDaInstalacao.delete(avisar);
+        },
+        () => instalacao !== null,
+        () => false,
+    );
+}
+
+export async function instalar() {
+    const pedido = instalacao;
+    // O navegador aceita o pedido uma vez só; depois de usado, o botão some.
+    mudarInstalacao(null);
+    await pedido?.prompt();
+}
+
 export function iniciarPwa() {
     acompanharPendentes();
+
+    window.addEventListener('beforeinstallprompt', (evento) => {
+        evento.preventDefault();
+        mudarInstalacao(evento as PedidoDeInstalacao);
+    });
+    window.addEventListener('appinstalled', () => mudarInstalacao(null));
 
     document.addEventListener('inertia:location', (evento) => {
         const { versionChange } = (evento as CustomEvent<{ versionChange: boolean }>).detail;

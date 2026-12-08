@@ -1,12 +1,13 @@
-import { Deferred, Head, Link } from '@inertiajs/react';
-import { CircleCheck, Circle, Printer, ShoppingBasket, TriangleAlert } from 'lucide-react';
+import { Deferred, Head, Link, usePage } from '@inertiajs/react';
+import { CircleCheck, Circle, Download, Printer, ShoppingBasket, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { usePodeAbrir } from '@/components/navegacao';
-import { Aviso, CabecalhoPagina, classesDeBotao, Esqueleto, NumeroAnimado, Selo, Vazio } from '@/components/ui';
+import { Aviso, Botao, CabecalhoPagina, classesDeBotao, Esqueleto, NumeroAnimado, Selo, Vazio } from '@/components/ui';
 import { usePendentes } from '@/fila';
 import { data } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
+import { instalar, usePodeInstalar } from '@/pwa';
 
 interface Hoje {
     vendas: number;
@@ -15,6 +16,7 @@ interface Hoje {
 }
 
 interface Situacao {
+    produtos: number;
     impressora_configurada: boolean;
     falhas_de_impressao: number;
 }
@@ -37,15 +39,26 @@ function AbrirPdv({ principal = false }: { principal?: boolean }) {
     );
 }
 
+function InstalarLancheiro() {
+    if (!usePodeInstalar()) return null;
+    return (
+        <Botao onClick={() => void instalar()}>
+            <Download aria-hidden className="size-5" />
+            Instalar o Lancheiro
+        </Botao>
+    );
+}
+
 function PrimeirosPassos({ situacao, vende }: { situacao: Situacao; vende: boolean }) {
     // ponytail: produto, caixa e venda ficam por fazer até existirem as telas da F3, F5 e F4.
     const passos = [
-        { rotulo: 'Cadastrar o primeiro produto', feito: false },
+        { rotulo: 'Cadastrar o primeiro produto', feito: situacao.produtos > 0 },
         { rotulo: 'Abrir o caixa', feito: false },
         { rotulo: 'Configurar a impressora', feito: situacao.impressora_configurada },
         { rotulo: 'Fazer a primeira venda', feito: false, acao: vende ? <AbrirPdv /> : null },
     ];
     const feitos = passos.filter((passo) => passo.feito).length;
+    const proximo = passos.find((passo) => !passo.feito);
 
     return (
         <section aria-labelledby="primeiros-passos" className="flex flex-col gap-4 bg-papel p-5">
@@ -78,7 +91,13 @@ function PrimeirosPassos({ situacao, vende }: { situacao: Situacao; vende: boole
                         <span className={passo.feito ? 'text-chapa-suave line-through' : 'font-semibold'}>
                             {passo.rotulo}
                         </span>
-                        <Selo estado={passo.feito ? 'feita' : 'pendente'}>{passo.feito ? 'Feito' : 'Por fazer'}</Selo>
+                        {passo.feito ? (
+                            <Selo estado="feita">Feito</Selo>
+                        ) : passo === proximo ? (
+                            <Selo estado="andamento">Próximo passo</Selo>
+                        ) : (
+                            <Selo estado="pendente">Por fazer</Selo>
+                        )}
                         {passo.acao && <span className="ml-auto">{passo.acao}</span>}
                     </li>
                 ))}
@@ -126,11 +145,21 @@ export default function Painel({ hoje, situacao }: { hoje: Hoje; situacao?: Situ
     const vende = usePodeAbrir('/pdv');
     const ticket = hoje.pedidos > 0 ? Math.round(hoje.vendas / hoje.pedidos) : null;
     const lojaVazia = hoje.pedidos === 0;
+    const loja = usePage().props.auth.loja;
 
     return (
         <>
             <Head title="Painel" />
-            <CabecalhoPagina titulo="Painel" acao={vende ? <AbrirPdv principal /> : undefined} />
+            <CabecalhoPagina
+                titulo="Painel"
+                apoio={loja?.nome}
+                acao={
+                    <div className="flex flex-wrap gap-3">
+                        <InstalarLancheiro />
+                        {vende && <AbrirPdv principal />}
+                    </div>
+                }
+            />
             <section aria-labelledby="resumo-de-hoje" className="flex flex-col gap-4">
                 <h2 id="resumo-de-hoje" className="text-produto font-bold">
                     Hoje, {data(new Date())}

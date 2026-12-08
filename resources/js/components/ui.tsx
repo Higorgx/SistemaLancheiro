@@ -186,10 +186,13 @@ interface Trecho {
 export function CabecalhoPagina({
     titulo,
     caminho = [],
+    apoio,
     acao,
 }: {
     titulo: string;
     caminho?: Trecho[];
+    /** Linha curta sob o título, como o nome da loja ativa. */
+    apoio?: string;
     acao?: ReactNode;
 }) {
     return (
@@ -219,6 +222,7 @@ export function CabecalhoPagina({
                     </nav>
                 )}
                 <h1 className="placa text-placa">{titulo}</h1>
+                {apoio && <p className="text-chapa-suave">{apoio}</p>}
             </div>
             {acao}
         </header>

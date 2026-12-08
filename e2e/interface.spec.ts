@@ -188,7 +188,7 @@ test.describe('base visual', () => {
         await page.route('**/sync/eventos', (rota) => rota.abort());
         await gravarPendente(page);
 
-        const passo = page.getByRole('region', { name: 'Primeiros passos' }).getByRole('listitem').first();
+        const passo = page.getByRole('region', { name: 'Primeiros passos' }).getByRole('listitem').nth(1);
         const selo = passo.locator('[data-estado]');
         await expect(selo).toHaveText('Por fazer');
         await expect(selo).toHaveAttribute('data-estado', 'pendente');

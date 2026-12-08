@@ -2,6 +2,19 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-08 — H18 Instalar o aplicativo e painel inicial com estados
+
+O que foi feito:
+- `resources/js/pwa.ts`: guarda o evento `beforeinstallprompt` e o esquece em `appinstalled` ou depois de usado; `usePodeInstalar` e `instalar`.
+- Painel: botão "Instalar o Lancheiro" no cabeçalho só quando o navegador oferece; nome da loja ativa sob o título (`CabecalhoPagina` ganhou a linha `apoio`); o primeiro passo por fazer leva o selo "Próximo passo".
+- `situacao.produtos` no painel: fica 0 até a tabela de produtos existir (F3, H26), quando vira contagem.
+
+Testes: `tests/painel.rs` (CA2: nome da loja nas props, `situacao` adiada com `produtos` 0), `e2e/painel.spec.ts` (CA1 botão com evento simulado, some depois de usado e depois de `appinstalled`; CA2 nome da loja e próximo passo), `e2e/interface.spec.ts` olha o selo "Por fazer" no segundo passo, porque o primeiro agora é o próximo passo. Suíte completa passou (65 Rust, 34 de navegador).
+
+Decisões: nenhuma nova.
+
+Dúvidas: nenhuma.
+
 ## 2026-12-07 — H17 Proprietário altera a configuração da loja e reaplica o modelo
 
 O que foi feito:

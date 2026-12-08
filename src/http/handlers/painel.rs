@@ -9,6 +9,7 @@ use crate::tenant::em_loja;
 /// O que a loja já fez dos primeiros passos e o que pede atenção agora.
 #[derive(Debug, Serialize)]
 struct Situacao {
+    produtos: i64,
     impressora_configurada: bool,
     falhas_de_impressao: i64,
 }
@@ -22,6 +23,8 @@ async fn situacao(loja: i64) -> laravel::Result<Situacao> {
             .scalar::<i64>()
             .await?;
         Ok(Situacao {
+            // ponytail: sem produtos até existir a tabela de produtos (F3, H26); aí vira um count(*).
+            produtos: 0,
             impressora_configurada: agentes.unwrap_or(0) > 0,
             falhas_de_impressao: falhas.unwrap_or(0),
         })
