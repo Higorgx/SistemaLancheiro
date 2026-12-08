@@ -73,9 +73,48 @@ pub fn ponto_do_documento(tipo: &str) -> Option<&'static str> {
     match tipo {
         "cupom_fiscal" | "pagamento" | "fechamento" | "sangria" | "suprimento" | "pix" => Some("caixa"),
         "ficha" | "retirada" | "pre_conta" => Some("balcao"),
-        "pedido_cozinha" => Some("cozinha"),
+        "comanda_cozinha" => Some("cozinha"),
         _ => None,
     }
+}
+
+/// Documentos que a loja liga ou desliga por ponto (H42): caixa e balcão. A comanda da cozinha e o
+/// Pix pedido pelo operador sempre saem.
+pub const DOCUMENTOS_ATIVAVEIS: [&str; 8] = [
+    "cupom_fiscal",
+    "pagamento",
+    "fechamento",
+    "sangria",
+    "suprimento",
+    "ficha",
+    "retirada",
+    "pre_conta",
+];
+
+/// Gera o documento na fila só se ele estiver ativo no ponto dele (H42 CA3). Devolve se gerou.
+pub async fn gerar_se_ativo(
+    tx: &mut db::AnyTransaction<'_>,
+    loja: i64,
+    tipo: &str,
+    conteudo: &str,
+) -> laravel::Result<bool> {
+    let ativo = db::query!(
+        tx,
+        "SELECT EXISTS (SELECT 1 FROM documentos_ativos WHERE documento = {tipo})"
+    )
+    .scalar::<bool>()
+    .await?
+    .unwrap_or(false);
+    if ativo {
+        db::query!(
+            tx,
+            "INSERT INTO documentos_impressao (tenant_id, tipo, conteudo, created_at, updated_at)
+             VALUES ({loja}, {tipo}, {conteudo}, now(), now())"
+        )
+        .insert()
+        .await?;
+    }
+    Ok(ativo)
 }
 
 /// Impressora (id, nome, largura) do ponto que imprime o documento; `None` se o ponto não tem impressora.
@@ -234,7 +273,10 @@ mod tests {
         for tipo in ["ficha", "retirada", "pre_conta"] {
             assert_eq!(ponto_do_documento(tipo), Some("balcao"), "{tipo}");
         }
-        assert_eq!(ponto_do_documento("pedido_cozinha"), Some("cozinha"));
+        assert_eq!(ponto_do_documento("comanda_cozinha"), Some("cozinha"));
         assert_eq!(ponto_do_documento("outro"), None);
+        for tipo in DOCUMENTOS_ATIVAVEIS {
+            assert!(matches!(ponto_do_documento(tipo), Some("caixa" | "balcao")), "{tipo}");
+        }
     }
 }

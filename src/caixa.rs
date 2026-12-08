@@ -93,6 +93,13 @@ pub async fn movimentar(
     )
     .insert()
     .await?;
+    let nome = if tipo == "sangria" { "SANGRIA" } else { "SUPRIMENTO" };
+    let documento = format!(
+        "{nome} - caixa {}\nValor: {}\nMotivo: {motivo}",
+        evento.aparelho,
+        crate::vendas::reais(valor)
+    );
+    crate::impressao::gerar_se_ativo(tx, loja, tipo, &documento).await?;
     Ok(Ok(()))
 }
 

@@ -18,12 +18,34 @@ type NomeDoPonto = 'caixa' | 'balcao' | 'cozinha';
 interface Props {
     impressoras: Impressora[];
     pontos: { ponto: NomeDoPonto; impressora_id: number }[];
+    documentos_ativos: string[];
 }
 
 const PONTOS: [NomeDoPonto, string, string][] = [
     ['caixa', 'Caixa', 'Cupom fiscal, pagamento, fechamento, sangria, suprimento e Pix.'],
     ['balcao', 'Balcão', 'Ficha, retirada e pré-conta.'],
     ['cozinha', 'Cozinha', 'Comanda dos pedidos.'],
+];
+
+const DOCUMENTOS: [string, [string, string][]][] = [
+    [
+        'Caixa',
+        [
+            ['cupom_fiscal', 'Cupom fiscal'],
+            ['pagamento', 'Comprovante de pagamento'],
+            ['fechamento', 'Fechamento do caixa'],
+            ['sangria', 'Sangria'],
+            ['suprimento', 'Suprimento'],
+        ],
+    ],
+    [
+        'Balcão',
+        [
+            ['ficha', 'Ficha'],
+            ['retirada', 'Retirada'],
+            ['pre_conta', 'Pré-conta'],
+        ],
+    ],
 ];
 
 const classeDoSelect =
@@ -182,7 +204,55 @@ function Pontos({ impressoras, pontos }: Props) {
     );
 }
 
-export default function Impressoras({ impressoras, pontos }: Props) {
+/** Cada documento do caixa e do balcão liga e desliga sozinho (H42). */
+function DocumentosAtivos({ ativos }: { ativos: string[] }) {
+    const formulario = useForm({ documentos: ativos });
+    const alternar = (documento: string, marcado: boolean) =>
+        formulario.setData(
+            'documentos',
+            marcado
+                ? [...formulario.data.documentos, documento]
+                : formulario.data.documentos.filter((outro) => outro !== documento),
+        );
+    const salvar = (evento: FormEvent) => {
+        evento.preventDefault();
+        formulario.put('/documentos-ativos', { preserveScroll: true });
+    };
+    return (
+        <form onSubmit={salvar} aria-label="Documentos impressos" className="flex flex-col gap-4">
+            <h2 className="text-produto font-bold">Documentos impressos</h2>
+            <p className="text-apoio text-chapa-suave">
+                Só o documento marcado sai na impressora do ponto. A comanda da cozinha sai sempre.
+            </p>
+            {DOCUMENTOS.map(([ponto, documentos]) => (
+                <fieldset key={ponto} className="flex flex-col gap-2">
+                    <legend className="mb-1 font-semibold">{ponto}</legend>
+                    {documentos.map(([documento, nome]) => (
+                        <label key={documento} className="flex min-h-11 cursor-pointer items-center gap-3">
+                            <input
+                                type="checkbox"
+                                checked={formulario.data.documentos.includes(documento)}
+                                onChange={(evento) => alternar(documento, evento.target.checked)}
+                                className="size-5 accent-(--color-chapa)"
+                            />
+                            {nome}
+                        </label>
+                    ))}
+                </fieldset>
+            ))}
+            {formulario.errors.documentos && (
+                <p role="alert" className="text-apoio text-ketchup">
+                    {formulario.errors.documentos}
+                </p>
+            )}
+            <Botao type="submit" className="self-start" disabled={formulario.processing}>
+                Salvar documentos
+            </Botao>
+        </form>
+    );
+}
+
+export default function Impressoras({ impressoras, pontos, documentos_ativos }: Props) {
     const [editando, setEditando] = useState<number | null>(null);
     return (
         <>
@@ -237,9 +307,19 @@ export default function Impressoras({ impressoras, pontos }: Props) {
                         <FormularioDaImpressora />
                     </div>
                 </section>
-                <section className="rounded-ui bg-papel p-4 self-start">
-                    <Pontos key={JSON.stringify(pontos)} impressoras={impressoras} pontos={pontos} />
-                </section>
+                <div className="flex flex-col gap-8 self-start">
+                    <section className="rounded-ui bg-papel p-4">
+                        <Pontos
+                            key={JSON.stringify(pontos)}
+                            impressoras={impressoras}
+                            pontos={pontos}
+                            documentos_ativos={documentos_ativos}
+                        />
+                    </section>
+                    <section className="rounded-ui bg-papel p-4">
+                        <DocumentosAtivos key={documentos_ativos.join()} ativos={documentos_ativos} />
+                    </section>
+                </div>
             </div>
         </>
     );

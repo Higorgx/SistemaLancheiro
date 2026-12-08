@@ -15,6 +15,7 @@ use crate::http::handlers::caixas;
 use crate::models::User;
 use crate::permissoes::Permissao;
 use crate::tenant::em_loja;
+use crate::vendas::reais;
 
 #[laravel::input]
 pub struct Fechamento {
@@ -100,6 +101,17 @@ pub async fn store(
             .insert()
             .await?;
         }
+        let mut documento = vec![format!("FECHAMENTO - caixa {id}")];
+        for conferencia in &conferencias {
+            documento.push(format!(
+                "{}: registrado {}, conferido {}, diferença {}",
+                conferencia.forma,
+                reais(conferencia.registrado),
+                reais(conferencia.conferido),
+                reais(conferencia.diferenca)
+            ));
+        }
+        crate::impressao::gerar_se_ativo(tx, loja, "fechamento", &documento.join("\n")).await?;
         db::query!(
             tx,
             "UPDATE caixas SET fechado_em = now(), fechado_por = {usuario_id}, justificativa = {justificativa},

@@ -56,7 +56,7 @@ impl ValidatesRequest for DadosDaImpressora {
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     exigir(usuario.id, Permissao::Impressoras).await?;
     let loja = loja_ativa()?;
-    let (impressoras, pontos) = em_loja(loja, async |tx| {
+    let (impressoras, pontos, documentos_ativos) = em_loja(loja, async |tx| {
         let impressoras = db::query!(
             tx,
             "SELECT id, nome, conexao, endereco, largura_mm FROM impressoras ORDER BY nome"
@@ -69,10 +69,19 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         )
         .select_as::<Ponto>()
         .await?;
-        Ok((impressoras, pontos))
+        let documentos_ativos = db::query!(tx, "SELECT documento FROM documentos_ativos ORDER BY documento")
+            .select_as::<(String,)>()
+            .await?
+            .into_iter()
+            .map(|(documento,)| documento)
+            .collect::<Vec<_>>();
+        Ok((impressoras, pontos, documentos_ativos))
     })
     .await?;
-    Ok(inertia::render("Impressoras/Index", props! { impressoras, pontos }))
+    Ok(inertia::render(
+        "Impressoras/Index",
+        props! { impressoras, pontos, documentos_ativos },
+    ))
 }
 
 fn limpo(dados: &DadosDaImpressora) -> laravel::Result<(String, String)> {

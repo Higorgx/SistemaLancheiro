@@ -151,6 +151,11 @@ const TABELAS: &[TabelaDeLoja] = &[
         inserir: "INSERT INTO pontos_de_impressao (tenant_id, ponto, impressora_id, created_at, updated_at)
                   VALUES ($1, 'cozinha', (SELECT max(id) FROM impressoras), now(), now())",
     },
+    TabelaDeLoja {
+        nome: "documentos_ativos",
+        inserir: "INSERT INTO documentos_ativos (tenant_id, documento, created_at, updated_at)
+                  VALUES ($1, 'sangria', now(), now())",
+    },
 ];
 
 async fn preparar_duas_lojas() -> laravel::Result<(i64, i64)> {

@@ -316,3 +316,4 @@ Testes: `tests/projeto.rs` (5: `/up`, versão no `Cargo.toml` e no `Cargo.lock`,
 Decisões: D-13 [A] (papéis por `SET LOCAL ROLE` nos testes), D-14 [A] (Chrome da máquina e servidor de e2e próprio).
 
 Dúvidas: nenhuma. O CA3 do plano foi ajustado: a exigência de login na página inicial é da H09 (CA5).
+- 2026-12-08 H42: documentos do caixa e do balcão ligam e desligam um a um (tabela documentos_ativos, com RLS e no cruzamento); sangria, suprimento, comprovante de pagamento e fechamento só entram na fila quando ativos. Fiscal, ficha, retirada e pré-conta ficam só na chave até as fases que criam esses documentos.

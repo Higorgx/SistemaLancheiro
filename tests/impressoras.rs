@@ -135,7 +135,7 @@ async fn ponto_usa_uma_impressora_e_o_cupom_fiscal_vai_para_o_caixa(app: Applica
     let (fiscal, cozinha, ficha, sem_ponto) = em_loja(ze, async |tx| {
         Ok((
             impressora_do_documento(tx, "cupom_fiscal").await?,
-            impressora_do_documento(tx, "pedido_cozinha").await?,
+            impressora_do_documento(tx, "comanda_cozinha").await?,
             impressora_do_documento(tx, "ficha").await?,
             impressora_do_documento(tx, "desconhecido").await?,
         ))
@@ -152,7 +152,7 @@ async fn ponto_usa_uma_impressora_e_o_cupom_fiscal_vai_para_o_caixa(app: Applica
         .json(&json!({ "caixa": do_caixa }))
         .await
         .assert_redirect_to("/impressoras");
-    let cozinha = em_loja(ze, async |tx| impressora_do_documento(tx, "pedido_cozinha").await).await?;
+    let cozinha = em_loja(ze, async |tx| impressora_do_documento(tx, "comanda_cozinha").await).await?;
     assert_eq!(cozinha, None);
     app.get("/impressoras")
         .with_cookies_from(&dono)

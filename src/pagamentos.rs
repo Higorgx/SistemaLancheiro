@@ -167,7 +167,38 @@ pub async fn registrar(
         }
     }
     quitar_se_pago(tx, venda_id, total).await?;
+    let documento = comprovante(&numero, &pagamento.partes);
+    crate::impressao::gerar_se_ativo(tx, loja, "pagamento", &documento).await?;
     Ok(Ok(()))
+}
+
+/// Comprovante de pagamento do caixa (H42): número da venda, cada parte e o troco.
+pub fn comprovante(numero: &str, partes: &[Parte]) -> String {
+    let mut linhas = vec![format!("PAGAMENTO - Pedido {numero}")];
+    let mut troco = 0;
+    for parte in partes {
+        let forma = match parte.forma.as_str() {
+            "dinheiro" => "Dinheiro".to_string(),
+            "pix_chave" => "Pix".to_string(),
+            _ => format!(
+                "Cartão {} {}",
+                if parte.cartao_tipo.as_deref() == Some("credito") {
+                    "crédito"
+                } else {
+                    "débito"
+                },
+                parte.bandeira.as_deref().unwrap_or("").trim()
+            ),
+        };
+        linhas.push(format!("{forma}: {}", reais(parte.valor_centavos)));
+        troco += parte
+            .recebido_centavos
+            .map_or(0, |recebido| recebido - parte.valor_centavos);
+    }
+    if troco > 0 {
+        linhas.push(format!("Troco: {}", reais(troco)));
+    }
+    linhas.join("\n")
 }
 
 /// Confirmação do Pix pela chave vai para a auditoria com quem e quando (RF-10 CA8).
