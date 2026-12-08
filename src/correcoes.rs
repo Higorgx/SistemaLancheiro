@@ -276,6 +276,20 @@ async fn aplicar(tx: &mut AnyTransaction<'_>, pedido: &Pedido<'_>) -> laravel::R
         ));
     }
 
+    // Segunda trava, além do FOR UPDATE: a venda só muda se ainda está na situação lida.
+    let nova = efeito.nova_situacao;
+    let mudou = db::query!(
+        tx,
+        "UPDATE vendas SET situacao = {nova}, updated_at = now() WHERE id = {venda_id} AND situacao = {situacao}"
+    )
+    .update()
+    .await?;
+    if mudou != 1 {
+        return Ok(Err(
+            "A venda mudou enquanto a correção era feita. Abra a venda de novo.".to_string(),
+        ));
+    }
+
     let anterior = json!({
         "venda": numero,
         "situacao": situacao,
@@ -339,13 +353,6 @@ async fn aplicar(tx: &mut AnyTransaction<'_>, pedido: &Pedido<'_>) -> laravel::R
         .update()
         .await?;
     }
-    let nova = efeito.nova_situacao;
-    db::query!(
-        tx,
-        "UPDATE vendas SET situacao = {nova}, updated_at = now() WHERE id = {venda_id}"
-    )
-    .update()
-    .await?;
     Ok(Ok(()))
 }
 

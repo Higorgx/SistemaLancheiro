@@ -1,11 +1,11 @@
 # Status — Sistema Lancheiro
 Atualizado em: 2026-12-08
 
-Etapa atual: execução — Fase 7 (Etapa C)
+Etapa atual: execução — Fase 8 (Etapa C)
 Versão da arquitetura: 0.4, revisada em 2026-12-07 (Pix pela chave, D-23; serviço de WhatsApp por QR Code, D-17)
 Último gate aprovado: Gate 6 em 2026-12-07 (Gates 4 e 5 com aprovação antecipada conferida)
 Última história concluída: H51 (cancelar, estornar, devolver e reabrir venda). H42 parcial (C-010): cupom fiscal, retirada e pré-conta ainda não são gerados; entram nas F13, F10 e F11
-Em andamento: Fase 7 (H47 a H51, cliente e correções de venda; H47 a H51 feitas; falta o fechamento da fase). Fases 0 a 6 fechadas com as tags `fase-0` a `fase-6` (relatórios em `docs/relatorios/`).
+Em andamento: Fase 8 (estoque, fornecedores, compras e ficha técnica), a começar pela H52. Fases 0 a 7 fechadas com as tags `fase-0` a `fase-7` (relatórios em `docs/relatorios/`).
 Bloqueios: nenhum
 - D-07 não está bloqueada: prova offline 3/3 e atualização adiada 3/3 (`docs/provas/service-worker.md`).
 - D-05 (tempo real em produção) segue [A], adiada pelo usuário; desenvolvimento usa Reverb local.
@@ -15,7 +15,7 @@ Ambiente desta máquina:
 - Repositório: `SistemaLancheiro/` (pasta com `.git`).
 - PostgreSQL 18 em container `lancheiro-pg`, 127.0.0.1:55432, papel `lancheiro_dev` (D-11). Subir com `docker start lancheiro-pg`.
 - Ferramentas: `. "$HOME/.cargo/env"; . "$HOME/.config/laravel-cli/env.sh"` antes de `cargo` e `laravel`.
-- Suíte completa: `scripts/suite.sh`, com o Vite de desenvolvimento desligado (o arquivo `public/hot` desvia os assets dos testes de navegador). Servidor para o usuário testar sem Vite: `npm run build`, a migration com `MIGRATION_DATABASE_URL` e três processos: `cargo run` (porta 8000), `cargo run -- queue:work` e `cargo run -- reverb:start`. Última suíte completa: 204 testes Rust e 65 de navegador passando em 152 s (otimização da suíte, depois da H47). Conjunto rápido, por história: `scripts/rapido.sh` (cerca de 27 s). Bancos e papéis: `scripts/preparar-banco.sh`. Testes de navegador sobem os servidores sozinhos (`scripts/servidor-e2e.sh`): 6 processos, portas 8100 a 8105, bancos `lancheiro_e2e_0` a `_5` copiados de `lancheiro_e2e_modelo` (docs/relatorios/tempo-da-suite.md). Testes Rust de integração num binário só, em `tests/integracao/`.
+- Suíte completa: `scripts/suite.sh` (pode rodar com o Vite de desenvolvimento ligado). Servidor para o usuário testar sem Vite: `npm run build`, a migration com `MIGRATION_DATABASE_URL` e três processos: `cargo run` (porta 8000), `cargo run -- queue:work` e `cargo run -- reverb:start`. Última suíte completa: 225 testes Rust e 69 de navegador passando em 171 s (fechamento da Fase 7). Os testes de navegador usam uma raiz sem `public/hot` (`target/e2e-raiz`), então rodam com o `npm run dev` ligado. Conjunto rápido, por história: `scripts/rapido.sh` (cerca de 27 s). Bancos e papéis: `scripts/preparar-banco.sh`. Testes de navegador sobem os servidores sozinhos (`scripts/servidor-e2e.sh`): 6 processos, portas 8100 a 8105, bancos `lancheiro_e2e_0` a `_5` copiados de `lancheiro_e2e_modelo` (docs/relatorios/tempo-da-suite.md). Testes Rust de integração num binário só, em `tests/integracao/`.
 - Acesso ao banco: sempre por `tenant::em_loja` ou `tenant::na_plataforma` (`src/tenant.rs`). Tabela de loja nova: `lancheiro_proteger_tabela_de_loja` na migration e uma linha em `TABELAS` de `tests/integracao/cruzamento_lojas.rs`.
 - Usuários de demonstração (seeder): `proprietario@lancheriadoze.test` (José Almeida), `gerente@lancheriadoze.test` (Ana Souza), `vendedor@lancheriadoze.test` (Bruno Lima), `contador@lancheiro.test` (Carla Mendes, nas duas lojas) e os da Hamburgueria Centro; senha `lancheiro123`.
 - Vendas: o PDV grava a venda no aparelho e manda `venda_criada` pela fila (`resources/js/fila.ts`); o servidor confere pela cópia do catálogo da versão usada (`catalogos_servidos`, D-33) em `src/vendas.rs` e grava `vendas` e `itens_da_venda`. Cozinha em `/cozinha`, com aviso no canal `loja.{id}.cozinha`.
@@ -36,6 +36,6 @@ Requisito novo (2026-12-07): RF-17 com conexão de WhatsApp por QR Code (D-17), 
 Requisito novo (2026-12-07): Pix em dois modos por loja (RN-15, RN-16, D-23). Modo 1 (Pix pela chave) entra no RF-10 e na Fase 5 como H100 a H102; modo 2 é o RF-11 da Fase 12. PRD 1.3, arquitetura 0.4. E-mail real dos avisos: PU-015.
 
 Próximos passos:
-  1. Fechar a Fase 7: suíte completa, revisão de 3 perguntas, relatório e tag `fase-7`; depois a Fase 8 (H52 em diante).
+  1. Fase 8: H52 em diante (insumos, ficha técnica, compras, estoque); a devolução da H51 ganha o estoque (RF-24 CA4).
   2. Pendências replanejadas: C-005 na F9, C-010 nas F10, F11 e F13, PU-016 (desconto sem história) com o usuário.
 Versões: PRD 1.3 · arquitetura 0.4 · Laravel for Rust 0.2.0

@@ -30,8 +30,24 @@ export FISCAL_PROVEDOR=falso PAGAMENTO_PROVEDOR=falso
 # Senhas com custo baixo, como nos testes Rust: o custo 12 do .env leva segundos por login no build de depuração.
 export BCRYPT_ROUNDS=4
 
+# Raiz espelhada sem public/hot: com o Vite de desenvolvimento ligado (npm run dev), o hot desviaria os
+# assets dos testes para localhost:5173. Os testes usam sempre o build; o servidor de dev segue ligado.
+raiz_sem_hot() {
+    local raiz=target/e2e-raiz
+    rm -rf "$raiz"
+    mkdir -p "$raiz/public"
+    for nome in * .env .env.*; do
+        [ -e "$nome" ] && [ "$nome" != public ] && [ "$nome" != target ] && ln -s "$PWD/$nome" "$raiz/$nome"
+    done
+    for nome in public/* public/.[!.]*; do
+        [ -e "$nome" ] && [ "${nome#public/}" != hot ] && ln -s "$PWD/$nome" "$raiz/$nome"
+    done
+    echo "$PWD/$raiz"
+}
+
 subir() {
     local porta=$1 banco=$2
+    APP_BASE_PATH="${APP_BASE_PATH:-$RAIZ_E2E}" \
     DATABASE_URL="$(no_banco "$DATABASE_URL" "$banco")" \
         PLATFORM_DATABASE_URL="$(no_banco "$PLATFORM_DATABASE_URL" "$banco")" \
         SERVER_HOST=127.0.0.1 SERVER_PORT="$porta" APP_URL="http://127.0.0.1:$porta" \
@@ -39,9 +55,11 @@ subir() {
 }
 
 if [ -n "${E2E_SEM_MIGRAR:-}" ]; then
+    RAIZ_E2E="$PWD/target/e2e-raiz"
     subir "${E2E_PORTA:?}" "${E2E_BANCO:?}"
 fi
 
+RAIZ_E2E=$(raiz_sem_hot)
 servidores=${E2E_SERVIDORES:-1}
 dono() { psql "$E2E_DATABASE_URL" --quiet --no-psqlrc -v ON_ERROR_STOP=1 -c "$1" >/dev/null; }
 

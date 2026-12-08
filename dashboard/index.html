@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 15:40",
+  "atualizado_em": "08/12/2026 às 14:08",
   "agora": {
     "titulo": "49 de 97 histórias feitas (51%), mais a H42 parcial. Sem as fases que esperam você: 49 de 84 (58%).",
-    "resumo": "Fase 7 com as cinco histórias feitas: cadastro, endereços e histórico do cliente, exportação e exclusão dos dados (LGPD) e, na H51, cancelar, estornar, devolver e reabrir venda na tela Vendas, com motivo, autorização na hora no painel ao lado e a saída do caixa por forma de pagamento. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: fechamento da Fase 7 (suíte completa, revisão e tag)."
+    "resumo": "Fase 7 fechada (cliente e correções de venda): cadastro, endereços e histórico do cliente, exportação e exclusão dos dados (LGPD) e cancelar, estornar, devolver e reabrir venda com autorização na hora no painel ao lado. Revisão independente sem achado grave; três reforços nos testes da H51. Suíte completa passando em 171 s, agora também com o Vite de desenvolvimento ligado. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: Fase 8, estoque, compras e ficha técnica."
   },
   "etapas": [
     {
@@ -51,7 +51,7 @@
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 6 fechadas; Fase 7 com as histórias feitas, em fechamento.",
+    "apoio": "Fases 0 a 7 fechadas; Fase 8 começando, uma história por commit.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -317,6 +317,16 @@
         "nome": "H51 Correções de venda",
         "estado": "feita",
         "detalhe": "Cancelar, estornar, devolver itens e reabrir, com motivo e Gerente ou Proprietário autorizando na hora; a saída sai do caixa em que o pagamento entrou; caixa fechado não muda; a auditoria guarda o estado anterior (D-45)."
+      },
+      {
+        "nome": "Revisão independente da Fase 7",
+        "estado": "feita",
+        "detalhe": "Todo critério de aceite tem teste; nenhum teste enfraquecido; tabelas novas com RLS forçada e no cruzamento. Reforçados na H51: segunda trava contra reverter duas vezes, devolução acima do vendido barrada no banco, autorização testada nas quatro ações."
+      },
+      {
+        "nome": "Testes de navegador com o Vite de dev ligado",
+        "estado": "feita",
+        "detalhe": "O servidor dos testes usa uma raiz sem public/hot: a suíte passa mesmo com npm run dev rodando."
       }
     ]
   },
@@ -325,7 +335,7 @@
     "endereco": "http://localhost:8000",
     "usuario": "proprietario@lancheriadoze.test",
     "senha": "lancheiro123",
-    "relatorio": "docs/relatorios/fase-6.md",
+    "relatorio": "docs/relatorios/fase-7.md",
     "vazio_titulo": "",
     "vazio_texto": ""
   },
@@ -383,14 +393,14 @@
       "numero": 7,
       "nome": "Cliente e correções de venda",
       "cobre": "RF-24, RF-25",
-      "estado": "andamento",
-      "detalhe": ""
+      "estado": "feita",
+      "detalhe": "H47 a H51; revisão feita, tag fase-7"
     },
     {
       "numero": 8,
       "nome": "Estoque, fornecedores, compras e ficha técnica",
       "cobre": "RF-12, RF-13",
-      "estado": "pendente",
+      "estado": "andamento",
       "detalhe": ""
     },
     {
@@ -844,11 +854,15 @@
   ],
   "registro": [
     {
-      "quando": "08/12 15:40",
+      "quando": "08/12 14:08",
+      "o_que": "Fase 7 fechada: revisão independente, suíte completa (225 Rust, 69 de navegador, 171 s), build de release e tag fase-7."
+    },
+    {
+      "quando": "08/12 13:55",
       "o_que": "H51 feita: correções de venda com o painel lateral de autorização. Fase 7 vai para o fechamento."
     },
     {
-      "quando": "08/12 14:40",
+      "quando": "08/12 13:41",
       "o_que": "H50 feita: exportação e exclusão dos dados do cliente, com auditoria sem dado pessoal."
     },
     {
@@ -1093,8 +1107,8 @@
     }
   ],
   "testes": {
-    "passando": 269,
-    "texto": "testes automáticos do sistema real passando (204 Rust, 65 de navegador) na última suíte completa scripts/suite.sh, em 152 s."
+    "passando": 294,
+    "texto": "testes automáticos do sistema real passando (225 Rust, 69 de navegador) na última suíte completa scripts/suite.sh, em 171 s."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }

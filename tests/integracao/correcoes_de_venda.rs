@@ -181,14 +181,16 @@ async fn correcao_exige_motivo_e_autorizacao_na_hora(app: Application) -> larave
             .await
             .assert_invalid_messages(&[("motivo", "Informe o motivo.")]);
     }
-    corrigir(
-        &app,
-        &vendedor,
-        venda,
-        json!({ "acao": "estorno", "motivo": "Cliente desistiu" }),
-    )
-    .await
-    .assert_invalid_messages(&[("email", "Informe o e-mail de quem autoriza.")]);
+    for acao in ["cancelamento", "estorno", "devolucao", "reabertura"] {
+        corrigir(
+            &app,
+            &vendedor,
+            venda,
+            json!({ "acao": acao, "motivo": "Cliente desistiu" }),
+        )
+        .await
+        .assert_invalid_messages(&[("email", "Informe o e-mail de quem autoriza.")]);
+    }
     corrigir(
         &app,
         &vendedor,
@@ -497,22 +499,49 @@ async fn venda_revertida_nao_e_processada_de_novo(app: Application) -> laravel::
         .assert_invalid_messages(&[("acao", "Refrigerante lata: dá para devolver no máximo 1.")]);
     assert_eq!(saidas(ze, parcial).await?.len(), 2);
 
-    // Pela fila do aparelho não há correção: o evento é recusado.
-    let pela_fila = enviar(
-        &app,
-        &gerente,
-        vec![evento(
-            "0195f4a0-0000-7000-8000-000000530002".into(),
-            ze,
-            "venda_cancelada",
-            22,
-            json!({ "venda": uuid, "motivo": "Sem conexão" }),
-        )],
-    )
-    .await;
-    assert_eq!(pela_fila[0]["estado"], "rejeitado");
-    assert_eq!(pela_fila[0]["motivo"], "Tipo de evento desconhecido: venda_cancelada");
+    // Exige conexão: a correção só existe como rota de servidor. Nenhum evento da fila do aparelho
+    // (o caminho de quem está sem internet) corrige venda; o botão desligado sem internet está em
+    // e2e/vendas.spec.ts.
+    for (posicao, tipo) in [
+        "venda_cancelada",
+        "venda_estornada",
+        "venda_devolvida",
+        "venda_reaberta",
+        "correcao_de_venda",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let pela_fila = enviar(
+            &app,
+            &gerente,
+            vec![evento(
+                format!("0195f4a0-0000-7000-8000-00000054000{posicao}"),
+                ze,
+                tipo,
+                22 + posicao as i64,
+                json!({ "venda": uuid, "acao": "estorno", "motivo": "Sem conexão" }),
+            )],
+        )
+        .await;
+        assert_eq!(pela_fila[0]["estado"], "rejeitado");
+        assert_eq!(pela_fila[0]["motivo"], format!("Tipo de evento desconhecido: {tipo}"));
+    }
     assert_eq!(situacao(ze, parcial).await?, "paga");
+    assert_eq!(saidas(ze, parcial).await?.len(), 2);
+
+    // Mesmo sem a trava da transação, o banco não deixa devolver mais do que foi vendido.
+    let erro = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE itens_da_venda SET devolvidos = quantidade + 1 WHERE venda_id = {parcial}"
+        )
+        .update()
+        .await
+    })
+    .await
+    .expect_err("devolução acima da quantidade");
+    assert!(db::is_check_violation(&erro), "{erro}");
 
     let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
     corrigir(

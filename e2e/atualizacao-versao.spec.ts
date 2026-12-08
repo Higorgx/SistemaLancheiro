@@ -15,7 +15,8 @@ function raizPropria(pasta: string): { raiz: string; manifesto: string } {
     const espelhar = (origem: string, destino: string, copiar: string) => {
         mkdirSync(destino, { recursive: true });
         for (const nome of readdirSync(origem)) {
-            if (nome === copiar.split('/')[0]) continue;
+            // Sem public/hot: com o Vite de desenvolvimento ligado, ele desviaria os assets do teste.
+            if (nome === copiar.split('/')[0] || nome === 'hot') continue;
             symlinkSync(resolve(origem, nome), join(destino, nome));
         }
     };
