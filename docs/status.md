@@ -4,8 +4,8 @@ Atualizado em: 2026-12-07
 Etapa atual: execução — Fase 0 (Etapa C)
 Versão da arquitetura: 0.3, revisada em 2026-12-07 (serviço de WhatsApp por QR Code, D-17)
 Último gate aprovado: Gate 6 em 2026-12-07 (Gates 4 e 5 com aprovação antecipada conferida)
-Última história concluída: H13 (adaptadores fiscal e Pix com provedor falso)
-Em andamento: H14 — sincronização idempotente de eventos do aparelho
+Última história concluída: H14 (sincronização idempotente)
+Em andamento: H15 — dados de demonstração (testes do seeder)
 Bloqueios: nenhum
 - D-07 não está bloqueada: prova offline 3/3 e atualização adiada 3/3 (`docs/provas/service-worker.md`).
 - D-05 (tempo real em produção) segue [A], adiada pelo usuário; desenvolvimento usa Reverb local.
@@ -24,6 +24,6 @@ Ambiente desta máquina:
 Requisito novo (2026-12-07): RF-17 com conexão de WhatsApp por QR Code (D-17), histórias H95 a H98 na Fase 11. A mensagem do usuário chegou cortada em "Testes automáticos do"; ver diário.
 
 Próximos passos:
-  1. H14 e H15 (Fase 0; o seeder da H15 já existe, faltam os testes dela), na ordem de docs/plano.md.
+  1. H15 (Fase 0; o seeder da H15 já existe, faltam os testes dela), na ordem de docs/plano.md.
   2. Ao fim da Fase 0: revisão independente, relatório docs/relatorios/fase-0.md, tag fase-0.
 Versões: PRD 1.2 · arquitetura 0.3 · Laravel for Rust 0.2.0

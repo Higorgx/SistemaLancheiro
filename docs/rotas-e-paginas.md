@@ -44,7 +44,7 @@ Situação: todas as rotas de página da fase 0 existem desde a H09. `/` e `/pdv
 | POST `/login` | sessions::store | email, password | sessão criada, redirect `/` | erro de campo em `email`; 429 após 5 falhas por minuto | RNF-12 |
 | POST `/logout` | sessions::destroy | sessão | sessão encerrada, redirect `/login` | — | RNF-12 |
 | POST `/lojas/ativa` | lojas_ativas::store | loja_id | loja ativa trocada, redirect `/` | 404 para loja sem vínculo | RN-01 |
-| POST `/sync/eventos` (JSON) | sync_eventos::store | lote de eventos com UUID, tipo, aparelho, sequência, dados | estado por evento: `confirmado`, `conflito`, `rejeitado` | 401 sem sessão; 422 lote inválido | RF-23 |
+| POST `/sync/eventos` (JSON) | sync_eventos::store | lote de eventos com UUID, tipo, aparelho, sequência, dados | estado por evento: `confirmado`, `conflito`, `rejeitado` | 401 sem sessão; 409 sem loja ativa; 403 evento de outra loja; 422 lote inválido | RF-23 |
 | POST `/broadcasting/auth` | framework (canais em `src/routes/channels.rs`) | canal | autorizado | 403 canal de outra loja | RNF-14 |
 | GET `/agente/documentos` (JSON, token do agente) | agente::documentos::index | — | documentos pendentes da loja do token | 401 token inválido | RF-18, RNF-06 |
 | POST `/agente/documentos/{id}/resultado` (JSON, token do agente) | agente::resultados::store | `impresso` ou `falha` + motivo | estado do documento atualizado | 404 documento de outra loja | RF-06, RNF-06 |

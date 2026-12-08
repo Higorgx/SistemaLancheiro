@@ -2,6 +2,20 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-07 — H14 Sincronização idempotente de eventos do aparelho
+
+O que foi feito:
+- Migration `eventos_sincronizacao` (chave `tenant_id` + UUID do aparelho, usuário, aparelho, sequência, tipo, dados, horário no aparelho, estado `confirmado`/`conflito`/`rejeitado`, motivo), com RLS forçada e no teste de cruzamento.
+- `src/sincronizacao.rs`: `POST /sync/eventos` (sessão, loja ativa, CSRF) processa o lote em ordem de aparelho e sequência. Cada evento é gravado uma vez por loja; reenvio devolve o resultado guardado sem novo efeito. Aplicação por tipo vazia: os tipos entram nas fases seguintes, e até lá todo evento fica `rejeitado` com o motivo "Tipo de evento desconhecido".
+- Lote com evento de outra loja: 403; sessão sem loja ativa em rota JSON: 409 em vez de redirecionar.
+- `resources/js/fila.ts`: `enviarPendentes` envia a fila da loja ativa em lotes de 100 com o token CSRF e grava o estado devolvido; o layout de operação envia a cada 5 segundos e quando a internet volta.
+
+Testes: `tests/sincronizacao.rs` (CA1 e CA3 estado por evento e rejeitados gravados com motivo; CA2 reenvio com dados diferentes devolve o resultado anterior; CA4 sem sessão 401, sem loja ativa 409, evento de outra loja 403, nada gravado; mesmo UUID em duas lojas não colide; lote inválido 422), `e2e/sincronizacao.spec.ts` (PDV envia a fila e guarda o estado, inclusive no reenvio). Suíte completa passou (46 Rust, 13 de navegador).
+
+Decisões: nenhuma nova.
+
+Dúvidas: nenhuma.
+
 ## 2026-12-07 — Requisito novo: WhatsApp por conexão QR Code (RF-17, D-17)
 
 O que foi feito: o usuário autorizou, só para este item, editar `docs/requisitos.md`, `docs/prd.md`, `docs/arquitetura.md` e `docs/decisoes.md`.

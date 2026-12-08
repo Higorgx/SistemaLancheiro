@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import AvisoAtualizacao from '@/components/AvisoAtualizacao';
 import { PularParaConteudo } from '@/components/ui';
 import { useOnline } from '@/conexao';
-import { usePendentes } from '@/fila';
+import { useEnvioDaFila, usePendentes } from '@/fila';
 
 function vendasASincronizar(quantidade: number) {
     return quantidade === 1 ? '1 venda a sincronizar' : `${quantidade} vendas a sincronizar`;
@@ -44,6 +44,7 @@ export function Trilho({ pendentes }: { pendentes: number }) {
 
 export default function Operacao({ children }: { children: ReactNode }) {
     const pendentes = usePendentes();
+    useEnvioDaFila(usePage().props.auth.loja?.id);
 
     return (
         <div className="flex min-h-dvh flex-col">

@@ -19,6 +19,10 @@ pub async fn exigir_loja(
 
     let Some(loja) = escolhida.and_then(|id| lojas.iter().find(|loja| loja.id == id)) else {
         session.forget(SESSAO_LOJA);
+        // Rotas JSON (sincronização) não seguem redirecionamento: recusam.
+        if request.wants_json() {
+            return Err(laravel::abort(409));
+        }
         return Ok(redirect!(lojas_ativas::index).into_response());
     };
 

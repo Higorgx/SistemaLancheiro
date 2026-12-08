@@ -39,6 +39,13 @@ const TABELAS: &[TabelaDeLoja] = &[
         inserir: "INSERT INTO documentos_impressao (tenant_id, tipo, conteudo, created_at, updated_at)
                   VALUES ($1, 'teste', 'Documento de cruzamento', now(), now())",
     },
+    TabelaDeLoja {
+        nome: "eventos_sincronizacao",
+        inserir: "INSERT INTO eventos_sincronizacao (id, tenant_id, usuario_id, aparelho, sequencia, tipo, dados,
+                      criado_no_aparelho_em, estado, created_at, updated_at)
+                  VALUES (gen_random_uuid(), $1, (SELECT max(id) FROM users), 'caixa-1', 1, 'teste', '{}',
+                      now(), 'rejeitado', now(), now())",
+    },
 ];
 
 async fn preparar_duas_lojas() -> laravel::Result<(i64, i64)> {
