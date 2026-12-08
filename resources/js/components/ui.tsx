@@ -8,6 +8,7 @@ import {
     type ButtonHTMLAttributes,
     type InputHTMLAttributes,
     type ReactNode,
+    type Ref,
 } from 'react';
 
 import { reais } from '@/formatos';
@@ -51,6 +52,7 @@ export function Botao({ variante = 'secundario', atalho, className = '', childre
 }
 
 interface CampoProps extends InputHTMLAttributes<HTMLInputElement> {
+    ref?: Ref<HTMLInputElement>;
     rotulo: string;
     ajuda?: string;
     erro?: string;

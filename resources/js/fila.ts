@@ -202,8 +202,17 @@ export function pendentesAgora(): number {
     return pendentes;
 }
 
+/** Venda e pagamento dela são uma venda a sincronizar: o pagamento só conta sozinho se a venda já subiu. */
+export function contarPendentes(lista: EventoLocal[]): number {
+    const vendas = new Set(lista.filter((evento) => evento.tipo === 'venda_criada').map((evento) => evento.id));
+    return lista.filter(
+        (evento) =>
+            evento.tipo !== 'pagamento_registrado' || !vendas.has((evento.dados as { venda?: string }).venda ?? ''),
+    ).length;
+}
+
 export async function atualizarPendentes(): Promise<number> {
-    const contagem = sessaoAtual ? (await pendentesDa(sessaoAtual)).length : 0;
+    const contagem = sessaoAtual ? contarPendentes(await pendentesDa(sessaoAtual)) : 0;
     if (contagem !== pendentes) {
         pendentes = contagem;
         ouvintes.forEach((avisar) => avisar());

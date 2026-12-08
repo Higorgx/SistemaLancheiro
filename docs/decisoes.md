@@ -532,3 +532,20 @@ Alternativas:
 
 Afeta comportamento visível? Sim: item Caixa no menu e "caixa XXXX" no trilho.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+
+## D-35 [A] Recebimento no PDV: venda e pagamento em eventos separados, venda pendente até quitar
+Contexto: a H38 pede pagamento misto, troco, cartão sem TEF e "pagamento parcial deixa a venda pendente até completar ou cancelar". O PDV já confirma a venda pela fila (D-33), e a venda precisa ser recebida também sem internet.
+
+Decisão:
+- O pagamento é um evento próprio, `pagamento_registrado`, com uma ou mais partes (dinheiro com valor recebido; cartão com crédito ou débito e bandeira digitados). Entra no caixa aberto do aparelho do evento.
+- A venda tem situação: `pendente` até as partes somarem o total, então `paga`. Pagamento que passa do total é rejeitado; só o dinheiro pode passar do que falta, e a diferença é o troco.
+- No PDV, F9 abre o painel de pagamento no lugar da grade, com o dinheiro exato já preenchido; F9 de novo lança o valor e conclui. F2 e F3 escolhem a forma. Enquanto não cobre o total, o pedido fica aberto, mostrando o que falta; "Cancelar pedido" descarta tudo. Ao concluir, o aparelho grava a venda e o pagamento juntos.
+- O PDV só recebe no aparelho com caixa aberto (a página traz os aparelhos com caixa aberto).
+- No trilho, venda e pagamento da mesma venda contam como uma venda a sincronizar.
+
+Alternativas:
+- Pagamento dentro do evento `venda_criada`: não permitiria completar um pagamento parcial depois.
+- Gravar cada parte assim que é lançada no PDV: um pedido cancelado deixaria pagamento sem venda.
+
+Afeta comportamento visível? Sim: painel de pagamento, troco no aviso "Pedido X recebido. Troco: R$ Y." e "Receber" travado sem caixa aberto.
+Data: 2026-12-08. Registrada por: agente, em modo autônomo.

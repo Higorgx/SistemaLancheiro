@@ -2,7 +2,7 @@
 
 import { expect, test, type Page } from '@playwright/test';
 
-import { entrar, sessaoDaPagina, USUARIOS } from './ajuda';
+import { abrirCaixa, entrar, receberEmDinheiro, sessaoDaPagina, USUARIOS } from './ajuda';
 
 test('H31: busca e categorias filtram o catálogo guardado no aparelho; produto simples entra na comanda e indisponível fica desativado', async ({
     page,
@@ -137,6 +137,7 @@ test('H33: confirmar grava a venda no aparelho com UUID e número do aparelho, e
     context,
 }) => {
     await entrar(page, USUARIOS.vendedorZe);
+    await abrirCaixa(page);
     await page.goto('/pdv');
     const produtos = page.getByRole('list', { name: 'Produtos' });
     await expect(produtos.getByRole('button', { name: /^Refrigerante lata/ })).toBeVisible();
@@ -146,9 +147,9 @@ test('H33: confirmar grava a venda no aparelho com UUID e número do aparelho, e
     await context.setOffline(true);
     await produtos.getByRole('button', { name: /^Refrigerante lata/ }).click();
     await produtos.getByRole('button', { name: /^Pudim/ }).click();
-    await page.getByRole('button', { name: 'F9 Receber R$ 17,00' }).click();
+    await receberEmDinheiro(page, 'R$ 17,00');
     await expect(
-        page.getByRole('region', { name: /^Avisos/ }).getByText(/^Pedido [0-9A-F]{4}-\d{4} confirmado\.$/),
+        page.getByRole('region', { name: /^Avisos/ }).getByText(/^Pedido [0-9A-F]{4}-\d{4} recebido\.$/),
     ).toBeVisible();
     await expect(
         page.getByRole('region', { name: 'Pedido em aberto' }).getByText('Nenhum item no pedido.'),
@@ -177,6 +178,7 @@ test('H34: a cozinha, no tema escuro, mostra os pedidos do mais antigo para o ma
     page,
 }) => {
     await entrar(page, USUARIOS.vendedorZe);
+    await abrirCaixa(page);
     await page.goto('/pdv');
     const produtos = page.getByRole('list', { name: 'Produtos' });
     const avisos = page.getByRole('region', { name: /^Avisos/ });
@@ -193,8 +195,8 @@ test('H34: a cozinha, no tema escuro, mostra os pedidos do mais antigo para o ma
             await pedido.getByRole('textbox', { name: `Observação de ${produto}` }).fill(observacao);
             await page.keyboard.press('Enter');
         }
-        await page.getByRole('button', { name: /^F9 Receber/ }).click();
-        const aviso = avisos.getByText(/^Pedido [0-9A-F]{4}-\d{4} confirmado\.$/).last();
+        await receberEmDinheiro(page);
+        const aviso = avisos.getByText(/^Pedido [0-9A-F]{4}-\d{4} recebido\.$/).last();
         await expect(aviso).toBeVisible();
         numeros.push((await aviso.textContent())!.match(/[0-9A-F]{4}-\d{4}/)![0]);
         await avisos.getByRole('button', { name: 'Dispensar aviso' }).last().click();
@@ -241,6 +243,7 @@ test('H35 CA1: produto que fica indisponível depois de carregado não entra, e 
     test.setTimeout(90_000);
     await page.clock.install();
     await entrar(page, USUARIOS.vendedorZe);
+    await abrirCaixa(page);
     await page.goto('/pdv');
     const produtos = page.getByRole('list', { name: 'Produtos' });
     const pedido = page.getByRole('region', { name: 'Pedido em aberto' });
@@ -267,9 +270,9 @@ test('H35 CA1: produto que fica indisponível depois de carregado não entra, e 
         await expect(page.getByRole('button', { name: /^F9 Receber/ })).toBeDisabled();
 
         await pedido.getByRole('button', { name: 'Tirar Onion rings' }).click();
-        await page.getByRole('button', { name: 'F9 Receber R$ 7,00' }).click();
+        await receberEmDinheiro(page, 'R$ 7,00');
         await expect(
-            page.getByRole('region', { name: /^Avisos/ }).getByText(/^Pedido [0-9A-F]{4}-\d{4} confirmado\.$/),
+            page.getByRole('region', { name: /^Avisos/ }).getByText(/^Pedido [0-9A-F]{4}-\d{4} recebido\.$/),
         ).toBeVisible();
     } finally {
         await disponibilidade(dono, 'Onion rings', true);
@@ -279,17 +282,16 @@ test('H35 CA1: produto que fica indisponível depois de carregado não entra, e 
 
 test('H35 CA2: venda simples em menos de 10 s e venda típica em menos de 20 s', async ({ page }) => {
     await entrar(page, USUARIOS.vendedorZe);
+    await abrirCaixa(page);
     await page.goto('/pdv');
     const produtos = page.getByRole('list', { name: 'Produtos' });
-    const confirmado = page
-        .getByRole('region', { name: /^Avisos/ })
-        .getByText(/^Pedido [0-9A-F]{4}-\d{4} confirmado\.$/);
+    const confirmado = page.getByRole('region', { name: /^Avisos/ }).getByText(/^Pedido [0-9A-F]{4}-\d{4} recebido\.$/);
     await expect(produtos.getByRole('button', { name: /^Refrigerante lata/ })).toBeVisible();
 
     // Simples: 1 item sem adicional, do primeiro toque até o pedido confirmado.
     let inicio = Date.now();
     await produtos.getByRole('button', { name: /^Refrigerante lata/ }).click();
-    await page.getByRole('button', { name: 'F9 Receber R$ 7,00' }).click();
+    await receberEmDinheiro(page, 'R$ 7,00');
     await expect(confirmado.last()).toBeVisible();
     const simples = Date.now() - inicio;
     expect(simples).toBeLessThan(10_000);
@@ -307,7 +309,7 @@ test('H35 CA2: venda simples em menos de 10 s e venda típica em menos de 20 s',
     await painel.getByRole('button', { name: 'Adicionar R$ 32,00' }).click();
     await produtos.getByRole('button', { name: /^Batata frita/ }).click();
     await produtos.getByRole('button', { name: /^Refrigerante lata/ }).click();
-    await page.getByRole('button', { name: 'F9 Receber R$ 61,00' }).click();
+    await receberEmDinheiro(page, 'R$ 61,00');
     await expect(confirmado.last()).toBeVisible();
     const tipica = Date.now() - inicio;
     expect(tipica).toBeLessThan(20_000);

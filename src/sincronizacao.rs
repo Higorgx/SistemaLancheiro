@@ -48,7 +48,7 @@ pub struct ResultadoDoEvento {
 }
 
 /// Aplica o efeito do evento na mesma transação. Os outros tipos entram nas fases seguintes
-/// (`pagamento_registrado`, `impressao_solicitada`). `Ok(Err(motivo))` rejeita.
+/// (`impressao_solicitada`). `Ok(Err(motivo))` rejeita.
 async fn aplicar(
     tx: &mut AnyTransaction<'_>,
     evento: &EventoDoAparelho,
@@ -57,11 +57,13 @@ async fn aplicar(
 ) -> laravel::Result<Result<(), String>> {
     match evento.tipo.as_str() {
         "venda_criada" => crate::vendas::criar(tx, evento, usuario_id).await,
-        // O lote exige quem vende; o movimento exige também quem opera caixa (o perfil é editável).
-        "movimento_caixa" if !permissoes.contains(&Permissao::CaixaOperar) => {
+        // O lote exige quem vende; movimento e recebimento exigem também quem opera caixa (o perfil é
+        // editável).
+        "movimento_caixa" | "pagamento_registrado" if !permissoes.contains(&Permissao::CaixaOperar) => {
             Ok(Err("Sem permissão para operar caixa.".to_string()))
         }
         "movimento_caixa" => crate::caixa::movimentar(tx, evento, usuario_id).await,
+        "pagamento_registrado" => crate::pagamentos::registrar(tx, evento, usuario_id).await,
         tipo => Ok(Err(format!("Tipo de evento desconhecido: {tipo}"))),
     }
 }

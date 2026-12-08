@@ -50,7 +50,7 @@ pub struct ItemConferido {
     pub inclui: Vec<String>,
 }
 
-fn reais(centavos: i64) -> String {
+pub fn reais(centavos: i64) -> String {
     format!("R$ {},{:02}", centavos / 100, centavos % 100)
 }
 

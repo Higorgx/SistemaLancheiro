@@ -1,15 +1,24 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { MessageSquare, Search, X } from 'lucide-react';
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { semAcento, useCatalogo, type Catalogo, type Produto } from '@/catalogo';
 import { useTelaLarga } from '@/components/navegacao';
 import { gruposDe, itensFixos, PainelDeOpcoes, type Escolha, type ItemMontado } from '@/components/painel-de-opcoes';
+import {
+    PainelDePagamento,
+    parteEmDinheiro,
+    somaDasPartes,
+    trocoDasPartes,
+    type Forma,
+    type Parte,
+} from '@/components/painel-de-pagamento';
 import { avisar } from '@/components/retorno';
 import { Botao, Carregando, Comanda, NumeroAnimado, Selo, Vazio } from '@/components/ui';
 import { prefixoDoAparelho, proximaSequencia, registrarEvento } from '@/fila';
-import { reais } from '@/formatos';
+import { dinheiro, reais } from '@/formatos';
 import { naOperacao } from '@/layouts/Operacao';
+import { centavos } from '@/pages/Produtos/Index';
 
 export interface ItemDoPedido {
     chave: number;
@@ -152,7 +161,7 @@ function BotaoDoProduto({ produto, aoTocar }: { produto: Produto; aoTocar: () =>
     );
 }
 
-export default function PDV() {
+export default function PDV({ caixas_abertos }: { caixas_abertos: string[] }) {
     const busca = useId();
     const larga = useTelaLarga();
     const { props } = usePage();
@@ -179,6 +188,19 @@ export default function PDV() {
     );
 
     const [montando, setMontando] = useState<Produto | null>(null);
+
+    // Pagamento (H38): partes lançadas no painel; o pedido fica pendente até cobrir o total ou ser
+    // cancelado (RF-10 CA4). Mudou o pedido, o pagamento recomeça.
+    const [aparelho] = useState(prefixoDoAparelho);
+    const caixaAberto = caixas_abertos.includes(aparelho);
+    const [pagando, setPagando] = useState<Forma | null>(null);
+    const [partes, setPartes] = useState<Parte[]>([]);
+    const [recebido, setRecebido] = useState('');
+    useEffect(() => {
+        setPartes([]);
+        setPagando(null);
+    }, [total]);
+    const falta = total - somaDasPartes(partes);
 
     function colocar(montado: ItemMontado) {
         // O catálogo pode ter mudado com o painel aberto: produto que ficou indisponível não entra.
@@ -214,9 +236,48 @@ export default function PDV() {
     }
 
     const [confirmando, setConfirmando] = useState(false);
+    const podeReceber = conferidos.length > 0 && !temIndisponivel && caixaAberto && !confirmando;
 
-    /** Grava a venda no aparelho primeiro e enfileira `venda_criada` (H33 CA1, D-07). */
-    async function confirmar() {
+    function abrirPagamento(forma: Forma) {
+        if (!podeReceber) return;
+        setMontando(null);
+        setPagando(forma);
+        if (forma === 'dinheiro') setRecebido(dinheiro(falta));
+    }
+
+    /** F9: lança o dinheiro digitado e conclui quando o pagamento cobre o total. */
+    function receber() {
+        if (!podeReceber) return;
+        if (pagando === null) return abrirPagamento('dinheiro');
+        const valor = pagando === 'dinheiro' && falta > 0 ? centavos(recebido) : null;
+        const finais = valor ? [...partes, parteEmDinheiro(valor, falta)] : partes;
+        if (somaDasPartes(finais) < total) {
+            setPartes(finais);
+            setRecebido(dinheiro(total - somaDasPartes(finais)));
+            return;
+        }
+        void confirmar(finais);
+    }
+
+    const atalhos = useRef({ abrirPagamento, receber });
+    atalhos.current = { abrirPagamento, receber };
+    useEffect(() => {
+        const teclar = (evento: KeyboardEvent) => {
+            const acao = {
+                F2: () => atalhos.current.abrirPagamento('dinheiro'),
+                F3: () => atalhos.current.abrirPagamento('cartao'),
+                F9: () => atalhos.current.receber(),
+            }[evento.key];
+            if (!acao) return;
+            evento.preventDefault();
+            acao();
+        };
+        window.addEventListener('keydown', teclar);
+        return () => window.removeEventListener('keydown', teclar);
+    }, []);
+
+    /** Grava a venda e o pagamento no aparelho primeiro e enfileira os dois eventos (H33 CA1, H38, D-07). */
+    async function confirmar(pagas: Parte[]) {
         const loja = props.auth.loja?.id;
         const usuario = props.auth.usuario?.id;
         if (
@@ -231,10 +292,10 @@ export default function PDV() {
         setConfirmando(true);
         try {
             const sequencia = proximaSequencia();
-            const aparelho = prefixoDoAparelho();
             const numero = `${aparelho}-${String(sequencia).padStart(4, '0')}`;
+            const venda = crypto.randomUUID();
             await registrarEvento({
-                id: crypto.randomUUID(),
+                id: venda,
                 loja,
                 usuario,
                 tipo: 'venda_criada',
@@ -255,8 +316,22 @@ export default function PDV() {
                     })),
                 },
             });
+            await registrarEvento({
+                id: crypto.randomUUID(),
+                loja,
+                usuario,
+                tipo: 'pagamento_registrado',
+                aparelho,
+                sequencia: proximaSequencia(),
+                estado: 'pendente',
+                criado_em: new Date().toISOString(),
+                dados: { venda, partes: pagas },
+            });
+            const troco = trocoDasPartes(pagas);
             setItens([]);
-            avisar(`Pedido ${numero} confirmado.`);
+            setPartes([]);
+            setPagando(null);
+            avisar(`Pedido ${numero} recebido.${troco > 0 ? ` Troco: ${reais(troco)}.` : ''}`);
         } catch {
             avisar('Não deu para gravar o pedido neste aparelho. Tente de novo.', 'erro');
         } finally {
@@ -305,7 +380,21 @@ export default function PDV() {
                             />
                         </div>
                     </div>
-                    {catalogo !== null && montando !== null ? (
+                    {pagando !== null ? (
+                        <PainelDePagamento
+                            total={total}
+                            partes={partes}
+                            forma={pagando}
+                            recebido={recebido}
+                            aoMudarRecebido={setRecebido}
+                            aoTrocarForma={(forma) => abrirPagamento(forma)}
+                            aoMudarPartes={(novas) => {
+                                setPartes(novas);
+                                setRecebido(dinheiro(total - somaDasPartes(novas)));
+                            }}
+                            aoVoltar={() => setPagando(null)}
+                        />
+                    ) : catalogo !== null && montando !== null ? (
                         <PainelDeOpcoes
                             key={montando.id}
                             catalogo={catalogo}
@@ -396,13 +485,31 @@ export default function PDV() {
                             Tire os itens indisponíveis para receber.
                         </p>
                     )}
+                    {!caixaAberto && itens.length > 0 && (
+                        <p role="alert" className="font-semibold text-ketchup">
+                            Abra o caixa deste aparelho para receber.{' '}
+                            <Link href="/caixa" className="underline">
+                                Abrir caixa
+                            </Link>
+                        </p>
+                    )}
                 </Comanda>
             </div>
             <footer className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-linha bg-papel px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6">
-                <Botao atalho="F2" className="min-h-14" disabled>
+                <Botao
+                    atalho="F2"
+                    className="min-h-14"
+                    disabled={!podeReceber}
+                    onClick={() => abrirPagamento('dinheiro')}
+                >
                     Dinheiro
                 </Botao>
-                <Botao atalho="F3" className="min-h-14" disabled>
+                <Botao
+                    atalho="F3"
+                    className="min-h-14"
+                    disabled={!podeReceber}
+                    onClick={() => abrirPagamento('cartao')}
+                >
                     Cartão
                 </Botao>
                 <Botao atalho="F4" className="min-h-14" disabled>
@@ -412,7 +519,11 @@ export default function PDV() {
                     variante="destrutivo"
                     className="min-h-14"
                     disabled={itens.length === 0}
-                    onClick={() => setItens([])}
+                    onClick={() => {
+                        setItens([]);
+                        setPartes([]);
+                        setPagando(null);
+                    }}
                 >
                     Cancelar pedido
                 </Botao>
@@ -420,8 +531,8 @@ export default function PDV() {
                     variante="principal"
                     atalho="F9"
                     className="min-h-14 md:ml-auto"
-                    disabled={conferidos.length === 0 || temIndisponivel || confirmando}
-                    onClick={() => void confirmar()}
+                    disabled={!podeReceber}
+                    onClick={receber}
                 >
                     Receber {reais(total)}
                 </Botao>

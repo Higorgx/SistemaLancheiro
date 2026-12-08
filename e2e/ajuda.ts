@@ -79,3 +79,23 @@ export async function gravarPendente(page: Page, evento: Record<string, unknown>
     );
     return completo;
 }
+
+/** Abre o caixa deste aparelho (H36), se ainda não estiver aberto. */
+export async function abrirCaixa(page: Page) {
+    await page.goto('/caixa');
+    await expect(page.getByRole('heading', { level: 1, name: 'Caixa' })).toBeVisible();
+    const abrir = page.getByRole('button', { name: 'Abrir caixa' });
+    if (await abrir.isVisible()) {
+        await page.getByLabel('Valor inicial (R$)').fill('0');
+        await abrir.click();
+    }
+    await expect(page.getByRole('region', { name: 'Caixa deste aparelho' })).toBeVisible();
+}
+
+/** Recebe o pedido em dinheiro no valor exato: F9 abre o pagamento e F9 de novo conclui (H38). */
+export async function receberEmDinheiro(page: Page, total: string | RegExp = /^F9 Receber/) {
+    const receber = page.getByRole('button', { name: typeof total === 'string' ? `F9 Receber ${total}` : total });
+    await receber.click();
+    await expect(page.getByRole('region', { name: 'Pagamento' })).toBeVisible();
+    await receber.click();
+}

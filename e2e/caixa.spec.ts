@@ -2,7 +2,7 @@
 
 import { expect, test } from '@playwright/test';
 
-import { entrar, USUARIOS } from './ajuda';
+import { abrirCaixa, entrar, USUARIOS } from './ajuda';
 
 test('H36: abre o caixa deste aparelho com o valor inicial; sem internet não abre', async ({ page, context }) => {
     await entrar(page, USUARIOS.gerenteZe);
@@ -57,4 +57,72 @@ test('H37: sangria sem internet fica no aparelho e sobe quando a conexão volta;
     await formulario.getByLabel('Valor (R$)').fill('20,00');
     await formulario.getByRole('button', { name: 'Registrar suprimento' }).click();
     await expect(formulario.getByText('Informe o motivo.')).toBeVisible();
+});
+
+test('H38: recebe pelo teclado em cartão e dinheiro, mostra o troco; sem caixa aberto não recebe', async ({ page }) => {
+    await entrar(page, USUARIOS.gerenteZe);
+    await page.goto('/pdv');
+    const produtos = page.getByRole('list', { name: 'Produtos' });
+    const pedido = page.getByRole('region', { name: 'Pedido em aberto' });
+
+    // Sem caixa aberto neste aparelho, o pedido não é recebido.
+    await produtos.getByRole('button', { name: /^Refrigerante lata/ }).click();
+    await expect(pedido.getByRole('alert')).toHaveText('Abra o caixa deste aparelho para receber. Abrir caixa');
+    await expect(page.getByRole('button', { name: /^F9 Receber/ })).toBeDisabled();
+
+    await abrirCaixa(page);
+    await page.goto('/pdv');
+    await produtos.getByRole('button', { name: /^Refrigerante lata/ }).click();
+    await produtos.getByRole('button', { name: /^Pudim/ }).click();
+    await expect(page.getByRole('button', { name: 'F9 Receber R$ 17,00' })).toBeEnabled();
+
+    // F3: parte no cartão de crédito, digitada no teclado numérico. O pedido fica pendente com o que falta.
+    await page.keyboard.press('F3');
+    const pagamento = page.getByRole('region', { name: 'Pagamento' });
+    await expect(pagamento.getByRole('button', { name: 'F3 Cartão' })).toHaveAttribute('aria-pressed', 'true');
+    await pagamento.getByRole('radio', { name: 'Crédito' }).check();
+    await pagamento.getByLabel('Bandeira').selectOption('Elo');
+    const valorNoCartao = pagamento.getByLabel('Valor no cartão (R$)');
+    await valorNoCartao.fill('');
+    await valorNoCartao.pressSequentially('10,00');
+    await valorNoCartao.press('Enter');
+    await expect(pagamento.getByRole('list', { name: 'Partes do pagamento' })).toContainText('Cartão de crédito Elo');
+    await expect(pagamento).toContainText('FaltaR$ 7,00');
+
+    // F2: dinheiro; o cliente entrega 20,00 e o F9 conclui com o troco.
+    await page.keyboard.press('F2');
+    const recebido = pagamento.getByLabel('Valor recebido em dinheiro (R$)');
+    await expect(recebido).toHaveValue('7,00');
+    await recebido.fill('');
+    await recebido.pressSequentially('20');
+    await page.keyboard.press('F9');
+    await expect(
+        page
+            .getByRole('region', { name: /^Avisos/ })
+            .getByText(/^Pedido [0-9A-F]{4}-\d{4} recebido\. Troco: R\$ 13,00\.$/),
+    ).toBeVisible();
+    await expect(pedido.getByText('Nenhum item no pedido.')).toBeVisible();
+    await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('0 vendas a sincronizar', {
+        timeout: 15_000,
+    });
+
+    // O servidor aceitou a venda e o pagamento.
+    const estados = await page.evaluate(
+        () =>
+            new Promise<string[]>((resolver) => {
+                const banco = indexedDB.open('lancheiro', 1);
+                banco.onsuccess = () => {
+                    const todos = banco.result.transaction('eventos').objectStore('eventos').getAll();
+                    todos.onsuccess = () => {
+                        banco.result.close();
+                        resolver(
+                            todos.result
+                                .filter((evento) => ['venda_criada', 'pagamento_registrado'].includes(evento.tipo))
+                                .map((evento) => `${evento.tipo}:${evento.estado}`),
+                        );
+                    };
+                };
+            }),
+    );
+    expect(estados.sort()).toEqual(['pagamento_registrado:confirmado', 'venda_criada:confirmado']);
 });
