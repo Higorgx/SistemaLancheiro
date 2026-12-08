@@ -84,6 +84,10 @@ test('a falha de impressão avisa no PDV e volta para a fila com "Tentar de novo
     await page.goto('/impressoras');
     await page.getByRole('button', { name: `Revogar ${nome}` }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Revogar agente' }).click();
+    // Com a confirmação aberta o resto da página fica oculto; o aviso marca a volta do servidor.
+    await expect(
+        page.getByText('Agente revogado. Para voltar a imprimir, gere um novo código.', { exact: true }),
+    ).toBeVisible();
     await expect(page.getByRole('button', { name: `Revogar ${nome}` })).toHaveCount(0);
     expect((await page.request.get('/agente/documentos', { headers: agente })).status()).toBe(401);
 });
