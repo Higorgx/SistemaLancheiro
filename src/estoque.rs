@@ -103,6 +103,50 @@ pub async fn baixar_venda(
     Ok(())
 }
 
+/// Insumo que falta para um pedido: quanto o pedido gasta além do saldo.
+#[derive(Debug, serde::Serialize, db::FromRow)]
+pub struct Falta {
+    pub insumo: String,
+    pub unidade: String,
+    pub falta_milesimos: i64,
+}
+
+/// O que falta no estoque para um pedido ainda não vendido (H58), pela mesma ficha da baixa
+/// (`baixar_venda`). `pedido` é JSON: `[{"produto_id", "quantidade", "opcoes": [id]}]`.
+pub async fn faltas(tx: &mut AnyTransaction<'_>, pedido: &str) -> laravel::Result<Vec<Falta>> {
+    db::query!(
+        tx,
+        "WITH pedido AS (
+             SELECT (e ->> 'produto_id')::bigint AS produto_id, (e ->> 'quantidade')::int AS quantidade,
+                    coalesce(e -> 'opcoes', '[]'::jsonb) AS opcoes
+             FROM jsonb_array_elements({pedido}::jsonb) e
+         ), precisa AS (
+             SELECT f.insumo_id, sum(f.quantidade * f.vezes * p.quantidade) AS total
+             FROM pedido p
+             CROSS JOIN LATERAL (
+                 SELECT insumo_id, quantidade, 1 AS vezes FROM itens_da_ficha WHERE produto_id = p.produto_id
+                 UNION ALL
+                 SELECT f.insumo_id, f.quantidade, c.quantidade FROM itens_do_combo c
+                 JOIN itens_da_ficha f ON f.produto_id = c.produto_id WHERE c.combo_id = p.produto_id
+                 UNION ALL
+                 SELECT f.insumo_id, f.quantidade, 1 FROM jsonb_array_elements_text(p.opcoes) AS e (id)
+                 JOIN itens_da_ficha f ON f.opcao_id = e.id::bigint
+                 UNION ALL
+                 SELECT f.insumo_id, f.quantidade, 1 FROM jsonb_array_elements_text(p.opcoes) AS e (id)
+                 JOIN opcoes o ON o.id = e.id::bigint
+                 JOIN itens_da_ficha f ON f.produto_id = o.produto_id
+             ) f
+             GROUP BY f.insumo_id
+         )
+         SELECT s.nome AS insumo, s.unidade, ((x.total - s.saldo) * 1000)::bigint AS falta_milesimos
+         FROM precisa x JOIN insumos s ON s.id = x.insumo_id
+         WHERE x.total > s.saldo
+         ORDER BY lower(s.nome)"
+    )
+    .select_as::<Falta>()
+    .await
+}
+
 /// Devolve ao estoque o que a venda baixou, na proporção das unidades revertidas de cada item
 /// (RF-24 CA4): `itens` traz (item, unidades revertidas). Usa a baixa gravada, não a ficha de agora.
 pub async fn reverter_venda(

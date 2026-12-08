@@ -813,3 +813,18 @@ Alternativas:
 - Diferença contra o saldo da abertura: ignora o que se movimentou durante a contagem e ajustaria errado.
 
 Afeta comportamento visível? Sim: tela Inventário no grupo Estoque.
+
+## D-52 [A] Estoque mínimo e estoque insuficiente
+Contexto: a H58 (RF-13 CA5 e erro) pede alerta visível na retaguarda quando o saldo fica abaixo do mínimo e que a configuração da loja escolha bloquear ou avisar quando o estoque é insuficiente em venda com internet. A arquitetura (8.6) diz que a venda sem internet nunca é bloqueada.
+
+Decisão:
+- Alerta de mínimo: aviso "Abaixo do mínimo" na tela Insumos (saldo de zero até abaixo do mínimo; o negativo já aparece como estoque insuficiente, D-49) e, no Painel, a contagem de insumos abaixo do mínimo ou em falta para quem tem `estoque_ver`.
+- A regra fica em `configuracoes_loja.estoque_insuficiente` (avisar ou bloquear), começa em avisar e só o Proprietário muda, por ser configuração da loja (RN-14). Gerente e contador veem a regra na tela Insumos.
+- A conferência acontece no PDV, antes de abrir o pagamento, quando o aparelho está com internet (`POST /estoque/conferencia`, pela mesma ficha da baixa). Bloquear: o pagamento não abre e o PDV diz o que falta. Avisar: o PDV diz o que falta e o pagamento abre. Sem internet ou se a conferência falhar, a venda segue.
+- O servidor nunca recusa `venda_criada` por estoque: o evento pode ter sido gravado sem internet e recusá-lo deixaria a venda em conflito.
+
+Alternativas:
+- Recusar no servidor a venda sem estoque: quebraria a regra da arquitetura para a venda feita sem internet, que chega pelo mesmo evento.
+- Gerente mudando a regra: o RF-13 fala em configuração da loja, que a RN-14 reserva ao Proprietário.
+
+Afeta comportamento visível? Sim: avisos na tela Insumos e no Painel, seção "Venda sem estoque" e mensagem no PDV.

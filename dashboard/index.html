@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 15:07",
+  "atualizado_em": "08/12/2026 às 15:15",
   "agora": {
-    "titulo": "55 de 97 histórias feitas (57%), mais a H42 parcial. Sem as fases que esperam você: 55 de 84 (65%).",
-    "resumo": "Fase 8 quase no fim: insumos e ficha técnica, fornecedores, compras com custo médio, baixa pela ficha na venda, perdas e ajustes e, na H57, inventário com contagem salva aos poucos, diferença por item e ajuste ao concluir. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: H58, estoque mínimo e estoque insuficiente."
+    "titulo": "56 de 97 histórias feitas (58%), mais a H42 parcial. Sem as fases que esperam você: 56 de 84 (67%).",
+    "resumo": "Fase 8 com as sete histórias feitas: insumos e ficha técnica, fornecedores, compras com custo médio, baixa pela ficha na venda, perdas e ajustes, inventário e, na H58, alerta de estoque mínimo e a escolha da loja entre avisar ou bloquear a venda com internet sem estoque. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: fechamento da Fase 8 (suíte completa, revisão e tag)."
   },
   "etapas": [
     {
@@ -51,7 +51,7 @@
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 7 fechadas; Fase 8 em andamento, uma história por commit.",
+    "apoio": "Fases 0 a 7 fechadas; Fase 8 com as histórias feitas, em fechamento.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -357,6 +357,11 @@
         "nome": "H57 Inventário",
         "estado": "feita",
         "detalhe": "Tela Inventário no grupo Estoque: abre com todos os insumos, a contagem é salva aos poucos e, ao concluir, a diferença de cada item contado ajusta o saldo (D-51)."
+      },
+      {
+        "nome": "H58 Estoque mínimo e estoque insuficiente",
+        "estado": "feita",
+        "detalhe": "Aviso de mínimo na tela Insumos e no Painel; a dona escolhe avisar ou bloquear; com internet, o PDV confere o estoque antes de receber; sem internet a venda sempre segue (D-52)."
       }
     ]
   },
@@ -542,12 +547,12 @@
     {
       "id": "RF-12",
       "nome": "Cadastrar produtos e fornecedores",
-      "estado": "andamento"
+      "estado": "feito"
     },
     {
       "id": "RF-13",
       "nome": "Controlar estoque",
-      "estado": "andamento"
+      "estado": "feito"
     },
     {
       "id": "RF-14",
@@ -916,9 +921,19 @@
       "nome": "Inventário",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]: um aberto por loja; diferença contra o saldo da conclusão; insumo não contado não muda; contador só consulta."
+    },
+    {
+      "id": "D-52",
+      "nome": "Estoque mínimo e estoque insuficiente",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: só o Proprietário muda a regra; a conferência é do PDV antes de receber, com internet; o servidor nunca recusa a venda da fila por estoque."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 15:15",
+      "o_que": "H58 feita: alerta de mínimo e regra avisar ou bloquear. Fase 8 vai para o fechamento."
+    },
     {
       "quando": "08/12 15:07",
       "o_que": "H57 feita: inventário com contagem, diferença e ajuste."

@@ -243,3 +243,60 @@ test('H57: a dona conta o estoque, vê a diferença e conclui o inventário', as
     await expect(lista.filter({ hasText: 'Pão' })).toContainText('Saldo12 un');
     await expect(lista.filter({ hasText: 'Queijo' })).toContainText('Saldo0 kg');
 });
+
+test('H58: mínimo avisa na retaguarda e a loja escolhe bloquear ou avisar a venda sem estoque', async ({ page }) => {
+    await lojaPropria(page);
+    await page.goto('/insumos');
+    const novo = page.getByRole('region', { name: 'Novo insumo' });
+    await novo.getByLabel('Nome').fill('Lata');
+    await novo.getByLabel('Unidade').selectOption('un');
+    await novo.getByLabel('Estoque mínimo').fill('5');
+    await novo.getByRole('button', { name: 'Cadastrar insumo' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Abaixo do mínimo' })).toContainText('Lata (0 un de 5 un)');
+    await page.goto('/');
+    await expect(page.getByText('1 insumo abaixo do mínimo.')).toBeVisible();
+
+    await page.goto('/produtos');
+    await page
+        .getByRole('link', { name: /^Refrigerante lata/ })
+        .first()
+        .click();
+    const ficha = page.getByRole('form', { name: 'Ficha técnica de Refrigerante lata' });
+    await ficha.getByRole('button', { name: 'Adicionar insumo' }).click();
+    await ficha.getByLabel('Quantidade do insumo 1 (un)').fill('1');
+    await ficha.getByRole('button', { name: 'Salvar ficha' }).click();
+    await expect(page.getByText('Ficha técnica salva.', { exact: true })).toBeVisible();
+
+    await page.goto('/insumos');
+    const regra = page.getByRole('region', { name: 'Venda sem estoque' });
+    await regra.getByLabel(/^Bloquear/).check();
+    await regra.getByRole('button', { name: 'Salvar regra' }).click();
+    await expect(page.getByText('Venda com internet sem estoque agora é bloqueada.', { exact: true })).toBeVisible();
+
+    await abrirCaixa(page);
+    await page.goto('/pdv');
+    await page
+        .getByRole('list', { name: 'Produtos' })
+        .getByRole('button', { name: /^Refrigerante lata/ })
+        .click();
+    await page.getByRole('button', { name: /^F2 Dinheiro/ }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Estoque insuficiente' })).toContainText(
+        'Lata (faltam 1 un). A loja não vende sem estoque',
+    );
+    await expect(page.getByRole('region', { name: 'Pagamento' })).toHaveCount(0);
+
+    await page.goto('/insumos');
+    await regra.getByLabel(/^Avisar/).check();
+    await regra.getByRole('button', { name: 'Salvar regra' }).click();
+    await expect(page.getByText('Venda sem estoque agora só avisa.', { exact: true })).toBeVisible();
+    await page.goto('/pdv');
+    await page
+        .getByRole('list', { name: 'Produtos' })
+        .getByRole('button', { name: /^Refrigerante lata/ })
+        .click();
+    await receberEmDinheiro(page, 'R$ 7,00');
+    await expect(page.getByText(/^Pedido .* recebido\./)).toBeVisible();
+    await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('0 vendas a sincronizar');
+    await page.goto('/insumos');
+    await expect(page.getByRole('region', { name: 'Insumos da loja' })).toContainText('Saldo-1 un');
+});

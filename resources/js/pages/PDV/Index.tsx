@@ -17,8 +17,8 @@ import {
 import { FalhasDeImpressao, type DocumentoComFalha } from '@/components/falhas-de-impressao';
 import { avisar } from '@/components/retorno';
 import { Botao, Carregando, Comanda, NumeroAnimado, Selo, Vazio } from '@/components/ui';
-import { prefixoDoAparelho, proximaSequencia, registrarEvento } from '@/fila';
-import { dinheiro, reais, telefone } from '@/formatos';
+import { prefixoDoAparelho, proximaSequencia, registrarEvento, tokenCsrf } from '@/fila';
+import { dinheiro, quantidade, reais, telefone } from '@/formatos';
 import { naOperacao } from '@/layouts/Operacao';
 import { centavos } from '@/pages/Produtos/Index';
 
@@ -258,9 +258,60 @@ export default function PDV({ caixas_abertos, pix, pode_cadastrar_pix, impressoe
 
     const [confirmando, setConfirmando] = useState(false);
     const podeReceber = conferidos.length > 0 && !temIndisponivel && caixaAberto && !confirmando;
+    const [faltaEstoque, setFaltaEstoque] = useState<{ texto: string; bloqueia: boolean } | null>(null);
+    useEffect(() => setFaltaEstoque(null), [itens]);
 
-    function abrirPagamento(forma: Forma) {
+    /**
+     * Com internet, confere o estoque antes de receber (H58): a loja escolhe avisar ou bloquear.
+     * Sem internet ou com erro, a venda segue (arquitetura 8.6). Devolve se pode receber.
+     */
+    async function conferirEstoque(): Promise<boolean> {
+        if (!navigator.onLine) return true;
+        try {
+            const resposta = await fetch('/estoque/conferencia', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-XSRF-TOKEN': tokenCsrf(),
+                },
+                body: JSON.stringify({
+                    itens: conferidos.map((item) => ({
+                        produto_id: item.produto_id,
+                        quantidade: item.quantidade,
+                        opcoes: item.escolhas.map((escolha) => escolha.opcao_id),
+                    })),
+                }),
+            });
+            if (!resposta.ok) return true;
+            const conferencia = (await resposta.json()) as {
+                regra: 'avisar' | 'bloquear';
+                faltas: { insumo: string; unidade: string; falta_milesimos: number }[];
+            };
+            if (conferencia.faltas.length === 0) {
+                setFaltaEstoque(null);
+                return true;
+            }
+            const lista = conferencia.faltas
+                .map((falta) => `${falta.insumo} (faltam ${quantidade(falta.falta_milesimos, falta.unidade)})`)
+                .join(', ');
+            const bloqueia = conferencia.regra === 'bloquear';
+            setFaltaEstoque({
+                texto: bloqueia
+                    ? `Estoque insuficiente: ${lista}. A loja não vende sem estoque; tire o item ou registre a compra.`
+                    : `Estoque insuficiente: ${lista}. A venda segue e o saldo fica negativo.`,
+                bloqueia,
+            });
+            return !bloqueia;
+        } catch {
+            return true;
+        }
+    }
+
+    async function abrirPagamento(forma: Forma) {
         if (!podeReceber || (forma === 'pix' && !pix)) return;
+        if (pagando === null && !(await conferirEstoque())) return;
         setMontando(null);
         setPagando(forma);
         if (forma === 'dinheiro') setRecebido(dinheiro(falta));
@@ -269,7 +320,7 @@ export default function PDV({ caixas_abertos, pix, pode_cadastrar_pix, impressoe
     /** F9: lança o dinheiro digitado e conclui quando o pagamento cobre o total. */
     function receber() {
         if (!podeReceber) return;
-        if (pagando === null) return abrirPagamento('dinheiro');
+        if (pagando === null) return void abrirPagamento('dinheiro');
         const valor = pagando === 'dinheiro' && falta > 0 ? centavos(recebido) : null;
         const finais = valor ? [...partes, parteEmDinheiro(valor, falta)] : partes;
         if (somaDasPartes(finais) < total) {
@@ -298,7 +349,7 @@ export default function PDV({ caixas_abertos, pix, pode_cadastrar_pix, impressoe
             }[evento.key];
             if (!acao) return;
             evento.preventDefault();
-            acao();
+            void acao();
         };
         window.addEventListener('keydown', teclar);
         return () => window.removeEventListener('keydown', teclar);
@@ -538,6 +589,14 @@ export default function PDV({ caixas_abertos, pix, pode_cadastrar_pix, impressoe
                                 ))}
                             </select>
                         </div>
+                    )}
+                    {faltaEstoque && (
+                        <p
+                            role={faltaEstoque.bloqueia ? 'alert' : 'status'}
+                            className={`font-semibold ${faltaEstoque.bloqueia ? 'text-ketchup' : 'text-chapa'}`}
+                        >
+                            {faltaEstoque.texto}
+                        </p>
                     )}
                     {temIndisponivel && (
                         <p role="alert" className="font-semibold text-ketchup">

@@ -1,5 +1,5 @@
 import { Deferred, Head, Link, usePage } from '@inertiajs/react';
-import { CircleCheck, Circle, Download, Printer, ShoppingBasket, TriangleAlert } from 'lucide-react';
+import { CircleCheck, Circle, Download, Package, Printer, ShoppingBasket, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { usePodeAbrir } from '@/components/navegacao';
@@ -19,6 +19,7 @@ interface Situacao {
     produtos: number;
     impressora_configurada: boolean;
     falhas_de_impressao: number;
+    estoque_baixo: number | null;
 }
 
 function Indicador({ rotulo, children }: { rotulo: string; children: ReactNode }) {
@@ -119,6 +120,24 @@ function Avisos({ situacao }: { situacao: Situacao }) {
                         : `${situacao.falhas_de_impressao} comandas não foram impressas.`}
                 </p>
                 <p>Elas continuam na fila e são impressas de novo quando a impressora responder.</p>
+            </Aviso>,
+        );
+    }
+    if (situacao.estoque_baixo) {
+        avisos.push(
+            <Aviso key="estoque" tom="atencao">
+                <p className="flex items-center gap-2 font-bold">
+                    <Package aria-hidden className="size-5" />
+                    {situacao.estoque_baixo === 1
+                        ? '1 insumo abaixo do mínimo.'
+                        : `${situacao.estoque_baixo} insumos abaixo do mínimo.`}
+                </p>
+                <p>
+                    <Link href="/insumos" className="font-semibold underline">
+                        Ver os insumos
+                    </Link>{' '}
+                    e registrar a compra.
+                </p>
             </Aviso>,
         );
     }

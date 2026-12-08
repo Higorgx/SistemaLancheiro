@@ -1,4 +1,4 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, useForm } from '@inertiajs/react';
 
 import { Aviso, Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Vazio } from '@/components/ui';
 import { quantidade, quantidadeNoCampo, reais } from '@/formatos';
@@ -61,16 +61,70 @@ function Editar({ insumo }: { insumo: Insumo }) {
     );
 }
 
+function RegraDeEstoque({ regra, podeConfigurar }: { regra: 'avisar' | 'bloquear'; podeConfigurar: boolean }) {
+    const formulario = useForm({ regra });
+    const textos = {
+        avisar: 'Avisar e vender: o PDV mostra o que falta e a venda segue.',
+        bloquear: 'Bloquear: com internet, o PDV não recebe pedido sem estoque.',
+    } as const;
+    return (
+        <section aria-labelledby="venda-sem-estoque" className="flex max-w-3xl flex-col gap-3">
+            <h2 id="venda-sem-estoque" className="placa text-secao">
+                Venda sem estoque
+            </h2>
+            <p className="text-chapa-suave">Sem internet, a venda sempre segue e a baixa fica negativa.</p>
+            {podeConfigurar ? (
+                <form
+                    onSubmit={(evento) => {
+                        evento.preventDefault();
+                        formulario.put('/regra-de-estoque', { preserveScroll: true });
+                    }}
+                    className="flex flex-col gap-3 bg-papel p-5"
+                >
+                    <fieldset className="flex flex-col gap-2">
+                        <legend className="sr-only">Quando falta estoque em venda com internet</legend>
+                        {(['avisar', 'bloquear'] as const).map((opcao) => (
+                            <label key={opcao} className="flex min-h-11 items-center gap-3">
+                                <input
+                                    type="radio"
+                                    name="regra"
+                                    value={opcao}
+                                    checked={formulario.data.regra === opcao}
+                                    onChange={() => formulario.setData('regra', opcao)}
+                                    className="size-5 accent-azulejo"
+                                />
+                                {textos[opcao]}
+                            </label>
+                        ))}
+                    </fieldset>
+                    <Botao type="submit" className="self-start" disabled={!formulario.isDirty || formulario.processing}>
+                        Salvar regra
+                    </Botao>
+                </form>
+            ) : (
+                <p>{textos[regra]}</p>
+            )}
+        </section>
+    );
+}
+
 export default function Insumos({
     insumos,
     insuficientes,
+    abaixo_do_minimo: abaixoDoMinimo,
+    regra,
     pode_editar: podeEditar,
+    pode_configurar: podeConfigurar,
 }: {
     insumos: Insumo[];
     insuficientes: number[];
+    abaixo_do_minimo: number[];
+    regra: 'avisar' | 'bloquear';
     pode_editar: boolean;
+    pode_configurar: boolean;
 }) {
     const emFalta = insumos.filter((insumo) => insuficientes.includes(insumo.id));
+    const baixos = insumos.filter((insumo) => abaixoDoMinimo.includes(insumo.id));
     return (
         <>
             <Head title="Insumos" />
@@ -85,6 +139,18 @@ export default function Insumos({
                         .map((insumo) => `${insumo.nome} (${quantidade(insumo.saldo_milesimos, insumo.unidade)})`)
                         .join(', ')}
                     . Registre a compra ou ajuste o saldo.
+                </Aviso>
+            )}
+            {baixos.length > 0 && (
+                <Aviso tom="atencao">
+                    <strong>Abaixo do mínimo:</strong>{' '}
+                    {baixos
+                        .map(
+                            (insumo) =>
+                                `${insumo.nome} (${quantidade(insumo.saldo_milesimos, insumo.unidade)} de ${quantidade(insumo.minimo_milesimos, insumo.unidade)})`,
+                        )
+                        .join(', ')}
+                    . Hora de comprar.
                 </Aviso>
             )}
             <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -205,6 +271,7 @@ export default function Insumos({
                     </section>
                 )}
             </div>
+            <RegraDeEstoque regra={regra} podeConfigurar={podeConfigurar} />
         </>
     );
 }

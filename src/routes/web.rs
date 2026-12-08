@@ -4,13 +4,13 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     agentes, ajustes_de_estoque, cadastro, caixas, categorias, chave_pix, clientes, codigos_de_login,
-    codigos_de_pareamento, compras, conclusoes_de_inventario, configuracoes, convites, convites_aceitos,
-    correcoes_de_venda, cozinha, descartes_de_impressao, documentos_ativos, enderecos_de_cliente, estacoes,
-    estacoes_das_categorias, exportacoes_de_cliente, fechamentos_de_caixa, fichas_tecnicas, fornecedores,
+    codigos_de_pareamento, compras, conclusoes_de_inventario, conferencias_de_estoque, configuracoes, convites,
+    convites_aceitos, correcoes_de_venda, cozinha, descartes_de_impressao, documentos_ativos, enderecos_de_cliente,
+    estacoes, estacoes_das_categorias, exportacoes_de_cliente, fechamentos_de_caixa, fichas_tecnicas, fornecedores,
     grupos_de_opcoes, impressoes, impressoes_pix, impressoras, insumos, inventarios, itens_do_combo, lojas,
     lojas_ativas, modelos_aplicados, novas_tentativas_de_impressao, ordem_das_categorias, painel, pdv, pedidos_prontos,
-    perdas, perfis, pontos_de_impressao, produtos, reimpressoes, seguranca, separacao_por_estacao, sessions,
-    sync_catalogo, sync_eventos, usuarios, vendas,
+    perdas, perfis, pontos_de_impressao, produtos, regra_de_estoque, reimpressoes, seguranca, separacao_por_estacao,
+    sessions, sync_catalogo, sync_eventos, usuarios, vendas,
 };
 use crate::http::middleware::exigir_loja;
 
@@ -109,6 +109,8 @@ pub fn routes(route: &mut Router) {
             route.get("/inventarios/{inventario}", inventarios::show);
             route.put("/inventarios/{inventario}", inventarios::update);
             route.post("/inventarios/{inventario}/conclusao", conclusoes_de_inventario::store);
+            route.put("/regra-de-estoque", regra_de_estoque::update);
+            route.post("/estoque/conferencia", conferencias_de_estoque::store);
             route.get("/fornecedores", fornecedores::index);
             route.post("/fornecedores", fornecedores::store);
             route.put("/fornecedores/{fornecedor}", fornecedores::update);

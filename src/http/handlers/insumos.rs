@@ -60,18 +60,25 @@ impl ValidatesRequest for DadosDoInsumo {
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     exigir(usuario.id, Permissao::EstoqueVer).await?;
     let loja = loja_ativa()?;
-    let pode_editar = perfil_na_loja(loja, usuario.id as i64)
+    let permissoes = perfil_na_loja(loja, usuario.id as i64)
         .await?
-        .is_some_and(|perfil| perfil.permissoes().contains(&Permissao::EstoqueEditar));
-    let insumos = em_loja(loja, async |tx| {
-        db::query!(
+        .map(|perfil| perfil.permissoes())
+        .unwrap_or_default();
+    let pode_editar = permissoes.contains(&Permissao::EstoqueEditar);
+    let pode_configurar = permissoes.contains(&Permissao::Configuracao);
+    let (insumos, regra) = em_loja(loja, async |tx| {
+        let insumos = db::query!(
             tx,
             "SELECT id, nome, unidade, round(custo_medio_centavos)::bigint AS custo_medio_centavos,
                     (saldo * 1000)::bigint AS saldo_milesimos, (minimo * 1000)::bigint AS minimo_milesimos
              FROM insumos ORDER BY lower(nome), id"
         )
         .select_as::<Insumo>()
-        .await
+        .await?;
+        let regra = db::query!(tx, "SELECT estoque_insuficiente FROM configuracoes_loja")
+            .scalar::<String>()
+            .await?;
+        Ok((insumos, regra.unwrap_or_else(|| "avisar".to_string())))
     })
     .await?;
     // Alerta de estoque insuficiente (H55 CA3, arquitetura 8.6): a venda baixou além do saldo.
@@ -80,9 +87,15 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         .filter(|insumo| insumo.saldo_milesimos < 0)
         .map(|insumo| insumo.id)
         .collect();
+    // Estoque mínimo (H58 CA1): saldo abaixo do mínimo, ainda sem faltar.
+    let abaixo_do_minimo: Vec<i64> = insumos
+        .iter()
+        .filter(|insumo| insumo.saldo_milesimos >= 0 && insumo.saldo_milesimos < insumo.minimo_milesimos)
+        .map(|insumo| insumo.id)
+        .collect();
     Ok(inertia::render(
         "Insumos/Index",
-        props! { insumos, insuficientes, pode_editar },
+        props! { insumos, insuficientes, abaixo_do_minimo, regra, pode_editar, pode_configurar },
     ))
 }
 
