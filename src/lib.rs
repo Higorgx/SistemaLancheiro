@@ -15,6 +15,7 @@ pub mod lojas;
 pub mod models;
 pub mod pagamentos;
 pub mod permissoes;
+pub mod pix;
 pub mod routes;
 #[path = "../database/seeders/mod.rs"]
 pub mod seeders;

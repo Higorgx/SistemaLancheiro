@@ -2,6 +2,7 @@ pub mod agente;
 pub mod cadastro;
 pub mod caixas;
 pub mod categorias;
+pub mod chave_pix;
 pub mod codigos_de_login;
 pub mod configuracoes;
 pub mod convites;

@@ -565,3 +565,18 @@ Alternativas:
 
 Afeta comportamento visível? Sim: na tela Caixa, quem não abriu o caixa vê o aviso no lugar dos formulários.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+
+## D-37 [A] Pix da loja: senha antes dos campos e modo automático só como escolha
+Contexto: a RN-16 pede a senha digitada de novo para alterar o Pix, e a H100 pede escolher o modo (RN-15) na mesma tela. O modo 2 (RF-11) só entra na Fase 12.
+
+Decisão:
+- A senha é conferida antes da validação da chave: com senha errada a resposta não diz nada sobre a chave, e nada é gravado. Até 5 tentativas por minuto por pessoa e loja.
+- A auditoria guarda o valor anterior e o novo como texto, com a chave mascarada (dois primeiros e dois últimos caracteres).
+- O modo "Pix com confirmação automática" pode ser escolhido e fica gravado, sem chave; a conexão com o provedor vem com o RF-11. A tela avisa que ainda não está disponível.
+
+Alternativas:
+- Validar a chave antes da senha: devolveria detalhes da chave a quem não confirmou a senha.
+- Esconder o modo automático até a Fase 12: a H100 pede a escolha na mesma tela.
+
+Afeta comportamento visível? Sim: o erro da chave só aparece com a senha certa.
+Data: 2026-12-08. Registrada por: agente, em modo autônomo.

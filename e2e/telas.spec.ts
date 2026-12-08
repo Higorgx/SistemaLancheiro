@@ -68,6 +68,7 @@ for (const tema of TEMAS) {
                 ['/perfis', 'Perfis', 'perfis'],
                 ['/seguranca', 'Segurança', 'seguranca'],
                 ['/lojas/nova', 'Criar outra loja', 'loja-nova'],
+                ['/pix', 'Pix da loja', 'pix'],
                 ['/categorias', 'Categorias', 'categorias'],
                 ['/produtos', 'Produtos', 'produtos'],
             ] as const) {

@@ -1,0 +1,9 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>A chave Pix da {{ loja }} foi alterada</h1>
+    <p><strong>{{ quem }}</strong> alterou o Pix da loja em {{ quando }}.</p>
+    <p>Chave agora: <strong>{{ chave }}</strong> (mascarada).</p>
+    <p>Se você não reconhece esta alteração, entre no sistema e confira o Pix da loja antes de receber qualquer pagamento.</p>
+{% endblock %}

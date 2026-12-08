@@ -15,6 +15,7 @@ import {
     Monitor,
     Moon,
     Package,
+    QrCode,
     Settings,
     ShieldCheck,
     KeyRound,
@@ -108,6 +109,12 @@ const ITENS: Item[] = [
         icone: KeyRound,
         grupo: 'Configurações',
         permissao: 'usuarios_gerenciar',
+    },
+    {
+        href: '/pix',
+        rotulo: 'Pix',
+        icone: QrCode,
+        grupo: 'Configurações',
     },
     {
         href: '/configuracoes',
