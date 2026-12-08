@@ -31,7 +31,7 @@ impl ValidatesRequest for PixParaImprimir {
     }
 }
 
-pub async fn store(_usuario: Authenticated<User>, Valid(dados): Valid<PixParaImprimir>) -> laravel::Result<Response> {
+pub async fn store(usuario: Authenticated<User>, Valid(dados): Valid<PixParaImprimir>) -> laravel::Result<Response> {
     let loja = loja_ativa()?;
     let Some(pix) = pix_da_loja(loja).await?.filter(|pix| pix.modo == "chave") else {
         invalid!(venda => "A loja não tem chave Pix cadastrada.");
@@ -50,6 +50,6 @@ pub async fn store(_usuario: Authenticated<User>, Valid(dados): Valid<PixParaImp
         "Pix\nValor: {}\nRecebedor: {recebedor}\n{QR}{codigo}\nCopia e cola:\n{codigo}",
         reais(dados.valor_centavos)
     );
-    let documento = impressao::enfileirar(loja, "pix", &conteudo).await?;
+    let documento = impressao::enfileirar(loja, "pix", &conteudo, Some(usuario.id as i64)).await?;
     Ok((StatusCode::CREATED, Json(json!({ "documento": documento.id }))).into_response())
 }

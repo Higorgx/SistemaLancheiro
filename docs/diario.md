@@ -322,3 +322,4 @@ Dúvidas: nenhuma. O CA3 do plano foi ajustado: a exigência de login na página
 - 2026-12-08 H43: estações da cozinha (tabela estacoes com RLS e no cruzamento), estação por categoria e padrão, comanda separada por estação com mesa/comanda; estação sem impressora segura a comanda na fila. D-40.
 - 2026-12-08 H44: pareamento do agente por código de uso único (15 min, só o hash no banco, tabela codigos_de_pareamento com RLS e no cruzamento), troca por token, revogação na tela Impressoras; teste do agente com o mesmo documento pelos dois caminhos.
 - 2026-12-08 H45: falha de impressão no PDV com "Tentar de novo" e descarte autorizado com motivo (estado descartado ligado à auditoria); teste de navegador com agente pareado pela tela. D-41.
+- 2026-12-08 H46: reimpressão como documento novo ligado ao original (dono e original_id em documentos_impressao), marca de cópia, tela Impressões no menu Operação; vendedor só o próprio, contador recusado.

@@ -267,8 +267,8 @@ pub async fn criar(
         let comanda = comanda_da_cozinha(numero, nome.as_deref(), mesa, &itens);
         db::query!(
             tx,
-            "INSERT INTO documentos_impressao (tenant_id, tipo, conteudo, estacao_id, created_at, updated_at)
-             VALUES ({loja}, 'comanda_cozinha', {comanda}, {estacao}, now(), now())"
+            "INSERT INTO documentos_impressao (tenant_id, tipo, conteudo, estacao_id, usuario_id, created_at, updated_at)
+             VALUES ({loja}, 'comanda_cozinha', {comanda}, {estacao}, {usuario_id}, now(), now())"
         )
         .insert()
         .await?;

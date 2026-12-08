@@ -41,7 +41,7 @@ async fn estado(loja: i64, documento: Uuid) -> laravel::Result<String> {
 
 /// Põe a comanda na fila e o agente informa que ela falhou.
 async fn comanda_que_falhou(app: &Application, loja: i64, token: &str, conteudo: &str) -> laravel::Result<Uuid> {
-    let documento = enfileirar(loja, "comanda_cozinha", conteudo).await?.id;
+    let documento = enfileirar(loja, "comanda_cozinha", conteudo, None).await?.id;
     app.post(&format!("/agente/documentos/{documento}/resultado"))
         .token(token)
         .json(&json!({ "resultado": "falha", "motivo": "Impressora sem papel" }))

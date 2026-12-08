@@ -16,6 +16,7 @@ import {
     Moon,
     Package,
     Printer,
+    ReceiptText,
     QrCode,
     Settings,
     ShieldCheck,
@@ -75,6 +76,13 @@ const ITENS: Item[] = [
         icone: ChefHat,
         grupo: 'Operação',
         permissao: 'vendas_criar',
+    },
+    {
+        href: '/impressoes',
+        rotulo: 'Impressões',
+        icone: ReceiptText,
+        grupo: 'Operação',
+        permissao: 'reimprimir',
     },
     {
         href: '/produtos',

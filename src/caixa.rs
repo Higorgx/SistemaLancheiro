@@ -99,7 +99,7 @@ pub async fn movimentar(
         evento.aparelho,
         crate::vendas::reais(valor)
     );
-    crate::impressao::gerar_se_ativo(tx, loja, tipo, &documento).await?;
+    crate::impressao::gerar_se_ativo(tx, loja, tipo, &documento, usuario_id).await?;
     Ok(Ok(()))
 }
 

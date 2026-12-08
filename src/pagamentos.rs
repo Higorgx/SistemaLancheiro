@@ -168,7 +168,7 @@ pub async fn registrar(
     }
     quitar_se_pago(tx, venda_id, total).await?;
     let documento = comprovante(&numero, &pagamento.partes);
-    crate::impressao::gerar_se_ativo(tx, loja, "pagamento", &documento).await?;
+    crate::impressao::gerar_se_ativo(tx, loja, "pagamento", &documento, usuario_id).await?;
     Ok(Ok(()))
 }
 

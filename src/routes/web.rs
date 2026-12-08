@@ -5,9 +5,10 @@ use laravel::prelude::*;
 use crate::http::handlers::{
     agentes, cadastro, caixas, categorias, chave_pix, codigos_de_login, codigos_de_pareamento, configuracoes, convites,
     convites_aceitos, cozinha, descartes_de_impressao, documentos_ativos, estacoes, estacoes_das_categorias,
-    fechamentos_de_caixa, grupos_de_opcoes, impressoes_pix, impressoras, itens_do_combo, lojas, lojas_ativas,
-    modelos_aplicados, novas_tentativas_de_impressao, ordem_das_categorias, painel, pdv, pedidos_prontos, perfis,
-    pontos_de_impressao, produtos, seguranca, separacao_por_estacao, sessions, sync_catalogo, sync_eventos, usuarios,
+    fechamentos_de_caixa, grupos_de_opcoes, impressoes, impressoes_pix, impressoras, itens_do_combo, lojas,
+    lojas_ativas, modelos_aplicados, novas_tentativas_de_impressao, ordem_das_categorias, painel, pdv, pedidos_prontos,
+    perfis, pontos_de_impressao, produtos, reimpressoes, seguranca, separacao_por_estacao, sessions, sync_catalogo,
+    sync_eventos, usuarios,
 };
 use crate::http::middleware::exigir_loja;
 
@@ -56,6 +57,8 @@ pub fn routes(route: &mut Router) {
                 novas_tentativas_de_impressao::store,
             );
             route.post("/impressoes/{documento}/descarte", descartes_de_impressao::store);
+            route.get("/impressoes", impressoes::index);
+            route.post("/impressoes/{documento}/reimpressao", reimpressoes::store);
             route.delete("/agentes/{agente}", agentes::destroy);
             route.post("/estacoes", estacoes::store);
             route.put("/estacoes/{estacao}", estacoes::update);

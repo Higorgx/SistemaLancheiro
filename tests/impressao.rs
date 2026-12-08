@@ -32,7 +32,7 @@ fn resultado_json(resultado: Resultado, motivo: Option<&str>) -> serde_json::Val
 async fn documento_nasce_pendente_na_fila_da_loja(_app: Application) -> laravel::Result<()> {
     let loja = criar_loja("Lancheria do Zé").await?.id;
 
-    let documento = impressao::enfileirar(loja, "pedido_cozinha", "Pedido 12\n1 X-Salada").await?;
+    let documento = impressao::enfileirar(loja, "pedido_cozinha", "Pedido 12\n1 X-Salada", None).await?;
 
     assert!(!documento.id.is_nil());
     assert_eq!(documento.tenant_id, loja);
@@ -57,8 +57,8 @@ async fn documento_nasce_pendente_na_fila_da_loja(_app: Application) -> laravel:
 async fn agente_busca_so_a_fila_da_propria_loja(app: Application) -> laravel::Result<()> {
     let ze = criar_loja("Lancheria do Zé").await?.id;
     let centro = criar_loja("Hamburgueria Centro").await?.id;
-    let do_ze = impressao::enfileirar(ze, "pedido_cozinha", "Pedido do Zé").await?;
-    impressao::enfileirar(centro, "pedido_cozinha", "Pedido do Centro").await?;
+    let do_ze = impressao::enfileirar(ze, "pedido_cozinha", "Pedido do Zé", None).await?;
+    impressao::enfileirar(centro, "pedido_cozinha", "Pedido do Centro", None).await?;
     let (_, token_ze) = impressao::criar_agente(ze, "Caixa do Zé").await?;
 
     let resposta = app.get("/agente/documentos").token(&token_ze).await;
@@ -76,7 +76,7 @@ async fn agente_busca_so_a_fila_da_propria_loja(app: Application) -> laravel::Re
 async fn token_invalido_nao_acessa_a_fila(app: Application) -> laravel::Result<()> {
     let ze = criar_loja("Lancheria do Zé").await?.id;
     let centro = criar_loja("Hamburgueria Centro").await?.id;
-    impressao::enfileirar(centro, "pedido_cozinha", "Pedido do Centro").await?;
+    impressao::enfileirar(centro, "pedido_cozinha", "Pedido do Centro", None).await?;
     let (agente, token) = impressao::criar_agente(ze, "Caixa do Zé").await?;
     let segredo = token.rsplit('.').next().unwrap();
 
@@ -105,7 +105,7 @@ async fn token_invalido_nao_acessa_a_fila(app: Application) -> laravel::Result<(
     app.get("/agente/documentos").token(&token).await.assert_unauthorized();
 
     // Sem token, o resultado é recusado antes de o corpo ser validado: 401, não 422 com os campos.
-    let documento = impressao::enfileirar(ze, "pedido_cozinha", "Pedido do Zé").await?;
+    let documento = impressao::enfileirar(ze, "pedido_cozinha", "Pedido do Zé", None).await?;
     app.post(&format!("/agente/documentos/{}/resultado", documento.id))
         .json(json!({ "resultado": "falha" }))
         .await
@@ -119,7 +119,7 @@ async fn token_invalido_nao_acessa_a_fila(app: Application) -> laravel::Result<(
 async fn agente_nao_informa_resultado_de_documento_de_outra_loja(app: Application) -> laravel::Result<()> {
     let ze = criar_loja("Lancheria do Zé").await?.id;
     let centro = criar_loja("Hamburgueria Centro").await?.id;
-    let do_centro = impressao::enfileirar(centro, "pedido_cozinha", "Pedido do Centro").await?;
+    let do_centro = impressao::enfileirar(centro, "pedido_cozinha", "Pedido do Centro", None).await?;
     let (_, token_ze) = impressao::criar_agente(ze, "Caixa do Zé").await?;
 
     app.post(&format!("/agente/documentos/{}/resultado", do_centro.id))
@@ -136,7 +136,7 @@ async fn agente_nao_informa_resultado_de_documento_de_outra_loja(app: Applicatio
 #[laravel::test]
 async fn impressao_simulada_grava_escpos_e_marca_impresso(app: Application) -> laravel::Result<()> {
     let loja = criar_loja("Lancheria do Zé").await?.id;
-    let documento = impressao::enfileirar(loja, "pedido_cozinha", "Pedido 7\nPão de queijo").await?;
+    let documento = impressao::enfileirar(loja, "pedido_cozinha", "Pedido 7\nPão de queijo", None).await?;
     let (_, token) = impressao::criar_agente(loja, "Caixa").await?;
     let pasta = pasta_de_teste("sucesso");
     let saida = pasta.join("impressora.bin");
@@ -168,7 +168,7 @@ async fn impressao_simulada_grava_escpos_e_marca_impresso(app: Application) -> l
 #[laravel::test]
 async fn falha_mantem_na_fila_e_conta_tentativas(app: Application) -> laravel::Result<()> {
     let loja = criar_loja("Lancheria do Zé").await?.id;
-    let documento = impressao::enfileirar(loja, "pedido_cozinha", "Pedido 9").await?;
+    let documento = impressao::enfileirar(loja, "pedido_cozinha", "Pedido 9", None).await?;
     let (_, token) = impressao::criar_agente(loja, "Caixa").await?;
     let rota = format!("/agente/documentos/{}/resultado", documento.id);
 

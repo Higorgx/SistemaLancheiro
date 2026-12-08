@@ -44,6 +44,8 @@ pub struct DocumentoImpressao {
     pub tenant_id: i64,
     pub tipo: String,
     pub conteudo: String,
+    /// Quem gerou o documento (H46); documento do sistema fica sem dono.
+    pub usuario_id: Option<i64>,
     #[default]
     pub estado: String,
     #[default]
@@ -97,6 +99,7 @@ pub async fn gerar_se_ativo(
     loja: i64,
     tipo: &str,
     conteudo: &str,
+    usuario_id: i64,
 ) -> laravel::Result<bool> {
     let ativo = db::query!(
         tx,
@@ -108,8 +111,8 @@ pub async fn gerar_se_ativo(
     if ativo {
         db::query!(
             tx,
-            "INSERT INTO documentos_impressao (tenant_id, tipo, conteudo, created_at, updated_at)
-             VALUES ({loja}, {tipo}, {conteudo}, now(), now())"
+            "INSERT INTO documentos_impressao (tenant_id, tipo, conteudo, usuario_id, created_at, updated_at)
+             VALUES ({loja}, {tipo}, {conteudo}, {usuario_id}, now(), now())"
         )
         .insert()
         .await?;
@@ -153,12 +156,18 @@ pub async fn impressora_da_estacao(
 }
 
 /// Põe um documento na fila da loja, no estado `pendente` (RN-09: nada se perde se a impressora falhar).
-pub async fn enfileirar(loja: i64, tipo: &str, conteudo: &str) -> laravel::Result<DocumentoImpressao> {
+pub async fn enfileirar(
+    loja: i64,
+    tipo: &str,
+    conteudo: &str,
+    usuario_id: Option<i64>,
+) -> laravel::Result<DocumentoImpressao> {
     em_loja(loja, async |_| {
         create!(DocumentoImpressao {
             tenant_id: loja,
             tipo: tipo,
             conteudo: conteudo,
+            usuario_id: usuario_id,
             ultimo_erro: None::<String>,
             impresso_em: None::<Timestamp>,
         })
@@ -389,6 +398,86 @@ pub async fn descartar(loja: i64, documento: Uuid, auditoria: i64) -> laravel::R
     })
     .await?;
     Ok(alterados > 0)
+}
+
+/// Documento na tela Impressões (H46): o que saiu, de quem e quando.
+#[derive(Debug, Clone, Serialize, db::FromRow)]
+pub struct DocumentoRecente {
+    pub id: Uuid,
+    pub tipo: String,
+    pub titulo: String,
+    pub estado: String,
+    pub quando: String,
+    pub reimpressao: bool,
+}
+
+/// Os 50 documentos mais recentes da loja; com `so_de`, só os dessa pessoa.
+pub async fn documentos_recentes(loja: i64, so_de: Option<i64>) -> laravel::Result<Vec<DocumentoRecente>> {
+    em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "SELECT id, tipo, split_part(conteudo, E'\n', 1) AS titulo, estado,
+                    to_char(created_at AT TIME ZONE 'America/Sao_Paulo', 'DD/MM HH24:MI') AS quando,
+                    original_id IS NOT NULL AS reimpressao
+             FROM documentos_impressao
+             WHERE {so_de}::bigint IS NULL OR usuario_id = {so_de}
+             ORDER BY created_at DESC, id LIMIT 50"
+        )
+        .select_as::<DocumentoRecente>()
+        .await
+    })
+    .await
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RecusaDeReimpressao {
+    NaoEncontrado,
+    DeOutraPessoa,
+    AindaNaoImpresso,
+}
+
+/// Linha que marca a cópia no papel.
+pub const MARCA_DE_REIMPRESSAO: &str = "*** REIMPRESSÃO ***";
+
+/// Reimprime: documento novo, de quem pediu, ligado ao original, com a marca no fim (H46 CA1). Com
+/// `so_proprios`, só documento gerado pela própria pessoa (CA3).
+pub async fn reimprimir(
+    loja: i64,
+    original: Uuid,
+    usuario_id: i64,
+    so_proprios: bool,
+) -> laravel::Result<Result<Uuid, RecusaDeReimpressao>> {
+    em_loja(loja, async |tx| {
+        let Some((tipo, conteudo, estacao, dono, estado)) = db::query!(
+            tx,
+            "SELECT tipo, conteudo, estacao_id, usuario_id, estado FROM documentos_impressao WHERE id = {original}"
+        )
+        .select_as::<(String, String, Option<i64>, Option<i64>, String)>()
+        .await?
+        .into_iter()
+        .next() else {
+            return Ok(Err(RecusaDeReimpressao::NaoEncontrado));
+        };
+        if so_proprios && dono != Some(usuario_id) {
+            return Ok(Err(RecusaDeReimpressao::DeOutraPessoa));
+        }
+        if estado != "impresso" {
+            return Ok(Err(RecusaDeReimpressao::AindaNaoImpresso));
+        }
+        let conteudo = format!("{conteudo}\n{MARCA_DE_REIMPRESSAO}");
+        let novo = db::query!(
+            tx,
+            "INSERT INTO documentos_impressao (tenant_id, tipo, conteudo, estacao_id, usuario_id, original_id,
+                                              created_at, updated_at)
+             VALUES ({loja}, {tipo}, {conteudo}, {estacao}, {usuario_id}, {original}, now(), now())
+             RETURNING id"
+        )
+        .scalar::<Uuid>()
+        .await?
+        .ok_or_else(|| laravel::Error::msg("reimpressão sem id"))?;
+        Ok(Ok(novo))
+    })
+    .await
 }
 
 /// Registra o resultado que o agente informou. Documento de outra loja não aparece (404).

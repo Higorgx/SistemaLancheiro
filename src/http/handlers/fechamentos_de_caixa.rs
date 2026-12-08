@@ -111,7 +111,7 @@ pub async fn store(
                 reais(conferencia.diferenca)
             ));
         }
-        crate::impressao::gerar_se_ativo(tx, loja, "fechamento", &documento.join("\n")).await?;
+        crate::impressao::gerar_se_ativo(tx, loja, "fechamento", &documento.join("\n"), usuario_id).await?;
         db::query!(
             tx,
             "UPDATE caixas SET fechado_em = now(), fechado_por = {usuario_id}, justificativa = {justificativa},
