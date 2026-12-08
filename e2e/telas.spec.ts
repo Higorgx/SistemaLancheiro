@@ -48,9 +48,11 @@ for (const tema of TEMAS) {
                 ['/usuarios', 'Pessoas', 'pessoas'],
                 ['/perfis', 'Perfis', 'perfis'],
                 ['/seguranca', 'Segurança', 'seguranca'],
+                ['/lojas/nova', 'Criar outra loja', 'loja-nova'],
             ] as const) {
                 await page.goto(endereco);
                 await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
+                await expect(page.locator('html')).toHaveAttribute('data-tema', tema.nome);
                 await captura(tela);
             }
 

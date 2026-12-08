@@ -14,6 +14,39 @@ export const MODELOS = [
     },
 ];
 
+/// Os três modelos como opções de rádio, com o segundo marcado (cadastro e loja nova).
+export function EscolhaDoModelo({ erro }: { erro?: string }) {
+    return (
+        <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 font-semibold">Como a loja funciona</legend>
+            {MODELOS.map((modelo, indice) => (
+                <label
+                    key={modelo.valor}
+                    className="flex min-h-12 cursor-pointer items-start gap-3 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 py-2 transition-colors duration-(--duracao-toque) ease-toque hover:border-chapa has-checked:border-chapa has-checked:bg-balcao"
+                >
+                    <input
+                        type="radio"
+                        name="modelo"
+                        value={modelo.valor}
+                        defaultChecked={indice === 1}
+                        className="mt-1 size-5 accent-(--color-chapa)"
+                    />
+                    <span className="flex flex-col">
+                        <span className="font-semibold">{modelo.nome}</span>
+                        <span className="text-apoio text-chapa-suave">{modelo.resumo}</span>
+                    </span>
+                </label>
+            ))}
+            <p className="text-apoio text-chapa-suave">Dá para mudar depois, nas configurações.</p>
+            {erro && (
+                <p role="alert" className="text-apoio text-ketchup">
+                    {erro}
+                </p>
+            )}
+        </fieldset>
+    );
+}
+
 export default function Cadastro() {
     return (
         <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
@@ -67,33 +100,7 @@ export default function Cadastro() {
                                 required
                                 erro={errors.loja}
                             />
-                            <fieldset className="flex flex-col gap-2">
-                                <legend className="mb-2 font-semibold">Como a loja funciona</legend>
-                                {MODELOS.map((modelo, indice) => (
-                                    <label
-                                        key={modelo.valor}
-                                        className="flex min-h-12 cursor-pointer items-start gap-3 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 py-2 transition-colors duration-(--duracao-toque) ease-toque hover:border-chapa has-checked:border-chapa has-checked:bg-balcao"
-                                    >
-                                        <input
-                                            type="radio"
-                                            name="modelo"
-                                            value={modelo.valor}
-                                            defaultChecked={indice === 1}
-                                            className="mt-1 size-5 accent-(--color-chapa)"
-                                        />
-                                        <span className="flex flex-col">
-                                            <span className="font-semibold">{modelo.nome}</span>
-                                            <span className="text-apoio text-chapa-suave">{modelo.resumo}</span>
-                                        </span>
-                                    </label>
-                                ))}
-                                <p className="text-apoio text-chapa-suave">Dá para mudar depois, nas configurações.</p>
-                                {errors.modelo && (
-                                    <p role="alert" className="text-apoio text-ketchup">
-                                        {errors.modelo}
-                                    </p>
-                                )}
-                            </fieldset>
+                            <EscolhaDoModelo erro={errors.modelo} />
                             <Botao
                                 type="submit"
                                 variante="principal"

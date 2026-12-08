@@ -1,4 +1,4 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 
 import { Vazio } from '@/components/ui';
 import { esquecerPaginasGuardadas } from '@/pwa';
@@ -45,6 +45,12 @@ export default function Escolher({ lojas }: { lojas: Loja[] }) {
                     ))}
                 </ul>
             )}
+            <Link
+                href="/lojas/nova"
+                className="min-h-11 self-start font-semibold underline underline-offset-4 hover:text-chapa"
+            >
+                Criar outra loja
+            </Link>
             <Form action="/logout" method="post" onBefore={() => void esquecerPaginasGuardadas()}>
                 <button
                     type="submit"
