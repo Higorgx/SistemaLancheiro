@@ -14,6 +14,7 @@ import {
     type Forma,
     type Parte,
 } from '@/components/painel-de-pagamento';
+import { FalhasDeImpressao, type DocumentoComFalha } from '@/components/falhas-de-impressao';
 import { avisar } from '@/components/retorno';
 import { Botao, Carregando, Comanda, NumeroAnimado, Selo, Vazio } from '@/components/ui';
 import { prefixoDoAparelho, proximaSequencia, registrarEvento } from '@/fila';
@@ -166,9 +167,10 @@ interface Props {
     caixas_abertos: string[];
     pix: DadosPix | null;
     pode_cadastrar_pix: boolean;
+    impressoes_com_falha: DocumentoComFalha[];
 }
 
-export default function PDV({ caixas_abertos, pix, pode_cadastrar_pix }: Props) {
+export default function PDV({ caixas_abertos, pix, pode_cadastrar_pix, impressoes_com_falha }: Props) {
     const busca = useId();
     const larga = useTelaLarga();
     const { props } = usePage();
@@ -375,6 +377,7 @@ export default function PDV({ caixas_abertos, pix, pode_cadastrar_pix }: Props) 
             <Head title="PDV" />
             <div className="grid flex-1 grid-cols-1 gap-6 p-4 md:p-6 lg:grid-cols-[1fr_24rem]">
                 <section aria-label="Produtos" className="flex flex-col gap-4">
+                    <FalhasDeImpressao falhas={impressoes_com_falha} />
                     <div className="flex flex-col gap-1">
                         <label htmlFor={busca} className="font-semibold">
                             Buscar produto ou código

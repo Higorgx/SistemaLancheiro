@@ -45,8 +45,10 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
             .collect::<laravel::Result<Vec<_>>>()
     })
     .await?;
+    // Documentos que não imprimiram, com "Tentar de novo" (H45, RN-09).
+    let impressoes_com_falha = crate::impressao::falhas_da_loja(loja).await?;
     Ok(inertia::render(
         "PDV/Index",
-        props! { caixas_abertos, pix, pode_cadastrar_pix },
+        props! { caixas_abertos, pix, pode_cadastrar_pix, impressoes_com_falha },
     ))
 }

@@ -323,6 +323,74 @@ pub async fn fila_da_loja(loja: i64) -> laravel::Result<Vec<DocumentoParaImprimi
     .await
 }
 
+/// Documento que não imprimiu, como o operador vê no PDV (H45 CA1).
+#[derive(Debug, Clone, Serialize, db::FromRow)]
+pub struct DocumentoComFalha {
+    pub id: Uuid,
+    pub tipo: String,
+    /// Primeira linha do documento, ex.: "COZINHA - Pedido A1B2-0001".
+    pub titulo: String,
+    pub ultimo_erro: Option<String>,
+    pub tentativas: i32,
+}
+
+pub async fn falhas_da_loja(loja: i64) -> laravel::Result<Vec<DocumentoComFalha>> {
+    em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "SELECT id, tipo, split_part(conteudo, E'\n', 1) AS titulo, ultimo_erro, tentativas
+             FROM documentos_impressao WHERE estado = 'falha' ORDER BY created_at, id"
+        )
+        .select_as::<DocumentoComFalha>()
+        .await
+    })
+    .await
+}
+
+/// "Tentar de novo": o documento falho volta a pendente. Devolve se havia documento falho com esse id.
+pub async fn tentar_de_novo(loja: i64, documento: Uuid) -> laravel::Result<bool> {
+    let alterados = em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE documentos_impressao SET estado = 'pendente', updated_at = now()
+             WHERE id = {documento} AND estado = 'falha'"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    Ok(alterados > 0)
+}
+
+pub async fn esta_em_falha(loja: i64, documento: Uuid) -> laravel::Result<bool> {
+    Ok(em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "SELECT EXISTS (SELECT 1 FROM documentos_impressao WHERE id = {documento} AND estado = 'falha')"
+        )
+        .scalar::<bool>()
+        .await
+    })
+    .await?
+    .unwrap_or(false))
+}
+
+/// Tira da fila um documento falho, ligado à auditoria que autorizou o descarte (H45 CA2).
+pub async fn descartar(loja: i64, documento: Uuid, auditoria: i64) -> laravel::Result<bool> {
+    let alterados = em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE documentos_impressao
+             SET estado = 'descartado', descarte_auditoria_id = {auditoria}, updated_at = now()
+             WHERE id = {documento} AND estado = 'falha'"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    Ok(alterados > 0)
+}
+
 /// Registra o resultado que o agente informou. Documento de outra loja não aparece (404).
 /// Falha depois de impresso não desfaz a impressão: só conta a tentativa.
 pub async fn registrar_resultado(loja: i64, documento: Uuid, resultado: ResultadoImpressao) -> laravel::Result<()> {
@@ -332,7 +400,8 @@ pub async fn registrar_resultado(loja: i64, documento: Uuid, resultado: Resultad
             db::query!(
                 tx,
                 "UPDATE documentos_impressao
-                 SET estado = 'impresso', impresso_em = COALESCE(impresso_em, now()), updated_at = now()
+                 SET estado = CASE WHEN estado = 'descartado' THEN estado ELSE 'impresso' END,
+                     impresso_em = COALESCE(impresso_em, now()), updated_at = now()
                  WHERE id = {documento}"
             )
             .update()
@@ -342,7 +411,7 @@ pub async fn registrar_resultado(loja: i64, documento: Uuid, resultado: Resultad
             db::query!(
                 tx,
                 "UPDATE documentos_impressao
-                 SET estado = CASE WHEN estado = 'impresso' THEN estado ELSE 'falha' END,
+                 SET estado = CASE WHEN estado IN ('impresso', 'descartado') THEN estado ELSE 'falha' END,
                      tentativas = tentativas + 1, ultimo_erro = {motivo}, updated_at = now()
                  WHERE id = {documento}"
             )

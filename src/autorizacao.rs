@@ -20,6 +20,8 @@ pub enum AcaoSensivel {
     Cancelamento,
     Estorno,
     Reabertura,
+    /// Tirar da fila um documento que não imprimiu (H45, RN-09).
+    DescarteDeImpressao,
 }
 
 impl AcaoSensivel {
@@ -29,6 +31,7 @@ impl AcaoSensivel {
             AcaoSensivel::Cancelamento => "cancelamento",
             AcaoSensivel::Estorno => "estorno",
             AcaoSensivel::Reabertura => "reabertura",
+            AcaoSensivel::DescarteDeImpressao => "descarte_de_impressao",
         }
     }
 }

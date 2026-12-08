@@ -632,3 +632,19 @@ Alternativas:
 
 Afeta comportamento visível? Sim: seção "Cozinha por estação" na tela Impressoras e o cabeçalho da comanda.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+
+## D-41 [A] Falha de impressão: tentar de novo e descarte autorizado
+Contexto: a H45 pede o documento falho na fila, o aviso no PDV com "Tentar de novo" e a saída da fila só por impressão ou por descarte autorizado com motivo, sem dizer quem autoriza nem como o aviso chega ao PDV.
+
+Decisão:
+- O agente continua recebendo os documentos em `falha` (RN-09: nada se perde). "Tentar de novo" volta o documento a `pendente`, e o aviso some até a próxima falha.
+- O descarte usa a autorização na hora da H24: e-mail e senha de Gerente ou Proprietário da loja e motivo. A auditoria grava a ação `descarte_de_impressao`, quem pediu, quem autorizou e o motivo; o documento passa a `descartado` e aponta essa auditoria.
+- Só documento em `falha` pode ser descartado. Se o agente informar depois que imprimiu um documento descartado, ele continua descartado.
+- O PDV recebe os documentos em falha com a página e confere a fila a cada 10 segundos quando está com internet.
+
+Alternativas:
+- Parar de tentar sozinho depois da falha e esperar o operador: um papel trocado não voltaria a imprimir sem alguém clicar.
+- Descarte sem autorização: o RF-18 e a RN-09 pedem que nada suma sem rastro.
+
+Afeta comportamento visível? Sim: aviso "Um documento não imprimiu" no PDV, com "Tentar de novo" e "Descartar".
+Data: 2026-12-08. Registrada por: agente, em modo autônomo.
