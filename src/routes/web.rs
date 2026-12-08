@@ -3,8 +3,8 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    cadastro, configuracoes, convites, convites_aceitos, lojas_ativas, modelos_aplicados, painel, pdv, perfis,
-    sessions, sync_eventos, usuarios,
+    cadastro, codigos_de_login, configuracoes, convites, convites_aceitos, lojas_ativas, modelos_aplicados, painel,
+    pdv, perfis, seguranca, sessions, sync_eventos, usuarios,
 };
 use crate::http::middleware::exigir_loja;
 
@@ -12,6 +12,8 @@ pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", sessions::create);
         route.post("/login", sessions::store);
+        route.get("/login/codigo", codigos_de_login::create);
+        route.post("/login/codigo", codigos_de_login::store);
         route.get("/cadastro", cadastro::create);
         route.post("/cadastro", cadastro::store);
     });
@@ -35,6 +37,8 @@ pub fn routes(route: &mut Router) {
             route.get("/usuarios", usuarios::index);
             route.put("/usuarios/{vinculo}", usuarios::update);
             route.post("/convites", convites::store);
+            route.get("/seguranca", seguranca::edit);
+            route.post("/seguranca/segundo-fator", seguranca::store);
             route.get("/perfis", perfis::index);
             route.post("/perfis", perfis::store);
         });

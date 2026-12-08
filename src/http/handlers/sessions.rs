@@ -6,8 +6,9 @@ use laravel::rate_limit::{self, Limit};
 use laravel::validation::{ValidRequest, invalid};
 
 use crate::acesso::{SESSAO_LOJA, lojas_do_usuario};
-use crate::http::handlers::{lojas_ativas, painel};
+use crate::http::handlers::{codigos_de_login, lojas_ativas, painel};
 use crate::models::User;
+use crate::segundo_fator;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -40,7 +41,22 @@ pub async fn store(auth: Auth<User>, session: Session, login: ValidRequest<Login
     };
 
     rate_limit::clear(&chave).await?;
-    auth.login(&usuario).await?;
+
+    // Com segundo fator ativo, a senha certa só leva ao pedido do código (H25 CA2).
+    if segundo_fator::do_usuario(usuario.id).await?.is_some() {
+        session.put(
+            SESSAO_LOGIN_PENDENTE,
+            (usuario.id, laravel::time::Timestamp::now().as_second()),
+        );
+        return Ok(redirect!(codigos_de_login::create));
+    }
+
+    entrar(&auth, &session, &usuario).await
+}
+
+/// Sessão aberta: loja única já fica ativa; com várias, a pessoa escolhe.
+pub async fn entrar(auth: &Auth<User>, session: &Session, usuario: &User) -> laravel::Result<Redirect> {
+    auth.login(usuario).await?;
 
     let lojas = lojas_do_usuario(usuario.id).await?;
     if let [unica] = lojas.as_slice() {
@@ -50,6 +66,9 @@ pub async fn store(auth: Auth<User>, session: Session, login: ValidRequest<Login
 
     Ok(redirect!(lojas_ativas::index))
 }
+
+/// Quem passou pela senha e ainda deve o código: (id da pessoa, quando passou).
+pub const SESSAO_LOGIN_PENDENTE: &str = "login_pendente";
 
 pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {
     auth.logout().await?;

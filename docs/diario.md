@@ -11,6 +11,7 @@ Uma entrada por história, da mais recente para a mais antiga.
 - H22 perfis personalizados: `perfis.permissoes` (jsonb) e `limite_desconto` (0 a 100); `/perfis` lista e cria; só permissões do Gerente (D-29 [A]); módulo desligado recusa; `auth.permissoes` e `auth.perfil.limite_desconto` seguem o perfil. Testes: `tests/perfis.rs` (CA1 a CA3).
 - H23 gestão de usuários: `PUT /usuarios/{vinculo}` muda perfil e ativo; último Proprietário ativo protegido com `FOR UPDATE` nos vínculos de dono; Gerente só mexe em vendedor; linha editável na página de Pessoas. Testes: `tests/usuarios.rs` (CA1 a CA3).
 - H24 autorização sensível: tabela `auditorias` (RLS, no teste de cruzamento); `autorizacao::sensivel` confere Gerente ou Proprietário ativo da loja pela senha, grava ação, quem pediu, quem autorizou, motivo e hora, e limita 5 tentativas por minuto; recusa não grava nada. O painel lateral do PDV ficou como C-008 (F4), porque ainda não há ação sensível na tela. Testes: `tests/autorizacao.rs` (CA1 a CA3 e limite).
+- H25 segundo fator: TOTP da RFC 6238 em `src/segundo_fator.rs` (HMAC-SHA1 com `hmac`, `sha1` e `data-encoding`, que já estavam no `Cargo.lock`); segredo cifrado em `users.totp_segredo`, último passo guardado contra repetição; `/seguranca` ativa (só Proprietário) e `/login/codigo` pede o código depois da senha, com 5 tentativas por minuto e 5 minutos de validade. Testes: `tests/segundo_fator.rs` (CA1 a CA3) e vetores da RFC no próprio módulo.
 
 ## 2026-12-08 — Fechamento da Fase 1: correções da revisão independente
 

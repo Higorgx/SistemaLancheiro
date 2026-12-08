@@ -15,6 +15,7 @@ pub mod permissoes;
 pub mod routes;
 #[path = "../database/seeders/mod.rs"]
 pub mod seeders;
+pub mod segundo_fator;
 pub mod sincronizacao;
 pub mod tenant;
 pub mod testing;

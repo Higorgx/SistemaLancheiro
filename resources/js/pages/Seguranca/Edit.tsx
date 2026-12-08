@@ -1,0 +1,79 @@
+import { Form, Head } from '@inertiajs/react';
+
+import { Aviso, Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro } from '@/components/ui';
+import { naRetaguarda } from '@/layouts/Retaguarda';
+
+type Props = { ativo: true } | { ativo: false; segredo: string; uri: string };
+
+export default function Seguranca(props: Props) {
+    return (
+        <>
+            <Head title="Segurança" />
+            <CabecalhoPagina titulo="Segurança" />
+            <section aria-labelledby="segundo-fator" className="flex max-w-xl flex-col gap-4">
+                <h2 id="segundo-fator" className="placa text-secao">
+                    Segundo fator no login
+                </h2>
+                {props.ativo ? (
+                    <Aviso tom="sucesso">
+                        <p>Ativo. Todo login com a sua conta pede o código do aplicativo autenticador.</p>
+                    </Aviso>
+                ) : (
+                    <>
+                        <p>
+                            Com o segundo fator, entrar na sua conta pede a senha e um código que muda a cada 30
+                            segundos no aplicativo autenticador do celular.
+                        </p>
+                        <ol className="flex list-decimal flex-col gap-2 pl-5">
+                            <li>Abra o aplicativo autenticador e escolha adicionar conta com chave.</li>
+                            <li>
+                                Digite esta chave:{' '}
+                                <code translate="no" className="numeros font-bold break-all select-all">
+                                    {props.segredo}
+                                </code>
+                                . No celular, você também pode{' '}
+                                <a href={props.uri} className="font-semibold underline">
+                                    abrir no aplicativo
+                                </a>
+                                .
+                            </li>
+                            <li>Digite abaixo o código que o aplicativo mostrar.</li>
+                        </ol>
+                        <Form
+                            action="/seguranca/segundo-fator"
+                            method="post"
+                            className="flex flex-col gap-4 bg-papel p-5"
+                        >
+                            {({ errors, processing }) => (
+                                <>
+                                    <FocoNoPrimeiroErro erros={errors} />
+                                    <Campo
+                                        rotulo="Código do aplicativo"
+                                        name="codigo"
+                                        inputMode="numeric"
+                                        autoComplete="one-time-code"
+                                        pattern="[0-9]{6}"
+                                        maxLength={6}
+                                        spellCheck={false}
+                                        required
+                                        erro={errors.codigo}
+                                    />
+                                    <Botao
+                                        type="submit"
+                                        variante="principal"
+                                        className="self-start"
+                                        disabled={processing}
+                                    >
+                                        {processing ? 'Conferindo…' : 'Ativar segundo fator'}
+                                    </Botao>
+                                </>
+                            )}
+                        </Form>
+                    </>
+                )}
+            </section>
+        </>
+    );
+}
+
+Seguranca.layout = naRetaguarda;
