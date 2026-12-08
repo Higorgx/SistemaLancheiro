@@ -91,12 +91,20 @@ async fn proprietario_muda_perfil_e_desativa_vinculo(app: Application) -> larave
     );
 
     let desativado = entrar(&app, "vendedor@lancheriadoze.test").await;
-    let painel = app.get("/").with_cookies_from(&desativado).await;
-    assert_ne!(painel.status(), 200, "vínculo desativado ainda abre a loja");
+    // Sem vínculo ativo, a pessoa não tem loja: Painel e PDV mandam para a escolha de loja.
+    app.get("/")
+        .with_cookies_from(&desativado)
+        .await
+        .assert_redirect_to("/lojas");
     app.get("/pdv")
         .with_cookies_from(&desativado)
         .await
-        .assert_status(painel.status());
+        .assert_redirect_to("/lojas");
+    app.get("/lojas")
+        .with_cookies_from(&desativado)
+        .await
+        .assert_inertia()
+        .has_count("lojas", 0);
 
     app.get("/usuarios")
         .with_cookies_from(&ze)

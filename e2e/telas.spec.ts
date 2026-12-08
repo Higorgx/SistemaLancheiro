@@ -44,6 +44,16 @@ for (const tema of TEMAS) {
             await expect(page.getByRole('heading', { level: 1, name: 'Configurações' })).toBeVisible();
             await captura('configuracoes');
 
+            for (const [endereco, titulo, tela] of [
+                ['/usuarios', 'Pessoas', 'pessoas'],
+                ['/perfis', 'Perfis', 'perfis'],
+                ['/seguranca', 'Segurança', 'seguranca'],
+            ] as const) {
+                await page.goto(endereco);
+                await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
+                await captura(tela);
+            }
+
             await page.goto('/pdv');
             await expect(page.getByRole('banner', { name: 'Trilho' })).toBeVisible();
             await captura('pdv');

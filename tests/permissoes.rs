@@ -97,6 +97,16 @@ async fn entrar(app: &Application, email: &str) -> TestResponse {
         .await
 }
 
+async fn loja_do_ze() -> laravel::Result<i64> {
+    Ok(na_plataforma(async |tx| {
+        db::query!(tx, "SELECT id FROM lojas WHERE nome = 'Lancheria do Zé'")
+            .scalar::<i64>()
+            .await
+    })
+    .await?
+    .expect("loja do Zé"))
+}
+
 async fn sessoes(app: &Application) -> laravel::Result<Vec<(&'static str, TestResponse)>> {
     let ze = na_plataforma(async |tx| {
         db::query!(tx, "SELECT id FROM lojas WHERE nome = 'Lancheria do Zé'")
@@ -165,15 +175,46 @@ async fn cada_rota_de_loja_responde_403_a_quem_nao_tem_permissao(app: Applicatio
             modelo.assert_forbidden();
         }
 
+        let ze = loja_do_ze().await?;
+        let evento = json!({
+            "id": format!("0195f4a0-0000-7000-8000-00000000000{}", chave.len() % 10),
+            "loja": ze,
+            "tipo": "venda_criada",
+            "aparelho": format!("caixa-{chave}"),
+            "sequencia": 1,
+            "criado_em": "2026-12-07T21:00:00-03:00",
+            "dados": { "numero": "A-0001", "itens": [{ "produto": 1, "quantidade": 2 }] },
+        });
         let sincronizar = app
             .post("/sync/eventos")
             .with_cookies_from(&sessao)
-            .json(&json!({ "eventos": [] }))
+            .json(&json!({ "eventos": [evento] }))
             .await;
-        if !pode(VendasCriar) {
-            sincronizar.assert_forbidden();
+        if pode(VendasCriar) {
+            sincronizar.assert_ok();
         } else {
-            assert_ne!(sincronizar.status(), 403, "{chave} deveria sincronizar");
+            sincronizar.assert_forbidden();
+        }
+
+        // 403 sem dados: quem não pode abrir a tela recebe a página de erro, nunca as props dela.
+        for (rota, permissao, componente) in [
+            ("/pdv", VendasCriar, "PDV/Index"),
+            ("/configuracoes", Configuracao, "Configuracoes/Edit"),
+            ("/usuarios", VendedoresGerenciar, "Usuarios/Index"),
+            ("/perfis", UsuariosGerenciar, "Perfis/Index"),
+            ("/seguranca", UsuariosGerenciar, "Seguranca/Edit"),
+        ] {
+            let resposta = app.get(rota).with_cookies_from(&sessao).await;
+            if pode(permissao) {
+                resposta.assert_ok().assert_inertia().component(componente);
+            } else {
+                resposta
+                    .assert_forbidden()
+                    .assert_dont_see(componente)
+                    .assert_dont_see("convites")
+                    .assert_dont_see("pessoas")
+                    .assert_dont_see("segredo");
+            }
         }
     }
 
