@@ -464,7 +464,8 @@ Origem: descoberta.md, Dados; Cadastros e fiado.
 | R-01 | Framework em beta pode mudar | Alta | Alto | Fixar versão e atualizar em tarefa própria |
 | R-02 | Integração fiscal depende de provedor homologado | Média | Alto | Adaptador substituível e contingência fiscal |
 | R-03 | Impressão USB/rede depende de conexão local | Média | Médio | Agente local ou equivalente decidido na arquitetura |
-| R-04 | Conexão de WhatsApp por QR Code é não oficial: pode cair ou levar ao bloqueio do número | Média | Médio | Aviso com aceite auditado, sem envio em massa nem a quem não escreveu, limites por loja, cardápio por link independente |
+| R-12 | Bloqueio do número da loja pelo WhatsApp na conexão por QR Code (não oficial) | Média | Médio | Modo opcional, aviso na ativação, cardápio por link como reserva, versão do Baileys fixada; sem envio em massa nem a quem não escreveu, limites por loja |
+| R-13 | Quebra da conexão por QR Code por mudança do WhatsApp | Média | Médio | Modo opcional, aviso na ativação, cardápio por link como reserva, versão do Baileys fixada |
 
 ## Rastreabilidade
 | Requisito | Origem | Regras | Casos de uso | Histórias |

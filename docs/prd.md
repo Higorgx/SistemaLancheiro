@@ -240,6 +240,8 @@ Os fluxos, pré-condições e erros completos estão em `docs/requisitos.md`.
 - R-02 Integração fiscal: adaptador substituível e contingência.
 - R-03 Impressora local: agente local ou equivalente decidido na arquitetura.
 - R-04 Opcionais não confirmados não bloqueiam o núcleo e passam pela fatia indicada.
+- R-12 Bloqueio do número da loja na conexão de WhatsApp por QR Code: modo opcional, aviso na ativação, cardápio por link como reserva, versão do Baileys fixada.
+- R-13 Quebra da conexão por QR Code por mudança do WhatsApp: modo opcional, aviso na ativação, cardápio por link como reserva, versão do Baileys fixada.
 
 ## 14. Critérios de sucesso
 
@@ -270,6 +272,7 @@ Os fluxos, pré-condições e erros completos estão em `docs/requisitos.md`.
 
 | Versão | Data | Mudança | Gates reabertos | Aprovado por |
 |---|---|---|---|---|
+| 1.2 | 2026-12-07 | RF-17 ganha o quinto modo "Conexão por QR Code (não oficial)" com serviço próprio em Node e Baileys (D-17); riscos R-12 e R-13 | Nenhum | usuário proprietário do projeto |
 | 1.1 | 2026-12-07 | RF-23 limitado ao caixa já autenticado e aberto; ações sensíveis, mesa, garçom e cardápio exigem conexão; limite inicial de 12 horas ou 500 eventos | Nenhum; Gate 3 não reaberto | usuário proprietário do projeto |
 | 1.0 | 2026-12-07 | PRD aprovado com ajuste fiscal das correções atribuído à Fase 13 | Nenhum | usuário proprietário do projeto |
 | 0.1 | 2026-12-07 | Rascunho inicial consolidado com Gate 2 aprovado | Gate 3 pendente | — |

@@ -850,7 +850,8 @@ Feito quando: definição de feito + commit `H69: delivery no PDV (RF-05)`.
 Objetivo: mesa opcional com comanda e divisão, e modos de WhatsApp, inclusive a conexão por QR Code (RF-16, RF-17, D-17).
 O que o usuário verá: mapa de mesas, garçom no celular, divisão de conta, entrada de pedido por WhatsApp.
 O que os testes automáticos não cobrem: API oficial do WhatsApp real (provedor falso) e conexão real ao WhatsApp por QR Code (Baileys simulado nos testes; leitura de QR com celular fica para teste manual).
-Riscos e resposta: mesa exige conexão (D-07).
+Riscos e resposta: mesa exige conexão (D-07). R-12 e R-13 (WhatsApp por QR Code): modo opcional, aviso na ativação, cardápio por link como reserva, versão do Baileys fixada.
+Relatório da fase: informa como subir o serviço de WhatsApp junto com o sistema. O teste com número real fica para o usuário (PU-014).
 Concluída quando: histórias feitas, suíte verde, revisão independente, tag `fase-11`.
 
 #### H70 Mesas livres e ocupadas
@@ -912,8 +913,8 @@ Critérios de aceite:
   CA3. Sessão de cada loja guardada cifrada; reinício do serviço reabre a sessão sem novo QR Code; nenhum dado de sessão em texto puro no disco.
   CA4. Reconexão automática com espera crescente; sessão encerrada pelo WhatsApp passa o estado a `desconectado` e avisa o Lancheiro pelo webhook.
   CA5. Mensagem recebida é repassada ao webhook da loja com id da mensagem, telefone e texto, assinada com o segredo da loja.
-Tarefas: 1. Projeto Node em `servicos/whatsapp/`. 2. Testes com o Baileys simulado. 3. Testes do serviço entram em `scripts/suite.sh`.
-Testes automáticos: unidade e integração do serviço com Baileys simulado (CA1 a CA5).
+Tarefas: 1. Projeto Node em `servicos/whatsapp/`. 2. Testes próprios do serviço com a conexão do Baileys simulada. 3. Testes do serviço entram em `scripts/suite.sh`. 4. Nenhum número real é conectado sem o usuário fornecer (PU-014).
+Testes automáticos: unidade e integração do serviço com a conexão simulada (CA1 a CA5).
 Feito quando: definição de feito + commit `H95: serviço de WhatsApp por QR Code (RF-17, D-17)`.
 
 #### H96 Canal WhatsApp por QR Code no backend e mensagens recebidas
@@ -926,7 +927,7 @@ Critérios de aceite:
   CA3. Mensagem recebida aparece no sistema vinculada ao cliente pelo telefone.
   CA4. Tabelas de sessão e mensagens com `tenant_id` e RLS forçada, no teste de cruzamento: mensagem da loja A nunca aparece na loja B.
   CA5. Conteúdo de mensagem guardado pelo mínimo necessário: prazo de retenção definido e testado.
-Testes automáticos: integração CA1 a CA5, cruzamento.
+Testes automáticos: integração CA1 a CA5 e cruzamento, com um serviço de WhatsApp falso no lugar do serviço com Baileys.
 Feito quando: definição de feito + commit `H96: canal WhatsApp por QR Code (RF-17)`.
 
 #### H97 Conectar e desconectar pelo QR Code
@@ -951,7 +952,7 @@ Critérios de aceite:
   CA3. O único caminho de envio exige que o número tenha escrito ou tenha pedido em andamento; não existe tela, rota nem função de envio em massa (teste varre rotas do backend e do serviço).
   CA4. Intervalo mínimo e variável entre envios automáticos e limite de mensagens por minuto por loja.
   CA5. Com o serviço fora do ar, o sistema segue e as mensagens ficam na fila até o prazo de validade; vencidas não são enviadas.
-Testes automáticos: unidade (limites), integração CA1 a CA5.
+Testes automáticos: unidade (limites), integração CA1 a CA5, com o serviço de WhatsApp falso.
 Feito quando: definição de feito + commit `H98: respostas e avisos de WhatsApp (RF-17)`.
 
 ## Fase F12 — Pix e link de pagamento em sandbox (adiada: Q-04)

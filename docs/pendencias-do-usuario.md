@@ -18,6 +18,7 @@ O que depende do usuário. O agente segue no que não depende destes itens.
 | PU-010 | O papel `lancheiro_dev` com a senha informada não autenticou no PostgreSQL de 127.0.0.1:5432 desta máquina. O agente subiu um PostgreSQL 18 próprio em container (`lancheiro-pg`, porta 55432), com o mesmo papel e senha (D-11). Para usar o servidor da máquina, corrija o papel e troque as URLs no `.env` | Não bloqueia | Pendente |
 | PU-011 | A pasta `laravel-rust-prova/` está versionada desde o commit `728d901` ("a"), embora o combinado fosse mantê-la fora do Git. O agente não reescreve histórico; decida se ela deve sair do repositório em um commit novo | Não bloqueia | Pendente |
 | PU-012 | Impressora térmica física (58 mm USB e 80 mm rede) para a prova física do agente | Não bloqueia; o agente é testado com impressora simulada que grava ESC/POS em arquivo | Pendente |
+| PU-014 | Teste da conexão de WhatsApp por QR Code com número real (H95 a H98). Depende de um celular do usuário; o agente não conecta nenhum número real sem o usuário fornecer | Não bloqueia; os testes usam conexão simulada e serviço falso | Pendente |
 | PU-013 | Medição do RNF-14 (pedido na cozinha em menos de 1 s) em piloto, decisão da D-05 e hospedagem (Q-07) | Produção; desenvolvimento usa Reverb local | Adiada pelo usuário |
 
 ## Pendências fechadas

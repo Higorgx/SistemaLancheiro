@@ -263,7 +263,7 @@ Motivo: integração leve, sob controle do projeto, sem recursos de disparo.
 Alternativas descartadas:
 - Evolution API pronta: mais pesada, exige Docker e banco próprio, e traz recursos de disparo que não queremos.
 
-Requisitos atendidos: RF-17 (CA5 a CA15), INT-06, R-04, RNF-10.
+Requisitos atendidos: RF-17 (CA5 a CA15), INT-06, RNF-10. Riscos: R-12 (bloqueio do número) e R-13 (quebra por mudança do WhatsApp).
 
 Observação: o usuário chamou esta decisão de "D-10". O número D-10 já identifica "Duas conexões nomeadas com papéis distintos", citada no código e nos testes; por isso esta recebeu o próximo número livre.
 

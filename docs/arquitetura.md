@@ -761,6 +761,8 @@ Só cria uma interface Rust quando houver duas implementações ou um limite ext
 | R-09 | Dados LGPD vazam em log ou prop | redaction, props mínimas e auditoria | todas |
 | R-10 | Navegador apaga os dados locais do PDV | armazenamento persistente, aviso de pendências e comprovante impresso | Fase 0 e 9 |
 | R-11 | Navegador bloqueia a chamada ao agente local | prova na Fase 0; alternativa: só o caminho pelo servidor | Fase 0 |
+| R-12 | Bloqueio do número na conexão de WhatsApp por QR Code | modo opcional, aviso na ativação, cardápio por link como reserva, versão do baileys fixada | Fase 11 |
+| R-13 | Quebra da conexão por QR Code por mudança do WhatsApp | modo opcional, aviso na ativação, cardápio por link como reserva, versão do baileys fixada | Fase 11 |
  
 ## 17. Pendências
  

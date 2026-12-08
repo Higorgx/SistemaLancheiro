@@ -29,7 +29,7 @@ Dúvidas: nenhuma.
 ## 2026-12-07 — Requisito novo: WhatsApp por conexão QR Code (RF-17, D-17)
 
 O que foi feito: o usuário autorizou, só para este item, editar `docs/requisitos.md`, `docs/prd.md`, `docs/arquitetura.md` e `docs/decisoes.md`.
-- RF-17 ganhou o quinto modo "Conexão por QR Code (não oficial)" e os CA5 a CA15; INT-06 e R-04 novos; RT-01 registra a exceção do serviço em Node.
+- RF-17 ganhou o quinto modo "Conexão por QR Code (não oficial)" e os CA5 a CA15; INT-06 e riscos novos (R-12 e R-13, ver entrada seguinte); RT-01 registra a exceção do serviço em Node.
 - PRD 1.2 e arquitetura 0.3 (seção 11.4 e pasta `servicos/whatsapp/`).
 - Decisão aprovada pelo usuário registrada como D-17 [D]. O usuário a chamou de D-10, mas esse número já é "Duas conexões nomeadas com papéis distintos", citada no código; a observação está na própria D-17.
 - Plano: histórias H95 a H98 na Fase 11, depois da H74.

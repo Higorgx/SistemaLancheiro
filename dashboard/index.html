@@ -13,7 +13,7 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "07/12/2026 às 22:05",
+  "atualizado_em": "07/12/2026 às 22:08",
   "agora": {
     "titulo": "Fase 0: todas as histórias prontas; revisão em andamento.",
     "resumo": "As histórias H06 a H15 estão feitas e testadas. Agora uma revisão independente confere os testes e o isolamento entre lojas antes da tag fase-0."
@@ -431,6 +431,10 @@
   ],
   "registro": [
     {
+      "quando": "07/12 22:08",
+      "o_que": "WhatsApp por QR Code: riscos R-12 e R-13, testes com serviço falso e PU-014 (número real só com o usuário)."
+    },
+    {
       "quando": "07/12 22:05",
       "o_que": "H15 concluída: testes dos dados de demonstração (61 testes). Fase 0 em revisão."
     },
@@ -581,6 +585,12 @@
       "estado": "pendente",
       "trava": "Nada. O sistema usa um PostgreSQL próprio em container na porta 55432.",
       "como": "Ver PU-010 em docs/pendencias-do-usuario.md."
+    },
+    {
+      "pedido": "Testar o WhatsApp por QR Code com um número real",
+      "estado": "pendente",
+      "trava": "Só o teste real da Fase 11. Os testes automáticos usam conexão simulada e serviço falso.",
+      "como": "Na Fase 11, fornecer um celular de teste; o agente não conecta número real sem isso (PU-014)."
     }
   ],
   "testes": {
