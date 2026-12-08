@@ -1,18 +1,93 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Search, X } from 'lucide-react';
+import { MessageSquare, Search, X } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 
 import { semAcento, useCatalogo, type Catalogo, type Produto } from '@/catalogo';
 import { useTelaLarga } from '@/components/navegacao';
+import { gruposDe, itensFixos, PainelDeOpcoes, type Escolha, type ItemMontado } from '@/components/painel-de-opcoes';
 import { Botao, Carregando, Comanda, NumeroAnimado, Selo, Vazio } from '@/components/ui';
 import { reais } from '@/formatos';
 import { naOperacao } from '@/layouts/Operacao';
 
-interface ItemDoPedido {
+export interface ItemDoPedido {
+    chave: number;
     produto_id: number;
     nome: string;
+    /** Preço de uma unidade com as opções pagas. */
     preco_centavos: number;
     quantidade: number;
+    escolhas: Escolha[];
+    observacao: string;
+    inclui: string[];
+}
+
+let proximaChave = 1;
+
+function LinhaDoPedido({
+    item,
+    aoMudarObservacao,
+    aoTirar,
+}: {
+    item: ItemDoPedido;
+    aoMudarObservacao: (observacao: string) => void;
+    aoTirar: () => void;
+}) {
+    const [anotando, setAnotando] = useState(false);
+    return (
+        <li className="flex flex-col gap-1">
+            <div className="flex items-baseline gap-2">
+                <span className="numeros w-6 font-semibold">{item.quantidade}</span>
+                <span className="min-w-0 flex-1 font-semibold">{item.nome}</span>
+                <span className="numeros">{reais(item.preco_centavos * item.quantidade)}</span>
+                <button
+                    type="button"
+                    aria-label={`Observação de ${item.nome}`}
+                    aria-expanded={anotando}
+                    onClick={() => setAnotando((aberto) => !aberto)}
+                    className="self-center rounded-ui p-1 text-chapa-suave hover:text-chapa"
+                >
+                    <MessageSquare aria-hidden className="size-4" />
+                </button>
+                <button
+                    type="button"
+                    aria-label={`Tirar ${item.nome}`}
+                    onClick={aoTirar}
+                    className="self-center rounded-ui p-1 text-chapa-suave hover:text-chapa"
+                >
+                    <X aria-hidden className="size-4" />
+                </button>
+            </div>
+            <ul className="flex flex-col pl-8 text-chapa-suave">
+                {item.inclui.length > 0 && <li>Inclui {item.inclui.join(', ')}</li>}
+                {item.escolhas.map((escolha) => (
+                    <li key={escolha.opcao_id} className="flex justify-between gap-2">
+                        <span>
+                            {escolha.preco_centavos > 0 ? '+ ' : ''}
+                            {escolha.nome}
+                        </span>
+                        {escolha.preco_centavos > 0 && <span className="numeros">{reais(escolha.preco_centavos)}</span>}
+                    </li>
+                ))}
+                {item.observacao && !anotando && <li>Obs.: {item.observacao}</li>}
+            </ul>
+            {anotando && (
+                <input
+                    aria-label={`Observação de ${item.nome}`}
+                    value={item.observacao}
+                    maxLength={140}
+                    autoComplete="off"
+                    // O campo abre por um toque do vendedor: o foco vai para onde ele vai digitar.
+                    // eslint-disable-next-line jsx-a11y/no-autofocus
+                    autoFocus
+                    onChange={(evento) => aoMudarObservacao(evento.target.value)}
+                    onKeyDown={(evento) => evento.key === 'Enter' && setAnotando(false)}
+                    onBlur={() => setAnotando(false)}
+                    placeholder="Ex.: sem cebola"
+                    className="ml-8 min-h-11 rounded-ui border-2 border-chapa-suave bg-papel px-3 focus-visible:border-azulejo"
+                />
+            )}
+        </li>
+    );
 }
 
 /** Produtos na ordem das categorias; a busca procura em todas, a categoria escolhida filtra a grade. */
@@ -67,23 +142,44 @@ export default function PDV() {
         [catalogo],
     );
 
-    function adicionar(produto: Produto) {
-        // ponytail: produto com grupo de opções abre o painel lateral na H32; até lá não entra.
-        if (catalogo?.grupos.some((grupo) => grupo.produto_id === produto.id)) return;
+    const [montando, setMontando] = useState<Produto | null>(null);
+
+    function colocar(montado: ItemMontado) {
         setItens((atuais) => {
-            const igual = atuais.find((item) => item.produto_id === produto.id);
+            // Mesmo produto sem opções nem observação soma na linha que já existe.
+            const igual =
+                montado.escolhas.length === 0 && !montado.observacao
+                    ? atuais.find(
+                          (item) =>
+                              item.produto_id === montado.produto.id && item.escolhas.length === 0 && !item.observacao,
+                      )
+                    : undefined;
             return igual
                 ? atuais.map((item) => (item === igual ? { ...item, quantidade: item.quantidade + 1 } : item))
                 : [
                       ...atuais,
                       {
-                          produto_id: produto.id,
-                          nome: produto.nome,
-                          preco_centavos: produto.preco_centavos,
+                          chave: proximaChave++,
+                          produto_id: montado.produto.id,
+                          nome: montado.produto.nome,
+                          preco_centavos: montado.preco_centavos,
                           quantidade: 1,
+                          escolhas: montado.escolhas,
+                          observacao: montado.observacao,
+                          inclui: montado.inclui,
                       },
                   ];
         });
+    }
+
+    function tocar(produto: Produto) {
+        if (!catalogo) return;
+        if (gruposDe(catalogo, produto).length > 0) {
+            setMontando(produto);
+            return;
+        }
+        const inclui = produto.combo ? itensFixos(catalogo, produto) : [];
+        colocar({ produto, escolhas: [], observacao: '', inclui, preco_centavos: produto.preco_centavos });
     }
 
     return (
@@ -117,7 +213,18 @@ export default function PDV() {
                             />
                         </div>
                     </div>
-                    {catalogo === null ? (
+                    {catalogo !== null && montando !== null ? (
+                        <PainelDeOpcoes
+                            key={montando.id}
+                            catalogo={catalogo}
+                            produto={montando}
+                            aoVoltar={() => setMontando(null)}
+                            aoAdicionar={(montado) => {
+                                colocar(montado);
+                                setMontando(null);
+                            }}
+                        />
+                    ) : catalogo === null ? (
                         <Carregando texto="Carregando o cardápio" />
                     ) : catalogo.produtos.length === 0 ? (
                         <Vazio titulo="Nenhum produto cadastrado.">
@@ -150,7 +257,7 @@ export default function PDV() {
                                 >
                                     {produtos.map((produto) => (
                                         <li key={produto.id} className="flex">
-                                            <BotaoDoProduto produto={produto} aoTocar={() => adicionar(produto)} />
+                                            <BotaoDoProduto produto={produto} aoTocar={() => tocar(produto)} />
                                         </li>
                                     ))}
                                 </ul>
@@ -173,21 +280,18 @@ export default function PDV() {
                     {itens.length === 0 ? (
                         <p className="text-chapa-suave">Nenhum item no pedido.</p>
                     ) : (
-                        <ul aria-label="Itens do pedido" className="flex flex-col gap-2">
+                        <ul aria-label="Itens do pedido" className="flex flex-col gap-3">
                             {itens.map((item) => (
-                                <li key={item.produto_id} className="flex items-baseline gap-2">
-                                    <span className="numeros w-6 font-semibold">{item.quantidade}</span>
-                                    <span className="min-w-0 flex-1">{item.nome}</span>
-                                    <span className="numeros">{reais(item.preco_centavos * item.quantidade)}</span>
-                                    <button
-                                        type="button"
-                                        aria-label={`Tirar ${item.nome}`}
-                                        onClick={() => setItens((atuais) => atuais.filter((outro) => outro !== item))}
-                                        className="self-center rounded-ui p-1 text-chapa-suave hover:text-chapa"
-                                    >
-                                        <X aria-hidden className="size-4" />
-                                    </button>
-                                </li>
+                                <LinhaDoPedido
+                                    key={item.chave}
+                                    item={item}
+                                    aoMudarObservacao={(observacao) =>
+                                        setItens((atuais) =>
+                                            atuais.map((outro) => (outro === item ? { ...outro, observacao } : outro)),
+                                        )
+                                    }
+                                    aoTirar={() => setItens((atuais) => atuais.filter((outro) => outro !== item))}
+                                />
                             ))}
                         </ul>
                     )}

@@ -52,3 +52,62 @@ test('H31: busca e categorias filtram o catálogo guardado no aparelho; produto 
     await expect(pedido.getByText('Nenhum item no pedido.')).toBeVisible();
     await context.setOffline(false);
 });
+
+test('H32: opções obrigatórias travam o Adicionar; adicionais, observação e combo aparecem na comanda', async ({
+    page,
+}) => {
+    await entrar(page, USUARIOS.vendedorZe);
+    await page.goto('/pdv');
+    const produtos = page.getByRole('list', { name: 'Produtos' });
+    const pedido = page.getByRole('region', { name: 'Pedido em aberto' });
+
+    // CA1: grupo obrigatório abre o painel ao lado da comanda; "Adicionar" só depois de completar.
+    await produtos.getByRole('button', { name: /^X-Salada/ }).click();
+    const painel = page.getByRole('region', { name: 'Montar X-Salada' });
+    await expect(painel).toBeVisible();
+    await expect(pedido).toBeVisible();
+    await expect(painel.getByRole('button', { name: 'Adicionar R$ 28,00' })).toBeDisabled();
+    await expect(painel.getByText('Falta escolher: Ponto da carne.')).toBeVisible();
+    await painel.getByRole('radio', { name: 'Ao ponto' }).check();
+    await expect(painel.getByRole('button', { name: 'Adicionar R$ 28,00' })).toBeEnabled();
+
+    // CA2: adicional pago soma; grátis aparece sem valor.
+    await painel.getByRole('checkbox', { name: /^Bacon/ }).check();
+    await expect(painel.getByRole('checkbox', { name: /^Bacon/ })).toHaveAccessibleName('Bacon + R$ 4,00');
+    await painel.getByRole('checkbox', { name: /^Cebola/ }).check();
+    await expect(painel.getByRole('checkbox', { name: /^Cebola/ })).toHaveAccessibleName('Cebola');
+
+    // CA3: observação do item vai para a comanda.
+    await painel.getByLabel('Observação').fill('sem tomate');
+    await painel.getByRole('button', { name: 'Adicionar R$ 32,00' }).click();
+    await expect(painel).toBeHidden();
+    const salada = pedido.getByRole('listitem').filter({ hasText: 'X-Salada' }).first();
+    await expect(salada).toContainText('R$ 32,00');
+    await expect(salada).toContainText('Ao ponto');
+    await expect(salada.getByRole('listitem').filter({ hasText: 'Bacon' })).toHaveText('+ BaconR$ 4,00');
+    await expect(salada.getByRole('listitem').filter({ hasText: 'Cebola' })).toHaveText('Cebola');
+    await expect(salada).toContainText('Obs.: sem tomate');
+
+    // CA3: produto sem opções também recebe observação, direto na comanda.
+    await produtos.getByRole('button', { name: /^Refrigerante lata/ }).click();
+    await pedido.getByRole('button', { name: 'Observação de Refrigerante lata' }).click();
+    await pedido.getByRole('textbox', { name: 'Observação de Refrigerante lata' }).fill('bem gelado');
+    await page.keyboard.press('Enter');
+    await expect(pedido.getByRole('listitem').filter({ hasText: 'Refrigerante lata' }).first()).toContainText(
+        'Obs.: bem gelado',
+    );
+
+    // CA4: combo mostra o que inclui, pede a escolha e mostra o escolhido.
+    await produtos.getByRole('button', { name: /^Combo X-Burger/ }).click();
+    const combo = page.getByRole('region', { name: 'Montar Combo X-Burger' });
+    await expect(combo).toContainText('Inclui 1 X-Burger, 1 Batata frita.');
+    await expect(combo.getByRole('button', { name: 'Adicionar R$ 39,00' })).toBeDisabled();
+    await combo.getByRole('radio', { name: /^Suco natural/ }).check();
+    await combo.getByRole('button', { name: 'Adicionar R$ 41,00' }).click();
+    const linhaCombo = pedido.getByRole('listitem').filter({ hasText: 'Combo X-Burger' }).first();
+    await expect(linhaCombo).toContainText('Inclui 1 X-Burger, 1 Batata frita');
+    await expect(linhaCombo).toContainText('Suco natural');
+    await expect(linhaCombo).toContainText('R$ 41,00');
+
+    await expect(page.getByRole('button', { name: 'F9 Receber R$ 80,00' })).toBeVisible();
+});

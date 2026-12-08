@@ -5,6 +5,7 @@ Uma entrada por história, da mais recente para a mais antiga.
 ## 2026-12-08 — Fase 4
 
 - H31 PDV busca e catálogo: `resources/js/catalogo.ts` guarda o catálogo da loja no aparelho (`localStorage`, por loja) e pergunta a `/sync/catalogo?versao=N` ao abrir, a cada 30 s e ao voltar a internet; o PDV mostra a grade por categoria (abas "Todos" e categorias com produto, sem mostarda: "Receber" segue o único botão principal), a busca sem acento procura em todas as categorias, produto sem opções entra na comanda na hora (tocar de novo soma) e indisponível fica desativado com o selo. Testes: `e2e/pdv.spec.ts` (1, com a rede desligada depois de carregar).
+- H32 PDV opções e combos: produto com grupo abre o painel "Montar …" no lugar da grade, ao lado da comanda (`components/painel-de-opcoes.tsx`); grupo de escolha única vira rádio, os outros caixas de seleção limitadas ao máximo; "Adicionar R$ …" fica desativado até completar os obrigatórios e mostra o que falta; adicional pago soma, grátis não mostra valor; observação no painel ou direto na linha da comanda (produto sem opções); combo mostra os itens fixos e a escolha feita. Testes: `e2e/pdv.spec.ts` (+1).
 
 ## 2026-12-08 — Fase 3
 
