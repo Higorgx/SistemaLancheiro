@@ -93,6 +93,22 @@ pub const DOCUMENTOS_ATIVAVEIS: [&str; 8] = [
     "pre_conta",
 ];
 
+/// Documentos que ainda não têm quem os gere (C-010, H42 parcial): aparecem desativados na tela,
+/// com a etapa em que chegam, e não podem ser ligados.
+pub const DOCUMENTOS_FUTUROS: [(&str, &str); 3] = [
+    ("cupom_fiscal", "Chega na Fase 13, com a nota fiscal (NFC-e)."),
+    ("retirada", "Chega na Fase 10, com o pedido para retirada."),
+    ("pre_conta", "Chega na Fase 11, com o atendimento em mesa."),
+];
+
+/// Em qual etapa o documento passa a ser gerado, se ainda não é.
+pub fn quando_chega(documento: &str) -> Option<&'static str> {
+    DOCUMENTOS_FUTUROS
+        .iter()
+        .find(|(futuro, _)| *futuro == documento)
+        .map(|(_, quando)| *quando)
+}
+
 /// Gera o documento na fila só se ele estiver ativo no ponto dele (H42 CA3). Devolve se gerou.
 pub async fn gerar_se_ativo(
     tx: &mut db::AnyTransaction<'_>,

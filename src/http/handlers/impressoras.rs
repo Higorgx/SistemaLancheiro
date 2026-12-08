@@ -124,9 +124,11 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         .await
     })
     .await?;
+    let documentos_futuros: std::collections::BTreeMap<_, _> =
+        crate::impressao::DOCUMENTOS_FUTUROS.into_iter().collect();
     Ok(inertia::render(
         "Impressoras/Index",
-        props! { impressoras, pontos, documentos_ativos, estacoes, categorias, separar_por_estacao, agentes },
+        props! { impressoras, pontos, documentos_ativos, documentos_futuros, estacoes, categorias, separar_por_estacao, agentes },
     ))
 }
 

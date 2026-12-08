@@ -20,6 +20,8 @@ interface Props {
     impressoras: Impressora[];
     pontos: { ponto: NomeDoPonto; impressora_id: number }[];
     documentos_ativos: string[];
+    /** Documento que ainda não é gerado → em qual etapa chega (C-010). */
+    documentos_futuros: Record<string, string>;
     estacoes: Estacao[];
     categorias: { id: number; nome: string; estacao_id: number | null }[];
     separar_por_estacao: boolean;
@@ -217,8 +219,8 @@ function Pontos({ impressoras, pontos }: Props) {
 }
 
 /** Cada documento do caixa e do balcão liga e desliga sozinho (H42). */
-function DocumentosAtivos({ ativos }: { ativos: string[] }) {
-    const formulario = useForm({ documentos: ativos });
+function DocumentosAtivos({ ativos, futuros }: { ativos: string[]; futuros: Record<string, string> }) {
+    const formulario = useForm({ documentos: ativos.filter((documento) => !(documento in futuros)) });
     const alternar = (documento: string, marcado: boolean) =>
         formulario.setData(
             'documentos',
@@ -239,17 +241,35 @@ function DocumentosAtivos({ ativos }: { ativos: string[] }) {
             {DOCUMENTOS.map(([ponto, documentos]) => (
                 <fieldset key={ponto} className="flex flex-col gap-2">
                     <legend className="mb-1 font-semibold">{ponto}</legend>
-                    {documentos.map(([documento, nome]) => (
-                        <label key={documento} className="flex min-h-11 cursor-pointer items-center gap-3">
-                            <input
-                                type="checkbox"
-                                checked={formulario.data.documentos.includes(documento)}
-                                onChange={(evento) => alternar(documento, evento.target.checked)}
-                                className="size-5 accent-(--color-chapa)"
-                            />
-                            {nome}
-                        </label>
-                    ))}
+                    {documentos.map(([documento, nome]) =>
+                        futuros[documento] ? (
+                            <div key={documento} className="flex min-h-11 flex-col justify-center text-chapa-suave">
+                                <label className="flex items-center gap-3">
+                                    <input
+                                        type="checkbox"
+                                        disabled
+                                        checked={false}
+                                        aria-describedby={`quando-${documento}`}
+                                        className="size-5"
+                                    />
+                                    {nome}
+                                </label>
+                                <p id={`quando-${documento}`} className="pl-8 text-apoio">
+                                    {futuros[documento]}
+                                </p>
+                            </div>
+                        ) : (
+                            <label key={documento} className="flex min-h-11 cursor-pointer items-center gap-3">
+                                <input
+                                    type="checkbox"
+                                    checked={formulario.data.documentos.includes(documento)}
+                                    onChange={(evento) => alternar(documento, evento.target.checked)}
+                                    className="size-5 accent-(--color-chapa)"
+                                />
+                                {nome}
+                            </label>
+                        ),
+                    )}
                 </fieldset>
             ))}
             {formulario.errors.documentos && (
@@ -501,7 +521,7 @@ export default function Impressoras(props: Props) {
                 titulo="Impressoras"
                 apoio="Térmicas de 58 ou 80 mm. Mudar aqui não mexe na configuração geral da loja."
             />
-            <div className="grid max-w-5xl gap-8 lg:grid-cols-2">
+            <div className="grid max-w-5xl grid-cols-1 gap-8 lg:grid-cols-2">
                 <section aria-labelledby="impressoras-da-loja" className="flex flex-col gap-4">
                     <h2 id="impressoras-da-loja" className="text-produto font-bold">
                         Impressoras da loja
@@ -552,7 +572,11 @@ export default function Impressoras(props: Props) {
                         <Pontos key={JSON.stringify(pontos)} {...props} />
                     </section>
                     <section className="rounded-ui bg-papel p-4">
-                        <DocumentosAtivos key={documentos_ativos.join()} ativos={documentos_ativos} />
+                        <DocumentosAtivos
+                            key={documentos_ativos.join()}
+                            ativos={documentos_ativos}
+                            futuros={props.documentos_futuros}
+                        />
                     </section>
                     <CozinhaPorEstacao key={String(props.separar_por_estacao)} {...props} />
                     <ProgramaDeImpressao agentes={props.agentes} />

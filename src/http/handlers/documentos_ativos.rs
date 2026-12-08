@@ -1,5 +1,5 @@
 //! Documentos ativos por ponto (H42, RF-06 CA2, RF-18 CA1 e CA2): cada documento do caixa e do
-//! balcão liga e desliga sozinho.
+//! balcão liga e desliga sozinho. Os que ainda não são gerados (C-010) não ligam.
 
 use laravel::db;
 use laravel::http::Request;
@@ -9,7 +9,7 @@ use laravel::validation::{ValidatesRequest, invalid};
 
 use crate::acesso::{autorizar, loja_ativa};
 use crate::http::handlers::impressoras;
-use crate::impressao::DOCUMENTOS_ATIVAVEIS;
+use crate::impressao::{DOCUMENTOS_ATIVAVEIS, quando_chega};
 use crate::permissoes::Permissao;
 use crate::tenant::em_loja;
 
@@ -32,6 +32,9 @@ pub async fn update(Valid(dados): Valid<Documentos>) -> laravel::Result<Redirect
         .any(|documento| !DOCUMENTOS_ATIVAVEIS.contains(&documento.as_str()))
     {
         invalid!(documentos => "Documento desconhecido.");
+    }
+    if let Some(quando) = dados.documentos.iter().find_map(|documento| quando_chega(documento)) {
+        invalid!(documentos => format!("Este documento ainda não é impresso. {quando}"));
     }
     let loja = loja_ativa()?;
     em_loja(loja, async |tx| {

@@ -1,11 +1,11 @@
 # Status — Sistema Lancheiro
 Atualizado em: 2026-12-08
 
-Etapa atual: execução — Fase 6 (Etapa C)
+Etapa atual: execução — Fase 7 (Etapa C)
 Versão da arquitetura: 0.4, revisada em 2026-12-07 (Pix pela chave, D-23; serviço de WhatsApp por QR Code, D-17)
 Último gate aprovado: Gate 6 em 2026-12-07 (Gates 4 e 5 com aprovação antecipada conferida)
-Última história concluída: H102 (confirmação do Pix pela chave)
-Em andamento: Fase 6 (H41 a H46, impressão de comanda, pontos e estações). Fases 0 a 5 fechadas com as tags `fase-0` a `fase-5` (relatórios em `docs/relatorios/`).
+Última história concluída: H46 (reimpressão auditada). H42 parcial (C-010): cupom fiscal, retirada e pré-conta ainda não são gerados; entram nas F13, F10 e F11
+Em andamento: Fase 7 (H47 a H51, cliente e correções de venda). Fases 0 a 6 fechadas com as tags `fase-0` a `fase-6` (relatórios em `docs/relatorios/`).
 Bloqueios: nenhum
 - D-07 não está bloqueada: prova offline 3/3 e atualização adiada 3/3 (`docs/provas/service-worker.md`).
 - D-05 (tempo real em produção) segue [A], adiada pelo usuário; desenvolvimento usa Reverb local.
@@ -15,7 +15,7 @@ Ambiente desta máquina:
 - Repositório: `SistemaLancheiro/` (pasta com `.git`).
 - PostgreSQL 18 em container `lancheiro-pg`, 127.0.0.1:55432, papel `lancheiro_dev` (D-11). Subir com `docker start lancheiro-pg`.
 - Ferramentas: `. "$HOME/.cargo/env"; . "$HOME/.config/laravel-cli/env.sh"` antes de `cargo` e `laravel`.
-- Suíte completa: `scripts/suite.sh`, com o Vite de desenvolvimento desligado (o arquivo `public/hot` desvia os assets dos testes de navegador). Servidor para o usuário testar sem Vite: `npm run build` e `cargo run` (porta 8000). Última suíte completa: 170 testes Rust e 54 de navegador passando. Bancos e papéis: `scripts/preparar-banco.sh`. Testes de navegador sobem o servidor sozinhos (`scripts/servidor-e2e.sh`, porta 8100, banco `lancheiro_e2e`).
+- Suíte completa: `scripts/suite.sh`, com o Vite de desenvolvimento desligado (o arquivo `public/hot` desvia os assets dos testes de navegador). Servidor para o usuário testar sem Vite: `npm run build`, a migration com `MIGRATION_DATABASE_URL` e três processos: `cargo run` (porta 8000), `cargo run -- queue:work` e `cargo run -- reverb:start`. Última suíte completa: 170 testes Rust e 54 de navegador passando. Bancos e papéis: `scripts/preparar-banco.sh`. Testes de navegador sobem o servidor sozinhos (`scripts/servidor-e2e.sh`, porta 8100, banco `lancheiro_e2e`).
 - Acesso ao banco: sempre por `tenant::em_loja` ou `tenant::na_plataforma` (`src/tenant.rs`). Tabela de loja nova: `lancheiro_proteger_tabela_de_loja` na migration e uma linha em `TABELAS` de `tests/cruzamento_lojas.rs`.
 - Usuários de demonstração (seeder): `proprietario@lancheriadoze.test` (José Almeida), `gerente@lancheriadoze.test` (Ana Souza), `vendedor@lancheriadoze.test` (Bruno Lima), `contador@lancheiro.test` (Carla Mendes, nas duas lojas) e os da Hamburgueria Centro; senha `lancheiro123`.
 - Vendas: o PDV grava a venda no aparelho e manda `venda_criada` pela fila (`resources/js/fila.ts`); o servidor confere pela cópia do catálogo da versão usada (`catalogos_servidos`, D-33) em `src/vendas.rs` e grava `vendas` e `itens_da_venda`. Cozinha em `/cozinha`, com aviso no canal `loja.{id}.cozinha`.
@@ -24,13 +24,15 @@ Ambiente desta máquina:
 - Catálogo: tabelas de loja `categorias`, `produtos`, `grupos_de_opcoes`, `opcoes` e `itens_do_combo`; regras de venda em `src/catalogo.rs`; a versão sobe por gatilho no banco (`versoes_do_catalogo`) e o PDV lê `GET /sync/catalogo?versao=N`.
 - Permissões: matriz em `src/permissoes.rs`; toda rota de loja confere com `acesso::exigir` (ou `acesso::autorizar` no `authorize` do formulário).
 - Interface: toda tela nova nasce em `layouts/Retaguarda.tsx` ou `layouts/Operacao.tsx` (D-19), entra no menu em `components/navegacao.tsx` só quando existe, com os perfis que podem abrir, e passa por `e2e/telas.spec.ts` nos dois temas.
-- Agente de impressão: `cargo run --release --example agente_impressao` com as variáveis descritas em `examples/agente_impressao.rs`; impressora simulada grava ESC/POS no arquivo de `LANCHEIRO_SAIDA`.
+- Impressão: `impressoras`, `pontos_de_impressao`, `documentos_ativos` (o documento só vai para a fila ligado, por `impressao::gerar_se_ativo`), `estacoes` (comanda por estação), `codigos_de_pareamento` e `documentos_impressao` (estados pendente, impresso, falha e descartado; reimpressão aponta o original). Regras em `src/impressao/mod.rs`.
+- Agente de impressão: `cargo run --release --example agente_impressao` com as variáveis descritas em `examples/agente_impressao.rs` (na primeira vez, `LANCHEIRO_CODIGO` gerado na tela Impressoras); impressora simulada grava ESC/POS no arquivo de `LANCHEIRO_SAIDA`.
+- E-mail: em desenvolvimento pelo Resend (`.env`), em modo de teste; testes Rust usam `.env.testing` e testes de navegador forçam `MAIL_MAILER=log`. Produção: PU-015.
 - Documentação do framework instalado: `~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/laravel-rust-0.2.0/docs`.
 
 Requisito novo (2026-12-07): RF-17 com conexão de WhatsApp por QR Code (D-17), histórias H95 a H98 na Fase 11. A mensagem do usuário chegou cortada em "Testes automáticos do"; ver diário.
 Requisito novo (2026-12-07): Pix em dois modos por loja (RN-15, RN-16, D-23). Modo 1 (Pix pela chave) entra no RF-10 e na Fase 5 como H100 a H102; modo 2 é o RF-11 da Fase 12. PRD 1.3, arquitetura 0.4. E-mail real dos avisos: PU-015.
 
 Próximos passos:
-  1. Fase 6: H41 em diante (impressoras, pontos, documentos por ponto, estações, fila e reimpressão).
-  2. Pendências replanejadas: C-008 na F7, C-005 na F9, PU-016 (desconto sem história) com o usuário.
+  1. Fase 7: H47 em diante (cliente; cancelamento, estorno, devolução e reabertura na H51), com o painel lateral de autorização (C-008), que também recebe o descarte de impressão.
+  2. Pendências replanejadas: C-005 na F9, C-010 nas F10, F11 e F13, PU-016 (desconto sem história) com o usuário.
 Versões: PRD 1.3 · arquitetura 0.4 · Laravel for Rust 0.2.0

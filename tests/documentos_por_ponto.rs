@@ -157,24 +157,35 @@ fn movimento(id: &str, loja: i64, sequencia: i64, tipo: &str, valor: i64) -> Val
     )
 }
 
-// CA1 e CA2: os oito documentos do caixa e do balcão ligam e desligam um a um; documento fora da lista
-// é recusado; só quem cuida das impressoras altera.
+// CA1 e CA2 (parcial, C-010): os cinco documentos já gerados ligam e desligam um a um; cupom fiscal,
+// retirada e pré-conta ainda não são gerados e não ligam, com a etapa em que chegam; documento fora
+// da lista é recusado; só quem cuida das impressoras altera.
 #[laravel::test]
 async fn cada_documento_liga_e_desliga_sozinho(app: Application) -> laravel::Result<()> {
     app.seed(app::seeders::database).await;
     let loja = loja_do_ze().await?;
     let ze = entrar(&app, "proprietario@lancheriadoze.test").await;
 
-    let todos = [
-        "cupom_fiscal",
-        "pagamento",
-        "fechamento",
-        "sangria",
-        "suprimento",
-        "ficha",
-        "retirada",
-        "pre_conta",
-    ];
+    for (futuro, quando) in [
+        ("cupom_fiscal", "Chega na Fase 13, com a nota fiscal (NFC-e)."),
+        ("retirada", "Chega na Fase 10, com o pedido para retirada."),
+        ("pre_conta", "Chega na Fase 11, com o atendimento em mesa."),
+    ] {
+        ativar(&app, &ze, &["sangria", futuro])
+            .await
+            .assert_invalid_messages(&[(
+                "documentos",
+                format!("Este documento ainda não é impresso. {quando}").as_str(),
+            )]);
+        app.get("/impressoras")
+            .with_cookies_from(&ze)
+            .await
+            .assert_inertia()
+            .equals(&format!("documentos_futuros.{futuro}"), quando);
+    }
+    assert_eq!(ativos(loja).await?, Vec::<String>::new(), "a recusa não grava nada");
+
+    let todos = ["pagamento", "fechamento", "sangria", "suprimento", "ficha"];
     ativar(&app, &ze, &todos).await.assert_redirect_to("/impressoras");
     let mut esperado: Vec<String> = todos.iter().map(|documento| documento.to_string()).collect();
     esperado.sort();
