@@ -862,3 +862,19 @@ Alternativas:
 - Manter o bloqueio até a fila esvaziar de todo: fila grande demora a subir com internet ruim, e a loja ficaria parada com a fila já abaixo do limite.
 
 Afeta comportamento visível? Sim: aviso "Perto do limite sem sincronizar" e bloqueio "Limite sem sincronizar atingido" no modo de operação.
+
+## D-55 [A] Venda para revisão e conflito por permissão (H61)
+Contexto: a H61 (RF-23 CA6, arquitetura 8.6) pede que a venda feita com preço antigo ou com produto desativado durante a queda seja aceita e marcada para revisão, e que o evento recusado por permissão fique em `conflito`, visível para Gerente e Proprietário.
+
+Decisão:
+- A venda continua conferida pela cópia do catálogo que o aparelho usou (D-33). Se a loja já está em outra versão, o servidor compara cada item com o catálogo de agora. Produto desativado ou removido, opção que saiu ou preço diferente viram um texto em `vendas.revisao`: o que mudou, o preço usado e o de agora. Sem diferença, a coluna fica nula.
+- Em "Vendas", a venda marcada mostra "Para revisar" na lista e o motivo na venda. A marca não muda o total nem bloqueia correção.
+- Recusa por permissão (perfil sem `caixa_operar` mandando movimento, pagamento ou confirmação de Pix) fica em `conflito` com o motivo, e não mais em `rejeitado`. O teste antigo da H37 que esperava `rejeitado` passou a esperar `conflito`. Os demais motivos (dado inválido, venda já paga, tipo desconhecido) continuam `rejeitado`.
+- Quem vê os conflitos: quem opera qualquer caixa, isto é, Gerente e Proprietário. Eles aparecem em "Vendas", acima da lista, com o tipo, a pessoa, o aparelho, a hora e o motivo. A resolução de cada conflito não tem critério nesta história e fica para quando houver um.
+
+Alternativas:
+- Rejeitar a venda com preço antigo: contraria a arquitetura 8.6; a venda já foi feita e recebida.
+- Marcar sem dizer o que mudou: quem revisa teria de comparar o catálogo à mão.
+- Mostrar conflitos no Painel: o Painel é de todos os perfis; a tela Vendas já é onde Gerente e Proprietário corrigem venda.
+
+Afeta comportamento visível? Sim: "Para revisar" em Vendas e a lista de conflitos de sincronização.

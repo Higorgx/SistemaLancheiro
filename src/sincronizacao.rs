@@ -1,7 +1,8 @@
 //! Sincronização dos eventos do aparelho (RF-23, arquitetura 8.4, D-07, D-09).
 //!
 //! Cada evento é gravado uma vez por loja e UUID. O reenvio devolve o resultado guardado, sem
-//! novo efeito. Evento que o servidor não sabe aplicar fica `rejeitado` com motivo: nada some.
+//! novo efeito. Evento que o servidor não sabe aplicar fica `rejeitado` com motivo; recusado por
+//! permissão fica em `conflito`: nada some.
 
 use laravel::db::{self, AnyTransaction};
 use laravel::http::Request;
@@ -56,19 +57,26 @@ async fn aplicar(
     usuario_id: i64,
     perfil: Option<&PerfilNaLoja>,
 ) -> laravel::Result<Result<(), String>> {
-    let pode = |permissao| perfil.is_some_and(|perfil| perfil.permissoes().contains(&permissao));
     let qualquer_caixa = perfil.is_some_and(PerfilNaLoja::opera_qualquer_caixa);
     match evento.tipo.as_str() {
         "venda_criada" => crate::vendas::criar(tx, evento, usuario_id).await,
-        // O lote exige quem vende; movimento e recebimento exigem também quem opera caixa (o perfil é
-        // editável).
-        "movimento_caixa" | "pagamento_registrado" | "pix_confirmado" if !pode(Permissao::CaixaOperar) => {
-            Ok(Err("Sem permissão para operar caixa.".to_string()))
-        }
         "movimento_caixa" => crate::caixa::movimentar(tx, evento, usuario_id, qualquer_caixa).await,
         "pagamento_registrado" => crate::pagamentos::registrar(tx, evento, usuario_id, qualquer_caixa).await,
         "pix_confirmado" => crate::pagamentos::confirmar_pix(tx, evento, usuario_id, qualquer_caixa).await,
         tipo => Ok(Err(format!("Tipo de evento desconhecido: {tipo}"))),
+    }
+}
+
+/// Recusa por permissão: o evento fica em `conflito`, visível para Gerente e Proprietário resolverem,
+/// e não some como rejeitado (H61, arquitetura 8.6). O lote já exige quem vende; movimento e
+/// recebimento exigem também quem opera caixa (o perfil é editável e pode mudar durante a queda).
+fn sem_permissao(evento: &EventoDoAparelho, perfil: Option<&PerfilNaLoja>) -> Option<String> {
+    let pode = |permissao| perfil.is_some_and(|perfil| perfil.permissoes().contains(&permissao));
+    match evento.tipo.as_str() {
+        "movimento_caixa" | "pagamento_registrado" | "pix_confirmado" if !pode(Permissao::CaixaOperar) => {
+            Some("Sem permissão para operar caixa.".to_string())
+        }
+        _ => None,
     }
 }
 
@@ -110,9 +118,12 @@ async fn receber_um(
         }
 
         // Efeito e registro na mesma transação: se o registro falhar, o efeito é desfeito.
-        let (estado, motivo) = match aplicar(tx, evento, usuario_id, perfil).await? {
-            Ok(()) => ("confirmado", None),
-            Err(motivo) => ("rejeitado", Some(motivo)),
+        let (estado, motivo) = match sem_permissao(evento, perfil) {
+            Some(motivo) => ("conflito", Some(motivo)),
+            None => match aplicar(tx, evento, usuario_id, perfil).await? {
+                Ok(()) => ("confirmado", None),
+                Err(motivo) => ("rejeitado", Some(motivo)),
+            },
         };
         let (aparelho, sequencia, tipo, criado_em) =
             (&evento.aparelho, evento.sequencia, &evento.tipo, evento.criado_em);

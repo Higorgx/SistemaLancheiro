@@ -23,6 +23,19 @@ pub struct VendaDaLista {
     pub situacao: String,
     pub vendedor: String,
     pub criada_no_aparelho_em: Timestamp,
+    /// Catálogo mudou durante a queda: o que conferir (H61).
+    pub revisao: Option<String>,
+}
+
+/// Evento do aparelho recusado por permissão (H61 CA3): só Gerente e Proprietário veem.
+#[derive(Debug, Serialize, db::FromRow)]
+pub struct Conflito {
+    pub id: String,
+    pub tipo: String,
+    pub usuario: String,
+    pub aparelho: String,
+    pub criado_no_aparelho_em: Timestamp,
+    pub motivo: Option<String>,
 }
 
 #[derive(Debug, Serialize, db::FromRow)]
@@ -79,7 +92,8 @@ async fn pagina(usuario: Authenticated<User>, escolhida: Option<i64>) -> laravel
     let (vendas, venda) = em_loja(loja, async |tx| {
         let vendas = db::query!(
             tx,
-            "SELECT v.id, v.numero, v.total_centavos, v.situacao, u.name AS vendedor, v.criada_no_aparelho_em
+            "SELECT v.id, v.numero, v.total_centavos, v.situacao, u.name AS vendedor, v.criada_no_aparelho_em,
+                    v.revisao
              FROM vendas v JOIN users u ON u.id = v.usuario_id
              WHERE NOT {so_proprias} OR v.usuario_id = {usuario_id}
              ORDER BY v.criada_no_aparelho_em DESC, v.id DESC LIMIT 50"
@@ -91,7 +105,8 @@ async fn pagina(usuario: Authenticated<User>, escolhida: Option<i64>) -> laravel
         };
         let venda = db::query!(
             tx,
-            "SELECT v.id, v.numero, v.total_centavos, v.situacao, u.name AS vendedor, v.criada_no_aparelho_em
+            "SELECT v.id, v.numero, v.total_centavos, v.situacao, u.name AS vendedor, v.criada_no_aparelho_em,
+                    v.revisao
              FROM vendas v JOIN users u ON u.id = v.usuario_id
              WHERE v.id = {id} AND (NOT {so_proprias} OR v.usuario_id = {usuario_id})"
         )
@@ -136,8 +151,25 @@ async fn pagina(usuario: Authenticated<User>, escolhida: Option<i64>) -> laravel
     if escolhida.is_some() && venda.is_none() {
         laravel::abort!(404);
     }
+    let conflitos = if autoriza_sozinho {
+        Some(
+            em_loja(loja, async |tx| {
+                db::query!(
+                    tx,
+                    "SELECT e.id::text AS id, e.tipo, u.name AS usuario, e.aparelho, e.criado_no_aparelho_em, e.motivo
+                     FROM eventos_sincronizacao e JOIN users u ON u.id = e.usuario_id
+                     WHERE e.estado = 'conflito' ORDER BY e.criado_no_aparelho_em DESC LIMIT 50"
+                )
+                .select_as::<Conflito>()
+                .await
+            })
+            .await?,
+        )
+    } else {
+        None
+    };
     Ok(inertia::render(
         "Vendas/Index",
-        props! { vendas, venda, autoriza_sozinho },
+        props! { vendas, venda, autoriza_sozinho, conflitos },
     ))
 }

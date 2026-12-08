@@ -15,6 +15,7 @@ mod combos;
 mod compras;
 mod comum;
 mod configuracoes;
+mod conflitos_de_sincronizacao;
 mod contador;
 mod convites;
 mod correcoes_de_venda;

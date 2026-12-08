@@ -5,7 +5,7 @@
 use laravel::db::{self, AnyTransaction};
 use serde::{Deserialize, Serialize};
 
-use crate::catalogo::{self, Catalogo, EscolhaNoCombo, EscolhasDoGrupo};
+use crate::catalogo::{self, Catalogo, EscolhaNoCombo, EscolhasDoGrupo, Produto};
 use crate::events::PedidoConfirmado;
 use crate::sincronizacao::EventoDoAparelho;
 
@@ -131,20 +131,7 @@ pub fn conferir(catalogo: &Catalogo, venda: &VendaDoAparelho) -> Result<Vec<Item
         }
 
         let precos: Vec<i64> = opcoes.iter().map(|opcao| opcao.preco_centavos).collect();
-        // No combo, escolhas e adicionais pagos são grupos do próprio combo (D-32): cada opção soma
-        // ao preço do conjunto, sem o preço avulso dos itens fixos.
-        let preco = if produto.combo {
-            let escolhas: Vec<EscolhaNoCombo> = precos
-                .iter()
-                .map(|&acrescimo| EscolhaNoCombo {
-                    acrescimo,
-                    adicionais: Vec::new(),
-                })
-                .collect();
-            catalogo::preco_do_combo(produto.preco_centavos, &escolhas, &[])
-        } else {
-            catalogo::preco_do_item(produto.preco_centavos, &precos)
-        };
+        let preco = preco_unitario(produto, &precos);
         if preco != item.preco_centavos {
             return Err(format!(
                 "Preço de {} não confere: o catálogo da versão {} dá {}.",
@@ -188,6 +175,74 @@ pub fn conferir(catalogo: &Catalogo, venda: &VendaDoAparelho) -> Result<Vec<Item
     Ok(conferidos)
 }
 
+/// Preço de uma unidade do produto com as opções escolhidas. No combo, escolhas e adicionais pagos
+/// são grupos do próprio combo (D-32): cada opção soma ao preço do conjunto, sem o preço avulso dos
+/// itens fixos.
+fn preco_unitario(produto: &Produto, precos_das_opcoes: &[i64]) -> i64 {
+    if produto.combo {
+        let escolhas: Vec<EscolhaNoCombo> = precos_das_opcoes
+            .iter()
+            .map(|&acrescimo| EscolhaNoCombo {
+                acrescimo,
+                adicionais: Vec::new(),
+            })
+            .collect();
+        catalogo::preco_do_combo(produto.preco_centavos, &escolhas, &[])
+    } else {
+        catalogo::preco_do_item(produto.preco_centavos, precos_das_opcoes)
+    }
+}
+
+/// O que o catálogo de agora mudou nos itens da venda desde a versão usada (H61, arquitetura 8.6):
+/// produto desativado, opção que saiu ou preço diferente. A venda vale pelo catálogo usado; o texto
+/// marca a venda para revisão. `None`: nada a revisar.
+pub fn revisao(atual: &Catalogo, versao_usada: i64, itens: &[ItemConferido]) -> Option<String> {
+    let mut motivos: Vec<String> = Vec::new();
+    for item in itens {
+        let produto = atual
+            .produtos
+            .iter()
+            .find(|produto| produto.id == item.produto_id && produto.disponivel);
+        let Some(produto) = produto else {
+            motivos.push(format!(
+                "{} foi desativado depois da versão {versao_usada} do catálogo.",
+                item.nome
+            ));
+            continue;
+        };
+        let precos: Option<Vec<i64>> = item
+            .opcoes
+            .iter()
+            .map(|escolhida| {
+                atual
+                    .grupos
+                    .iter()
+                    .filter(|grupo| grupo.produto_id == produto.id)
+                    .flat_map(|grupo| &grupo.opcoes)
+                    .find(|opcao| opcao.id == escolhida.id)
+                    .map(|opcao| opcao.preco_centavos)
+            })
+            .collect();
+        let motivo = match precos.map(|precos| preco_unitario(produto, &precos)) {
+            Some(agora) if agora == item.preco_centavos => continue,
+            Some(agora) => format!(
+                "Preço de {} mudou: a venda usou {} (versão {versao_usada}); agora é {}.",
+                item.nome,
+                reais(item.preco_centavos),
+                reais(agora)
+            ),
+            None => format!(
+                "Opção de {} saiu do catálogo depois da versão {versao_usada}.",
+                item.nome
+            ),
+        };
+        if !motivos.contains(&motivo) {
+            motivos.push(motivo);
+        }
+    }
+    (!motivos.is_empty()).then(|| motivos.join(" "))
+}
+
 /// Aplica `venda_criada` na transação da sincronização. Tudo é conferido antes da primeira escrita:
 /// a rejeição não deixa venda pela metade.
 pub async fn criar(
@@ -212,6 +267,16 @@ pub async fn criar(
     let itens = match conferir(&catalogo, &venda) {
         Ok(itens) => itens,
         Err(motivo) => return Ok(Err(motivo)),
+    };
+    // Catálogo mudou depois da versão usada (venda feita durante a queda): aceita e marca (H61).
+    let atual = db::query!(tx, "SELECT versao FROM versoes_do_catalogo")
+        .scalar::<i64>()
+        .await?
+        .unwrap_or(0);
+    let revisao = if atual == versao {
+        None
+    } else {
+        revisao(&catalogo::atual(tx, atual).await?, versao, &itens)
     };
 
     let (loja, uuid, numero, aparelho, criada) = (
@@ -243,9 +308,9 @@ pub async fn criar(
     let venda_id = db::query!(
         tx,
         "INSERT INTO vendas (tenant_id, uuid, numero, aparelho, usuario_id, catalogo_versao, total_centavos,
-                             mesa_ou_comanda, cliente_id, criada_no_aparelho_em, created_at, updated_at)
+                             mesa_ou_comanda, cliente_id, criada_no_aparelho_em, revisao, created_at, updated_at)
          VALUES ({loja}, {uuid}, {numero}, {aparelho}, {usuario_id}, {versao}, {total}, {mesa}, {cliente}, {criada},
-                 now(), now())
+                 {revisao}, now(), now())
          RETURNING id"
     )
     .scalar::<i64>()
@@ -466,6 +531,37 @@ mod tests {
             mesa_ou_comanda: None,
             cliente_id: None,
         }
+    }
+
+    #[test]
+    fn catalogo_mudado_marca_a_venda_para_revisao() {
+        let lanche = item(1, 3200, vec![100, 110]);
+        let itens = conferir(&catalogo(), &venda(vec![lanche, item(4, 3900, vec![])], 7100)).unwrap();
+        assert_eq!(revisao(&catalogo(), 7, &itens), None);
+
+        // Bacon subiu de R$ 4,00 para R$ 5,00 e o combo foi desativado.
+        let mut atual = catalogo();
+        atual.grupos[1].opcoes[0].preco_centavos = 500;
+        atual.produtos[3].disponivel = false;
+        assert_eq!(
+            revisao(&atual, 7, &itens).as_deref(),
+            Some(
+                "Preço de X-Salada mudou: a venda usou R$ 32,00 (versão 7); agora é R$ 33,00. \
+                 Combo foi desativado depois da versão 7 do catálogo."
+            )
+        );
+
+        // Produto que saiu do catálogo e opção removida.
+        let mut atual = catalogo();
+        atual.grupos[1].opcoes.remove(0);
+        atual.produtos.remove(3);
+        assert_eq!(
+            revisao(&atual, 7, &itens).as_deref(),
+            Some(
+                "Opção de X-Salada saiu do catálogo depois da versão 7. \
+                 Combo foi desativado depois da versão 7 do catálogo."
+            )
+        );
     }
 
     #[test]

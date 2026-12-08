@@ -2,7 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { PainelDeAutorizacao, type DadosDaAutorizacao } from '@/components/painel-de-autorizacao';
-import { Botao, CabecalhoPagina, Comanda, Vazio } from '@/components/ui';
+import { Aviso, Botao, CabecalhoPagina, Comanda, Vazio } from '@/components/ui';
 import { useOnline } from '@/conexao';
 import { data, hora, reais } from '@/formatos';
 import { naOperacao } from '@/layouts/Operacao';
@@ -17,7 +17,24 @@ interface VendaDaLista {
     situacao: Situacao;
     vendedor: string;
     criada_no_aparelho_em: string;
+    revisao: string | null;
 }
+
+interface Conflito {
+    id: string;
+    tipo: string;
+    usuario: string;
+    aparelho: string;
+    criado_no_aparelho_em: string;
+    motivo: string | null;
+}
+
+const EVENTO: Record<string, string> = {
+    venda_criada: 'Venda',
+    pagamento_registrado: 'Pagamento',
+    movimento_caixa: 'Sangria ou suprimento',
+    pix_confirmado: 'Confirmação de Pix',
+};
 
 interface VendaEscolhida extends VendaDaLista {
     itens: {
@@ -228,6 +245,12 @@ function Detalhe({ venda, autorizaSozinho }: { venda: VendaEscolhida; autorizaSo
                 </div>
             }
         >
+            {venda.revisao && (
+                <Aviso tom="atencao">
+                    <p className="font-bold">Para revisar: o catálogo mudou durante a queda.</p>
+                    <p>{venda.revisao} A venda vale pelo catálogo usado no aparelho.</p>
+                </Aviso>
+            )}
             <ul aria-label="Itens" className="flex flex-col gap-1">
                 {venda.itens.map((item) => (
                     <li key={item.id} className="flex justify-between gap-3">
@@ -277,10 +300,12 @@ export default function Vendas({
     vendas,
     venda,
     autoriza_sozinho: autorizaSozinho,
+    conflitos,
 }: {
     vendas: VendaDaLista[];
     venda: VendaEscolhida | null;
     autoriza_sozinho: boolean;
+    conflitos: Conflito[] | null;
 }) {
     return (
         <>
@@ -290,6 +315,27 @@ export default function Vendas({
                     titulo="Vendas"
                     apoio="Cancelar, estornar, devolver ou reabrir: com motivo e autorização na hora."
                 />
+                {conflitos && conflitos.length > 0 && (
+                    <section aria-label="Conflitos de sincronização">
+                        <Aviso tom="erro">
+                            <p className="font-bold">
+                                {conflitos.length === 1
+                                    ? '1 ação do aparelho recusada por permissão.'
+                                    : `${conflitos.length} ações do aparelho recusadas por permissão.`}{' '}
+                                Confira com quem fez antes de retomar.
+                            </p>
+                            <ul className="mt-2 flex flex-col gap-1">
+                                {conflitos.map((conflito) => (
+                                    <li key={conflito.id}>
+                                        {EVENTO[conflito.tipo] ?? conflito.tipo} de {conflito.usuario}, aparelho{' '}
+                                        {conflito.aparelho}, {data(conflito.criado_no_aparelho_em)}{' '}
+                                        {hora(conflito.criado_no_aparelho_em)}: {conflito.motivo}
+                                    </li>
+                                ))}
+                            </ul>
+                        </Aviso>
+                    </section>
+                )}
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)]">
                     <section aria-label="Últimas vendas" className="flex flex-col gap-2">
                         {vendas.length === 0 ? (
@@ -309,6 +355,12 @@ export default function Vendas({
                                                 <span className="text-apoio text-chapa-suave">
                                                     {SITUACAO[item.situacao]} · {item.vendedor},{' '}
                                                     {hora(item.criada_no_aparelho_em)}
+                                                    {item.revisao && (
+                                                        <span className="font-semibold text-chapa">
+                                                            {' '}
+                                                            · Para revisar
+                                                        </span>
+                                                    )}
                                                 </span>
                                             </span>
                                             <span className="numeros font-semibold">{reais(item.total_centavos)}</span>

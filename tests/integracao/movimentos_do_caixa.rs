@@ -262,7 +262,8 @@ async fn perfil_que_so_vende_nao_movimenta_caixa(app: Application) -> laravel::R
         )],
     )
     .await;
-    assert_eq!(resultado[0]["estado"], "rejeitado");
+    // Recusa por permissão fica em conflito, para Gerente e Proprietário verem (H61).
+    assert_eq!(resultado[0]["estado"], "conflito");
     assert_eq!(resultado[0]["motivo"], "Sem permissão para operar caixa.");
     assert!(movimentos(ze).await?.is_empty());
 
