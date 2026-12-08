@@ -124,7 +124,9 @@ async fn caixa_aberto_no_aparelho_recusa_segunda_abertura(app: Application) -> l
     let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
 
     abrir(&app, &vendedor, "A1B2", 10000).await.assert_redirect_to("/caixa");
-    abrir(&app, &vendedor, "A1B2", 20000).await.assert_invalid(&["aparelho"]);
+    abrir(&app, &vendedor, "A1B2", 20000)
+        .await
+        .assert_invalid(&["aparelho"]);
     abrir(&app, &gerente, "A1B2", 5000).await.assert_invalid(&["aparelho"]);
     abrir(&app, &gerente, "C3D4", 5000).await.assert_redirect_to("/caixa");
 
@@ -138,7 +140,9 @@ async fn caixa_aberto_no_aparelho_recusa_segunda_abertura(app: Application) -> l
     // O mesmo nome de aparelho em outra loja não esbarra no caixa desta.
     let centro = loja("Hamburgueria Centro").await?;
     let gerente_centro = entrar(&app, "gerente@hamburgueriacentro.test").await;
-    abrir(&app, &gerente_centro, "A1B2", 0).await.assert_redirect_to("/caixa");
+    abrir(&app, &gerente_centro, "A1B2", 0)
+        .await
+        .assert_redirect_to("/caixa");
     assert_eq!(caixas(centro).await?.len(), 1);
     assert_eq!(caixas(ze).await?.len(), 2);
 
