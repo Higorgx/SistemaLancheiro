@@ -1,6 +1,6 @@
 # PRD — Sistema Lancheiro
 
-Versão: 1.2 · Data: 2026-12-07 (1.2: RF-17 ganha a conexão por QR Code, D-17) · Aprovado por: usuário proprietário do projeto
+Versão: 1.3 · Data: 2026-12-07 (1.3: Pix em dois modos, RN-15 e RN-16, D-23) · Aprovado por: usuário proprietário do projeto
 
 Estados: `[C]` confirmado, `[D]` decisão aprovada, `[H]` hipótese, `[P]` pendência, `[A]` decisão em aberto.
 
@@ -100,9 +100,9 @@ Pronto quando: venda típica e simples passam nos critérios de tempo, opção o
 Depende de: Fases 0, 1, 2 e 3.
 
 ### Fase 5 — Caixa e recebimento local
-RF cobertos: RF-09, RF-10.
-Entrega: operador abre caixa, registra movimentos, recebe dinheiro/cartão manual misto e fecha por forma de pagamento.
-Pronto quando: abertura, segunda abertura, troco, pagamento misto, sangria, suprimento e diferença passam em testes automáticos seguindo a estratégia offline da Fase 0.
+RF cobertos: RF-09, RF-10 (com o Pix pela chave, modo 1 da RN-15).
+Entrega: operador abre caixa, registra movimentos, recebe dinheiro/cartão manual misto e Pix pela chave (QR Code montado no próprio sistema, recebimento confirmado pelo operador) e fecha por forma de pagamento, com o Pix pela chave conferido à parte. O Proprietário cadastra a chave Pix da loja como ação sensível (RN-16).
+Pronto quando: abertura, segunda abertura, troco, pagamento misto, sangria, suprimento e diferença passam em testes automáticos seguindo a estratégia offline da Fase 0; o código Pix gerado é validado por decodificador do padrão (com o CRC); confirmação manual auditada; alteração da chave só pelo Proprietário, com senha, auditoria mascarada e e-mail aos proprietários; chave isolada por loja no teste de cruzamento.
 Depende de: Fases 0, 1, 2, 3 e 4.
 
 ### Fase 6 — Impressão de comanda, pontos e estações
@@ -142,7 +142,7 @@ Pronto quando: ocupação, comanda, divisão e cada modo de WhatsApp passam em t
 Depende de: Fases 1, 3, 4 e 10.
 
 ### Fase 12 — Pix e link de pagamento em sandbox
-RF coberto: RF-11.
+RF coberto: RF-11 (modo 2 da RN-15, Pix com confirmação automática; sem mudança). Alterar credenciais segue a RN-16.
 Entrega: venda gera cobrança em sandbox, reconcilia retorno e não duplica pagamento ou baixa.
 Pronto quando: cobrança, confirmação, expiração, falha e reconexão passam em testes de sandbox.
 Depende de: Fases 0, 4, 5 e 9; Q-04 resolvida apenas para escolher candidato de sandbox nesta fase.
@@ -178,8 +178,8 @@ Os critérios completos permanecem em `docs/requisitos.md` e cada requisito abai
 - RF-07 Separar comanda por estação: categorias vão às estações configuradas ou à estação padrão.
 - RF-08 Reimprimir documento: P-01, P-02 e P-03 em documentos próprios permitidos; registra usuário e hora.
 - RF-09 Operar caixa: abertura, sangrias, suprimentos e fechamento por forma de pagamento.
-- RF-10 Receber venda: pagamento único ou misto, troco e cartão manual sem TEF.
-- RF-11 Receber Pix e link por API: criação, reconciliação e idempotência por loja.
+- RF-10 Receber venda: pagamento único ou misto, troco, cartão manual sem TEF e Pix pela chave (BR Code montado no sistema, funciona sem internet, recebimento confirmado pelo operador com auditoria, conferido à parte no fechamento).
+- RF-11 Receber Pix e link por API: criação, reconciliação e idempotência por loja (modo 2 do Pix).
 - RF-12 Cadastrar produtos e fornecedores: produtos, categorias, fornecedores e compras.
 - RF-13 Controlar estoque: baixa por ficha técnica, perdas, ajustes, inventário e mínimo.
 - RF-14 Emitir NFC-e: P-01 e P-02 emitam e cancelem; P-03 pode emitir na venda, mas não cancelar.
@@ -197,7 +197,7 @@ Os critérios completos permanecem em `docs/requisitos.md` e cada requisito abai
 
 ## 8. Regras de negócio
 
-RN-01 a RN-14, incluindo isolamento por tenant, proprietário mínimo, autorização sensível, produto com composição, entrega, impressão, fiado fora do MVP, métricas, contador sem lucro/margem e configuração de impressão separada.
+RN-01 a RN-16, incluindo isolamento por tenant, proprietário mínimo, autorização sensível, produto com composição, entrega, impressão, fiado fora do MVP, métricas, contador sem lucro/margem, configuração de impressão separada, Pix em dois modos com o dinheiro sempre direto para a conta da loja (RN-15) e alteração da chave Pix e das credenciais como ação sensível do Proprietário (RN-16).
 
 ## 9. Fluxos de usuário e casos de uso
 
@@ -218,7 +218,9 @@ Os fluxos, pré-condições e erros completos estão em `docs/requisitos.md`.
 ## 11. Integrações
 
 - INT-01 NFC-e fiscal: bidirecional com a venda; usa adaptador substituível.
-- INT-02 Pix: bidirecional em sandbox durante o desenvolvimento.
+- INT-02 Pix com confirmação automática (modo 2): bidirecional em sandbox durante o desenvolvimento.
+- INT-07 Pix pela chave (modo 1): BR Code montado no próprio sistema, sem provedor e sem chamada externa.
+- INT-08 E-mail de aviso aos proprietários quando a chave Pix ou as credenciais mudam (RN-16).
 - INT-03 Link de pagamento: bidirecional em sandbox durante o desenvolvimento.
 - INT-04 iFood e apps futuros: fora do MVP, estado Pendente.
 - INT-05 Impressora térmica: saída local por componente intermediário.
@@ -242,6 +244,8 @@ Os fluxos, pré-condições e erros completos estão em `docs/requisitos.md`.
 - R-04 Opcionais não confirmados não bloqueiam o núcleo e passam pela fatia indicada.
 - R-12 Bloqueio do número da loja na conexão de WhatsApp por QR Code: modo opcional, aviso na ativação, cardápio por link como reserva, versão do Baileys fixada.
 - R-13 Quebra da conexão por QR Code por mudança do WhatsApp: modo opcional, aviso na ativação, cardápio por link como reserva, versão do Baileys fixada.
+- R-14 Pix pela chave confirmado sem o dinheiro ter caído: tela explica que o sistema não confirma, confirmação auditada, pendentes destacados e Pix pela chave conferido à parte no fechamento.
+- R-15 Chave Pix trocada por acesso indevido: só o Proprietário altera, com senha de novo, auditoria mascarada e e-mail a todos os proprietários.
 
 ## 14. Critérios de sucesso
 
@@ -272,6 +276,7 @@ Os fluxos, pré-condições e erros completos estão em `docs/requisitos.md`.
 
 | Versão | Data | Mudança | Gates reabertos | Aprovado por |
 |---|---|---|---|---|
+| 1.3 | 2026-12-07 | Pix em dois modos por loja (RN-15): modo 1, Pix pela chave com BR Code montado no sistema e confirmação manual, entra no RF-10 (CA5 a CA12) e na Fase 5; modo 2 é o RF-11 da Fase 12, sem mudança. Alteração de chave e credenciais como ação sensível (RN-16). Integrações INT-07 e INT-08; riscos R-14 e R-15; D-23 | Nenhum | usuário proprietário do projeto |
 | 1.2 | 2026-12-07 | RF-17 ganha o quinto modo "Conexão por QR Code (não oficial)" com serviço próprio em Node e Baileys (D-17); riscos R-12 e R-13 | Nenhum | usuário proprietário do projeto |
 | 1.1 | 2026-12-07 | RF-23 limitado ao caixa já autenticado e aberto; ações sensíveis, mesa, garçom e cardápio exigem conexão; limite inicial de 12 horas ou 500 eventos | Nenhum; Gate 3 não reaberto | usuário proprietário do projeto |
 | 1.0 | 2026-12-07 | PRD aprovado com ajuste fiscal das correções atribuído à Fase 13 | Nenhum | usuário proprietário do projeto |

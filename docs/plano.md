@@ -1,6 +1,6 @@
 # Plano de desenvolvimento — Sistema Lancheiro
 
-Referente ao PRD v1.1, a `docs/requisitos.md` e à arquitetura 0.2 (revisão de 2026-12-07).
+Referente ao PRD v1.3, a `docs/requisitos.md` e à arquitetura 0.4 (revisão de 2026-12-07).
 
 Numeração global de histórias: H01 a H05 são as histórias de documentação já feitas antes do projeto real. Os nomes de H06 a H14 do pré-backlog antigo foram substituídos por este plano; nenhum código foi feito com eles.
 
@@ -33,7 +33,7 @@ Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de
 | F2 | Usuários, perfis e permissões | H19–H25 | Convites, perfis, limites e autorização na hora | A fazer |
 | F3 | Produtos, categorias, adicionais e combos | H26–H30 | Cadastro de produto com opções e combos | A fazer |
 | F4 | PDV de balcão | H31–H35 | Venda rápida com opções, observação e comanda na cozinha | A fazer |
-| F5 | Caixa e recebimento local | H36–H40 | Abrir caixa, receber, sangria, suprimento e fechar com diferença | A fazer |
+| F5 | Caixa e recebimento local | H36–H40, H100–H102 | Abrir caixa, receber (inclusive Pix pela chave), sangria, suprimento e fechar com diferença | A fazer |
 | F6 | Impressão de comanda, pontos e estações | H41–H46 | Impressoras, pontos, estações, fila e reimpressão | A fazer |
 | F7 | Cliente e correções de venda | H47–H51 | Cadastro de cliente e cancelamento/estorno/reabertura auditados | A fazer |
 | F8 | Estoque, fornecedores, compras e ficha técnica | H52–H58 | Compras, ficha técnica, baixa automática, perdas, inventário | A fazer |
@@ -488,8 +488,8 @@ Testes automáticos: navegador CA1, CA2.
 Feito quando: definição de feito + commit `H35: indisponível e tempo de lançamento (RF-02, RN-11)`.
 
 ## Fase F5 — Caixa e recebimento local
-Objetivo: abertura, movimentos, recebimento e fechamento por forma de pagamento (RF-09, RF-10).
-O que o usuário verá: abrir caixa, receber em dinheiro com troco, cartão manual e misto, sangria, suprimento e fechamento com diferença.
+Objetivo: abertura, movimentos, recebimento e fechamento por forma de pagamento (RF-09, RF-10, com o Pix pela chave da RN-15).
+O que o usuário verá: abrir caixa, receber em dinheiro com troco, cartão manual, misto e Pix pela chave (QR Code na tela, confirmação manual), sangria, suprimento e fechamento com diferença e com o Pix pela chave conferido à parte; cadastro da chave Pix pelo Proprietário.
 O que os testes automáticos não cobrem: conferência física de dinheiro.
 Riscos e resposta: valores → `NUMERIC(12,2)` e `Decimal`, nunca ponto flutuante.
 Concluída quando: histórias feitas, suíte verde, revisão independente, tag `fase-5`.
@@ -549,6 +549,45 @@ Critérios de aceite:
   CA2. Contador não opera caixa.
 Testes automáticos: integração CA1, CA2.
 Feito quando: definição de feito + commit `H40: caixa atribuído (RF-09)`.
+
+#### H100 Chave Pix da loja (Pix pela chave, modo 1)
+Requisitos: RF-10 (CA5), RN-15, RN-16, RNF-02, RNF-04, matriz (chave Pix e credenciais), D-23.
+Depende de: H17, H19, H24.
+Como proprietário, quero cadastrar a chave Pix da loja com segurança.
+Critérios de aceite:
+  CA1. Proprietário cadastra tipo, chave, nome do recebedor e cidade; a chave é validada conforme o tipo (CPF e CNPJ com dígito verificador, e-mail, telefone `+55` com DDD, chave aleatória como UUID); erro aparece junto ao campo.
+  CA2. Salvar ou alterar exige digitar a senha de novo; senha errada não salva nada.
+  CA3. A alteração grava auditoria com valor anterior mascarado, valor novo mascarado, usuário e horário.
+  CA4. Cada alteração envia e-mail de aviso a todos os proprietários ativos da loja (pela fila; testes com `mail::fake`).
+  CA5. Gerente, Vendedor e Contador veem a chave mascarada e não podem alterar (403); a prop enviada a eles já vem mascarada.
+  CA6. `chaves_pix` tem `tenant_id`, RLS forçada e entra no teste de cruzamento; a loja escolhe o modo de Pix (pela chave ou automático) na mesma tela.
+Testes automáticos: unidade (validação por tipo, máscara), integração CA1 a CA6, navegador (tela de configuração nos dois temas).
+Feito quando: definição de feito + commit `H100: chave Pix da loja (RF-10, RN-16)`.
+
+#### H101 QR Code e copia e cola do Pix montados no aparelho
+Requisitos: RF-10 (CA6, CA7, CA11, CA12), INT-07, D-23.
+Depende de: H100, H38, H12.
+Como vendedor, quero mostrar ao cliente o QR Code do Pix com o valor da venda, mesmo sem internet.
+Critérios de aceite:
+  CA1. Escolher Pix na venda mostra, grande, o QR Code, o copia e cola, o valor e o nome do recebedor.
+  CA2. O código tem a chave da loja, o valor exato e o identificador da venda; um decodificador do padrão confere todos os campos e o CRC (vetores em `tests/fixtures/pix.json`, rodados no Rust e no navegador).
+  CA3. Funciona sem internet na estação de caixa (sem nenhuma chamada externa).
+  CA4. O QR Code e o copia e cola podem ir para a comanda ou o comprovante pela fila de impressão.
+  CA5. Loja sem chave: botão Pix desativado com o motivo; para o Proprietário, atalho para cadastrar.
+Testes automáticos: unidade (montagem e decodificador em Rust), navegador (mesmos vetores no TypeScript; sem internet; botão desativado por perfil), integração (documento de impressão).
+Feito quando: definição de feito + commit `H101: QR Code do Pix pela chave (RF-10)`.
+
+#### H102 Confirmar recebimento do Pix pela chave e conferir no fechamento
+Requisitos: RF-10 (CA8, CA9, CA10), RNF-04, RNF-08.
+Depende de: H101, H39.
+Como vendedor, quero confirmar que o Pix caiu depois de conferir no banco, e o fechamento precisa mostrar o que não foi confirmado.
+Critérios de aceite:
+  CA1. A tela diz que o sistema não sabe se o pagamento caiu e pede para conferir no aplicativo do banco antes de tocar em "Confirmar recebimento".
+  CA2. Confirmar grava usuário e horário em auditoria e funciona pela fila do aparelho sem duplicar.
+  CA3. Venda com Pix pela chave não confirmado fica pendente e aparece destacada no fechamento do caixa.
+  CA4. No fechamento, o Pix pela chave é uma forma de pagamento própria, separada do Pix automático, com valor registrado e conferido.
+Testes automáticos: integração CA2 a CA4, navegador (aviso e confirmação, pendente destacado no fechamento).
+Feito quando: definição de feito + commit `H102: confirmação do Pix pela chave (RF-10)`.
 
 ## Fase F6 — Impressão de comanda, pontos e estações
 Objetivo: impressoras, pontos, documentos ativos, estações, fila e reimpressão (RF-06, RF-07, RF-08, RF-18).
@@ -979,7 +1018,7 @@ Testes automáticos: unidade (limites), integração CA1 a CA5, com o serviço d
 Feito quando: definição de feito + commit `H98: respostas e avisos de WhatsApp (RF-17)`.
 
 ## Fase F12 — Pix e link de pagamento em sandbox (adiada: Q-04)
-Objetivo: cobrança Pix/link com reconciliação idempotente (RF-11). A interface e o provedor falso já existem pela H13.
+Objetivo: cobrança Pix/link com reconciliação idempotente (RF-11, modo 2 da RN-15). A interface e o provedor falso já existem pela H13. Cadastrar ou alterar credenciais do provedor segue a RN-16, com o mesmo fluxo da H100 (só Proprietário, senha de novo, auditoria mascarada, e-mail aos proprietários).
 O que os testes automáticos não cobrem: sandbox real do provedor.
 Concluída quando: Q-04 resolvida, histórias feitas com sandbox, tag `fase-12`.
 

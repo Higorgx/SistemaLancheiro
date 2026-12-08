@@ -24,6 +24,7 @@ Quem é: operador do SaaS. Objetivo: administrar planos, assinaturas e suporte. 
 | Plano e assinatura da loja: ver/editar | Sim/Sim | Não/Não | Não/Não | Não/Não | Ver/editar por plano |
 | Configuração geral da loja: ver/editar | Sim/Sim | Não/Não | Não/Não | Não/Não | Não/Não |
 | Configuração de impressoras e estações: ver/editar | Sim/Sim | Sim/Sim | Não/Não | Não/Não | Não/Não |
+| Chave Pix e credenciais de pagamento: ver/alterar (RN-16) | Sim/Sim, com senha digitada de novo | Mascarada/Não | Mascarada/Não | Mascarada/Não | Não/Não |
 | Dados fiscais da empresa: ver/editar | Sim/Sim | Não/Não | Não/Não | Exportar somente | Não/Não |
 | Proprietários e usuários: criar/editar/excluir | Sim/Sim/Sim | Não/Não/Não | Não/Não/Não | Não/Não/Não | Suporte não altera sem autorização |
 | Vendedores: criar/editar | Sim/Sim | Sim/Sim | Não/Não | Não/Não | Não/Não |
@@ -195,17 +196,25 @@ Origem: descoberta.md, Objetivo e sucesso.
 ### RF-10 [C] Receber venda
 Objetivo: registrar formas de pagamento e troco em uma venda.
 Perfis: P-01, P-02, P-03.
-Comportamento: venda aceita uma ou mais formas, incluindo cartão manual no MVP.
+Comportamento: venda aceita uma ou mais formas, incluindo cartão manual e Pix pela chave (modo 1 da RN-15) no MVP.
 Critérios de aceite:
 - CA1. Pagamento misto soma exatamente o total da venda.
 - CA2. Cartão manual registra bandeira ou tipo informado sem integração TEF.
 - CA3. Troco é calculado e exibido quando pago em dinheiro acima do total.
 - CA4. Venda não fecha com total pago divergente do total devido.
-Erros: pagamento parcial permanece pendente até completar ou cancelar.
-Origem: descoberta.md, Objetivo e sucesso; Contradições encontradas.
+- CA5. [D] O Proprietário cadastra na configuração da loja a chave Pix, o tipo da chave, o nome do recebedor e a cidade. A chave é validada conforme o tipo: CPF, CNPJ, e-mail, telefone ou chave aleatória. A alteração segue a RN-16.
+- CA6. [D] Ao escolher Pix na venda, o sistema gera o QR Code e o código "copia e cola" no padrão do Pix (BR Code), com a chave da loja, o valor exato da venda e um identificador único da venda. Tudo é montado no próprio sistema, sem provedor e sem chamada externa, e por isso funciona na estação de caixa sem internet.
+- CA7. [D] O QR Code aparece grande na tela do caixa, com o valor e o nome do recebedor, e pode ser impresso na comanda ou no comprovante.
+- CA8. [D] A tela diz com clareza que o sistema não sabe se o pagamento caiu: o operador confere no aplicativo do banco e toca em "Confirmar recebimento". A confirmação registra usuário e horário em auditoria.
+- CA9. [D] Venda com Pix não confirmado fica pendente e aparece destacada no fechamento do caixa.
+- CA10. [D] No fechamento, o Pix pela chave é conferido como forma de pagamento própria, separada do Pix automático (RF-11).
+- CA11. [D] Se a loja não tiver chave cadastrada, o botão Pix aparece desativado com o motivo e, para o Proprietário, com o atalho para cadastrar.
+- CA12. [D] Teste automático valida o código gerado com um decodificador do padrão, incluindo o dígito verificador (CRC), e confere que valor e identificador são os da venda.
+Erros: pagamento parcial permanece pendente até completar ou cancelar. Chave inválida para o tipo escolhido não é salva e o erro aparece junto ao campo. Pix pela chave não confirmado não fecha a venda como paga.
+Origem: descoberta.md, Objetivo e sucesso; Contradições encontradas. CA5 a CA12: pedido do usuário de 2026-12-07 (Pix em dois modos).
 
 ### RF-11 [C] Receber Pix e link por API
-Objetivo: solicitar pagamentos digitais e baixar venda automaticamente.
+Objetivo: solicitar pagamentos digitais e baixar venda automaticamente. É o modo 2 da RN-15 (Pix com confirmação automática), sem mudança de critérios; alterar as credenciais segue a RN-16.
 Perfis: P-01, P-02, P-03.
 Comportamento: sistema cria cobrança por provedor configurado e reconcilia retorno.
 Critérios de aceite:
@@ -405,6 +414,12 @@ Critérios de aceite:
 Erros: telefone, CPF ou CNPJ inválido impede confirmar o campo correspondente.
 Origem: descoberta.md, Dados; Cadastros e fiado.
 
+### RN-15 [D] Pix em dois modos, escolhidos por loja
+Cada loja escolhe como recebe Pix: **modo 1, Pix pela chave** (o sistema monta o QR Code com a chave da loja e o operador confirma o recebimento à mão; RF-10) ou **modo 2, Pix com confirmação automática** (a loja conecta a própria conta em um provedor e o retorno do provedor baixa a venda; RF-11). Nos dois modos o dinheiro vai direto para a conta da loja e nunca transita por conta da plataforma. A chave Pix e as credenciais são dados da loja, isolados por loja como os demais (RN-01).
+
+### RN-16 [D] Alteração de chave Pix e de credenciais de pagamento
+Cadastrar ou alterar a chave Pix ou as credenciais do provedor de pagamento é ação sensível: só o Proprietário pode; exige digitar a senha de novo; registra em auditoria o valor anterior mascarado, o novo mascarado, o usuário e o horário; e envia aviso por e-mail a todos os proprietários da loja. Gerente e demais perfis veem a chave mascarada e não podem alterar.
+
 ## Pendências
 | Id | Item | Estado | Pergunta | Quem responde | Bloqueia |
 |---|---|---|---|---|---|
@@ -452,7 +467,9 @@ Origem: descoberta.md, Dados; Cadastros e fiado.
 | Id | Estado | Sistema | Direção | Quem inicia | Se falhar |
 |---|---|---|---|---|---|
 | INT-01 | [C] | NFC-e fiscal | Bidirecional | Venda | Mantém documento pendente conforme contingência RF-14 |
-| INT-02 | [C] | Pix | Bidirecional | Venda | Mantém pagamento pendente e avisa operador |
+| INT-02 | [C] | Pix com confirmação automática (modo 2, RF-11) | Bidirecional | Venda | Mantém pagamento pendente e avisa operador |
+| INT-07 | [D] | Pix pela chave (modo 1, RF-10): BR Code montado no próprio sistema, sem provedor | Nenhuma chamada externa; o QR Code é lido pelo aplicativo do banco do cliente | Venda | Não há falha de integração; sem confirmação do operador a venda fica pendente |
+| INT-08 | [D] | E-mail de aviso aos proprietários (RN-16) | Saída | Alteração da chave Pix ou das credenciais | Alteração continua registrada em auditoria; envio fica na fila para nova tentativa |
 | INT-03 | [C] | Link de pagamento | Bidirecional | Venda | Mantém pagamento pendente e avisa operador |
 | INT-04 | [P] | iFood e apps futuros | Bidirecional | Canal | Mantém pedido pendente ou aplica regra homologada futura |
 | INT-05 | [C] | Impressora térmica | Saída | Sistema local | Documento entra em fila e operador é avisado |
@@ -466,6 +483,8 @@ Origem: descoberta.md, Dados; Cadastros e fiado.
 | R-03 | Impressão USB/rede depende de conexão local | Média | Médio | Agente local ou equivalente decidido na arquitetura |
 | R-12 | Bloqueio do número da loja pelo WhatsApp na conexão por QR Code (não oficial) | Média | Médio | Modo opcional, aviso na ativação, cardápio por link como reserva, versão do Baileys fixada; sem envio em massa nem a quem não escreveu, limites por loja |
 | R-13 | Quebra da conexão por QR Code por mudança do WhatsApp | Média | Médio | Modo opcional, aviso na ativação, cardápio por link como reserva, versão do Baileys fixada |
+| R-14 | Pix pela chave confirmado sem o dinheiro ter caído (erro ou fraude do operador) | Média | Médio | Tela explica que o sistema não confirma; confirmação com usuário e horário em auditoria; pendentes destacados no fechamento; Pix pela chave conferido à parte no fechamento |
+| R-15 | Chave Pix trocada por alguém com acesso indevido, desviando recebimentos | Baixa | Alto | Só o Proprietário altera, com senha de novo; auditoria com valores mascarados; e-mail a todos os proprietários |
 
 ## Rastreabilidade
 | Requisito | Origem | Regras | Casos de uso | Histórias |
@@ -476,7 +495,7 @@ Origem: descoberta.md, Dados; Cadastros e fiado.
 | RF-05 | Delivery próprio | RN-06 | UC-07 | Pendente |
 | RF-06/RF-07/RF-08 | Impressão | RN-07, RN-08, RN-09, RN-14 | Pendente | Pendente |
 | RF-09 | Objetivo e sucesso | RN-03 | UC-02, UC-03 | Pendente |
-| RF-10/RF-11 | Objetivo e sucesso; Arquitetura obrigatória | RN-01 | UC-04 | Pendente |
+| RF-10/RF-11 | Objetivo e sucesso; Arquitetura obrigatória; pedido de 2026-12-07 (Pix em dois modos) | RN-01, RN-15, RN-16 | UC-04 | H38, H100 a H102; H75 a H77 |
 | RF-12/RF-13 | Objetivo e sucesso; Produto de lanchonete; Dados | RN-05 | Pendente | Pendente |
 | RF-14 | Objetivo e sucesso; Arquitetura obrigatória | RN-01 | UC-05 | Pendente |
 | RF-15 | Objetivo e sucesso; Produto de lanchonete | RN-05 | UC-06 | Pendente |

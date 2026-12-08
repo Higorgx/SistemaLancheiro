@@ -2,6 +2,20 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-08 — Requisito novo: Pix em dois modos por loja (pedido do usuário)
+
+O que foi feito, com autorização do usuário para editar requisitos, PRD, arquitetura e decisões só neste item:
+- `docs/requisitos.md`: RF-10 ganhou CA5 a CA12 (Pix pela chave: cadastro validado por tipo, BR Code montado no aparelho com chave, valor exato e identificador da venda, QR grande e imprimível, "Confirmar recebimento" auditado, pendente destacado no fechamento, forma de pagamento própria); nota no RF-11 (modo 2); RN-15 (dois modos por loja) e RN-16 (alteração de chave ou credencial é sensível: só Proprietário, senha de novo, auditoria mascarada, e-mail a todos os proprietários); linha nova na matriz de permissões; INT-07 e INT-08; riscos R-14 e R-15; rastreabilidade.
+- `docs/prd.md` versão 1.3, `docs/arquitetura.md` versão 0.4 (11.2.1 Pix pela chave e 11.2.2 fluxo da RN-16), D-23 [D].
+- Plano: H100 (chave Pix da loja), H101 (QR Code e copia e cola no aparelho) e H102 (confirmação e fechamento) na Fase 5; a Fase 12 (modo 2) continua igual.
+- Pendência PU-015: provedor real de e-mail; até lá o e-mail vai para o log e os testes usam `mail::fake`.
+
+Testes: nenhum nesta entrada; os critérios viram testes nas histórias H100 a H102.
+
+Decisões: D-23 [D] (pedido do usuário).
+
+Dúvidas: nenhuma.
+
 ## 2026-12-07 — H99 Estrutura do aplicativo, temas e movimento (pedido do usuário)
 
 O que foi feito:

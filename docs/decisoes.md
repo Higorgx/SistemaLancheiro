@@ -347,3 +347,21 @@ Alternativas:
 Afeta comportamento visível? Sim: o PDV e o Painel aparecem vazios até a Fase 3, com o próximo passo escrito.
 Data: 2026-12-07. Registrada por: agente, em modo autônomo.
 
+## D-23 [D] Pix em dois modos por loja; modo 1 com BR Code montado no próprio sistema
+
+Decisão: cada loja escolhe o modo de Pix (RN-15).
+- Modo 1, Pix pela chave (RF-10 CA5 a CA12, Fase 5): o Proprietário cadastra chave, tipo, nome do recebedor e cidade; na venda o sistema monta o BR Code (QR e copia e cola) com o valor exato e o identificador da venda, sem provedor e sem chamada externa, também sem internet na estação de caixa; o operador confirma o recebimento à mão, com auditoria; pendentes aparecem no fechamento, onde o Pix pela chave é conferido à parte.
+- Modo 2, Pix com confirmação automática: o RF-11 da Fase 12, sem mudança.
+- Nos dois modos o dinheiro vai direto para a conta da loja, nunca por conta da plataforma. Chave e credenciais são dados da loja, isolados por RLS e no teste de cruzamento. Alterá-las é ação sensível (RN-16): só o Proprietário, com senha de novo, auditoria mascarada e e-mail a todos os proprietários; os demais perfis veem a chave mascarada.
+
+Como é feito (arquitetura, 11.2.1 e 11.2.2): montagem no aparelho em TypeScript (para funcionar sem internet) e no servidor em Rust (comprovante e conferência na sincronização), com os mesmos vetores de teste e um decodificador que confere o CRC.
+
+Motivo: pedido do usuário em 2026-12-07 ("Novo requisito, autorizado por mim"). O modo 1 permite receber Pix desde a Fase 5, sem conta em provedor, e o modo 2 continua para quem quer baixa automática.
+
+Alternativas descartadas:
+- Só o modo 2: a loja precisaria de conta em provedor e internet para receber qualquer Pix.
+- Montar o código só no servidor: o caixa sem internet não conseguiria mostrar o QR Code.
+
+Afeta comportamento visível? Sim, pedido pelo usuário.
+Aprovador: usuário.
+Data: 2026-12-07.

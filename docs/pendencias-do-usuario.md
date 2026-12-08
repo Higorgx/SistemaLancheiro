@@ -19,6 +19,7 @@ O que depende do usuário. O agente segue no que não depende destes itens.
 | PU-011 | A pasta `laravel-rust-prova/` está versionada desde o commit `728d901` ("a"), embora o combinado fosse mantê-la fora do Git. O agente não reescreve histórico; decida se ela deve sair do repositório em um commit novo | Não bloqueia | Pendente |
 | PU-012 | Impressora térmica física (58 mm USB e 80 mm rede) para a prova física do agente | Não bloqueia; o agente é testado com impressora simulada que grava ESC/POS em arquivo | Pendente |
 | PU-014 | Teste da conexão de WhatsApp por QR Code com número real (H95 a H98). Depende de um celular do usuário; o agente não conecta nenhum número real sem o usuário fornecer | Não bloqueia; os testes usam conexão simulada e serviço falso | Pendente |
+| PU-015 | Provedor real de e-mail (conta e credenciais) para o aviso aos proprietários quando a chave Pix ou as credenciais mudam (RN-16, H100). O agente não usa credencial que não foi fornecida | Não bloqueia; desenvolvimento grava o e-mail em log e os testes usam `mail::fake` | Pendente |
 | PU-013 | Medição do RNF-14 (pedido na cozinha em menos de 1 s) em piloto, decisão da D-05 e hospedagem (Q-07) | Produção; desenvolvimento usa Reverb local | Adiada pelo usuário |
 
 ## Pendências fechadas

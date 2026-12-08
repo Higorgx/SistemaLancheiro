@@ -1,6 +1,6 @@
 # Arquitetura — Sistema Lancheiro
  
-Referente ao PRD v1.2 · Versão 0.3 (rascunho) · Data: 2026-12-07 (0.3: serviço de WhatsApp por QR Code, seção 11.4 e D-17)
+Referente ao PRD v1.3 · Versão 0.4 (rascunho) · Data: 2026-12-07 (0.4: Pix pela chave, seção 11.2.1 e D-23; 0.3: serviço de WhatsApp por QR Code, seção 11.4 e D-17)
  
 Decisões D-01 a D-04 e D-06 a D-09 aprovadas em 2026-12-07. D-05 permanece [A] para fechamento após a Fase 0.
  
@@ -574,6 +574,29 @@ Webhook:
 - segredo fora do repositório.
  
 O webhook é uma rota do grupo sem sessão. A verificação de assinatura é feita no adaptador de cada provedor e não depende de recurso nativo do framework.
+
+Este é o **modo 2** da RN-15 (Pix com confirmação automática, RF-11, Fase 12). Credenciais do provedor seguem a RN-16 (ver 11.2.2).
+
+### 11.2.1 Pix pela chave, confirmação manual (modo 1, D-23)
+
+O que é: o QR Code e o "copia e cola" do Pix montados pelo próprio sistema, no padrão BR Code do Banco Central (EMV MPM), com a chave da loja, o valor exato da venda e um identificador da venda. Não há provedor, conta da plataforma nem chamada externa (INT-07).
+
+Montagem do código:
+- campos TLV: `00` formato (`01`), `01` uso único (`12`), `26` conta Pix (`00` = `br.gov.bcb.pix`, `01` = chave), `52` `0000`, `53` `986` (real), `54` valor com duas casas, `58` `BR`, `59` nome do recebedor (até 25 caracteres, sem acento), `60` cidade (até 15, sem acento), `62` dados adicionais (`05` = identificador da venda, até 25 caracteres alfanuméricos) e `63` CRC16-CCITT (polinômio `0x1021`, início `0xFFFF`) calculado sobre o código inteiro com `6304`;
+- identificador da venda: derivado do UUID da venda gerado no aparelho (D-09), sem hífens e cortado em 25 caracteres, para ser o mesmo no aparelho e no servidor;
+- onde é montado: no aparelho (TypeScript, em `resources/js/pix.ts`), porque o caixa precisa funcionar sem internet (D-07); o servidor tem a mesma montagem em Rust (`src/pix.rs`), usada para imprimir o comprovante e para conferir o código que chega na sincronização. As duas implementações passam pelos mesmos vetores de teste (`tests/fixtures/pix.json`) e por um decodificador do padrão que confere o CRC (RF-10 CA12).
+
+Dados da loja (`chaves_pix`, tabela de loja com RLS e no teste de cruzamento): tipo da chave, chave, nome do recebedor, cidade, quem alterou e quando. A chave inteira vai para o aparelho do caixa junto com os dados da loja, porque é necessária para montar o código e de qualquer forma aparece no QR Code lido pelo cliente; nas telas de configuração, perfis que não são o Proprietário recebem só a chave mascarada (o servidor mascara antes de enviar a prop).
+
+Validação por tipo: CPF e CNPJ com dígitos verificadores; e-mail; telefone no formato `+55` com DDD; chave aleatória como UUID.
+
+Confirmação: o pagamento por Pix pela chave nasce `aguardando_confirmacao`; o evento `pix_confirmado` (com usuário e horário, pela fila do aparelho) o torna `confirmado` e grava auditoria. Venda com Pix pela chave sem confirmação não fecha como paga e aparece no fechamento do caixa (H39) em linha própria, separada do Pix automático.
+
+### 11.2.2 Alteração de chave Pix e credenciais (RN-16)
+
+- Só o Proprietário, com a senha digitada de novo na mesma requisição (conferida com o hash da senha, sem guardar a senha na sessão).
+- Auditoria (`auditorias`, H24) com ação, valor anterior mascarado, valor novo mascarado, usuário e horário. Máscara: mostra o tipo e os 4 últimos caracteres.
+- E-mail a todos os proprietários ativos da loja, enviado pela fila (D-04) com o mailer do framework; em desenvolvimento e nos testes o mailer grava em log ou é falso (`mail::fake`). Provedor real de e-mail: pendência PU-015.
  
 ### 11.4 WhatsApp por QR Code (D-17)
 
@@ -763,6 +786,9 @@ Só cria uma interface Rust quando houver duas implementações ou um limite ext
 | R-11 | Navegador bloqueia a chamada ao agente local | prova na Fase 0; alternativa: só o caminho pelo servidor | Fase 0 |
 | R-12 | Bloqueio do número na conexão de WhatsApp por QR Code | modo opcional, aviso na ativação, cardápio por link como reserva, versão do baileys fixada | Fase 11 |
 | R-13 | Quebra da conexão por QR Code por mudança do WhatsApp | modo opcional, aviso na ativação, cardápio por link como reserva, versão do baileys fixada | Fase 11 |
+| R-14 | Pix pela chave confirmado sem o dinheiro ter caído | aviso claro na tela, confirmação auditada, pendentes destacados e conferência própria no fechamento | Fase 5 |
+| R-15 | Chave Pix trocada por acesso indevido | só o Proprietário, senha de novo, auditoria mascarada, e-mail a todos os proprietários | Fase 5 |
+| R-16 | Código Pix montado no aparelho diferente do montado no servidor | mesmos vetores de teste e decodificador nas duas implementações; servidor confere o código na sincronização | Fase 5 |
  
 ## 17. Pendências
  
@@ -781,3 +807,4 @@ Só cria uma interface Rust quando houver duas implementações ou um limite ext
 - Dois papéis de banco no framework (seção 6.4): provar na Fase 0.
 - Limites operacionais da seção 8.7 permanecem hipótese [H] até medição de piloto.
 - Valores do intervalo entre envios e do limite por minuto do WhatsApp por QR Code (seção 11.4): definir na Fase 11 e revisar no piloto.
+- Provedor real de e-mail para os avisos da RN-16 (PU-015); até lá, mailer de log em desenvolvimento e falso nos testes.
