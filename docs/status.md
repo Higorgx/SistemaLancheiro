@@ -4,8 +4,8 @@ Atualizado em: 2026-12-08
 Etapa atual: execução — Fase 8 (Etapa C)
 Versão da arquitetura: 0.4, revisada em 2026-12-07 (Pix pela chave, D-23; serviço de WhatsApp por QR Code, D-17)
 Último gate aprovado: Gate 6 em 2026-12-07 (Gates 4 e 5 com aprovação antecipada conferida)
-Última história concluída: H54 (compra e entrada de mercadoria). H42 parcial (C-010): cupom fiscal, retirada e pré-conta ainda não são gerados; entram nas F13, F10 e F11
-Em andamento: Fase 8 (estoque, fornecedores, compras e ficha técnica), H55 em diante. Fases 0 a 7 fechadas com as tags `fase-0` a `fase-7` (relatórios em `docs/relatorios/`).
+Última história concluída: H55 (baixa por ficha técnica e reversão). H42 parcial (C-010): cupom fiscal, retirada e pré-conta ainda não são gerados; entram nas F13, F10 e F11
+Em andamento: Fase 8 (estoque, fornecedores, compras e ficha técnica), H56 em diante. Fases 0 a 7 fechadas com as tags `fase-0` a `fase-7` (relatórios em `docs/relatorios/`).
 Bloqueios: nenhum
 - D-07 não está bloqueada: prova offline 3/3 e atualização adiada 3/3 (`docs/provas/service-worker.md`).
 - D-05 (tempo real em produção) segue [A], adiada pelo usuário; desenvolvimento usa Reverb local.
@@ -29,7 +29,7 @@ Ambiente desta máquina:
 - E-mail: só no log por padrão; envio real com `LANCHEIRO_EMAIL_REAL=sim` no `.env` (Resend em modo de teste), nunca para domínio de exemplo (`.test`) e nunca nos testes (`src/email.rs`, `tests/integracao/servicos_externos.rs`). Testes Rust exigem `.env.testing`. Produção: PU-015.
 - Testes de navegador novos rodam em loja própria (`lojaPropria` em `e2e/ajuda.ts`, C-011).
 - Clientes: `clientes` e `enderecos_de_cliente` (chave composta), venda com `cliente_id` opcional (evento `venda_criada`); página `/clientes/{cliente}` com endereços e compras (vendedor vê só as próprias vendas). Fiado fora do MVP (RN-10). Exportação e exclusão (anonimização) só pelo Proprietário (D-44).
-- Estoque: `insumos` (saldo e custo médio só por movimento) e `itens_da_ficha` (do produto ou da opção); quantidades em milésimos (`estoque::milesimos`); tela `/insumos` e ficha na edição do produto (D-46). Fornecedores em `/fornecedores`, só Proprietário e Gerente (D-47). Compras em `/compras`: a entrada soma ao saldo e recalcula o custo médio ponderado (`estoque::custo_medio`, D-48).
+- Estoque: `insumos` (saldo e custo médio só por movimento) e `itens_da_ficha` (do produto ou da opção); quantidades em milésimos (`estoque::milesimos`); tela `/insumos` e ficha na edição do produto (D-46). Fornecedores em `/fornecedores`, só Proprietário e Gerente (D-47). Compras em `/compras`: a entrada soma ao saldo e recalcula o custo médio ponderado (`estoque::custo_medio`, D-48). A venda baixa os insumos pela ficha e a correção reverte (`movimentos_de_estoque`, D-49); saldo negativo aparece como aviso na tela Insumos.
 - Correções de venda: `/vendas` e `src/correcoes.rs`; saída no caixa por pagamento (`saidas_de_correcao`), descontada do registrado; caixa fechado não muda (D-45).
 - Documentação do framework instalado: `~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/laravel-rust-0.2.0/docs`.
 
@@ -37,6 +37,6 @@ Requisito novo (2026-12-07): RF-17 com conexão de WhatsApp por QR Code (D-17), 
 Requisito novo (2026-12-07): Pix em dois modos por loja (RN-15, RN-16, D-23). Modo 1 (Pix pela chave) entra no RF-10 e na Fase 5 como H100 a H102; modo 2 é o RF-11 da Fase 12. PRD 1.3, arquitetura 0.4. E-mail real dos avisos: PU-015.
 
 Próximos passos:
-  1. Fase 8: H55 em diante (insumos, ficha técnica, compras, estoque); a devolução da H51 ganha o estoque (RF-24 CA4).
+  1. Fase 8: H56 em diante (perdas e ajustes, inventário, mínimo e insuficiente).
   2. Pendências replanejadas: C-005 na F9, C-010 nas F10, F11 e F13, PU-016 (desconto sem história) com o usuário.
 Versões: PRD 1.3 · arquitetura 0.4 · Laravel for Rust 0.2.0

@@ -274,6 +274,8 @@ pub async fn criar(
         .await?;
     }
 
+    crate::estoque::baixar_venda(tx, loja, venda_id, usuario_id).await?;
+
     // Comanda da cozinha (H34 CA1): vai para a fila de impressão e avisa a tela da cozinha. O aviso
     // sai pela fila de transmissão só depois do commit; se a transação desfizer, ele some junto.
     // Com a separação ligada (H43), sai uma comanda por estação, só com os itens dela.

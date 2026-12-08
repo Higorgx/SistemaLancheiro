@@ -61,7 +61,16 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         .await
     })
     .await?;
-    Ok(inertia::render("Insumos/Index", props! { insumos, pode_editar }))
+    // Alerta de estoque insuficiente (H55 CA3, arquitetura 8.6): a venda baixou além do saldo.
+    let insuficientes: Vec<i64> = insumos
+        .iter()
+        .filter(|insumo| insumo.saldo_milesimos < 0)
+        .map(|insumo| insumo.id)
+        .collect();
+    Ok(inertia::render(
+        "Insumos/Index",
+        props! { insumos, insuficientes, pode_editar },
+    ))
 }
 
 fn minimo(dados: &DadosDoInsumo) -> Result<i64, String> {

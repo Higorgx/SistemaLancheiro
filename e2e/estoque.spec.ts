@@ -2,7 +2,7 @@
 
 import { expect, test } from './base';
 
-import { lojaPropria } from './ajuda';
+import { abrirCaixa, lojaPropria, receberEmDinheiro } from './ajuda';
 
 test('H52: a dona cadastra insumos e monta a ficha técnica do produto', async ({ page }) => {
     await lojaPropria(page, { nome: 'X-Burger', preco: '25,00' });
@@ -120,4 +120,51 @@ test('H54: a dona confirma a entrada de uma compra e o custo médio muda', async
     const carne = page.getByRole('region', { name: 'Insumos da loja' }).getByRole('listitem');
     await expect(carne).toContainText('Saldo15 kg');
     await expect(carne).toContainText('Custo médioR$ 22,00/kg');
+});
+
+test('H55: a venda baixa a ficha técnica, avisa o estoque insuficiente e a devolução repõe', async ({ page }) => {
+    await lojaPropria(page);
+    await page.goto('/insumos');
+    const insumo = page.getByRole('region', { name: 'Novo insumo' });
+    await insumo.getByLabel('Nome').fill('Lata');
+    await insumo.getByLabel('Unidade').selectOption('un');
+    await insumo.getByRole('button', { name: 'Cadastrar insumo' }).click();
+    await expect(page.getByText('Insumo cadastrado.', { exact: true })).toBeVisible();
+    await page.goto('/produtos');
+    await page
+        .getByRole('link', { name: /^Refrigerante lata/ })
+        .first()
+        .click();
+    const ficha = page.getByRole('form', { name: 'Ficha técnica de Refrigerante lata' });
+    await ficha.getByRole('button', { name: 'Adicionar insumo' }).click();
+    await ficha.getByLabel('Quantidade do insumo 1 (un)').fill('1');
+    await ficha.getByRole('button', { name: 'Salvar ficha' }).click();
+    await expect(page.getByText('Ficha técnica salva.', { exact: true })).toBeVisible();
+
+    await abrirCaixa(page);
+    await page.goto('/pdv');
+    const produtos = page.getByRole('list', { name: 'Produtos' });
+    await produtos.getByRole('button', { name: /^Refrigerante lata/ }).click();
+    await produtos.getByRole('button', { name: /^Refrigerante lata/ }).click();
+    await receberEmDinheiro(page, 'R$ 14,00');
+    await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('0 vendas a sincronizar');
+
+    await page.goto('/insumos');
+    await expect(page.getByRole('status').filter({ hasText: 'Estoque insuficiente' })).toContainText('Lata (-2 un)');
+    await expect(page.getByRole('region', { name: 'Insumos da loja' })).toContainText('Saldo-2 un');
+
+    await page.goto('/vendas');
+    await page.getByRole('region', { name: 'Últimas vendas' }).getByRole('link').first().click();
+    const venda = page.getByRole('region', { name: /^Venda / });
+    await venda.getByRole('button', { name: 'Devolver itens' }).click();
+    const devolucao = page.getByRole('region', { name: 'Devolver itens' });
+    await devolucao.getByLabel('Quantidade devolvida de Refrigerante lata').fill('1');
+    await devolucao.getByLabel('Motivo').fill('Lata fechada');
+    await devolucao.getByRole('button', { name: 'Registrar devolução de R$ 7,00' }).click();
+    await expect(
+        page.getByText('Devolução registrada. A saída do caixa e a auditoria ficaram registradas.', { exact: true }),
+    ).toBeVisible();
+
+    await page.goto('/insumos');
+    await expect(page.getByRole('region', { name: 'Insumos da loja' })).toContainText('Saldo-1 un');
 });

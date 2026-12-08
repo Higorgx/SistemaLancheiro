@@ -1,6 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
 
-import { Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Vazio } from '@/components/ui';
+import { Aviso, Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Vazio } from '@/components/ui';
 import { quantidade, quantidadeNoCampo, reais } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 
@@ -61,7 +61,16 @@ function Editar({ insumo }: { insumo: Insumo }) {
     );
 }
 
-export default function Insumos({ insumos, pode_editar: podeEditar }: { insumos: Insumo[]; pode_editar: boolean }) {
+export default function Insumos({
+    insumos,
+    insuficientes,
+    pode_editar: podeEditar,
+}: {
+    insumos: Insumo[];
+    insuficientes: number[];
+    pode_editar: boolean;
+}) {
+    const emFalta = insumos.filter((insumo) => insuficientes.includes(insumo.id));
     return (
         <>
             <Head title="Insumos" />
@@ -69,6 +78,15 @@ export default function Insumos({ insumos, pode_editar: podeEditar }: { insumos:
                 titulo="Insumos"
                 apoio="O que a cozinha gasta. Saldo e custo médio mudam com compras, vendas, perdas e ajustes."
             />
+            {emFalta.length > 0 && (
+                <Aviso tom="atencao">
+                    <strong>Estoque insuficiente:</strong> vendas baixaram além do saldo de{' '}
+                    {emFalta
+                        .map((insumo) => `${insumo.nome} (${quantidade(insumo.saldo_milesimos, insumo.unidade)})`)
+                        .join(', ')}
+                    . Registre a compra ou ajuste o saldo.
+                </Aviso>
+            )}
             <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                 <section aria-labelledby="insumos-da-loja" className="flex flex-col gap-3">
                     <h2 id="insumos-da-loja" className="placa text-secao">

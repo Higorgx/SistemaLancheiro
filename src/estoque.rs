@@ -1,6 +1,8 @@
 //! Estoque (F8, RF-12, RF-13). No banco as quantidades são NUMERIC(12,3); no Rust e na tela andam em
 //! milésimos da unidade (`i64`), sem ponto flutuante.
 
+use laravel::db::{self, AnyTransaction};
+
 pub const UNIDADES: [&str; 5] = ["un", "kg", "g", "l", "ml"];
 
 /// Maior quantidade que cabe em NUMERIC(12,3): 999.999.999,999.
@@ -50,6 +52,119 @@ pub fn custo_medio(saldo: i64, custo_atual: i64, entrada: i64, custo_da_entrada:
     let soma = saldo as i128 * custo_atual as i128 + entrada as i128 * custo_da_entrada as i128;
     let total = (saldo + entrada) as i128;
     ((soma + total / 2) / total) as i64
+}
+
+/// Baixa os insumos da venda pela ficha técnica (H55, RF-13 CA1): a do produto, a de cada opção
+/// escolhida e, no combo, a dos produtos fixos e dos produtos escolhidos. A venda nunca é bloqueada
+/// por estoque (arquitetura 8.6): o saldo pode ficar negativo, e a tela Insumos mostra o alerta.
+/// Os insumos são travados em ordem de id, para duas vendas ao mesmo tempo não se travarem.
+pub async fn baixar_venda(
+    tx: &mut AnyTransaction<'_>,
+    loja: i64,
+    venda_id: i64,
+    usuario_id: i64,
+) -> laravel::Result<()> {
+    let baixas = db::query!(
+        tx,
+        "SELECT i.id, f.insumo_id, (sum(f.quantidade * f.vezes) * i.quantidade * 1000)::bigint
+         FROM itens_da_venda i
+         CROSS JOIN LATERAL (
+             SELECT insumo_id, quantidade, 1 AS vezes FROM itens_da_ficha WHERE produto_id = i.produto_id
+             UNION ALL
+             SELECT f.insumo_id, f.quantidade, c.quantidade FROM itens_do_combo c
+             JOIN itens_da_ficha f ON f.produto_id = c.produto_id WHERE c.combo_id = i.produto_id
+             UNION ALL
+             SELECT f.insumo_id, f.quantidade, 1 FROM jsonb_array_elements(i.opcoes) e
+             JOIN itens_da_ficha f ON f.opcao_id = (e ->> 'id')::bigint
+             UNION ALL
+             SELECT f.insumo_id, f.quantidade, 1 FROM jsonb_array_elements(i.opcoes) e
+             JOIN opcoes o ON o.id = (e ->> 'id')::bigint
+             JOIN itens_da_ficha f ON f.produto_id = o.produto_id
+         ) f
+         WHERE i.venda_id = {venda_id}
+         GROUP BY i.id, f.insumo_id, i.quantidade
+         ORDER BY f.insumo_id, i.id"
+    )
+    .select_as::<(i64, i64, i64)>()
+    .await?;
+    for (item, insumo, quantidade) in baixas {
+        movimentar(tx, loja, insumo, "venda", -quantidade, venda_id, item, None, usuario_id).await?;
+    }
+    Ok(())
+}
+
+/// Devolve ao estoque o que a venda baixou, na proporção das unidades revertidas de cada item
+/// (RF-24 CA4): `itens` traz (item, unidades revertidas). Usa a baixa gravada, não a ficha de agora.
+pub async fn reverter_venda(
+    tx: &mut AnyTransaction<'_>,
+    loja: i64,
+    venda_id: i64,
+    itens: &[(i64, i32)],
+    auditoria_id: i64,
+    usuario_id: i64,
+) -> laravel::Result<()> {
+    let baixas = db::query!(
+        tx,
+        "SELECT m.item_da_venda_id, m.insumo_id, (-sum(m.quantidade) * 1000)::bigint, i.quantidade
+         FROM movimentos_de_estoque m JOIN itens_da_venda i ON i.id = m.item_da_venda_id
+         WHERE m.venda_id = {venda_id} AND m.tipo = 'venda'
+         GROUP BY m.item_da_venda_id, m.insumo_id, i.quantidade
+         ORDER BY m.insumo_id, m.item_da_venda_id"
+    )
+    .select_as::<(i64, i64, i64, i32)>()
+    .await?;
+    for (item, insumo, baixado, vendidos) in baixas {
+        let unidades: i32 = itens.iter().filter(|(id, _)| *id == item).map(|(_, n)| *n).sum();
+        // A baixa do item é a da unidade vezes a quantidade: a divisão é exata.
+        let volta = baixado * i64::from(unidades) / i64::from(vendidos);
+        if volta != 0 {
+            movimentar(
+                tx,
+                loja,
+                insumo,
+                "reversao_de_venda",
+                volta,
+                venda_id,
+                item,
+                Some(auditoria_id),
+                usuario_id,
+            )
+            .await?;
+        }
+    }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn movimentar(
+    tx: &mut AnyTransaction<'_>,
+    loja: i64,
+    insumo: i64,
+    tipo: &str,
+    quantidade: i64,
+    venda_id: i64,
+    item: i64,
+    auditoria_id: Option<i64>,
+    usuario_id: i64,
+) -> laravel::Result<()> {
+    let anterior = db::query!(
+        tx,
+        "UPDATE insumos SET saldo = saldo + {quantidade}::numeric / 1000, updated_at = now()
+         WHERE id = {insumo} RETURNING (saldo * 1000)::bigint - {quantidade}"
+    )
+    .scalar::<i64>()
+    .await?
+    .ok_or_else(|| laravel::Error::msg("insumo da ficha sumiu"))?;
+    db::query!(
+        tx,
+        "INSERT INTO movimentos_de_estoque (tenant_id, insumo_id, tipo, quantidade, saldo_anterior, venda_id,
+                                            item_da_venda_id, auditoria_id, usuario_id, created_at, updated_at)
+         VALUES ({loja}, {insumo}, {tipo}, {quantidade}::numeric / 1000, {anterior}::numeric / 1000, {venda_id},
+                 {item}, {auditoria_id}, {usuario_id}, now(), now())"
+    )
+    .insert()
+    .await?;
+    Ok(())
 }
 
 #[cfg(test)]

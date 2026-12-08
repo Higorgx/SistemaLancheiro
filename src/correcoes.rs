@@ -343,6 +343,26 @@ async fn aplicar(tx: &mut AnyTransaction<'_>, pedido: &Pedido<'_>) -> laravel::R
         .update()
         .await?;
     }
+    // Estoque (RF-24 CA4, D-49): cancelamento devolve o que ainda não voltou; devolução, os itens
+    // devolvidos. Estorno e reabertura não mexem no estoque: o lanche já saiu ou ainda vai sair.
+    let voltam: Vec<(i64, i32)> = match pedido.acao {
+        Acao::Cancelamento => itens
+            .iter()
+            .map(|linha| {
+                Ok((
+                    linha.try_get::<i64>("id")?,
+                    linha.try_get::<i32>("quantidade")? - linha.try_get::<i32>("devolvidos")?,
+                ))
+            })
+            .collect::<laravel::Result<_>>()?,
+        Acao::Devolucao => pedido
+            .itens
+            .iter()
+            .map(|item| (item.item_id, item.quantidade))
+            .collect(),
+        Acao::Estorno | Acao::Reabertura => Vec::new(),
+    };
+    crate::estoque::reverter_venda(tx, loja, venda_id, &voltam, auditoria, pedido.usuario_id).await?;
     if pedido.acao != Acao::Devolucao {
         // Pagamento desfeito não conta mais para quitar a venda: a reaberta é paga de novo.
         db::query!(

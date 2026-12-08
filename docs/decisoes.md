@@ -766,3 +766,19 @@ Alternativas:
 - Custo do último preço pago: não é o que o CA2 da H54 pede.
 
 Afeta comportamento visível? Sim: tela Compras no grupo Estoque; saldo e custo médio na tela Insumos.
+
+## D-49 [A] Baixa por ficha técnica e reversão
+Contexto: a H55 (RF-13 CA1, RF-24 CA4, arquitetura 8.6) pede que a venda aceita baixe os insumos do produto e de cada adicional, que cancelamento e devolução revertam a baixa dos itens afetados e que a venda sem internet baixe mesmo sem saldo, gerando alerta. Não diz o que fazem estorno e reabertura, nem como o combo baixa, nem onde aparece o alerta.
+
+Decisão:
+- A baixa acontece quando o servidor aceita `venda_criada`, na mesma transação: ficha do produto, ficha de cada opção escolhida e, no combo, a ficha dos produtos fixos (vezes a quantidade de cada um) e a dos produtos escolhidos nas opções do combo. Produto sem ficha não baixa nada.
+- Toda baixa e toda reversão viram uma linha em `movimentos_de_estoque` (insumo, quantidade com sinal, saldo anterior, venda, item, usuário e, na reversão, a auditoria da correção). Perdas, ajustes e inventário (H56, H57) usam a mesma tabela.
+- A reversão devolve o que a venda baixou (a linha gravada), na proporção das unidades, e não a ficha de agora: mudar a ficha depois não distorce a volta.
+- Cancelamento devolve ao estoque o que ainda não voltou; devolução, os itens devolvidos. Estorno não devolve: o dinheiro volta, mas o lanche já saiu; se a mercadoria voltar, registra-se a devolução. Reabertura não mexe no estoque, porque a venda continua e será paga de novo.
+- Nenhuma venda é bloqueada por estoque nesta história (todas chegam pela fila do aparelho): o saldo fica negativo e a tela Insumos mostra o aviso "Estoque insuficiente" com os insumos negativos. Bloquear a venda com internet é escolha da loja na H58.
+
+Alternativas:
+- Estorno devolvendo ao estoque: aumentaria o saldo com mercadoria que não voltou.
+- Reverter pela ficha atual: mais simples, mas erra quando a ficha muda entre a venda e a correção.
+
+Afeta comportamento visível? Sim: saldos dos insumos mudam com as vendas e as correções; aviso de estoque insuficiente na tela Insumos.
