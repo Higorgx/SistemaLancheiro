@@ -265,7 +265,9 @@ export default function PDV({
     }
 
     const [confirmando, setConfirmando] = useState(false);
-    const podeReceber = conferidos.length > 0 && !temIndisponivel && caixaAberto && !confirmando;
+    // A conferência do estoque espera a rede: o PDV mostra na hora que está conferindo (RF-23 CA1).
+    const [conferindo, setConferindo] = useState(false);
+    const podeReceber = conferidos.length > 0 && !temIndisponivel && caixaAberto && !confirmando && !conferindo;
     const [faltaEstoque, setFaltaEstoque] = useState<{ texto: string; bloqueia: boolean } | null>(null);
     useEffect(() => setFaltaEstoque(null), [itens]);
 
@@ -276,6 +278,7 @@ export default function PDV({
      */
     async function conferirEstoque(): Promise<boolean> {
         if (!navigator.onLine) return true;
+        setConferindo(true);
         try {
             const resposta = await fetch('/estoque/conferencia', {
                 method: 'POST',
@@ -322,6 +325,8 @@ export default function PDV({
             return !bloqueia;
         } catch {
             return true;
+        } finally {
+            setConferindo(false);
         }
     }
 
@@ -605,6 +610,11 @@ export default function PDV({
                                 ))}
                             </select>
                         </div>
+                    )}
+                    {conferindo && (
+                        <p role="status" className="font-semibold text-chapa">
+                            Conferindo o estoque…
+                        </p>
                     )}
                     {faltaEstoque && (
                         <p

@@ -829,3 +829,19 @@ Alternativas:
 - Deixar vender sempre que a conferência falha: mais simples, mas com "Bloquear" uma sessão vencida passaria a venda sem estoque estando com internet.
 
 Afeta comportamento visível? Sim: avisos na tela Insumos e no Painel, seção "Venda sem estoque" e mensagem no PDV.
+
+## D-53 [A] Trilho e operações que exigem servidor (H59)
+Contexto: a H59 (RF-23 CA1, CA4 e CA6) pede resposta visual em menos de 200 ms com a rede lenta, o trilho com "Sem internet" e as vendas a sincronizar, e uma lista de ações desativadas sem internet, com o motivo: abrir e fechar caixa, cancelar, estornar, reabrir, desconto acima do limite, Pix, link e NFC-e.
+
+Decisão:
+- Medida dos 200 ms: no navegador, do toque (`pointerdown`) até a primeira mudança no conteúdo da tela, com 800 ms de latência e 50 KB/s, em três toques do PDV: produto, forma de pagamento e receber. A conferência de estoque da H58 espera a rede, por isso o PDV mostra "Conferindo o estoque…" no mesmo instante e desliga os botões de receber enquanto confere.
+- "Pix" na lista é o Pix com confirmação automática (RF-11, Fase 12). O Pix pela chave continua funcionando sem internet, como manda a D-23 [D]: o QR Code é montado no aparelho e o operador confirma à mão.
+- Abrir caixa, fechar caixa, cancelar, estornar e reabrir já ficavam desligados sem internet. O fechamento passou a dizer o motivo: "Sem internet: o caixa só fecha com conexão."
+- O desconto acima do limite (PU-016, sem história), o link de pagamento (F12), o Pix automático (F12) e a NFC-e (F13) ainda não existem. Botão desativado de uma ação que não existe seria funcionalidade sem uso. A H59 fica parcial (C-013), e cada uma dessas histórias traz o desligamento sem internet e o teste.
+
+Alternativas:
+- Desligar o Pix pela chave sem internet: contraria a D-23, uma decisão do usuário.
+- Mostrar agora botões desativados de link, NFC-e e desconto: a tela anunciaria ações que não existem.
+- Tirar a conferência de estoque do caminho do pagamento quando a rede está lenta: com "Bloquear", a venda passaria sem conferir estando com internet (D-52).
+
+Afeta comportamento visível? Sim: "Conferindo o estoque…" no PDV e o motivo no fechamento do caixa sem internet.

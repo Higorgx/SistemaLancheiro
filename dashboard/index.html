@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 15:33",
+  "atualizado_em": "08/12/2026 às 15:39",
   "agora": {
-    "titulo": "56 de 97 histórias feitas (58%), mais a H42 parcial. Sem as fases que esperam você: 56 de 84 (67%).",
-    "resumo": "Fase 8 fechada (estoque): insumos e ficha técnica, fornecedores, compras com custo médio, baixa automática pela venda e reversão na correção, perdas e ajustes, inventário, alerta de mínimo e regra de avisar ou bloquear venda sem estoque. Revisão independente sem tabela nem teste com problema; a regra de bloquear ficou mais firme no PDV. Suíte completa passando em 218 s. As Fases 12, 13 e 15 (13 histórias) ficam fora: esperam as contas de Pix automático, de nota fiscal e de cobrança. Agora: Fase 9, operação com internet instável."
+    "titulo": "56 de 97 histórias feitas (58%), mais a H42 e a H59 parciais. Sem as fases que esperam você: 56 de 84 (67%).",
+    "resumo": "Fase 9 começou (operação com internet instável). H59 parcial: com a rede lenta, cada toque no PDV responde em menos de 200 ms (medido no navegador); o trilho mostra \"Sem internet\" e as vendas a sincronizar; abrir e fechar caixa, cancelar, estornar e reabrir ficam desativados com o motivo. Desconto, link, Pix automático e NFC-e ainda não existem e ganham o mesmo cuidado nas próprias histórias. Agora: H60, limites da operação sem internet."
   },
   "etapas": [
     {
@@ -51,7 +51,7 @@
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 8 fechadas; Fase 9 começando, uma história por commit.",
+    "apoio": "Fases 0 a 8 fechadas; Fase 9 em andamento, uma história por commit.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -372,6 +372,11 @@
         "nome": "Capturas da retaguarda em dois testes",
         "estado": "feita",
         "detalhe": "Com as telas de estoque, o teste passava de 30 s; dividido em dois, sem aumentar o tempo limite."
+      },
+      {
+        "nome": "H59 Trilho de conexão e operações que exigem servidor",
+        "estado": "parcial",
+        "detalhe": "Toque com resposta em menos de 200 ms com rede lenta; \"Conferindo o estoque…\" no PDV; motivo no fechamento do caixa sem internet. Pix pela chave segue sem internet (D-23); desconto, link, Pix automático e NFC-e nas F12, F13 e PU-016 (C-013, D-53)."
       }
     ]
   },
@@ -937,9 +942,19 @@
       "nome": "Estoque mínimo e estoque insuficiente",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]: só o Proprietário muda a regra; a conferência é do PDV antes de receber, com internet; o servidor nunca recusa a venda da fila por estoque."
+    },
+    {
+      "id": "D-53",
+      "nome": "Trilho e operações que exigem servidor",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: 200 ms medidos do toque à primeira mudança na tela com 800 ms de latência; Pix pela chave continua sem internet; ações que ainda não existem entram com as próprias histórias (H59 parcial)."
     }
   ],
   "registro": [
+    {
+      "quando": "08/12 15:39",
+      "o_que": "H59 parcial: toque abaixo de 200 ms com rede lenta, trilho sem internet e operações de servidor desativadas com o motivo (C-013)."
+    },
     {
       "quando": "08/12 15:33",
       "o_que": "Fase 8 fechada: revisão independente, suíte completa (240 Rust, 80 de navegador, 218 s), build de release e tag fase-8."

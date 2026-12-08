@@ -237,6 +237,7 @@ function Fechar({ caixa, registrado, pendentes }: { caixa: number; registrado: R
         <form onSubmit={fechar} aria-label="Fechar caixa" className="flex max-w-md flex-col gap-4">
             <h2 className="text-produto font-bold">Fechar caixa</h2>
             <FocoNoPrimeiroErro erros={erros} />
+            {!online && <Aviso tom="atencao">Sem internet: o caixa só fecha com conexão.</Aviso>}
             {pendentes > 0 && (
                 <Aviso tom="atencao">
                     {pendentes === 1 ? 'Há 1 venda' : `Há ${pendentes} vendas`} a sincronizar neste aparelho. O caixa
