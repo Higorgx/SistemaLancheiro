@@ -18,7 +18,7 @@ Ambiente desta máquina:
 - Suíte completa: `scripts/suite.sh`. Bancos e papéis: `scripts/preparar-banco.sh`. Testes de navegador sobem o servidor sozinhos (`scripts/servidor-e2e.sh`, porta 8100, banco `lancheiro_e2e`).
 - Acesso ao banco: sempre por `tenant::em_loja` ou `tenant::na_plataforma` (`src/tenant.rs`). Tabela de loja nova: `lancheiro_proteger_tabela_de_loja` na migration e uma linha em `TABELAS` de `tests/cruzamento_lojas.rs`.
 - Usuários de demonstração (seeder): `vendedor@lancheriadoze.test`, `contador@lancheiro.test` e os demais perfis; senha `lancheiro123`.
-- Agente de impressão: `cargo run --bin agente_impressao` com as variáveis descritas em `src/bin/agente_impressao.rs`; impressora simulada grava ESC/POS no arquivo de `LANCHEIRO_SAIDA`.
+- Agente de impressão: `cargo run --release --example agente_impressao` com as variáveis descritas em `examples/agente_impressao.rs`; impressora simulada grava ESC/POS no arquivo de `LANCHEIRO_SAIDA`.
 - Documentação do framework instalado: `~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/laravel-rust-0.2.0/docs`.
 
 Próximos passos:

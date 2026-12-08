@@ -13,7 +13,7 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "07/12/2026 às 21:47",
+  "atualizado_em": "07/12/2026 às 21:48",
   "agora": {
     "titulo": "Fase 0: fila de impressão e agente prontos.",
     "resumo": "Cada loja tem sua fila de impressão; o agente imprime numa impressora simulada (arquivo ESC/POS), recebe pelo servidor ou direto do PDV e nunca imprime o mesmo documento duas vezes. Próxima: nota fiscal e Pix com provedor falso (H13)."
@@ -415,9 +415,19 @@
       "nome": "Cliente HTTP do agente de impressão com rustls e ring",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]."
+    },
+    {
+      "id": "D-16",
+      "nome": "Agente de impressão como exemplo do Cargo",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]."
     }
   ],
   "registro": [
+    {
+      "quando": "07/12 21:48",
+      "o_que": "Agente de impressão movido para examples/ (D-16): o CLI laravel aceita um binário só."
+    },
     {
       "quando": "07/12 21:47",
       "o_que": "H12 concluída: fila de impressão e agente com impressora simulada (47 testes)."

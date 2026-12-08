@@ -236,3 +236,18 @@ Alternativas:
 
 Afeta comportamento visível? Não.
 Data: 2026-12-07. Registrada por: agente, em modo autônomo.
+
+## D-16 [A] Agente de impressão como exemplo do Cargo, não segundo binário
+
+Contexto: o plano previa `src/bin/agente_impressao.rs`. Com dois binários no pacote, o CLI `laravel` recusa rodar ("the application has several binaries; keep one in `src/main.rs`") e `cargo run` (usado por `npm run dev`) pede `--bin`.
+
+Decisão: o programa do agente fica em `examples/agente_impressao.rs` (`cargo run --release --example agente_impressao`). A lógica continua em `src/impressao/agente.rs`, testada pela suíte; `cargo test` compila o exemplo.
+
+Motivo: um arquivo movido, sem mexer no CLI nem criar outro pacote.
+
+Alternativas:
+- Pacote próprio no workspace (`agente-impressao/`): separação mais limpa para distribuir; vale quando o agente tiver instalador.
+- `default-run` no `Cargo.toml`: resolve o `cargo run`, mas não o CLI `laravel`.
+
+Afeta comportamento visível? Não.
+Data: 2026-12-07. Registrada por: agente, em modo autônomo.

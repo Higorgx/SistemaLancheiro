@@ -167,7 +167,7 @@ Critérios de aceite:
   CA4. Falha marca `falha`, mantém o documento na fila para nova tentativa e conta tentativas.
   CA5. Documento repetido (mesmo UUID) não imprime duas vezes no agente.
 Tarefas:
-  1. Tabelas `agentes_impressao` (token com hash) e `documentos_impressao` com RLS. 2. Rotas `/agente/*`. 3. Binário `src/bin/agente_impressao.rs` com saída em arquivo.
+  1. Tabelas `agentes_impressao` (token com hash) e `documentos_impressao` com RLS. 2. Rotas `/agente/*`. 3. Binário `examples/agente_impressao.rs` com saída em arquivo.
 Testes automáticos: integração (CA1 a CA4), unidade do agente (CA3, CA5).
 Feito quando: definição de feito + commit `H12: fila de impressão e agente simulado`.
 
