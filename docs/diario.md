@@ -2,6 +2,16 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-07 — H15 Dados de demonstração: duas lojas e usuários de cada perfil
+
+O que foi feito: o seeder `database/seeders/mod.rs` (escrito na H09) ganhou os testes desta história. Nenhuma mudança no seeder.
+
+Testes: `tests/demonstracao.rs` (CA1 vínculos exatos das duas lojas, com o mesmo contador nas duas, lidos loja por loja com o papel de loja, e login com a senha de demonstração; CA2 segunda execução não duplica lojas, perfis, usuários nem vínculos). Suíte completa passou (48 Rust, 13 de navegador).
+
+Decisões: nenhuma nova.
+
+Dúvidas: nenhuma.
+
 ## 2026-12-07 — H14 Sincronização idempotente de eventos do aparelho
 
 O que foi feito:

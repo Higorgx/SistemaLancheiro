@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "07/12/2026 às 22:03",
+  "atualizado_em": "07/12/2026 às 22:05",
   "agora": {
-    "titulo": "Fase 0: sincronização do PDV pronta.",
-    "resumo": "O PDV envia a fila do aparelho ao servidor; cada evento é gravado uma vez só e o reenvio devolve o mesmo resultado. Próxima: testes dos dados de demonstração (H15) e revisão da Fase 0."
+    "titulo": "Fase 0: todas as histórias prontas; revisão em andamento.",
+    "resumo": "As histórias H06 a H15 estão feitas e testadas. Agora uma revisão independente confere os testes e o isolamento entre lojas antes da tag fase-0."
   },
   "etapas": [
     {
@@ -59,19 +59,19 @@
         "detalhe": "Suíte única, RLS forçada, troca de loja, atualização segura e tempo real por loja."
       },
       {
-        "nome": "H12 e H13 Fila de impressão e adaptadores falsos",
+        "nome": "H12 a H14 Impressão, adaptadores falsos e sincronização",
         "estado": "feita",
-        "detalhe": "Agente com impressora simulada; nota fiscal e Pix por interface."
-      },
-      {
-        "nome": "H14 Sincronização idempotente",
-        "estado": "feita",
-        "detalhe": "Lote por loja, reenvio seguro, rejeitados guardados com motivo."
+        "detalhe": "Agente simulado, nota fiscal e Pix por interface, envio idempotente da fila."
       },
       {
         "nome": "H15 Dados de demonstração",
+        "estado": "feita",
+        "detalhe": "Duas lojas, um usuário por perfil, seeder sem duplicar."
+      },
+      {
+        "nome": "Revisão independente da Fase 0",
         "estado": "andamento",
-        "detalhe": "Seeder pronto; testes em escrita."
+        "detalhe": "Testes por critério, testes enfraquecidos e tabelas de loja sem RLS."
       }
     ]
   },
@@ -431,6 +431,10 @@
   ],
   "registro": [
     {
+      "quando": "07/12 22:05",
+      "o_que": "H15 concluída: testes dos dados de demonstração (61 testes). Fase 0 em revisão."
+    },
+    {
       "quando": "07/12 22:03",
       "o_que": "H14 concluída: sincronização idempotente do PDV (59 testes)."
     },
@@ -580,8 +584,8 @@
     }
   ],
   "testes": {
-    "passando": 59,
-    "texto": "testes automáticos do sistema real passando (46 Rust, 13 de navegador) na suíte completa scripts/suite.sh."
+    "passando": 61,
+    "texto": "testes automáticos do sistema real passando (48 Rust, 13 de navegador) na suíte completa scripts/suite.sh."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }
