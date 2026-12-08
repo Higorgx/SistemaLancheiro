@@ -219,3 +219,99 @@ test('H34: a cozinha, no tema escuro, mostra os pedidos do mais antigo para o ma
     await expect(primeiro).toBeHidden();
     await expect(segundo).toBeVisible();
 });
+
+/** O dono liga ou desliga "Disponível para venda" de um produto pela tela de produto. */
+async function disponibilidade(dono: Page, produto: string, disponivel: boolean) {
+    await dono.goto('/produtos');
+    await dono
+        .getByRole('region', { name: 'Produtos por categoria' })
+        .getByRole('link', { name: new RegExp(`^${produto}`) })
+        .click();
+    const caixa = dono.getByLabel('Disponível para venda');
+    if ((await caixa.isChecked()) === disponivel) return;
+    await caixa.setChecked(disponivel);
+    await dono.getByRole('button', { name: 'Salvar produto' }).click();
+    await expect(dono.getByRole('button', { name: 'Salvar produto' })).toBeDisabled();
+}
+
+test('H35 CA1: produto que fica indisponível depois de carregado não entra, e o pedido aberto continua', async ({
+    page,
+    browser,
+}) => {
+    test.setTimeout(90_000);
+    await page.clock.install();
+    await entrar(page, USUARIOS.vendedorZe);
+    await page.goto('/pdv');
+    const produtos = page.getByRole('list', { name: 'Produtos' });
+    const pedido = page.getByRole('region', { name: 'Pedido em aberto' });
+    await produtos.getByRole('button', { name: /^Refrigerante lata/ }).click();
+    await produtos.getByRole('button', { name: /^Onion rings/ }).click();
+
+    const contexto = await browser.newContext();
+    const dono = await contexto.newPage();
+    await entrar(dono, USUARIOS.proprietarioZe);
+    await disponibilidade(dono, 'Onion rings', false);
+
+    try {
+        // O PDV relê o catálogo a cada 30 s.
+        await page.clock.fastForward(31_000);
+        const onion = produtos.getByRole('button', { name: /^Onion rings/ });
+        await expect(onion).toBeDisabled();
+        await expect(onion).toContainText('Indisponível');
+
+        // O pedido continua; o item que ficou indisponível é marcado e não deixa receber.
+        const linhaOnion = pedido.getByRole('listitem').filter({ hasText: 'Onion rings' }).first();
+        await expect(linhaOnion).toContainText('Indisponível');
+        await expect(pedido.getByRole('listitem').filter({ hasText: 'Refrigerante lata' }).first()).toBeVisible();
+        await expect(pedido.getByRole('alert')).toHaveText('Tire os itens indisponíveis para receber.');
+        await expect(page.getByRole('button', { name: /^F9 Receber/ })).toBeDisabled();
+
+        await pedido.getByRole('button', { name: 'Tirar Onion rings' }).click();
+        await page.getByRole('button', { name: 'F9 Receber R$ 7,00' }).click();
+        await expect(
+            page.getByRole('region', { name: /^Avisos/ }).getByText(/^Pedido [0-9A-F]{4}-\d{4} confirmado\.$/),
+        ).toBeVisible();
+    } finally {
+        await disponibilidade(dono, 'Onion rings', true);
+        await contexto.close();
+    }
+});
+
+test('H35 CA2: venda simples em menos de 10 s e venda típica em menos de 20 s', async ({ page }) => {
+    await entrar(page, USUARIOS.vendedorZe);
+    await page.goto('/pdv');
+    const produtos = page.getByRole('list', { name: 'Produtos' });
+    const confirmado = page
+        .getByRole('region', { name: /^Avisos/ })
+        .getByText(/^Pedido [0-9A-F]{4}-\d{4} confirmado\.$/);
+    await expect(produtos.getByRole('button', { name: /^Refrigerante lata/ })).toBeVisible();
+
+    // Simples: 1 item sem adicional, do primeiro toque até o pedido confirmado.
+    let inicio = Date.now();
+    await produtos.getByRole('button', { name: /^Refrigerante lata/ }).click();
+    await page.getByRole('button', { name: 'F9 Receber R$ 7,00' }).click();
+    await expect(confirmado.last()).toBeVisible();
+    const simples = Date.now() - inicio;
+    expect(simples).toBeLessThan(10_000);
+    await page
+        .getByRole('region', { name: /^Avisos/ })
+        .getByRole('button', { name: 'Dispensar aviso' })
+        .click();
+
+    // Típica: 3 itens, um com opção obrigatória e adicional pago.
+    inicio = Date.now();
+    await produtos.getByRole('button', { name: /^X-Salada/ }).click();
+    const painel = page.getByRole('region', { name: 'Montar X-Salada' });
+    await painel.getByRole('radio', { name: 'Ao ponto' }).check();
+    await painel.getByRole('checkbox', { name: /^Bacon/ }).check();
+    await painel.getByRole('button', { name: 'Adicionar R$ 32,00' }).click();
+    await produtos.getByRole('button', { name: /^Batata frita/ }).click();
+    await produtos.getByRole('button', { name: /^Refrigerante lata/ }).click();
+    await page.getByRole('button', { name: 'F9 Receber R$ 61,00' }).click();
+    await expect(confirmado.last()).toBeVisible();
+    const tipica = Date.now() - inicio;
+    expect(tipica).toBeLessThan(20_000);
+
+    test.info().annotations.push({ type: 'tempo', description: `simples ${simples} ms, típica ${tipica} ms` });
+    console.log(`H35 CA2: venda simples ${simples} ms, venda típica ${tipica} ms`);
+});

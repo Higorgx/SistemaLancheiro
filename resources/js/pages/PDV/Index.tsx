@@ -25,12 +25,40 @@ export interface ItemDoPedido {
 
 let proximaChave = 1;
 
+interface ItemConferido extends ItemDoPedido {
+    indisponivel: boolean;
+}
+
+/**
+ * O pedido aberto acompanha o catálogo mais novo do aparelho: preço e opções da versão atual (a venda
+ * é conferida por ela) e o item que ficou indisponível marcado, sem sumir do pedido (H35 CA1).
+ */
+function conferirNoCatalogo(item: ItemDoPedido, catalogo: Catalogo): ItemConferido {
+    const produto = catalogo.produtos.find((outro) => outro.id === item.produto_id);
+    const opcoes = catalogo.grupos
+        .filter((grupo) => grupo.produto_id === item.produto_id)
+        .flatMap((grupo) => grupo.opcoes);
+    const escolhas = item.escolhas.map((escolha) => {
+        const opcao = opcoes.find((outra) => outra.id === escolha.opcao_id);
+        return opcao ? { ...escolha, nome: opcao.nome, preco_centavos: opcao.preco_centavos } : null;
+    });
+    if (!produto || !produto.disponivel || escolhas.includes(null)) return { ...item, indisponivel: true };
+    const validas = escolhas.filter((escolha) => escolha !== null);
+    return {
+        ...item,
+        nome: produto.nome,
+        escolhas: validas,
+        preco_centavos: produto.preco_centavos + validas.reduce((soma, escolha) => soma + escolha.preco_centavos, 0),
+        indisponivel: false,
+    };
+}
+
 function LinhaDoPedido({
     item,
     aoMudarObservacao,
     aoTirar,
 }: {
-    item: ItemDoPedido;
+    item: ItemConferido;
     aoMudarObservacao: (observacao: string) => void;
     aoTirar: () => void;
 }) {
@@ -40,6 +68,7 @@ function LinhaDoPedido({
             <div className="flex items-baseline gap-2">
                 <span className="numeros w-6 font-semibold">{item.quantidade}</span>
                 <span className="min-w-0 flex-1 font-semibold">{item.nome}</span>
+                {item.indisponivel && <Selo estado="bloqueada">Indisponível</Selo>}
                 <span className="numeros">{reais(item.preco_centavos * item.quantidade)}</span>
                 <button
                     type="button"
@@ -131,7 +160,12 @@ export default function PDV() {
     const [termo, setTermo] = useState('');
     const [categoria, setCategoria] = useState<number | null>(null);
     const [itens, setItens] = useState<ItemDoPedido[]>([]);
-    const total = itens.reduce((soma, item) => soma + item.preco_centavos * item.quantidade, 0);
+    const conferidos = useMemo(
+        () => itens.map((item) => (catalogo ? conferirNoCatalogo(item, catalogo) : { ...item, indisponivel: false })),
+        [itens, catalogo],
+    );
+    const temIndisponivel = conferidos.some((item) => item.indisponivel);
+    const total = conferidos.reduce((soma, item) => soma + item.preco_centavos * item.quantidade, 0);
 
     const produtos = useMemo(() => (catalogo ? vitrine(catalogo, categoria, termo) : []), [catalogo, categoria, termo]);
     const categoriasComProduto = useMemo(
@@ -147,6 +181,11 @@ export default function PDV() {
     const [montando, setMontando] = useState<Produto | null>(null);
 
     function colocar(montado: ItemMontado) {
+        // O catálogo pode ter mudado com o painel aberto: produto que ficou indisponível não entra.
+        if (!catalogo?.produtos.some((produto) => produto.id === montado.produto.id && produto.disponivel)) {
+            avisar(`${montado.produto.nome} ficou indisponível e não entrou no pedido.`, 'erro');
+            return;
+        }
         setItens((atuais) => {
             // Mesmo produto sem opções nem observação soma na linha que já existe.
             const igual =
@@ -180,7 +219,15 @@ export default function PDV() {
     async function confirmar() {
         const loja = props.auth.loja?.id;
         const usuario = props.auth.usuario?.id;
-        if (!catalogo || itens.length === 0 || loja === undefined || usuario === undefined || confirmando) return;
+        if (
+            !catalogo ||
+            conferidos.length === 0 ||
+            temIndisponivel ||
+            loja === undefined ||
+            usuario === undefined ||
+            confirmando
+        )
+            return;
         setConfirmando(true);
         try {
             const sequencia = proximaSequencia();
@@ -199,7 +246,7 @@ export default function PDV() {
                     numero,
                     catalogo_versao: catalogo.versao,
                     total_centavos: total,
-                    itens: itens.map((item) => ({
+                    itens: conferidos.map((item) => ({
                         produto_id: item.produto_id,
                         quantidade: item.quantidade,
                         preco_centavos: item.preco_centavos,
@@ -218,7 +265,7 @@ export default function PDV() {
     }
 
     function tocar(produto: Produto) {
-        if (!catalogo) return;
+        if (!catalogo || !produto.disponivel) return;
         if (gruposDe(catalogo, produto).length > 0) {
             setMontando(produto);
             return;
@@ -326,19 +373,28 @@ export default function PDV() {
                         <p className="text-chapa-suave">Nenhum item no pedido.</p>
                     ) : (
                         <ul aria-label="Itens do pedido" className="flex flex-col gap-3">
-                            {itens.map((item) => (
+                            {conferidos.map((item) => (
                                 <LinhaDoPedido
                                     key={item.chave}
                                     item={item}
                                     aoMudarObservacao={(observacao) =>
                                         setItens((atuais) =>
-                                            atuais.map((outro) => (outro === item ? { ...outro, observacao } : outro)),
+                                            atuais.map((outro) =>
+                                                outro.chave === item.chave ? { ...outro, observacao } : outro,
+                                            ),
                                         )
                                     }
-                                    aoTirar={() => setItens((atuais) => atuais.filter((outro) => outro !== item))}
+                                    aoTirar={() =>
+                                        setItens((atuais) => atuais.filter((outro) => outro.chave !== item.chave))
+                                    }
                                 />
                             ))}
                         </ul>
+                    )}
+                    {temIndisponivel && (
+                        <p role="alert" className="font-semibold text-ketchup">
+                            Tire os itens indisponíveis para receber.
+                        </p>
                     )}
                 </Comanda>
             </div>
@@ -364,7 +420,7 @@ export default function PDV() {
                     variante="principal"
                     atalho="F9"
                     className="min-h-14 md:ml-auto"
-                    disabled={itens.length === 0 || confirmando}
+                    disabled={conferidos.length === 0 || temIndisponivel || confirmando}
                     onClick={() => void confirmar()}
                 >
                     Receber {reais(total)}
