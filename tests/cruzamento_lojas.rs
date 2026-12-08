@@ -56,6 +56,16 @@ const TABELAS: &[TabelaDeLoja] = &[
                   VALUES ($1, (SELECT max(id) FROM categorias), 'Produto de cruzamento', 1000, now(), now())",
     },
     TabelaDeLoja {
+        nome: "grupos_de_opcoes",
+        inserir: "INSERT INTO grupos_de_opcoes (tenant_id, produto_id, nome, minimo, maximo, created_at, updated_at)
+                  VALUES ($1, (SELECT max(id) FROM produtos), 'Grupo de cruzamento', 1, 1, now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "opcoes",
+        inserir: "INSERT INTO opcoes (tenant_id, grupo_id, nome, created_at, updated_at)
+                  VALUES ($1, (SELECT max(id) FROM grupos_de_opcoes), 'Opção de cruzamento', now(), now())",
+    },
+    TabelaDeLoja {
         nome: "agentes_impressao",
         inserir: "INSERT INTO agentes_impressao (tenant_id, nome, segredo_hash, created_at, updated_at)
                   VALUES ($1, 'Agente de cruzamento', repeat('0', 64), now(), now())",

@@ -5,12 +5,12 @@ import { Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Selo, Vazio } from '
 import { dinheiro, reais } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 
-interface Categoria {
+export interface Categoria {
     id: number;
     nome: string;
 }
 
-interface Produto {
+export interface Produto {
     id: number;
     categoria_id: number;
     nome: string;
@@ -25,7 +25,7 @@ interface Props {
 }
 
 /** "25,90", "25.9" ou "25" viram centavos; texto que não é preço vira null (o servidor pede o preço). */
-function centavos(texto: string): number | null {
+export function centavos(texto: string): number | null {
     const limpo = texto
         .trim()
         .replace(/\s|R\$/g, '')
@@ -43,7 +43,7 @@ interface FormularioProps {
     categorias: Categoria[];
 }
 
-function FormularioDoProduto({ produto, categorias }: FormularioProps) {
+export function FormularioDoProduto({ produto, categorias }: FormularioProps) {
     const formulario = useForm({
         categoria_id: produto?.categoria_id ?? categorias[0]?.id ?? 0,
         nome: produto?.nome ?? '',
@@ -116,6 +116,11 @@ function FormularioDoProduto({ produto, categorias }: FormularioProps) {
                 />
                 Disponível para venda
             </label>
+            {erros.disponivel && (
+                <p role="alert" className="text-apoio text-ketchup">
+                    {erros.disponivel}
+                </p>
+            )}
             <Botao
                 type="submit"
                 variante={produto ? 'secundario' : 'principal'}
@@ -128,15 +133,7 @@ function FormularioDoProduto({ produto, categorias }: FormularioProps) {
     );
 }
 
-function LinhaDoProduto({
-    produto,
-    categorias,
-    pode_editar,
-}: {
-    produto: Produto;
-    categorias: Categoria[];
-    pode_editar: boolean;
-}) {
+function LinhaDoProduto({ produto, pode_editar }: { produto: Produto; pode_editar: boolean }) {
     const resumo = (
         <>
             <span className="min-w-0 flex-1 truncate font-semibold">{produto.nome}</span>
@@ -144,25 +141,17 @@ function LinhaDoProduto({
             <span className="numeros font-semibold">{reais(produto.preco_centavos)}</span>
         </>
     );
+    const classe = 'flex min-h-12 items-center gap-3 px-4 py-2';
 
-    if (!pode_editar) {
-        return (
-            <li className="flex min-h-12 items-center gap-3 border-b border-linha px-4 py-2 last:border-b-0">
-                {resumo}
-            </li>
-        );
-    }
     return (
         <li className="border-b border-linha last:border-b-0">
-            <details className="group">
-                <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2 hover:bg-balcao">
+            {pode_editar ? (
+                <Link href={`/produtos/${produto.id}/editar`} className={`${classe} hover:bg-balcao`}>
                     {resumo}
-                    <span className="text-apoio text-chapa-suave group-open:hidden">Editar</span>
-                </summary>
-                <div className="px-4 pb-4">
-                    <FormularioDoProduto produto={produto} categorias={categorias} />
-                </div>
-            </details>
+                </Link>
+            ) : (
+                <div className={classe}>{resumo}</div>
+            )}
         </li>
     );
 }
@@ -196,12 +185,7 @@ export default function Produtos({ produtos, categorias, pode_editar }: Props) {
                                 </h2>
                                 <ul className="flex flex-col bg-papel">
                                     {itens.map((produto) => (
-                                        <LinhaDoProduto
-                                            key={`${produto.id}-${produto.nome}-${produto.preco_centavos}-${produto.disponivel}-${produto.categoria_id}`}
-                                            produto={produto}
-                                            categorias={categorias}
-                                            pode_editar={pode_editar}
-                                        />
+                                        <LinhaDoProduto key={produto.id} produto={produto} pode_editar={pode_editar} />
                                     ))}
                                 </ul>
                             </section>

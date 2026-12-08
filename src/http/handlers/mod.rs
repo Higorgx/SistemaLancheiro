@@ -5,6 +5,7 @@ pub mod codigos_de_login;
 pub mod configuracoes;
 pub mod convites;
 pub mod convites_aceitos;
+pub mod grupos_de_opcoes;
 pub mod lojas;
 pub mod lojas_ativas;
 pub mod modelos_aplicados;

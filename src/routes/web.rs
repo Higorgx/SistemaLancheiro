@@ -3,9 +3,9 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    cadastro, categorias, codigos_de_login, configuracoes, convites, convites_aceitos, lojas, lojas_ativas,
-    modelos_aplicados, ordem_das_categorias, painel, pdv, perfis, produtos, seguranca, sessions, sync_eventos,
-    usuarios,
+    cadastro, categorias, codigos_de_login, configuracoes, convites, convites_aceitos, grupos_de_opcoes, lojas,
+    lojas_ativas, modelos_aplicados, ordem_das_categorias, painel, pdv, perfis, produtos, seguranca, sessions,
+    sync_eventos, usuarios,
 };
 use crate::http::middleware::exigir_loja;
 
@@ -51,7 +51,11 @@ pub fn routes(route: &mut Router) {
             route.delete("/categorias/{categoria}", categorias::destroy);
             route.get("/produtos", produtos::index);
             route.post("/produtos", produtos::store);
+            route.get("/produtos/{produto}/editar", produtos::edit);
             route.put("/produtos/{produto}", produtos::update);
+            route.post("/produtos/{produto}/grupos", grupos_de_opcoes::store);
+            route.put("/grupos-de-opcoes/{grupo}", grupos_de_opcoes::update);
+            route.delete("/grupos-de-opcoes/{grupo}", grupos_de_opcoes::destroy);
         });
     });
 

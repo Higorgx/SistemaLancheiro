@@ -462,3 +462,21 @@ Alternativas:
 
 Afeta comportamento visível? Não: a mensagem já aparece na H26; só o teste espera a H27.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+
+## D-31 [A] "Publicar o produto" é deixá-lo disponível para venda
+
+Contexto: a H28 CA3 e o erro do RF-03 dizem que configuração inválida impede publicar o produto, mas o produto só tem o estado "disponível para venda" (H27 CA2).
+
+Decisão:
+- Publicar é marcar o produto como disponível. Produto com grupo inválido (mínimo maior que o máximo, ou menos opções que o mínimo) não fica disponível.
+- Produto indisponível pode guardar grupo incompleto, como rascunho.
+- Produto disponível não aceita grupo que ficaria inválido: a alteração é recusada e nada é gravado.
+- O grupo é salvo junto com as opções dele, num formulário só. As opções que ficam mantêm o id.
+- As regras ficam em `src/catalogo.rs` (`problemas` e `preco_do_item`), testadas por unidade.
+
+Alternativas:
+- Estado "publicado" separado de "disponível": duas chaves para o mesmo efeito no PDV.
+- Recusar sempre grupo inválido: não haveria rascunho, e o CA3 ("impede publicar") não teria o que impedir.
+
+Afeta comportamento visível? Sim: a página do produto lista o que falta para ele ficar disponível.
+Data: 2026-12-08. Registrada por: agente, em modo autônomo.

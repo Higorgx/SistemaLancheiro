@@ -156,6 +156,24 @@ pub const PRODUTOS_DO_ZE: [(&str, &str, i64, bool); 9] = [
     ("Sobremesas", "Milkshake", 1600, false),
 ];
 
+/// Grupos de opções de exemplo: produto, grupo, mínimo, máximo e opções com preço em centavos.
+pub const GRUPOS_DO_ZE: [(&str, &str, i16, i16, &[(&str, i64)]); 2] = [
+    (
+        "X-Salada",
+        "Ponto da carne",
+        1,
+        1,
+        &[("Mal passada", 0), ("Ao ponto", 0), ("Bem passada", 0)],
+    ),
+    (
+        "X-Salada",
+        "Adicionais",
+        0,
+        3,
+        &[("Bacon", 400), ("Ovo", 300), ("Cebola", 0)],
+    ),
+];
+
 async fn cardapio(loja: i64) -> laravel::Result<()> {
     em_loja(loja, async |tx| {
         for (ordem, nome) in CATEGORIAS_DO_ZE.into_iter().enumerate() {
@@ -178,6 +196,29 @@ async fn cardapio(loja: i64) -> laravel::Result<()> {
             )
             .insert()
             .await?;
+        }
+        for (produto, grupo, minimo, maximo, opcoes) in GRUPOS_DO_ZE {
+            // Só cria as opções quando o grupo é novo: rodar de novo não duplica nada.
+            let criado = db::query!(
+                tx,
+                "INSERT INTO grupos_de_opcoes (tenant_id, produto_id, nome, minimo, maximo, created_at, updated_at)
+                 SELECT {loja}, id, {grupo}, {minimo}, {maximo}, now(), now() FROM produtos WHERE nome = {produto}
+                 ON CONFLICT (tenant_id, produto_id, nome) DO NOTHING
+                 RETURNING id"
+            )
+            .scalar::<i64>()
+            .await?;
+            let Some(grupo_id) = criado else { continue };
+            for (ordem, &(nome, preco)) in opcoes.iter().enumerate() {
+                let ordem = ordem as i32;
+                db::query!(
+                    tx,
+                    "INSERT INTO opcoes (tenant_id, grupo_id, nome, preco_centavos, ordem, created_at, updated_at)
+                     VALUES ({loja}, {grupo_id}, {nome}, {preco}, {ordem}, now(), now())"
+                )
+                .insert()
+                .await?;
+            }
         }
         Ok(())
     })

@@ -164,14 +164,14 @@ async fn produto_fica_indisponivel_e_volta(app: Application) -> laravel::Result<
         .with_cookies_from(&ze_dono)
         .json(&json!({ "categoria_id": lanches, "nome": "X-Bacon", "preco_centavos": 3300, "disponivel": false }))
         .await
-        .assert_redirect_to("/produtos");
+        .assert_redirect_to(&format!("/produtos/{id}/editar"));
     assert_eq!(produto(ze, "X-Bacon").await?, Some((lanches, 3300, false)));
 
     app.put(&format!("/produtos/{id}"))
         .with_cookies_from(&ze_dono)
         .json(&json!({ "categoria_id": porcoes, "nome": "X-Bacon", "preco_centavos": 3300, "disponivel": true }))
         .await
-        .assert_redirect_to("/produtos");
+        .assert_redirect_to(&format!("/produtos/{id}/editar"));
     assert_eq!(produto(ze, "X-Bacon").await?, Some((porcoes, 3300, true)));
 
     // O Painel conta os produtos da loja.
