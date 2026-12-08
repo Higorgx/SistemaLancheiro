@@ -13,6 +13,7 @@ import {
     Monitor,
     Moon,
     Settings,
+    ShieldCheck,
     ShoppingBasket,
     Sun,
     Users,
@@ -60,6 +61,13 @@ const ITENS: Item[] = [
         icone: Users,
         grupo: 'Configurações',
         permissao: 'vendedores_gerenciar',
+    },
+    {
+        href: '/perfis',
+        rotulo: 'Perfis',
+        icone: ShieldCheck,
+        grupo: 'Configurações',
+        permissao: 'usuarios_gerenciar',
     },
     {
         href: '/configuracoes',

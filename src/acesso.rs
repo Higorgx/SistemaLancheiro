@@ -5,7 +5,7 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use crate::models::User;
-use crate::permissoes::{Permissao, da_matriz};
+use crate::permissoes::{Permissao, da_lista, da_matriz};
 use crate::tenant::{em_loja, na_plataforma};
 
 /// Chave da sessão com o id da loja escolhida.
@@ -54,13 +54,20 @@ pub struct PerfilNaLoja {
     /// Vazio em perfil criado pela loja; só os quatro perfis de fábrica têm chave.
     pub chave: Option<String>,
     pub nome: String,
+    /// Só vale em perfil criado pela loja (H22).
+    #[serde(skip)]
+    #[db(json)]
+    pub permissoes_proprias: Vec<String>,
+    /// Desconto máximo em %, quando o perfil tem limite (RN-04).
+    pub limite_desconto: Option<i16>,
 }
 
 pub async fn perfil_na_loja(loja: i64, usuario_id: i64) -> laravel::Result<Option<PerfilNaLoja>> {
     em_loja(loja, async |tx| {
         db::query!(
             tx,
-            "SELECT p.chave, p.nome FROM vinculos_loja_usuario v JOIN perfis p ON p.id = v.perfil_id
+            "SELECT p.chave, p.nome, p.permissoes AS permissoes_proprias, p.limite_desconto
+             FROM vinculos_loja_usuario v JOIN perfis p ON p.id = v.perfil_id
              WHERE v.usuario_id = {usuario_id} AND v.ativo"
         )
         .select_as::<PerfilNaLoja>()
@@ -71,9 +78,12 @@ pub async fn perfil_na_loja(loja: i64, usuario_id: i64) -> laravel::Result<Optio
 }
 
 impl PerfilNaLoja {
-    /// Perfil padrão segue a matriz; perfil criado pela loja ainda não tem permissão (H22).
-    pub fn permissoes(&self) -> &'static [Permissao] {
-        self.chave.as_deref().map(da_matriz).unwrap_or(&[])
+    /// Perfil padrão segue a matriz; perfil criado pela loja, a lista dele (H22).
+    pub fn permissoes(&self) -> Vec<Permissao> {
+        match self.chave.as_deref() {
+            Some(chave) => da_matriz(chave).to_vec(),
+            None => da_lista(&self.permissoes_proprias),
+        }
     }
 }
 

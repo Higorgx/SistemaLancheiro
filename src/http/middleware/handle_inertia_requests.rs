@@ -34,7 +34,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 "loja": loja,
                 "lojas": lojas,
                 // Só para esconder botões (H19 CA3); o servidor confere de novo em cada rota.
-                "permissoes": perfil.as_ref().map(|perfil| perfil.permissoes()).unwrap_or(&[]),
+                "permissoes": perfil.as_ref().map(|perfil| perfil.permissoes()).unwrap_or_default(),
                 "perfil": perfil,
                 "caixa": null,
             }),

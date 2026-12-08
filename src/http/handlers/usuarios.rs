@@ -49,7 +49,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     let permissoes = perfil_na_loja(loja, usuario.id as i64)
         .await?
         .map(|perfil| perfil.permissoes())
-        .unwrap_or(&[]);
+        .unwrap_or_default();
 
     let (vinculos, convites, perfis) = em_loja(loja, async |tx| {
         let vinculos = db::query!(
@@ -93,7 +93,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         .collect();
     let perfis: Vec<PerfilConvidavel> = perfis
         .into_iter()
-        .filter(|perfil| pode_convidar_para(permissoes, perfil))
+        .filter(|perfil| pode_convidar_para(&permissoes, perfil))
         .collect();
 
     Ok(inertia::render("Usuarios/Index", props! { pessoas, convites, perfis }))

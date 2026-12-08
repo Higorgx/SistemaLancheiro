@@ -429,3 +429,21 @@ Alternativas:
 
 Afeta comportamento visível? Sim: quem já tem conta ainda não abre uma segunda loja sozinho.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+
+## D-29 [A] O que um perfil personalizado pode receber
+
+Contexto: o RF-19 CA2 pede perfis personalizados com ações e limites, sem dizer quais ações. A matriz deixa algumas linhas só para o Proprietário.
+
+Decisão:
+- O perfil criado pela loja escolhe entre as permissões do Gerente.
+- Ficam de fora as exclusivas do Proprietário: assinatura, configuração geral, Pix, dados fiscais, usuários e lucro.
+- O limite de desconto é um percentual inteiro de 0 a 100; vazio quer dizer sem limite.
+- Perfil padrão segue a matriz pela chave e ignora a lista gravada.
+
+Alternativas:
+- Liberar qualquer permissão: um perfil personalizado poderia gerenciar proprietários e quebrar a RN-02.
+- Limite com casas decimais: mais complexo, sem pedido para isso.
+
+Afeta comportamento visível? Sim: a tela de perfis só oferece essas permissões.
+Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+

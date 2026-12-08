@@ -41,8 +41,8 @@ pub async fn store(usuario: Authenticated<User>, Valid(novo): Valid<NovoConvite>
     let permissoes = perfil_na_loja(loja_id, usuario.id as i64)
         .await?
         .map(|perfil| perfil.permissoes())
-        .unwrap_or(&[]);
-    if !usuarios::pode_convidar_para(permissoes, &perfil) {
+        .unwrap_or_default();
+    if !usuarios::pode_convidar_para(&permissoes, &perfil) {
         return Err(laravel::abort(403));
     }
 

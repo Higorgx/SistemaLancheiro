@@ -8,6 +8,7 @@ Uma entrada por história, da mais recente para a mais antiga.
 - H19 perfis padrão e matriz de permissões: `src/permissoes.rs` com a matriz; `acesso::exigir` e `acesso::autorizar` como ponto único; PDV, configurações e `/sync/eventos` conferem a permissão; `auth.permissoes` na página e menu filtrado por permissão; helper de teste dá a chave da matriz aos nomes padrão. Testes: `tests/permissoes.rs` (matriz por perfil, CA1 a CA3).
 - H20 convite e aceite: tabela `convites` (RLS, só o hash do token, 7 dias, no teste de cruzamento); `/usuarios` lista pessoas e convites e convida; e-mail `ConviteParaLoja` pela fila; aceite público em `/convites/{loja}/{segredo}` cria a conta ou pede a senha de quem já tem, com limite de 5 tentativas por minuto; Gerente só convida Vendedor. Testes: `tests/convites.rs` (CA1 a CA4).
 - H21 contador em várias lojas: nenhum código novo; o aceite da H20 já vincula a conta existente. Teste `tests/contador.rs` (CA1 sem usuário novo; CA2 três lojas no mesmo login e a comanda com falha de uma loja não aparece no Painel da outra).
+- H22 perfis personalizados: `perfis.permissoes` (jsonb) e `limite_desconto` (0 a 100); `/perfis` lista e cria; só permissões do Gerente (D-29 [A]); módulo desligado recusa; `auth.permissoes` e `auth.perfil.limite_desconto` seguem o perfil. Testes: `tests/perfis.rs` (CA1 a CA3).
 
 ## 2026-12-08 — Fechamento da Fase 1: correções da revisão independente
 

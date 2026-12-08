@@ -3,9 +3,10 @@
 //! Cada linha da matriz vira uma ou mais permissões. O que depende do dado ("só as próprias vendas",
 //! "só o caixa atribuído", limite de desconto, autorização na hora) fica com a regra de cada tela.
 
-use serde::Serialize;
+use laravel::prelude::*;
+use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum Permissao {
     Assinatura,
@@ -124,4 +125,27 @@ pub fn da_matriz(chave: &str) -> &'static [Permissao] {
         "contador" => CONTADOR,
         _ => &[],
     }
+}
+
+/// O que um perfil criado pela loja pode receber: as permissões do Gerente. As exclusivas do
+/// Proprietário (usuários, configuração, assinatura, Pix, dados fiscais, lucro) ficam fora (D-29).
+pub fn personalizaveis() -> &'static [Permissao] {
+    GERENTE
+}
+
+/// Nome gravado no banco para a permissão (o mesmo da página).
+pub fn nome(permissao: Permissao) -> String {
+    serde_json::to_value(permissao)
+        .ok()
+        .and_then(|valor| valor.as_str().map(str::to_string))
+        .unwrap_or_default()
+}
+
+/// Lista gravada num perfil personalizado; nome desconhecido é ignorado, nunca vira permissão.
+pub fn da_lista(nomes: &[String]) -> Vec<Permissao> {
+    nomes
+        .iter()
+        .filter_map(|nome| serde_json::from_value(serde_json::Value::String(nome.clone())).ok())
+        .filter(|permissao| personalizaveis().contains(permissao))
+        .collect()
 }
