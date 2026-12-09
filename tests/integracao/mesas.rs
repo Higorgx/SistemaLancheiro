@@ -322,3 +322,91 @@ async fn comanda_da_mesa_ou_da_pessoa(app: Application) -> laravel::Result<()> {
         .assert_invalid(&["pessoa"]);
     Ok(())
 }
+
+// H73 CA3: cada parte é recebida pelas regras do RF-10; a mesa libera quando tudo é pago.
+#[laravel::test]
+async fn conta_paga_em_partes_libera_a_mesa(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    let (ze, mesa, comanda) = mesa_aberta(&app, &vendedor).await?;
+    let (versao, produto, preco, ponto) = x_salada(&app, &vendedor, mesa).await;
+    lancar(&app, &vendedor, comanda, versao, produto, preco, &[ponto])
+        .await
+        .assert_redirect();
+    lancar(&app, &vendedor, comanda, versao, produto, preco, &[ponto])
+        .await
+        .assert_redirect();
+    let total = 2 * preco;
+
+    let pagar = async |dados: Value| {
+        app.post(&format!("/mesas/{mesa}/pagamentos"))
+            .with_cookies_from(&vendedor)
+            .header("referer", &format!("/mesas/{mesa}"))
+            .json(&dados)
+            .await
+    };
+    // Sem caixa aberto neste aparelho, nada é registrado.
+    pagar(json!({ "aparelho": "M5X1", "forma": "dinheiro", "valor_centavos": preco }))
+        .await
+        .assert_invalid(&["valor_centavos"]);
+
+    app.post("/caixas")
+        .with_cookies_from(&vendedor)
+        .json(&json!({ "aparelho": "M5X1", "valor_inicial_centavos": 10000 }))
+        .await
+        .assert_redirect();
+    // Valor acima do que falta é recusado.
+    pagar(json!({ "aparelho": "M5X1", "forma": "dinheiro", "valor_centavos": total + 1 }))
+        .await
+        .assert_invalid(&["valor_centavos"]);
+
+    // Duas partes iguais: a primeira em dinheiro com troco, atravessando as duas vendas.
+    let partes = app::mesas::dividir_igual(total, 2);
+    let primeira = partes[0] + 300;
+    pagar(
+        json!({ "aparelho": "M5X1", "forma": "dinheiro", "valor_centavos": primeira,
+                  "recebido_centavos": primeira + 500 }),
+    )
+    .await
+    .assert_redirect_contains(&format!("/mesas/{mesa}"));
+    let ocupada = app
+        .get("/mesas")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .prop("mesas")
+        .cloned()
+        .unwrap();
+    assert_eq!(mesa_do_mapa(&ocupada, "5")["ocupada"], true);
+
+    pagar(
+        json!({ "aparelho": "M5X1", "forma": "cartao", "valor_centavos": total - primeira,
+                  "cartao_tipo": "debito", "bandeira": "Visa" }),
+    )
+    .await
+    .assert_redirect_contains("/mesas");
+
+    let (pagas, troco, abertas) = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "SELECT (SELECT count(*) FROM vendas WHERE canal = 'mesa' AND situacao = 'paga'),
+                    (SELECT coalesce(sum(troco_centavos), 0)::int8 FROM pagamentos),
+                    (SELECT count(*) FROM comandas WHERE fechada_em IS NULL)"
+        )
+        .select_as::<(i64, i64, i64)>()
+        .await
+    })
+    .await?
+    .remove(0);
+    assert_eq!((pagas, troco, abertas), (2, 500, 0));
+    let livre = app
+        .get("/mesas")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .prop("mesas")
+        .cloned()
+        .unwrap();
+    assert_eq!(mesa_do_mapa(&livre, "5")["ocupada"], false);
+    Ok(())
+}

@@ -9,7 +9,7 @@ use crate::caixa::caixa_do_aparelho;
 use crate::sincronizacao::EventoDoAparelho;
 use crate::vendas::reais;
 
-#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Deserialize, serde::Serialize, PartialEq)]
 pub struct Parte {
     pub forma: String,
     /// Quanto da venda esta parte paga.

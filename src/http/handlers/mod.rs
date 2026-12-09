@@ -51,6 +51,7 @@ pub mod mesas;
 pub mod modelos_aplicados;
 pub mod novas_tentativas_de_impressao;
 pub mod ordem_das_categorias;
+pub mod pagamentos_da_mesa;
 pub mod painel;
 pub mod pdv;
 pub mod pedidos_do_cardapio;

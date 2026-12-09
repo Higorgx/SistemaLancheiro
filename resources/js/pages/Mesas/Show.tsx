@@ -2,6 +2,7 @@ import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 import type { Catalogo, Produto } from '@/catalogo';
+import { ContaDaMesa } from '@/components/conta-da-mesa';
 import { gruposDe, PainelDeOpcoes, type ItemMontado } from '@/components/painel-de-opcoes';
 import { Aviso, Botao, Campo, Comanda } from '@/components/ui';
 import { dinheiro, reais } from '@/formatos';
@@ -215,6 +216,8 @@ export default function Mesa({ mesa, comandas, catalogo }: Props) {
                         ))}
                     </Comanda>
                 ))}
+
+                <ContaDaMesa mesa={mesa.id} comandas={comandas} erro={erros.valor_centavos} />
 
                 <Form
                     action={`/mesas/${mesa.id}/comandas`}

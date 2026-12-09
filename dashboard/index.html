@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "09/12/2026 às 15:30",
+  "atualizado_em": "09/12/2026 às 16:40",
   "agora": {
-    "titulo": "67 de 97 histórias feitas (69%), mais a H42 e a H59 parciais. Sem as fases que esperam você: 67 de 84 (80%).",
-    "resumo": "Fase 10 (cardápio digital e delivery próprio) quase pronta: cardápio publicado por link e QR Code, pedido montado pelo cliente no celular entrando na cozinha como venda, taxa de entrega fixa, por bairro ou por distância, e painel de entregas com entregador e status que o cliente acompanha pelo link. Agora: H69, entrega lançada no PDV; depois o fechamento da fase (suíte completa, revisão e tag)."
+    "titulo": "73 de 97 histórias feitas (75%), mais a H42 e a H59 parciais. Sem as fases que esperam você: 73 de 84 (87%).",
+    "resumo": "Fase 10 com as seis histórias feitas (suíte completa e tag no fechamento). Fase 11 começou: mapa de mesas livre ou ocupada, garçom lançando no celular com a comanda indo para a cozinha, comanda separada por pessoa e conta dividida igual, por item ou por pessoa, paga em partes; a mesa libera quando tudo é pago. Agora: H74, modos de WhatsApp."
   },
   "etapas": [
     {
@@ -51,7 +51,7 @@
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 9 fechadas; Fase 10 com H64 a H68 feitas e H69 em teste. F14 em paralelo.",
+    "apoio": "Fases 0 a 9 fechadas; F10 feita, falta o fechamento; F11 com H70 a H73 feitas. F14 em paralelo.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -440,8 +440,28 @@
       },
       {
         "nome": "H69 Delivery no PDV",
-        "estado": "andamento",
+        "estado": "feita",
         "detalhe": "Entrega pede cliente e endereço antes de receber; retirada não pede. Taxa no PDV fica para depois (C-014)."
+      },
+      {
+        "nome": "H70 Mesas livres e ocupadas",
+        "estado": "feita",
+        "detalhe": "Com o módulo mesa ligado, a loja cadastra mesas; o mapa mostra Livre ou Ocupada escrito; mesa ocupada não abre de novo; módulo desligado some do menu e as rotas recusam."
+      },
+      {
+        "nome": "H71 Garçom lança itens na mesa",
+        "estado": "feita",
+        "detalhe": "Pelo celular, com conexão; cada envio vira pedido M{n} com a mesa na comanda da cozinha."
+      },
+      {
+        "nome": "H72 Comanda da mesa ou da pessoa",
+        "estado": "feita",
+        "detalhe": "A mesa aberta ganha comandas separadas por pessoa (Mesa 5 Ana)."
+      },
+      {
+        "nome": "H73 Dividir a conta",
+        "estado": "feita",
+        "detalhe": "Igual (centavos que sobram na primeira parte), por item ou por pessoa; cada parte em dinheiro ou cartão no caixa aberto; mesa livre quando tudo é pago."
       }
     ]
   },
@@ -530,14 +550,14 @@
       "nome": "Cardápio digital e delivery próprio",
       "cobre": "RF-05, RF-15",
       "estado": "andamento",
-      "detalhe": "H64 a H68 feitas; H69 em teste"
+      "detalhe": "H64 a H69 feitas; falta o fechamento (suíte, revisão, tag)"
     },
     {
       "numero": 11,
       "nome": "Mesa e WhatsApp",
       "cobre": "RF-16, RF-17",
-      "estado": "pendente",
-      "detalhe": "H70 a H74 e H95 a H98 (WhatsApp por QR Code, pedido em 07/12)"
+      "estado": "andamento",
+      "detalhe": "H70 a H73 feitas"
     },
     {
       "numero": 12,
@@ -1052,6 +1072,22 @@
     }
   ],
   "registro": [
+    {
+      "quando": "09/12 16:40",
+      "o_que": "H73 feita: conta da mesa dividida e paga em partes; mesa libera ao quitar."
+    },
+    {
+      "quando": "09/12 16:20",
+      "o_que": "H71 e H72 feitas: garçom lança na mesa pelo celular, com comanda por pessoa."
+    },
+    {
+      "quando": "09/12 16:00",
+      "o_que": "H70 feita: mapa de mesas livre ou ocupada."
+    },
+    {
+      "quando": "09/12 15:40",
+      "o_que": "H69 feita: entrega no PDV pede cliente e endereço."
+    },
     {
       "quando": "09/12 15:20",
       "o_que": "H67 e H68 feitas: taxa de entrega e delivery próprio com tela Entregas."
