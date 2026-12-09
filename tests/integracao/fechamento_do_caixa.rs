@@ -315,3 +315,67 @@ async fn conferencia_incompleta_ou_fila_cheia_impedem_fechar(app: Application) -
 
     Ok(())
 }
+
+// H88 (RF-21 CA2): o relatório mostra, em cada fechamento, sistema, conferido e diferença por
+// forma; o Vendedor vê só os caixas dele.
+#[laravel::test]
+async fn relatorio_de_caixa_mostra_conferencia_e_diferenca(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let ze = loja("Lancheria do Zé").await?;
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    let (caixa, em_dinheiro, em_cartao) = movimentar_o_dia(&app, &vendedor, ze).await?;
+    let dinheiro = 7000 + em_dinheiro;
+    fechar(
+        &app,
+        &vendedor,
+        caixa,
+        json!({
+            "dinheiro_conferido_centavos": dinheiro - 300,
+            "cartao_conferido_centavos": em_cartao,
+            "pendentes": 0,
+            "justificativa": "Troco dado a mais",
+        }),
+    )
+    .await
+    .assert_redirect_to("/caixa");
+    let gerente = usuario("gerente@lancheriadoze.test").await?;
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO caixas (tenant_id, usuario_id, aparelho, valor_inicial_centavos, aberto_em, fechado_em,
+                                 fechado_por, created_at, updated_at)
+             VALUES ({ze}, {gerente}, 'C3D4', 0, now() - interval '2 hours', now() - interval '1 hour', {gerente},
+                     now(), now())"
+        )
+        .insert()
+        .await
+    })
+    .await?;
+
+    let sessao_do_gerente = entrar(&app, "gerente@lancheriadoze.test").await;
+    let pagina = app
+        .get("/relatorios/caixa")
+        .with_cookies_from(&sessao_do_gerente)
+        .await
+        .assert_inertia();
+    pagina
+        .component("Relatorios/Caixa")
+        .has_count("fechamentos", 2)
+        .equals("fechamentos.0.aparelho", "A1B2")
+        .equals("fechamentos.0.justificativa", "Troco dado a mais")
+        .equals("fechamentos.0.formas.0.forma", "cartao")
+        .equals("fechamentos.0.formas.0.diferenca_centavos", 0)
+        .equals("fechamentos.0.formas.1.forma", "dinheiro")
+        .equals("fechamentos.0.formas.1.registrado_centavos", dinheiro)
+        .equals("fechamentos.0.formas.1.conferido_centavos", dinheiro - 300)
+        .equals("fechamentos.0.formas.1.diferenca_centavos", -300);
+
+    app.get("/relatorios/caixa")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .equals("so_os_meus", true)
+        .has_count("fechamentos", 1)
+        .equals("fechamentos.0.aparelho", "A1B2");
+    Ok(())
+}

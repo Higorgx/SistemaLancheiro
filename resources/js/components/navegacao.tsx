@@ -221,6 +221,13 @@ const ITENS: Item[] = [
         permissao: 'relatorios_ver',
     },
     {
+        href: '/relatorios/caixa',
+        rotulo: 'Fechamentos de caixa',
+        icone: Landmark,
+        grupo: 'Relatórios',
+        permissao: 'relatorios_ver',
+    },
+    {
         href: '/usuarios',
         rotulo: 'Pessoas',
         icone: Users,
