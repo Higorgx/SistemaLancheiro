@@ -354,3 +354,97 @@ async fn entrega_anda_do_recebido_ao_entregue(app: Application) -> laravel::Resu
     app.get(&link).await.assert_inertia().equals("status", "entregue");
     Ok(())
 }
+
+// H69: a entrega lançada no PDV só entra com cliente e endereço dele; vira canal delivery.
+#[laravel::test]
+async fn entrega_do_pdv_exige_cliente_e_endereco(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, _) = ze().await?;
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    let catalogo = app.get("/sync/catalogo").with_cookies_from(&vendedor).await.json();
+    let refri = catalogo["produtos"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|produto| produto["nome"] == "Refrigerante lata")
+        .unwrap()
+        .clone();
+    let (cliente, endereco) = em_loja(ze, async |tx| {
+        let cliente = db::query!(
+            tx,
+            "INSERT INTO clientes (tenant_id, nome, telefone, created_at, updated_at)
+             VALUES ({ze}, 'Elisa Rocha', '51987654321', now(), now()) RETURNING id"
+        )
+        .scalar::<i64>()
+        .await?
+        .unwrap();
+        let endereco = db::query!(
+            tx,
+            "INSERT INTO enderecos_de_cliente (tenant_id, cliente_id, logradouro, numero, bairro, cidade, created_at, updated_at)
+             VALUES ({ze}, {cliente}, 'Rua das Flores', '120', 'Centro', 'Porto Alegre', now(), now()) RETURNING id"
+        )
+        .scalar::<i64>()
+        .await?
+        .unwrap();
+        Ok((cliente, endereco))
+    })
+    .await?;
+    let venda = |id: &str, sequencia: i64, entrega: Value| {
+        let mut dados = json!({
+            "numero": format!("A1B2-{sequencia:04}"), "catalogo_versao": catalogo["versao"], "total_centavos": refri["preco_centavos"],
+            "itens": [{ "produto_id": refri["id"], "quantidade": 1, "preco_centavos": refri["preco_centavos"] }],
+        });
+        dados
+            .as_object_mut()
+            .unwrap()
+            .extend(entrega.as_object().unwrap().clone());
+        json!({ "id": id, "loja": ze, "tipo": "venda_criada", "aparelho": "A1B2", "sequencia": sequencia,
+                "criado_em": "2026-12-09T12:00:00-03:00", "dados": dados })
+    };
+    let enviar = async |evento: Value| {
+        let resposta = app
+            .post("/sync/eventos")
+            .with_cookies_from(&vendedor)
+            .json(&json!({ "eventos": [evento] }))
+            .await;
+        resposta.assert_ok();
+        resposta.json()[0]["estado"].as_str().unwrap().to_string()
+    };
+
+    let sem_endereco = venda(
+        "0195f4a0-0000-7000-8000-000000690001",
+        1,
+        json!({ "tipo_de_entrega": "entrega", "cliente_id": cliente }),
+    );
+    assert_eq!(enviar(sem_endereco).await, "rejeitado");
+    let completa = venda(
+        "0195f4a0-0000-7000-8000-000000690002",
+        2,
+        json!({ "tipo_de_entrega": "entrega", "cliente_id": cliente, "endereco_id": endereco }),
+    );
+    assert_eq!(enviar(completa).await, "confirmado");
+    let retirada = venda(
+        "0195f4a0-0000-7000-8000-000000690003",
+        3,
+        json!({ "tipo_de_entrega": "retirada" }),
+    );
+    assert_eq!(enviar(retirada).await, "confirmado");
+
+    let vendas = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "SELECT canal, tipo_de_entrega, entrega->>'nome' FROM vendas WHERE tipo_de_entrega IS NOT NULL ORDER BY numero"
+        )
+        .select_as::<(String, String, Option<String>)>()
+        .await
+    })
+    .await?;
+    assert_eq!(
+        vendas,
+        [
+            ("delivery".into(), "entrega".into(), Some("Elisa Rocha".into())),
+            ("balcao".into(), "retirada".into(), None),
+        ]
+    );
+    Ok(())
+}

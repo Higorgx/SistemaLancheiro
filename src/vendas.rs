@@ -25,6 +25,11 @@ pub struct VendaDoAparelho {
     /// mesmo UUID, e o agente não imprime de novo.
     #[serde(default)]
     pub comanda_local: Option<laravel::str::Uuid>,
+    /// Entrega ou retirada lançada no PDV (H69, RF-05 CA1): entrega exige cliente e endereço dele.
+    #[serde(default)]
+    pub tipo_de_entrega: Option<String>,
+    #[serde(default)]
+    pub endereco_id: Option<i64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -309,6 +314,24 @@ pub async fn criar(
             return Ok(Err("Cliente não encontrado nesta loja.".to_string()));
         }
     }
+    let tipo_de_entrega = venda.tipo_de_entrega.as_deref();
+    match tipo_de_entrega {
+        None | Some("retirada") => {}
+        Some("entrega") => {
+            let endereco = venda.endereco_id;
+            let do_cliente = db::query!(
+                tx,
+                "SELECT count(*) FROM enderecos_de_cliente WHERE id = {endereco} AND cliente_id = {cliente}"
+            )
+            .scalar::<i64>()
+            .await?
+            .unwrap_or_default();
+            if cliente.is_none() || do_cliente == 0 {
+                return Ok(Err("Entrega precisa do cliente e de um endereço dele.".to_string()));
+            }
+        }
+        Some(_) => return Ok(Err("Escolha entrega ou retirada.".to_string())),
+    }
     let venda_id = db::query!(
         tx,
         "INSERT INTO vendas (tenant_id, uuid, numero, aparelho, usuario_id, catalogo_versao, total_centavos,
@@ -320,6 +343,23 @@ pub async fn criar(
     .scalar::<i64>()
     .await?
     .ok_or_else(|| laravel::Error::msg("venda sem id"))?;
+    if let Some(tipo) = tipo_de_entrega {
+        let endereco = venda.endereco_id.filter(|_| tipo == "entrega");
+        db::query!(
+            tx,
+            "UPDATE vendas SET tipo_de_entrega = {tipo}, status_entrega = 'recebido',
+                    canal = CASE WHEN {tipo} = 'entrega' THEN 'delivery' ELSE canal END,
+                    estimativa_minutos = (SELECT tempo_estimado_minutos FROM configuracoes_loja),
+                    entrega = (SELECT jsonb_build_object('nome', c.nome, 'telefone', c.telefone,
+                                   'logradouro', e.logradouro, 'numero', e.numero, 'bairro', e.bairro,
+                                   'cidade', e.cidade, 'referencia', e.referencia)
+                               FROM enderecos_de_cliente e JOIN clientes c ON c.id = e.cliente_id
+                               WHERE e.id = {endereco})
+             WHERE id = {venda_id}"
+        )
+        .update()
+        .await?;
+    }
 
     for (ordem, item) in itens.iter().enumerate() {
         let ordem = ordem as i32;
@@ -551,6 +591,8 @@ mod tests {
             mesa_ou_comanda: None,
             cliente_id: None,
             comanda_local: None,
+            tipo_de_entrega: None,
+            endereco_id: None,
         }
     }
 

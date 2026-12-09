@@ -1,0 +1,58 @@
+// H69: no PDV, a entrega pede cliente e endereço antes de receber; retirada não pede. Loja própria
+// (C-011).
+
+import { expect, test } from './base';
+
+import { abrirCaixa, lojaPropria, receberEmDinheiro } from './ajuda';
+
+test('H69: entrega no PDV pede cliente e endereço; retirada não pede', async ({ page }) => {
+    await lojaPropria(page);
+    await page.goto('/clientes');
+    const novo = page.getByRole('region', { name: 'Novo cliente' });
+    await novo.getByLabel('Nome').fill('Elisa Rocha');
+    await novo.getByLabel('Telefone').fill('(51) 98765-4321');
+    await novo.getByRole('button', { name: 'Cadastrar cliente' }).click();
+    await page.getByRole('region', { name: 'Clientes da loja' }).getByRole('link', { name: 'Elisa Rocha' }).click();
+    const endereco = page.getByRole('region', { name: 'Novo endereço' });
+    await endereco.getByLabel('Rua ou avenida').fill('Rua das Flores');
+    await endereco.getByLabel('Número').fill('120');
+    await endereco.getByLabel('Bairro').fill('Centro');
+    await endereco.getByLabel('Cidade').fill('Porto Alegre');
+    await endereco.getByRole('button', { name: 'Adicionar endereço' }).click();
+    await expect(page.getByText(/Rua das Flores/)).toBeVisible();
+
+    await abrirCaixa(page);
+    await page.goto('/pdv');
+    const refri = page.getByRole('list', { name: 'Produtos' }).getByRole('button', { name: /^Refrigerante lata/ });
+    const receber = page.getByRole('button', { name: /^F9 Receber/ });
+
+    // Entrega: sem cliente e sem endereço não recebe.
+    await refri.click();
+    await page.getByLabel('Entrega', { exact: true }).check();
+    await expect(page.getByText('Entrega: escolha o cliente.')).toBeVisible();
+    await expect(receber).toBeDisabled();
+    await page.getByLabel('Cliente').selectOption({ label: 'Elisa Rocha, (51) 98765-4321' });
+    await expect(page.getByText('Entrega: escolha o endereço.')).toBeVisible();
+    await expect(receber).toBeDisabled();
+    await page.getByLabel('Endereço da entrega').selectOption({ label: 'Rua das Flores, 120 - Centro' });
+    await expect(receber).toBeEnabled();
+    await receberEmDinheiro(page, 'R$ 7,00');
+    await expect(page.getByText(/^Pedido .* recebido\./)).toBeVisible();
+    await expect(page.getByLabel('Balcão')).toBeChecked();
+
+    // Retirada: não pede cliente nem endereço.
+    await refri.click();
+    await page.getByLabel('Retirada').check();
+    await expect(page.getByLabel('Endereço da entrega')).toHaveCount(0);
+    await receberEmDinheiro(page, 'R$ 7,00');
+    await expect(page.getByText(/^Pedido .* recebido\./)).toBeVisible();
+    await expect(
+        page.getByRole('banner', { name: 'Trilho' }).getByText('0 vendas a sincronizar', { exact: true }),
+    ).toBeVisible({ timeout: 30_000 });
+
+    await page.goto('/entregas');
+    const entregas = page.getByRole('list', { name: 'Entregas' }).getByRole('listitem');
+    await expect(entregas).toHaveCount(2);
+    await expect(entregas.filter({ hasText: 'Rua das Flores, 120' })).toContainText('Elisa Rocha');
+    await expect(entregas.filter({ hasText: 'Retirada' })).toHaveCount(1);
+});

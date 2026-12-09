@@ -17,6 +17,9 @@ struct ClienteDoPdv {
     id: i64,
     nome: String,
     telefone: String,
+    /// Endereços para a entrega lançada no PDV (H69).
+    #[db(json)]
+    enderecos: serde_json::Value,
 }
 
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
@@ -59,7 +62,11 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     let clientes = em_loja(loja, async |tx| {
         db::query!(
             tx,
-            "SELECT id, nome, telefone FROM clientes WHERE anonimizado_em IS NULL ORDER BY nome, id"
+            "SELECT c.id, c.nome, c.telefone,
+                    coalesce((SELECT jsonb_agg(jsonb_build_object('id', e.id, 'resumo',
+                                  e.logradouro || ', ' || e.numero || ' - ' || e.bairro) ORDER BY e.id)
+                              FROM enderecos_de_cliente e WHERE e.cliente_id = c.id), '[]') AS enderecos
+             FROM clientes c WHERE c.anonimizado_em IS NULL ORDER BY c.nome, c.id"
         )
         .select_as::<ClienteDoPdv>()
         .await

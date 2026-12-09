@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "09/12/2026 às 14:00",
+  "atualizado_em": "09/12/2026 às 15:30",
   "agora": {
-    "titulo": "62 de 97 histórias feitas (64%), mais a H42 e a H59 parciais. Sem as fases que esperam você: 62 de 84 (74%).",
-    "resumo": "Fase 9 fechada (operação com internet instável): trilho com conexão e vendas a sincronizar, limites sem internet, conflitos visíveis em Vendas, venda e comanda sem servidor e versão nova que espera a venda aberta. Revisão independente sem tabela nem teste com problema; suíte completa passando em 258 s. Fase 14 (financeiro) segue em paralelo por outra sessão. Agora: Fase 10, cardápio digital e delivery próprio."
+    "titulo": "67 de 97 histórias feitas (69%), mais a H42 e a H59 parciais. Sem as fases que esperam você: 67 de 84 (80%).",
+    "resumo": "Fase 10 (cardápio digital e delivery próprio) quase pronta: cardápio publicado por link e QR Code, pedido montado pelo cliente no celular entrando na cozinha como venda, taxa de entrega fixa, por bairro ou por distância, e painel de entregas com entregador e status que o cliente acompanha pelo link. Agora: H69, entrega lançada no PDV; depois o fechamento da fase (suíte completa, revisão e tag)."
   },
   "etapas": [
     {
@@ -51,7 +51,7 @@
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 9 fechadas; Fase 10 começando, uma história por commit. F14 em paralelo.",
+    "apoio": "Fases 0 a 9 fechadas; Fase 10 com H64 a H68 feitas e H69 em teste. F14 em paralelo.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -412,6 +412,36 @@
         "nome": "Revisão independente da Fase 9",
         "estado": "feita",
         "detalhe": "Todo critério de aceite tem teste; nenhum teste enfraquecido; nenhuma tabela nova. Comanda local com conflito pela chave da tabela; teste da comanda local com estações; contagem de vendas a sincronizar com texto exato."
+      },
+      {
+        "nome": "H64 Publicar cardápio por link e QR",
+        "estado": "feita",
+        "detalhe": "Proprietário e Gerente publicam ou tiram do ar em Cardápio digital; o link usa o identificador público da loja e mostra só produtos disponíveis."
+      },
+      {
+        "nome": "H65 Cliente monta o pedido no cardápio",
+        "estado": "feita",
+        "detalhe": "Adicionais, combos e observação pelo mesmo painel do PDV; obrigatória incompleta não deixa adicionar; o servidor recusa produto indisponível ou catálogo desatualizado."
+      },
+      {
+        "nome": "H66 Pedido do cardápio no fluxo interno",
+        "estado": "feita",
+        "detalhe": "Vira venda com canal cardápio, comanda e aviso na cozinha; limite de 10 pedidos por minuto por IP e 30 por loja (D-60)."
+      },
+      {
+        "nome": "H67 Taxa de entrega",
+        "estado": "feita",
+        "detalhe": "Fixa, por bairro ou por faixa de distância (linha reta até a localização que o cliente compartilha, D-61); taxa mostrada antes de confirmar; fora da área não confirma."
+      },
+      {
+        "nome": "H68 Delivery próprio",
+        "estado": "feita",
+        "detalhe": "Entrega com endereço completo ou retirada; tela Entregas com previsão, entregador e status; o cliente acompanha pelo link."
+      },
+      {
+        "nome": "H69 Delivery no PDV",
+        "estado": "andamento",
+        "detalhe": "Entrega pede cliente e endereço antes de receber; retirada não pede. Taxa no PDV fica para depois (C-014)."
       }
     ]
   },
@@ -500,7 +530,7 @@
       "nome": "Cardápio digital e delivery próprio",
       "cobre": "RF-05, RF-15",
       "estado": "andamento",
-      "detalhe": ""
+      "detalhe": "H64 a H68 feitas; H69 em teste"
     },
     {
       "numero": 11,
@@ -1022,6 +1052,18 @@
     }
   ],
   "registro": [
+    {
+      "quando": "09/12 15:20",
+      "o_que": "H67 e H68 feitas: taxa de entrega e delivery próprio com tela Entregas."
+    },
+    {
+      "quando": "09/12 14:50",
+      "o_que": "H65 e H66 feitas: cliente monta o pedido no cardápio e ele entra na cozinha."
+    },
+    {
+      "quando": "09/12 14:25",
+      "o_que": "H64 feita: cardápio digital publicado por link e QR Code."
+    },
     {
       "quando": "09/12 14:00",
       "o_que": "Fase 9 fechada: revisão independente, suíte completa (256 Rust, 90 de navegador, 258 s) e tag fase-9."

@@ -169,7 +169,15 @@ interface ClienteDoPdv {
     id: number;
     nome: string;
     telefone: string;
+    enderecos: { id: number; resumo: string }[];
 }
+
+type ComoRecebe = 'balcao' | 'entrega' | 'retirada';
+const COMO_RECEBE: { valor: ComoRecebe; nome: string }[] = [
+    { valor: 'balcao', nome: 'Balcão' },
+    { valor: 'entrega', nome: 'Entrega' },
+    { valor: 'retirada', nome: 'Retirada' },
+];
 
 interface Props {
     caixas_abertos: string[];
@@ -192,8 +200,14 @@ export default function PDV({
     agente_local: agenteLocal,
 }: Props) {
     const campoDoCliente = useId();
+    const campoDoEndereco = useId();
     // Cliente vinculado à venda (H49): opcional; volta a "Sem cliente" a cada pedido novo.
     const [cliente, setCliente] = useState('');
+    // Entrega pede cliente e endereço antes de receber; retirada não pede (H69, RF-05 CA1).
+    const [comoRecebe, setComoRecebe] = useState<ComoRecebe>('balcao');
+    const [endereco, setEndereco] = useState('');
+    const enderecosDoCliente = clientes.find((outro) => String(outro.id) === cliente)?.enderecos ?? [];
+    const faltaEntrega = comoRecebe === 'entrega' && (!cliente || !endereco);
     const busca = useId();
     const larga = useTelaLarga();
     const { props } = usePage();
@@ -275,7 +289,13 @@ export default function PDV({
     // No limite sem sincronizar, novas vendas param até a fila subir (H60).
     const noLimite = useLimiteSemInternet().situacao === 'bloqueio';
     const podeReceber =
-        conferidos.length > 0 && !temIndisponivel && caixaAberto && !confirmando && !conferindo && !noLimite;
+        conferidos.length > 0 &&
+        !temIndisponivel &&
+        caixaAberto &&
+        !confirmando &&
+        !conferindo &&
+        !noLimite &&
+        !faltaEntrega;
     const [faltaEstoque, setFaltaEstoque] = useState<{ texto: string; bloqueia: boolean } | null>(null);
     useEffect(() => setFaltaEstoque(null), [itens]);
     // Venda aberta segura a troca de versão: recarregar a página perderia os itens lançados (H63).
@@ -426,6 +446,8 @@ export default function PDV({
                     total_centavos: total,
                     cliente_id: cliente ? Number(cliente) : null,
                     comanda_local: comandaLocal,
+                    tipo_de_entrega: comoRecebe === 'balcao' ? null : comoRecebe,
+                    endereco_id: comoRecebe === 'entrega' ? Number(endereco) : null,
                     itens: conferidos.map((item) => ({
                         produto_id: item.produto_id,
                         quantidade: item.quantidade,
@@ -458,6 +480,8 @@ export default function PDV({
             setVenda(crypto.randomUUID());
             setItens([]);
             setCliente('');
+            setComoRecebe('balcao');
+            setEndereco('');
             setPartes([]);
             setPagando(null);
             const aConfirmar = pagas.some((parte) => parte.forma === 'pix_chave' && !parte.confirmado);
@@ -626,7 +650,21 @@ export default function PDV({
                             ))}
                         </ul>
                     )}
-                    {clientes.length > 0 && (
+                    <fieldset className="flex flex-wrap gap-x-4 gap-y-1">
+                        <legend className="text-apoio font-semibold">Como recebe</legend>
+                        {COMO_RECEBE.map((opcao) => (
+                            <label key={opcao.valor} className="flex min-h-11 items-center gap-2">
+                                <input
+                                    type="radio"
+                                    name="como-recebe"
+                                    checked={comoRecebe === opcao.valor}
+                                    onChange={() => setComoRecebe(opcao.valor)}
+                                />
+                                {opcao.nome}
+                            </label>
+                        ))}
+                    </fieldset>
+                    {(clientes.length > 0 || comoRecebe === 'entrega') && (
                         <div className="flex flex-col gap-1">
                             <label htmlFor={campoDoCliente} className="text-apoio font-semibold">
                                 Cliente
@@ -634,7 +672,10 @@ export default function PDV({
                             <select
                                 id={campoDoCliente}
                                 value={cliente}
-                                onChange={(evento) => setCliente(evento.target.value)}
+                                onChange={(evento) => {
+                                    setCliente(evento.target.value);
+                                    setEndereco('');
+                                }}
                                 className="min-h-12 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa transition-[border-color] duration-(--duracao-toque) ease-toque hover:border-chapa focus-visible:border-azulejo"
                             >
                                 <option value="">Sem cliente</option>
@@ -645,6 +686,37 @@ export default function PDV({
                                 ))}
                             </select>
                         </div>
+                    )}
+                    {comoRecebe === 'entrega' && cliente && (
+                        <div className="flex flex-col gap-1">
+                            <label htmlFor={campoDoEndereco} className="text-apoio font-semibold">
+                                Endereço da entrega
+                            </label>
+                            <select
+                                id={campoDoEndereco}
+                                value={endereco}
+                                onChange={(evento) => setEndereco(evento.target.value)}
+                                className="min-h-12 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa hover:border-chapa focus-visible:border-azulejo"
+                            >
+                                <option value="">Escolha o endereço</option>
+                                {enderecosDoCliente.map((outro) => (
+                                    <option key={outro.id} value={outro.id}>
+                                        {outro.resumo}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
+                    {faltaEntrega && conferidos.length > 0 && (
+                        <p role="status" className="font-semibold text-chapa">
+                            {clientes.length === 0
+                                ? 'Entrega: cadastre o cliente e o endereço na tela Clientes.'
+                                : !cliente
+                                  ? 'Entrega: escolha o cliente.'
+                                  : enderecosDoCliente.length === 0
+                                    ? 'Entrega: o cliente não tem endereço. Cadastre na tela Clientes.'
+                                    : 'Entrega: escolha o endereço.'}
+                        </p>
                     )}
                     {conferindo && (
                         <p role="status" className="font-semibold text-chapa">
