@@ -4,6 +4,9 @@ import { expect, test } from './base';
 
 import { abrirCaixa, lojaPropria, receberEmDinheiro } from './ajuda';
 
+// Cada teste tem a própria loja (e o próprio servidor, quando desliga): rodam em paralelo.
+test.describe.configure({ mode: 'parallel' });
+
 test('H52: a dona cadastra insumos e monta a ficha técnica do produto', async ({ page }) => {
     await lojaPropria(page, { nome: 'X-Burger', preco: '25,00' });
     await page.goto('/insumos');

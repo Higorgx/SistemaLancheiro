@@ -141,3 +141,28 @@ Os arquivos que caem no mesmo processo ainda dividem a Lancheria do Zé daquele 
 - Os testes de navegador ficaram em 115 s, perto do limite de 2 minutos. A máquina satura com 6 Chromes e 6 servidores: a soma do tempo dos testes subiu de cerca de 400 s para 590 s.
 - O teste mais longo, "H35 CA1" (23 s com a máquina ocupada), e as três partes de retaguarda nos testes de aparência (16 a 23 s) seguram o fim da rodada.
 - O próximo ganho viria de encurtar esses testes, sem tirar verificação, ou de usar o build de release do servidor nos testes de navegador. O release só é feito no fim da fase, pela regra de compilação.
+
+## Rodada de 2026-12-09: de volta a perto de 3 minutos, sem tirar teste
+
+Pedido do usuário: a suíte voltou a 258 s; trazer a etapa do navegador para cerca de 2 minutos sem tirar teste.
+
+Medido (etapa do navegador, 6 processos):
+
+| Rodada | Testes | Etapa | Soma do tempo dos testes |
+|---|---|---|---|
+| Fechamento da F10 (19:03) | 106 | 260 s | — |
+| Arquivos em loja própria em paralelo (19:31) | 107 | 256 s | 1.360 s |
+| `lojaPropria` por formulário (19:37) | 107 | 224 s | 1.223 s |
+| Mesma, com 8 processos (19:41) | 107 | 217 s | 1.580 s |
+| Suíte completa com as três mudanças (19:46) | 107 | 205 s | 1.076 s |
+
+O que mudou:
+- **Arquivos em loja própria rodam em paralelo** (`test.describe.configure({ mode: 'parallel' })`): `estoque`, `operacao-sem-internet`, `financeiro`, `clientes`, `atualizacao-versao` e `mesas`. Antes, `estoque.spec.ts` somava 173 s num processo só, mais que a média dos processos. Os servidores próprios usam uma porta por processo (`e2e/servidor.ts`), então não se cruzam. Depois disso, os 6 processos terminaram entre 222 e 243 s: sem gargalo, o limite passou a ser a soma.
+- **`lojaPropria` por formulário:** cadastro, categoria e produto vão pelos mesmos formulários das telas, com a sessão e o token anti-CSRF do navegador, sem desenhar as telas (de 2,3 a 3,7 s para 0,8 a 1,2 s; 39 chamadas). As telas de cadastro, categoria e produto seguem com os próprios testes.
+- **Servidor próprio sem `cargo build`:** os testes que desligam o servidor sobem outro com `E2E_SEM_MIGRAR`; o script rodava o `cargo build` a cada subida (1,6 s com a máquina parada), embora o binário já estivesse pronto.
+
+O que impede os 2 minutos:
+- A máquina divide os 12 núcleos com o antivírus (Bitdefender, cerca de 180% de CPU durante a suíte) e com 7 servidores NestJS de outro projeto em modo `--watch` (cerca de 150%). A carga média ficou entre 33 e 46 durante as rodadas.
+- Cada teste custa cerca de 1,7 vez o que custava na otimização da Fase 6 (soma de 590 s para 90 testes; agora 1.076 s para 107). O servidor responde em 3 ms; o tempo está no Chrome.
+- Mais processos não ajudam: com 8, a soma subiu para 1.580 s e a etapa ficou igual.
+- O que resta sem tirar teste: excluir do antivírus as pastas do projeto (`target/`, `node_modules/`, o perfil temporário do Chrome) e parar os servidores de outro projeto durante a suíte. As duas coisas dependem do usuário. Com a máquina como estava na Fase 6, a soma de 1.076 s em 6 processos daria perto de 2 minutos.

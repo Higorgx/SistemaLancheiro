@@ -126,33 +126,49 @@ export async function receberEmDinheiro(page: Page, total: string | RegExp = /^F
 }
 
 /**
- * Cria uma loja só deste teste, pelo cadastro, com uma categoria e um produto, e deixa a dona
- * logada nela. Teste novo de navegador roda assim, sem depender do que outros testes fazem na
- * Lancheria do Zé (C-011).
+ * Envia um formulário como o navegador da página (mesma sessão e o token anti-CSRF do cookie), sem
+ * desenhar a tela. Falha se o servidor recusar.
+ */
+async function enviarFormulario(page: Page, url: string, dados: Record<string, unknown>) {
+    const xsrf = (await page.context().cookies()).find((cookie) => cookie.name === 'XSRF-TOKEN')?.value ?? '';
+    const resposta = await page.request.post(url, {
+        data: dados,
+        headers: { 'X-XSRF-TOKEN': decodeURIComponent(xsrf), Accept: 'application/json' },
+        maxRedirects: 0,
+    });
+    expect(resposta.status(), `${url}: ${await resposta.text()}`).toBeLessThan(400);
+}
+
+/**
+ * Cria uma loja só deste teste, com uma categoria e um produto, e deixa a dona logada nela, na tela
+ * Produtos. Teste novo de navegador roda assim, sem depender do que outros testes fazem na Lancheria
+ * do Zé (C-011). O cadastro vai pelos mesmos formulários das telas, sem desenhá-las: as telas de
+ * cadastro, categoria e produto têm os próprios testes (cadastro.spec.ts, catalogo.spec.ts).
  */
 export async function lojaPropria(page: Page, produto = { nome: 'Refrigerante lata', preco: '7,00' }) {
     const marca = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
     const email = `dona-${marca}@lojapropria.test`;
     await page.context().clearCookies();
-    await page.goto('/cadastro');
-    await page.getByLabel('Seu nome').fill('Dona da Loja Própria');
-    await page.getByLabel('E-mail').fill(email);
-    await page.getByLabel('Senha').fill('senha-da-loja');
-    await page.getByLabel('Nome da loja').fill(`Loja ${marca}`);
-    await page.getByRole('button', { name: 'Criar loja' }).click();
-    await expect(page.getByRole('heading', { name: 'Painel' })).toBeVisible();
-
-    await page.goto('/categorias');
-    await page.getByLabel('Nome da categoria').fill('Bebidas');
-    await page.getByRole('button', { name: 'Criar categoria' }).click();
-    await expect(page.getByLabel('Nome da categoria')).toHaveValue('');
-
+    // A primeira visita cria a sessão e o cookie do token anti-CSRF.
+    await page.request.get('/cadastro');
+    await enviarFormulario(page, '/cadastro', {
+        nome: 'Dona da Loja Própria',
+        email,
+        password: 'senha-da-loja',
+        loja: `Loja ${marca}`,
+        modelo: 'balcao_mesas',
+    });
+    await enviarFormulario(page, '/categorias', { nome: 'Bebidas' });
+    const html = await (await page.request.get('/produtos')).text();
+    const json = html.match(/<script data-page="app" type="application\/json">(.*?)<\/script>/s)![1];
+    const { categorias } = (JSON.parse(json) as { props: { categorias: { id: number; nome: string }[] } }).props;
+    await enviarFormulario(page, '/produtos', {
+        categoria_id: categorias.find((categoria) => categoria.nome === 'Bebidas')!.id,
+        nome: produto.nome,
+        preco_centavos: Math.round(Number(produto.preco.replace(/\./g, '').replace(',', '.')) * 100),
+        disponivel: true,
+    });
     await page.goto('/produtos');
-    const novo = page.getByRole('region', { name: 'Novo produto' });
-    await novo.getByLabel('Categoria').selectOption({ label: 'Bebidas' });
-    await novo.getByLabel('Nome').fill(produto.nome);
-    await novo.getByLabel('Preço (R$)').fill(produto.preco);
-    await novo.getByRole('button', { name: 'Criar produto' }).click();
-    await expect(novo.getByLabel('Nome')).toHaveValue('');
+    await expect(page.getByRole('link', { name: new RegExp(`^${produto.nome}`) }).first()).toBeVisible();
     return { email };
 }

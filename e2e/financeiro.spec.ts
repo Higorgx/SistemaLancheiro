@@ -8,6 +8,9 @@ import { expect, test, type Page } from './base';
 
 import { abrirCaixa, lojaPropria, receberEmDinheiro } from './ajuda';
 
+// Cada teste tem a própria loja (e o próprio servidor, quando desliga): rodam em paralelo.
+test.describe.configure({ mode: 'parallel' });
+
 test.use({ timezoneId: 'America/Sao_Paulo' });
 
 const avisos = (page: Page) => page.getByRole('region', { name: /^Avisos/ });

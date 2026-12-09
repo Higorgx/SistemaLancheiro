@@ -5,6 +5,9 @@ import { expect, test, type Page } from './base';
 
 import { abrirCaixa, lojaPropria } from './ajuda';
 
+// Cada teste tem a própria loja (e o próprio servidor, quando desliga): rodam em paralelo.
+test.describe.configure({ mode: 'parallel' });
+
 const avisos = (page: Page) => page.getByRole('region', { name: /^Avisos/ });
 
 /** Cadastra a mesa "1" no mapa e abre; termina na página da mesa. */

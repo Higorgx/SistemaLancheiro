@@ -6,6 +6,9 @@ import { expect, test, type Page } from './base';
 import { gravarPendente, lojaPropria, receberEmDinheiro } from './ajuda';
 import { basePropria, desligar, ligar } from './servidor';
 
+// Cada teste tem a própria loja (e o próprio servidor, quando desliga): rodam em paralelo.
+test.describe.configure({ mode: 'parallel' });
+
 /**
  * Raiz só deste teste (APP_BASE_PATH do servidor próprio): links para o projeto, menos o manifesto do
  * Vite e o service worker, que são cópias. O deploy simulado muda só as cópias; os arquivos de

@@ -4,6 +4,9 @@ import { expect, test } from './base';
 
 import { abrirCaixa, lojaPropria, receberEmDinheiro } from './ajuda';
 
+// Cada teste tem a própria loja (e o próprio servidor, quando desliga): rodam em paralelo.
+test.describe.configure({ mode: 'parallel' });
+
 test('H47: cadastra cliente com máscara e mostra o erro no campo inválido', async ({ page }) => {
     await lojaPropria(page);
     await page.goto('/clientes');

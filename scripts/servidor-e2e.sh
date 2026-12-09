@@ -19,7 +19,9 @@ set +a
 
 no_banco() { echo "${1%/*}/$2"; }
 
-cargo build --quiet --bin sistema-lancheiro
+# O servidor próprio (E2E_SEM_MIGRAR) usa o binário que o webServer acabou de compilar: o cargo, mesmo
+# sem nada a compilar, gasta segundos em cada subida.
+[ -n "${E2E_SEM_MIGRAR:-}" ] || cargo build --quiet --bin sistema-lancheiro
 binario=target/debug/sistema-lancheiro
 
 # Nenhum serviço externo real nos testes de navegador: e-mail só no log, sem credencial do .env de

@@ -5,6 +5,9 @@ import { expect, test, type Page } from './base';
 import { abrirCaixa, lojaPropria, receberEmDinheiro, sessaoDaPagina } from './ajuda';
 import { basePropria, desligar, ligar } from './servidor';
 
+// Cada teste tem a própria loja (e o próprio servidor, quando desliga): rodam em paralelo.
+test.describe.configure({ mode: 'parallel' });
+
 /**
  * Toca no alvo e devolve quantos milissegundos a página levou para mudar o que mostra: do toque
  * (pointerdown) até a primeira mudança no conteúdo da tela, medido dentro do navegador.
