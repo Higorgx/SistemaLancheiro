@@ -225,6 +225,11 @@ export default function Mesa({ mesa, comandas, catalogo }: Props) {
                 >
                     Imprimir pré-conta
                 </Botao>
+                {comandas.every((outra) => outra.total_centavos === outra.pago_centavos) && (
+                    <Botao className="self-start" onClick={() => router.post(`/mesas/${mesa.id}/liberacao`)}>
+                        Liberar mesa
+                    </Botao>
+                )}
 
                 <Form
                     action={`/mesas/${mesa.id}/comandas`}

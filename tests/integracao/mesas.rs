@@ -467,3 +467,51 @@ async fn pre_conta_sai_so_com_o_documento_ativo(app: Application) -> laravel::Re
     }
     Ok(())
 }
+
+// Revisão da F11: mesa aberta sem nada pendente é liberada sem pagamento; com venda pendente, recusa.
+#[laravel::test]
+async fn mesa_sem_pendencia_e_liberada(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    let (_, mesa, comanda) = mesa_aberta(&app, &vendedor).await?;
+    let (versao, produto, preco, ponto) = x_salada(&app, &vendedor, mesa).await;
+    lancar(&app, &vendedor, comanda, versao, produto, preco, &[ponto])
+        .await
+        .assert_redirect();
+    let liberar = async || {
+        app.post(&format!("/mesas/{mesa}/liberacao"))
+            .with_cookies_from(&vendedor)
+            .header("referer", &format!("/mesas/{mesa}"))
+            .await
+    };
+    liberar().await.assert_invalid_messages(&[(
+        "valor_centavos",
+        format!("Falta pagar {}.", app::vendas::reais(preco)).as_str(),
+    )]);
+
+    let (_, livre, _) = {
+        let outra = app
+            .post("/mesas")
+            .with_cookies_from(&entrar(&app, "proprietario@lancheriadoze.test").await)
+            .header("referer", "/mesas")
+            .json(&json!({ "nome": "6" }))
+            .await;
+        outra.assert_redirect();
+        let mapa = app.get("/mesas").with_cookies_from(&vendedor).await.assert_inertia();
+        let seis = mesa_do_mapa(mapa.prop("mesas").unwrap(), "6")["id"].as_i64().unwrap();
+        app.post(&format!("/mesas/{seis}/abertura"))
+            .with_cookies_from(&vendedor)
+            .header("referer", "/mesas")
+            .await
+            .assert_redirect();
+        ((), seis, ())
+    };
+    app.post(&format!("/mesas/{livre}/liberacao"))
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_redirect_to("/mesas");
+    let mapa = app.get("/mesas").with_cookies_from(&vendedor).await.assert_inertia();
+    assert_eq!(mesa_do_mapa(mapa.prop("mesas").unwrap(), "6")["ocupada"], false);
+    assert_eq!(mesa_do_mapa(mapa.prop("mesas").unwrap(), "5")["ocupada"], true);
+    Ok(())
+}

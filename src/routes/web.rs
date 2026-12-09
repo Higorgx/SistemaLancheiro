@@ -11,11 +11,12 @@ use crate::http::handlers::{
     entregadores, entregas, estacoes, estacoes_das_categorias, exportacoes_de_cliente, exportacoes_do_periodo,
     faixas_de_distancia, fechamentos_de_caixa, fichas_tecnicas, fluxos_de_caixa, fornecedores, grupos_de_opcoes,
     impressoes, impressoes_pix, impressoras, insumos, inventarios, itens_do_combo, lancamentos, liberacoes_de_margem,
-    lojas, lojas_ativas, mensagens_do_whatsapp, mesas, modelos_aplicados, novas_tentativas_de_impressao,
-    ordem_das_categorias, pagamentos_da_mesa, painel, pdv, pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos,
-    perdas, perfis, pontos_de_impressao, pre_contas, produtos, reenvios_de_convite, regra_de_estoque, reimpressoes,
-    relatorio_de_caixa, relatorio_de_vendas, respostas_do_whatsapp, seguranca, separacao_por_estacao, sessions,
-    sync_catalogo, sync_eventos, taxas_por_bairro, usuarios, vendas,
+    liberacoes_de_mesa, lojas, lojas_ativas, mensagens_do_whatsapp, mesas, modelos_aplicados,
+    novas_tentativas_de_impressao, ordem_das_categorias, pagamentos_da_mesa, painel, pdv, pedidos_do_cardapio,
+    pedidos_do_whatsapp, pedidos_prontos, perdas, perfis, pontos_de_impressao, pre_contas, produtos,
+    reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa, relatorio_de_vendas,
+    respostas_do_whatsapp, seguranca, separacao_por_estacao, sessions, sync_catalogo, sync_eventos, taxas_por_bairro,
+    usuarios, vendas,
 };
 use crate::http::middleware::{exigir_loja, limitar_webhook_por_loja};
 
@@ -125,6 +126,7 @@ pub fn routes(route: &mut Router) {
             route.post("/mesas/{mesa}/comandas", comandas::store);
             route.post("/mesas/{mesa}/pagamentos", pagamentos_da_mesa::store);
             route.post("/mesas/{mesa}/pre-conta", pre_contas::store);
+            route.post("/mesas/{mesa}/liberacao", liberacoes_de_mesa::store);
             route.post("/comandas/{comanda}/lancamentos", lancamentos::store);
             route.get("/entregas", entregas::index);
             route.put("/entregas/{venda}", entregas::update);
