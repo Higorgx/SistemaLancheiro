@@ -2,7 +2,7 @@
 //! servidor resolve a loja, lê só o catálogo publicado e disponível e converte o pedido em venda
 //! interna pelo mesmo caminho da venda do PDV (arquitetura, isolamento).
 
-use laravel::db;
+use laravel::db::{self, AnyTransaction};
 use laravel::str::Uuid;
 use serde::Deserialize;
 use serde_json::json;
@@ -67,21 +67,27 @@ pub struct PedidoDoCliente {
     pub destino: Destino,
     /// Taxa que o cliente viu antes de confirmar (H67 CA2): diferente da calculada agora, recusa.
     pub taxa_centavos: i64,
+    /// Cliente abriu o cardápio pelo link do WhatsApp (`?origem=whatsapp`).
+    pub pelo_whatsapp: bool,
+}
+
+/// Quem responde pelo pedido sem login (cardápio, WhatsApp).
+// ponytail: a venda exige usuário; o pedido sem login fica com o Proprietário mais antigo (D-60).
+pub async fn responsavel(tx: &mut AnyTransaction<'_>) -> laravel::Result<Option<i64>> {
+    db::query!(
+        tx,
+        "SELECT v.usuario_id FROM vinculos_loja_usuario v JOIN perfis p ON p.id = v.perfil_id
+         WHERE p.chave = 'proprietario' AND v.ativo ORDER BY v.id LIMIT 1"
+    )
+    .scalar::<i64>()
+    .await
 }
 
 /// Converte o pedido em venda interna com canal "cardapio" (H66 CA1, CA2): mesma conferência,
 /// comanda, ficha e aviso da cozinha da venda do balcão. Erro de conferência volta como motivo.
 pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Result<(Uuid, String), String>> {
     em_loja(loja, async |tx| {
-        // ponytail: a venda exige usuário; o pedido sem login fica com o Proprietário mais antigo (D-60).
-        let Some(responsavel) = db::query!(
-            tx,
-            "SELECT v.usuario_id FROM vinculos_loja_usuario v JOIN perfis p ON p.id = v.perfil_id
-             WHERE p.chave = 'proprietario' AND v.ativo ORDER BY v.id LIMIT 1"
-        )
-        .scalar::<i64>()
-        .await?
-        else {
+        let Some(responsavel) = responsavel(tx).await? else {
             return Ok(Err("Loja sem responsável para receber pedidos.".to_string()));
         };
         let (tipo, taxa) = match pedido.tipo_de_entrega.as_str() {
@@ -116,8 +122,13 @@ pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Re
             "total_centavos": pedido.total_centavos,
             "itens": pedido.itens,
         });
-        let (id, numero) = match crate::vendas::criar_no_servidor(tx, loja, responsavel, "cardapio", "C", dados).await?
-        {
+        // Pedido que veio do link mandado no WhatsApp entra com canal WhatsApp (H74 CA3).
+        let (canal, prefixo) = if pedido.pelo_whatsapp && crate::whatsapp::modo(tx).await? != "desligado" {
+            ("whatsapp", "W")
+        } else {
+            ("cardapio", "C")
+        };
+        let (id, numero) = match crate::vendas::criar_no_servidor(tx, loja, responsavel, canal, prefixo, dados).await? {
             Ok(criada) => criada,
             Err(motivo) => return Ok(Err(motivo)),
         };

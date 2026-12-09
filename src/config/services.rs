@@ -13,6 +13,8 @@ pub struct Provedores {
     pub fiscal: String,
     #[env("PAGAMENTO_PROVEDOR", default = "falso")]
     pub pagamento: String,
+    #[env("WHATSAPP_PROVEDOR", default = "falso")]
+    pub whatsapp: String,
 }
 
 /// Endereços dos balanceadores na frente da aplicação, separados por vírgula (`10.0.0.0/8`).

@@ -27,6 +27,8 @@ pub struct Pedido {
     longitude: Option<f64>,
     #[serde(default)]
     taxa_centavos: i64,
+    /// "whatsapp" quando o cliente veio pelo link mandado na conversa (H74 CA3).
+    origem: Option<String>,
 }
 
 // Cliente sem login: qualquer um pede; o limite de pedidos segura o abuso (H66 CA3).
@@ -107,6 +109,7 @@ pub async fn store(Params(loja): Params<String>, Valid(pedido): Valid<Pedido>) -
             longitude: pedido.longitude,
         },
         taxa_centavos: pedido.taxa_centavos,
+        pelo_whatsapp: pedido.origem.as_deref() == Some("whatsapp"),
     };
     match confirmar(loja.id, pedido).await? {
         Ok((id, _)) => Ok(redirect!(show, (public_id, id.to_string()))),
@@ -123,7 +126,7 @@ pub async fn show(Params((loja, pedido)): Params<(String, String)>) -> laravel::
             tx,
             "SELECT numero, tipo_de_entrega, status_entrega, estimativa_minutos,
                     (total_centavos + taxa_entrega_centavos)::int8, created_at
-             FROM vendas WHERE uuid::text = {pedido} AND canal = 'cardapio'"
+             FROM vendas WHERE uuid::text = {pedido} AND canal IN ('cardapio', 'whatsapp')"
         )
         .select_as::<(
             String,

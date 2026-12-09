@@ -15,6 +15,7 @@ import {
     ChevronDown,
     LayoutDashboard,
     LogOut,
+    MessageCircle,
     Monitor,
     Moon,
     Package,
@@ -136,6 +137,14 @@ const ITENS: Item[] = [
         icone: Truck,
         grupo: 'Configurações',
         permissao: 'vendedores_gerenciar',
+    },
+    {
+        href: '/whatsapp',
+        rotulo: 'WhatsApp',
+        icone: MessageCircle,
+        grupo: 'Configurações',
+        permissao: 'configuracao',
+        modulo: 'whatsapp',
     },
     {
         href: '/cardapio-digital',

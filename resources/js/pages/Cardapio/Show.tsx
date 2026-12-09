@@ -94,6 +94,7 @@ export default function Cardapio({ loja, catalogo, entrega }: Props) {
                 latitude: escolha?.latitude,
                 longitude: escolha?.longitude,
                 taxa_centavos: taxa,
+                origem: new URLSearchParams(window.location.search).get('origem'),
             },
             {
                 onStart: () => {

@@ -63,3 +63,4 @@ mod tempo_real;
 mod usuarios;
 mod venda_sem_rede;
 mod vendas;
+mod whatsapp;

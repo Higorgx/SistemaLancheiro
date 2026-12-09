@@ -28,6 +28,7 @@ pub fn configure() -> ApplicationBuilder {
             ("MAIL_PASSWORD", ""),
             ("FISCAL_PROVEDOR", "falso"),
             ("PAGAMENTO_PROVEDOR", "falso"),
+            ("WHATSAPP_PROVEDOR", "falso"),
             ("APP_ENV", "testing"),
             ("APP_DEBUG", "true"),
             ("BCRYPT_ROUNDS", "4"),

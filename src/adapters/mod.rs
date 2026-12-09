@@ -4,6 +4,7 @@
 
 pub mod fiscal;
 pub mod pagamentos;
+pub mod whatsapp;
 
 use sha2::{Digest, Sha256};
 
@@ -20,4 +21,13 @@ fn provedor_desconhecido(tipo: &str, nome: &str) -> laravel::Error {
     laravel::Error::msg(format!(
         "provedor {tipo} \"{nome}\" não está disponível; use \"falso\" até a integração real"
     ))
+}
+
+/// Compara sem parar no primeiro byte diferente, para o tempo não revelar quanto da assinatura acertou.
+pub(crate) fn iguais_em_tempo_constante(a: &str, b: &str) -> bool {
+    a.len() == b.len()
+        && a.bytes()
+            .zip(b.bytes())
+            .fold(0, |diferenca, (x, y)| diferenca | (x ^ y))
+            == 0
 }

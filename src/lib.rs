@@ -32,5 +32,6 @@ pub mod sincronizacao;
 pub mod tenant;
 pub mod testing;
 pub mod vendas;
+pub mod whatsapp;
 
 pub use app::{configure, create};

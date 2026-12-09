@@ -11,12 +11,11 @@
   Estados aceitos: "feita", "andamento", "pendente", "bloqueada", "adiada".
   O que ainda não existe fica como "pendente" ou texto vazio. Nunca invente número.
 -->
-<script id="dados" type="application/json">
-{
-  "atualizado_em": "09/12/2026 às 16:40",
+<script id="dados" type="application/json">{
+  "atualizado_em": "09/12/2026 às 17:30",
   "agora": {
-    "titulo": "73 de 97 histórias feitas (75%), mais a H42 e a H59 parciais. Sem as fases que esperam você: 73 de 84 (87%).",
-    "resumo": "Fase 10 com as seis histórias feitas (suíte completa e tag no fechamento). Fase 11 começou: mapa de mesas livre ou ocupada, garçom lançando no celular com a comanda indo para a cozinha, comanda separada por pessoa e conta dividida igual, por item ou por pessoa, paga em partes; a mesa libera quando tudo é pago. Agora: H74, modos de WhatsApp."
+    "titulo": "74 de 97 histórias feitas (76%), mais a H42 e a H59 parciais. Sem as fases que esperam você: 74 de 84 (88%).",
+    "resumo": "Fase 10 com as seis histórias feitas (suíte completa e tag no fechamento). Fase 11: mesas, comandas, divisão da conta e agora os modos de WhatsApp (desligado, manual no PDV, link do cardápio e integração que cria o pedido sozinha; o que falha fica pendente na tela). Agora: H95, serviço de WhatsApp por QR Code."
   },
   "etapas": [
     {
@@ -51,7 +50,7 @@
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 9 fechadas; F10 feita, falta o fechamento; F11 com H70 a H73 feitas. F14 em paralelo.",
+    "apoio": "Fases 0 a 9 fechadas; F10 feita, falta o fechamento; F11 com H70 a H74 feitas, faltam H95 a H98. F14 em paralelo.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -462,6 +461,11 @@
         "nome": "H73 Dividir a conta",
         "estado": "feita",
         "detalhe": "Igual (centavos que sobram na primeira parte), por item ou por pessoa; cada parte em dinheiro ou cartão no caixa aberto; mesa livre quando tudo é pago."
+      },
+      {
+        "nome": "H74 Modos de WhatsApp",
+        "estado": "feita",
+        "detalhe": "Desligado recusa pedido externo; manual marca no PDV; link manda o cardápio com origem WhatsApp; webhook assinado cria o pedido ou deixa pendente com o motivo."
       }
     ]
   },
@@ -557,7 +561,7 @@
       "nome": "Mesa e WhatsApp",
       "cobre": "RF-16, RF-17",
       "estado": "andamento",
-      "detalhe": "H70 a H73 feitas"
+      "detalhe": "H70 a H74 feitas; faltam H95 a H98 (WhatsApp por QR Code)"
     },
     {
       "numero": 12,
@@ -1073,6 +1077,10 @@
   ],
   "registro": [
     {
+      "quando": "09/12 17:30",
+      "o_que": "H74 feita: modos de WhatsApp, com pedido pela integração e pendentes na tela."
+    },
+    {
       "quando": "09/12 16:40",
       "o_que": "H73 feita: conta da mesa dividida e paga em partes; mesa libera ao quitar."
     },
@@ -1426,8 +1434,7 @@
     "texto": "testes automáticos do sistema real passando (256 Rust, 90 de navegador) na última suíte completa scripts/suite.sh, em 258 s."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
-}
-</script>
+}</script>
 
 <style>
 @font-face {

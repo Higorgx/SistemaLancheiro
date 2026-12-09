@@ -188,6 +188,8 @@ interface Props {
     agente_local: string | null;
     impressoes_com_falha: DocumentoComFalha[];
     clientes: ClienteDoPdv[];
+    /** Loja com WhatsApp ligado: o operador marca o pedido que veio da conversa (H74 CA2). */
+    whatsapp: boolean;
 }
 
 export default function PDV({
@@ -198,6 +200,7 @@ export default function PDV({
     clientes,
     regra_de_estoque,
     agente_local: agenteLocal,
+    whatsapp,
 }: Props) {
     const campoDoCliente = useId();
     const campoDoEndereco = useId();
@@ -206,6 +209,7 @@ export default function PDV({
     // Entrega pede cliente e endereço antes de receber; retirada não pede (H69, RF-05 CA1).
     const [comoRecebe, setComoRecebe] = useState<ComoRecebe>('balcao');
     const [endereco, setEndereco] = useState('');
+    const [peloWhatsapp, setPeloWhatsapp] = useState(false);
     const enderecosDoCliente = clientes.find((outro) => String(outro.id) === cliente)?.enderecos ?? [];
     const faltaEntrega = comoRecebe === 'entrega' && (!cliente || !endereco);
     const busca = useId();
@@ -448,6 +452,7 @@ export default function PDV({
                     comanda_local: comandaLocal,
                     tipo_de_entrega: comoRecebe === 'balcao' ? null : comoRecebe,
                     endereco_id: comoRecebe === 'entrega' ? Number(endereco) : null,
+                    pelo_whatsapp: peloWhatsapp,
                     itens: conferidos.map((item) => ({
                         produto_id: item.produto_id,
                         quantidade: item.quantidade,
@@ -481,6 +486,7 @@ export default function PDV({
             setItens([]);
             setCliente('');
             setComoRecebe('balcao');
+            setPeloWhatsapp(false);
             setEndereco('');
             setPartes([]);
             setPagando(null);
@@ -664,6 +670,16 @@ export default function PDV({
                             </label>
                         ))}
                     </fieldset>
+                    {whatsapp && (
+                        <label className="flex min-h-11 items-center gap-2">
+                            <input
+                                type="checkbox"
+                                checked={peloWhatsapp}
+                                onChange={(evento) => setPeloWhatsapp(evento.target.checked)}
+                            />
+                            Pedido do WhatsApp
+                        </label>
+                    )}
                     {(clientes.length > 0 || comoRecebe === 'entrega') && (
                         <div className="flex flex-col gap-1">
                             <label htmlFor={campoDoCliente} className="text-apoio font-semibold">

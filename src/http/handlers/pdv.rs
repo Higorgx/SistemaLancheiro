@@ -92,8 +92,9 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         .await
     })
     .await?;
+    let whatsapp = em_loja(loja, async |tx| crate::whatsapp::modo(tx).await).await? != "desligado";
     Ok(inertia::render(
         "PDV/Index",
-        props! { caixas_abertos, pix, pode_cadastrar_pix, impressoes_com_falha, clientes, regra_de_estoque, agente_local },
+        props! { caixas_abertos, pix, pode_cadastrar_pix, impressoes_com_falha, clientes, regra_de_estoque, agente_local, whatsapp },
     ))
 }

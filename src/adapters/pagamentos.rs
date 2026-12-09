@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use sha2::{Digest, Sha256};
 
-use super::{provedor_desconhecido, resumo};
+use super::{iguais_em_tempo_constante, provedor_desconhecido, resumo};
 use crate::config::services::Provedores;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -148,13 +148,4 @@ pub fn provedor_configurado(provedores: &Provedores) -> laravel::Result<Pagament
         "falso" => Ok(PagamentoFalso::default()),
         outro => Err(provedor_desconhecido("de pagamento", outro)),
     }
-}
-
-/// Compara sem parar no primeiro byte diferente, para o tempo não revelar quanto da assinatura acertou.
-fn iguais_em_tempo_constante(a: &str, b: &str) -> bool {
-    a.len() == b.len()
-        && a.bytes()
-            .zip(b.bytes())
-            .fold(0, |diferenca, (x, y)| diferenca | (x ^ y))
-            == 0
 }

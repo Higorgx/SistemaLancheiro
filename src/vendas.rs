@@ -30,6 +30,9 @@ pub struct VendaDoAparelho {
     pub tipo_de_entrega: Option<String>,
     #[serde(default)]
     pub endereco_id: Option<i64>,
+    /// Pedido que chegou pela conversa do WhatsApp e o operador lançou no PDV (H74 CA2).
+    #[serde(default)]
+    pub pelo_whatsapp: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -332,6 +335,9 @@ pub async fn criar(
         }
         Some(_) => return Ok(Err("Escolha entrega ou retirada.".to_string())),
     }
+    if venda.pelo_whatsapp && crate::whatsapp::modo(tx).await? == "desligado" {
+        return Ok(Err("O WhatsApp está desligado nesta loja.".to_string()));
+    }
     let venda_id = db::query!(
         tx,
         "INSERT INTO vendas (tenant_id, uuid, numero, aparelho, usuario_id, catalogo_versao, total_centavos,
@@ -359,6 +365,11 @@ pub async fn criar(
         )
         .update()
         .await?;
+    }
+    if venda.pelo_whatsapp {
+        db::query!(tx, "UPDATE vendas SET canal = 'whatsapp' WHERE id = {venda_id}")
+            .update()
+            .await?;
     }
 
     for (ordem, item) in itens.iter().enumerate() {
@@ -635,6 +646,7 @@ mod tests {
             comanda_local: None,
             tipo_de_entrega: None,
             endereco_id: None,
+            pelo_whatsapp: false,
         }
     }
 
