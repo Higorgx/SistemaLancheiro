@@ -1,7 +1,8 @@
 import { Form, Head, useForm } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 
 import { Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Selo, Vazio } from '@/components/ui';
-import { data } from '@/formatos';
+import { data, hora } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 
 interface Pessoa {
@@ -19,6 +20,7 @@ interface Convite {
     email: string;
     perfil: string;
     expira_em: string;
+    reenvio_em: string;
 }
 
 interface Perfil {
@@ -83,6 +85,41 @@ function LinhaDaPessoa({ pessoa, perfis }: { pessoa: Pessoa; perfis: Perfil[] })
     );
 }
 
+function LinhaDoConvite({ convite }: { convite: Convite }) {
+    const formulario = useForm({});
+    const liberaEm = new Date(convite.reenvio_em).getTime();
+    const [travado, setTravado] = useState(() => Date.now() < liberaEm);
+    useEffect(() => {
+        const falta = liberaEm - Date.now();
+        setTravado(falta > 0);
+        if (falta <= 0) return;
+        const espera = setTimeout(() => setTravado(false), falta);
+        return () => clearTimeout(espera);
+    }, [liberaEm]);
+    const erro = (formulario.errors as Record<string, string>).convite;
+    const reenviar = () => formulario.post(`/convites/${convite.id}/reenvio`, { preserveScroll: true });
+
+    return (
+        <li className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2 border-b border-linha px-4 py-2 last:border-b-0">
+            <span className="min-w-0 flex-1 truncate">{convite.email}</span>
+            <span>{convite.perfil}</span>
+            <span className="text-apoio text-chapa-suave">vale até {data(new Date(convite.expira_em))}</span>
+            <Botao onClick={reenviar} disabled={travado || formulario.processing}>
+                {formulario.processing
+                    ? 'Reenviando…'
+                    : travado
+                      ? `Reenviar às ${hora(convite.reenvio_em)}`
+                      : 'Reenviar e-mail'}
+            </Botao>
+            {erro && (
+                <p role="alert" className="w-full text-apoio text-ketchup">
+                    {erro}
+                </p>
+            )}
+        </li>
+    );
+}
+
 export default function Usuarios({
     pessoas,
     convites,
@@ -118,16 +155,7 @@ export default function Usuarios({
                     ) : (
                         <ul className="flex flex-col bg-papel">
                             {convites.map((convite) => (
-                                <li
-                                    key={convite.id}
-                                    className="flex min-h-12 flex-wrap items-center gap-x-4 border-b border-linha px-4 py-2 last:border-b-0"
-                                >
-                                    <span className="min-w-0 flex-1 truncate">{convite.email}</span>
-                                    <span>{convite.perfil}</span>
-                                    <span className="text-apoio text-chapa-suave">
-                                        vale até {data(new Date(convite.expira_em))}
-                                    </span>
-                                </li>
+                                <LinhaDoConvite key={`${convite.id}-${convite.reenvio_em}`} convite={convite} />
                             ))}
                         </ul>
                     )}

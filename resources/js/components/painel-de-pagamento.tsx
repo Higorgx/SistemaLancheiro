@@ -1,8 +1,8 @@
 import { X } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { encode } from 'uqr';
+import { useEffect, useRef, useState } from 'react';
 
+import { QrCode } from '@/components/qr-code';
 import { avisar } from '@/components/retorno';
 import { Aviso, Botao, Campo } from '@/components/ui';
 import { useOnline } from '@/conexao';
@@ -59,23 +59,6 @@ function descricao(parte: Parte): string {
         return recebido > parte.valor_centavos ? `Dinheiro (recebido ${reais(recebido)})` : 'Dinheiro';
     }
     return `Cartão de ${parte.cartao_tipo === 'credito' ? 'crédito' : 'débito'} ${parte.bandeira}`;
-}
-
-/** QR Code desenhado no aparelho, sem internet: cada módulo escuro vira um quadrado do caminho. */
-function QrCode({ texto, rotulo }: { texto: string; rotulo: string }) {
-    const { size, data } = useMemo(() => encode(texto, { ecc: 'M', border: 4 }), [texto]);
-    const caminho = data.flatMap((linha, y) => linha.map((escuro, x) => (escuro ? `M${x} ${y}h1v1h-1z` : ''))).join('');
-    return (
-        <svg
-            role="img"
-            aria-label={rotulo}
-            viewBox={`0 0 ${size} ${size}`}
-            shapeRendering="crispEdges"
-            className="aspect-square w-full max-w-72 self-center bg-qr-fundo"
-        >
-            <path d={caminho} className="fill-qr-modulo" />
-        </svg>
-    );
 }
 
 /** Pix pela chave (H101, RF-10 CA6, CA7, CA11): QR Code, copia e cola, valor e recebedor. */

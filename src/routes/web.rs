@@ -10,8 +10,8 @@ use crate::http::handlers::{
     fechamentos_de_caixa, fichas_tecnicas, fornecedores, grupos_de_opcoes, impressoes, impressoes_pix, impressoras,
     insumos, inventarios, itens_do_combo, lojas, lojas_ativas, modelos_aplicados, novas_tentativas_de_impressao,
     ordem_das_categorias, painel, pdv, pedidos_prontos, perdas, perfis, pontos_de_impressao, produtos,
-    regra_de_estoque, reimpressoes, seguranca, separacao_por_estacao, sessions, sync_catalogo, sync_eventos, usuarios,
-    vendas,
+    reenvios_de_convite, regra_de_estoque, reimpressoes, seguranca, separacao_por_estacao, sessions, sync_catalogo,
+    sync_eventos, usuarios, vendas,
 };
 use crate::http::middleware::exigir_loja;
 
@@ -73,6 +73,7 @@ pub fn routes(route: &mut Router) {
             route.get("/usuarios", usuarios::index);
             route.put("/usuarios/{vinculo}", usuarios::update);
             route.post("/convites", convites::store);
+            route.post("/convites/{convite}/reenvio", reenvios_de_convite::store);
             route.get("/seguranca", seguranca::edit);
             route.post("/seguranca/segundo-fator", seguranca::store);
             route.get("/perfis", perfis::index);

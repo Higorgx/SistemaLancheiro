@@ -47,6 +47,7 @@ pub mod perdas;
 pub mod perfis;
 pub mod pontos_de_impressao;
 pub mod produtos;
+pub mod reenvios_de_convite;
 pub mod regra_de_estoque;
 pub mod reimpressoes;
 pub mod seguranca;

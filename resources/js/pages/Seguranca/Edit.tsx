@@ -1,5 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
 
+import { QrCode } from '@/components/qr-code';
 import { Aviso, Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro } from '@/components/ui';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 
@@ -25,9 +26,12 @@ export default function Seguranca(props: Props) {
                             segundos no aplicativo autenticador do celular.
                         </p>
                         <ol className="flex list-decimal flex-col gap-2 pl-5">
-                            <li>Abra o aplicativo autenticador e escolha adicionar conta com chave.</li>
                             <li>
-                                Digite esta chave:{' '}
+                                Abra o aplicativo autenticador e leia este QR Code com a câmera.
+                                <QrCode texto={props.uri} rotulo="QR Code para adicionar a conta no aplicativo" />
+                            </li>
+                            <li>
+                                Sem câmera? Escolha adicionar conta com chave e digite:{' '}
                                 <code translate="no" className="numeros font-bold break-all select-all">
                                     {props.segredo}
                                 </code>

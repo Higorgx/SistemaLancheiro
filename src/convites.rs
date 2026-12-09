@@ -15,6 +15,9 @@ use crate::tenant::{em_loja, na_plataforma};
 /// Dias até o convite vencer.
 const VALIDADE_EM_DIAS: i64 = 7;
 
+/// Trava entre dois envios do mesmo convite.
+pub const INTERVALO_DE_REENVIO_EM_MINUTOS: i64 = 5;
+
 #[derive(Mailable)]
 #[mail(subject = "Convite para a {loja}")]
 pub struct ConviteParaLoja {
@@ -67,6 +70,10 @@ pub async fn convidar(
     })
     .await?;
 
+    enviar(loja, &perfil.nome, email, &segredo).await
+}
+
+async fn enviar(loja: &Loja, perfil: &str, email: &str, segredo: &str) -> laravel::Result<String> {
     let url = format!(
         "{}/convites/{}/{}",
         laravel::config().app.url.trim_end_matches('/'),
@@ -76,11 +83,75 @@ pub async fn convidar(
     mail::to(email)
         .queue(ConviteParaLoja {
             loja: loja.nome.clone(),
-            perfil: perfil.nome.clone(),
+            perfil: perfil.to_string(),
             url: url.clone(),
         })
         .await?;
     Ok(url)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RecusaDeReenvio {
+    NaoEncontrado,
+    SemPermissao,
+    MuitoCedo,
+}
+
+#[derive(db::FromRow)]
+struct ConviteParaReenvio {
+    email: String,
+    perfil: String,
+    chave: Option<String>,
+    recente: bool,
+}
+
+/// Reenvia um convite pendente com link novo (o antigo deixa de valer) e validade renovada.
+/// `updated_at` marca o último envio: convites só mudam ao enviar ou ao aceitar.
+pub async fn reenviar(
+    loja: &Loja,
+    convite_id: i64,
+    pode_reenviar: impl FnOnce(Option<&str>) -> bool,
+) -> laravel::Result<Result<(), RecusaDeReenvio>> {
+    let segredo: String = str::random(40);
+    let hash = hash_do_segredo(&segredo);
+    let expira_em = Timestamp::now() + (VALIDADE_EM_DIAS * 24).hours();
+    let intervalo = format!("{INTERVALO_DE_REENVIO_EM_MINUTOS} minutes");
+    let enviado = em_loja(loja.id, async |tx| {
+        let Some(convite) = db::query!(
+            tx,
+            "SELECT c.email, p.nome AS perfil, p.chave,
+                    c.updated_at > now() - {intervalo}::interval AS recente
+             FROM convites c JOIN perfis p ON p.id = c.perfil_id
+             WHERE c.id = {convite_id} AND c.aceito_em IS NULL FOR UPDATE OF c"
+        )
+        .select_as::<ConviteParaReenvio>()
+        .await?
+        .into_iter()
+        .next() else {
+            return Ok(Err(RecusaDeReenvio::NaoEncontrado));
+        };
+        if !pode_reenviar(convite.chave.as_deref()) {
+            return Ok(Err(RecusaDeReenvio::SemPermissao));
+        }
+        if convite.recente {
+            return Ok(Err(RecusaDeReenvio::MuitoCedo));
+        }
+        db::query!(
+            tx,
+            "UPDATE convites SET token_hash = {hash}, expira_em = {expira_em}, updated_at = now()
+             WHERE id = {convite_id}"
+        )
+        .update()
+        .await?;
+        Ok(Ok((convite.email, convite.perfil)))
+    })
+    .await?;
+    let (email, perfil) = match enviado {
+        Ok(enviado) => enviado,
+        Err(recusa) => return Ok(Err(recusa)),
+    };
+    enviar(loja, &perfil, &email, &segredo).await?;
+    Ok(Ok(()))
 }
 
 /// Convite achado pelo link, ainda não aceito.

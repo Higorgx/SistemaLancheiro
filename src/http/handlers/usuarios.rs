@@ -30,6 +30,7 @@ struct ConvitePendente {
     email: String,
     perfil: String,
     expira_em: laravel::time::Timestamp,
+    reenvio_em: laravel::time::Timestamp,
 }
 
 #[derive(Debug, Serialize)]
@@ -146,6 +147,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         .map(|perfil| perfil.permissoes())
         .unwrap_or_default();
 
+    let intervalo = format!("{} minutes", crate::convites::INTERVALO_DE_REENVIO_EM_MINUTOS);
     let (vinculos, convites, perfis) = em_loja(loja, async |tx| {
         let vinculos = db::query!(
             tx,
@@ -156,7 +158,8 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         .await?;
         let convites = db::query!(
             tx,
-            "SELECT c.id, c.email, p.nome AS perfil, c.expira_em
+            "SELECT c.id, c.email, p.nome AS perfil, c.expira_em,
+                    c.updated_at + {intervalo}::interval AS reenvio_em
              FROM convites c JOIN perfis p ON p.id = c.perfil_id
              WHERE c.aceito_em IS NULL AND c.expira_em > now() ORDER BY c.id DESC"
         )

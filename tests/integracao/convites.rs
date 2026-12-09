@@ -197,7 +197,8 @@ async fn token_invalido_vencido_ou_usado_e_recusado(app: Application) -> laravel
 
     // Inválido: segredo trocado e loja que não existe.
     let caminho = convidar(&app, &ze, "um@pessoa.test", vendedor, &fila).await;
-    let trocado = format!("{}x", &caminho[..caminho.len() - 1]);
+    let outro_final = if caminho.ends_with('x') { 'y' } else { 'x' };
+    let trocado = format!("{}{outro_final}", &caminho[..caminho.len() - 1]);
     aceitar(trocado.clone()).await.assert_invalid(&["convite"]);
     app.get(&trocado)
         .await
@@ -293,6 +294,62 @@ async fn gerente_so_convida_vendedor_e_vendedor_e_contador_nao_convidam(app: App
         app.get("/usuarios").with_cookies_from(sessao).await.assert_forbidden();
     }
     fila.assert_queued_times::<ConviteParaLoja>(1);
+
+    Ok(())
+}
+
+// Reenvio: link novo (o antigo deixa de valer), no máximo um envio a cada 5 minutos por convite.
+#[laravel::test]
+async fn reenvio_troca_o_link_e_respeita_a_trava_de_5_minutos(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let fila = mail::fake();
+    let loja = loja_do_ze().await?;
+    let ze = entrar(&app, "proprietario@lancheriadoze.test").await;
+    let antigo = convidar(&app, &ze, "reenvio@pessoa.test", perfil(loja, "gerente").await?, &fila).await;
+    let id = em_loja(loja, async |tx| {
+        db::query!(tx, "SELECT id FROM convites WHERE email = 'reenvio@pessoa.test'")
+            .scalar::<i64>()
+            .await
+    })
+    .await?
+    .expect("convite gravado");
+    let reenvio = format!("/convites/{id}/reenvio");
+
+    // Logo após o convite: travado.
+    app.post(&reenvio)
+        .with_cookies_from(&ze)
+        .await
+        .assert_invalid_messages(&[("convite", "Aguarde 5 minutos entre um envio e outro.")]);
+    fila.assert_queued_times::<ConviteParaLoja>(1);
+
+    em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE convites SET updated_at = now() - interval '6 minutes' WHERE id = {id}"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    app.post(&reenvio)
+        .with_cookies_from(&ze)
+        .await
+        .assert_redirect_to("/usuarios");
+    fila.assert_queued_times::<ConviteParaLoja>(2);
+    let novo = fila.queued::<ConviteParaLoja>().last().unwrap().mailable().url.clone();
+    assert!(!novo.ends_with(&antigo), "link precisa mudar");
+    app.get(&antigo).await.assert_inertia().equals("convite", json!(null));
+
+    // Recém-reenviado: travado de novo.
+    app.post(&reenvio)
+        .with_cookies_from(&ze)
+        .await
+        .assert_invalid(&["convite"]);
+
+    // Gerente não reenvia convite de gerente.
+    let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
+    app.post(&reenvio).with_cookies_from(&gerente).await.assert_forbidden();
+    fila.assert_queued_times::<ConviteParaLoja>(2);
 
     Ok(())
 }
