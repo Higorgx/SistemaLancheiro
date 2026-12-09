@@ -108,7 +108,7 @@ Medido pelos horários dos commits (`git log`), do commit anterior ao da histór
 | H97 | 15:24 | 8 |
 | H98 | 15:32 | 8 |
 
-São 9 histórias em 52 minutos de commit a commit, cerca de 6 minutos por história. O fechamento (revisão, correções e suíte) correu das 19:05 à tag.
+São 9 histórias em 52 minutos de commit a commit, cerca de 6 minutos por história. O fechamento (revisão, correções e suíte) correu do commit da tag `fase-10` (19:03) ao da `fase-11` (19:11).
 
 ## Checklist de interface
 
@@ -135,7 +135,7 @@ Capturas:
 
 ## Fechamento
 
-Revisão, correções e suíte de 19:05 a 19:11. A suíte passou na primeira rodada.
+Revisão, correções e suíte entre os commits das tags `fase-10` (19:03) e `fase-11` (19:11). A suíte passou na primeira rodada.
 
 ## Saída da suíte completa
 

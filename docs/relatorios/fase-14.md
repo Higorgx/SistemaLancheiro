@@ -79,7 +79,7 @@ Medido pelos horários dos commits (`git log`), do commit anterior ao da histór
 | H89 | 09/12 15:55 | 6 |
 | H90 | 09/12 16:01 | 6 |
 
-As H85 a H90 somaram 36 minutos, 6 por história. O fechamento correu das 19:12 à tag.
+As H85 a H90 somaram 36 minutos, 6 por história. O fechamento correu do commit da tag `fase-11` (19:11) ao da `fase-14` (19:24).
 
 ## Checklist de interface
 
@@ -104,7 +104,7 @@ Capturas:
 
 ## Fechamento
 
-Revisão, correções e duas rodadas da suíte de 19:12 a 19:23.
+Revisão, correções e duas rodadas da suíte entre os commits das tags `fase-11` (19:11) e `fase-14` (19:24).
 - A 1ª rodada (19:18) falhou em 1 de 106 testes de navegador: o teste de movimento entrava como Vendedor e caía no PDV, não no Painel. A sessão guardada por processo volta à página do primeiro login, e o primeiro login do Vendedor naquele processo tinha sido pelo PDV. O teste não mudou nesta fase; a ordem dos testes mudou com as capturas novas. Agora o teste abre o Painel antes de percorrer.
 - A 2ª rodada passou.
 
