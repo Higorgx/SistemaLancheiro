@@ -273,8 +273,10 @@ pub fn numero_whatsapp(telefone: &str) -> String {
     }
 }
 
-/// O único caminho de envio (H98 CA3): só para quem escreveu nas últimas 24 horas ou, com
-/// `venda`, para o telefone daquele pedido ainda em andamento. Devolve se entrou na fila.
+/// O único caminho de envio (H98 CA3): só para quem escreveu à loja nas últimas 24 horas (mensagem
+/// ou pedido que chegou pelo WhatsApp). Com `venda`, também precisa ser o telefone daquele pedido
+/// ainda em andamento. O telefone digitado num pedido do cardápio não basta: qualquer um poderia
+/// fazer a loja mandar mensagem para um número de outra pessoa. Devolve se entrou na fila.
 pub async fn enfileirar(
     tx: &mut AnyTransaction<'_>,
     telefone: &str,
@@ -286,27 +288,38 @@ pub async fn enfileirar(
         return Ok(false);
     }
     let telefone = numero_whatsapp(telefone);
-    let liberado = match venda {
-        Some(venda) => db::query!(
-            tx,
-            "SELECT count(*) FROM vendas v
+    let escreveu = db::query!(
+        tx,
+        "SELECT EXISTS (SELECT 1 FROM mensagens_whatsapp
+                        WHERE telefone = {telefone} AND recebida_em > now() - interval '1 day')
+             OR EXISTS (SELECT 1 FROM pedidos_whatsapp
+                        WHERE created_at > now() - interval '1 day'
+                          AND length(regexp_replace(telefone, '[^0-9]', '', 'g')) >= 10
+                          AND {telefone} LIKE '%' || regexp_replace(telefone, '[^0-9]', '', 'g'))"
+    )
+    .scalar::<bool>()
+    .await?
+    .unwrap_or(false);
+    let do_pedido = match venda {
+        None => true,
+        Some(venda) => {
+            db::query!(
+                tx,
+                "SELECT count(*) FROM vendas v
              LEFT JOIN clientes c ON c.id = v.cliente_id
              LEFT JOIN pedidos_whatsapp p ON p.venda_id = v.id
              WHERE v.id = {venda} AND coalesce(v.status_entrega, '') NOT IN ('entregue', 'retirado')
                AND EXISTS (SELECT 1 FROM unnest(ARRAY[v.entrega ->> 'telefone', c.telefone, p.telefone]) t
                            WHERE length(regexp_replace(t, '[^0-9]', '', 'g')) >= 10
                              AND {telefone} LIKE '%' || regexp_replace(t, '[^0-9]', '', 'g'))"
-        ),
-        None => db::query!(
-            tx,
-            "SELECT count(*) FROM mensagens_whatsapp
-             WHERE telefone = {telefone} AND recebida_em > now() - interval '1 day'"
-        ),
-    }
-    .scalar::<i64>()
-    .await?
-    .unwrap_or_default()
-        > 0;
+            )
+            .scalar::<i64>()
+            .await?
+            .unwrap_or_default()
+                > 0
+        }
+    };
+    let liberado = escreveu && do_pedido;
     if !liberado {
         return Ok(false);
     }

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { createHmac, randomBytes } from 'node:crypto';
 import { EventEmitter } from 'node:events';
-import { mkdtemp, readFile, readdir } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -51,6 +51,8 @@ let base: string;
 let webhook: Server;
 let recebidos: { corpo: string; assinatura: string }[];
 let enderecoDoWebhook: string;
+/** Quantas chamadas seguintes o webhook simulado recusa com 429. */
+let recusarProximos = 0;
 
 const novasSessoes = () =>
     new Sessoes(
@@ -97,6 +99,12 @@ before(async () => {
     webhook = createServer(async (request, response) => {
         let corpo = '';
         for await (const parte of request) corpo += parte;
+        if (recusarProximos > 0) {
+            recusarProximos--;
+            response.statusCode = 429;
+            response.end('devagar');
+            return;
+        }
         recebidos.push({ corpo, assinatura: String(request.headers['x-lancheiro-assinatura']) });
         response.end('ok');
     }).listen(0, '127.0.0.1');
@@ -119,6 +127,7 @@ beforeEach(async () => {
     conexoes = [];
     agendadas = [];
     recebidos = [];
+    recusarProximos = 0;
     sessoes = novasSessoes();
     api = servidor(sessoes, SEGREDO).listen(0, '127.0.0.1');
     await new Promise((pronto) => api.once('listening', pronto));
@@ -224,4 +233,36 @@ void test('repassa a mensagem recebida ao webhook da loja, assinada (CA5)', asyn
     });
     assert.equal(recebida.assinatura, createHmac('sha256', SEGREDO_DA_LOJA).update(recebida.corpo).digest('hex'));
     assert.equal(recebidos.filter(({ corpo }) => JSON.parse(corpo).tipo === 'mensagem').length, 1);
+});
+
+void test('webhook que responde 429 recebe de novo, sem perder a mensagem', async () => {
+    await abrir();
+    recusarProximos = 1;
+    conexoes[0].emit('messages.upsert', {
+        type: 'notify',
+        messages: [
+            {
+                key: { remoteJid: '5551987654321@s.whatsapp.net', fromMe: false, id: 'R1' },
+                message: { conversation: 'Oi' },
+            },
+        ],
+    });
+    for (let vez = 0; vez < 300 && !recebidos.some(({ corpo }) => corpo.includes('"R1"')); vez++) {
+        await new Promise((pronto) => setTimeout(pronto, 10));
+    }
+    assert.equal(recebidos.filter(({ corpo }) => corpo.includes('"R1"')).length, 1);
+    assert.equal(recusarProximos, 0);
+});
+
+void test('sessão corrompida no disco não impede as outras de reabrir', async () => {
+    await abrir();
+    conexoes[0].state.creds.me = { id: '5551999990000:1@s.whatsapp.net' };
+    conexoes[0].emit('creds.update');
+    await new Promise((pronto) => setTimeout(pronto, 20));
+    await writeFile(join(pasta, '0-quebrada.sessao'), randomBytes(64));
+    const reiniciado = novasSessoes();
+    await reiniciado.retomar();
+    await new Promise((pronto) => setTimeout(pronto, 20));
+    assert.deepEqual(reiniciado.estado('7'), { estado: 'conectado', qr: null });
+    assert.equal(reiniciado.estado('0-quebrada').estado, 'desconectado');
 });

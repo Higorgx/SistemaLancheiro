@@ -520,8 +520,8 @@ async fn resposta_automatica_manda_o_link_uma_vez(app: Application) -> laravel::
     Ok(())
 }
 
-// H98 CA2 e CA3: o aviso de status vai só para o telefone do próprio pedido; número que não
-// escreveu nem tem pedido em andamento não recebe nada.
+// H98 CA2 e CA3: o aviso de status vai só para o telefone do próprio pedido, que chegou pelo
+// WhatsApp; número que não escreveu não recebe nada, nem com o número de um pedido.
 #[laravel::test]
 async fn aviso_de_status_so_para_o_cliente_do_pedido(app: Application) -> laravel::Result<()> {
     app.seed(app::seeders::database).await;
@@ -551,6 +551,97 @@ async fn aviso_de_status_so_para_o_cliente_do_pedido(app: Application) -> larave
     .await?;
     assert!(!estranho && !de_outro_pedido);
     assert_eq!(fila(ze).await?.len(), 1);
+    Ok(())
+}
+
+// Revisão da F11: o limite do webhook conta por loja; no modo QR Code todas as lojas chegam do
+// mesmo IP (o serviço local), e uma loja no limite não bloqueia as outras.
+#[laravel::test]
+async fn limite_do_webhook_e_por_loja(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (_, ze, segredo) = ze_no_modo("api").await?;
+    let centro = na_plataforma(async |tx| {
+        db::query!(
+            tx,
+            "SELECT public_id::text FROM lojas WHERE nome = 'Hamburgueria Centro'"
+        )
+        .scalar::<String>()
+        .await
+    })
+    .await?
+    .unwrap();
+    let corpo = json!({ "id": "wamid.x", "telefone": "5551987654321", "itens": [] });
+    // A cota volta aos poucos (balde de fichas): insiste até a loja bater no limite.
+    let mut barrada = false;
+    for _ in 0..200 {
+        if webhook(&app, &ze, &corpo, "segredo-errado").await.status() == 429 {
+            barrada = true;
+            break;
+        }
+    }
+    assert!(barrada, "a loja passou do limite e não foi barrada");
+    let outra = webhook(&app, &centro, &corpo, &segredo).await;
+    assert_ne!(outra.status(), 429, "a outra loja tem a própria cota");
+    Ok(())
+}
+
+// H98 CA3 (revisão da F11): o telefone digitado num pedido do cardápio não libera envio; só depois
+// de o número escrever à loja o aviso de status entra na fila.
+#[laravel::test]
+async fn telefone_do_cardapio_sem_conversa_nao_recebe_aviso(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id, _) = ze_no_modo("api").await?;
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE configuracoes_loja SET regra_de_entrega = 'fixa', taxa_fixa_centavos = 500"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    let (refri, preco) = produto(ze, "Refrigerante lata").await?;
+    let pedir = async || {
+        let versao = app
+            .get(&format!("/cardapio/{public_id}"))
+            .await
+            .assert_inertia()
+            .prop("catalogo.versao")
+            .and_then(Value::as_i64)
+            .unwrap();
+        app.post(&format!("/cardapio/{public_id}/pedidos"))
+            .header("referer", &format!("/cardapio/{public_id}"))
+            .json(&json!({
+                "catalogo_versao": versao, "total_centavos": preco, "tipo_de_entrega": "entrega",
+                "endereco": { "nome": "Outra pessoa", "telefone": "(51) 90000-1111", "logradouro": "Rua A",
+                              "numero": "1", "bairro": "Centro", "cidade": "Porto Alegre", "referencia": "" },
+                "taxa_centavos": 500,
+                "itens": [{ "produto_id": refri, "quantidade": 1, "preco_centavos": preco }],
+            }))
+            .await
+            .assert_redirect_contains(&format!("/cardapio/{public_id}/pedidos/"));
+    };
+
+    pedir().await;
+    assert!(fila(ze).await?.is_empty(), "número que nunca escreveu não recebe");
+
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO mensagens_whatsapp (tenant_id, mensagem_id, telefone, texto, recebida_em)
+             VALUES ({ze}, 'M-oi', '5551900001111', 'Oi', now())"
+        )
+        .insert()
+        .await
+    })
+    .await?;
+    pedir().await;
+    let enfileiradas = fila(ze).await?;
+    assert_eq!(enfileiradas.len(), 1);
+    assert_eq!(
+        (enfileiradas[0].0.as_str(), enfileiradas[0].1.as_str()),
+        ("5551900001111", "status")
+    );
     Ok(())
 }
 

@@ -50,6 +50,9 @@ export function texto(mensagem: WAMessage): string | null {
     return mensagem.message?.conversation ?? mensagem.message?.extendedTextMessage?.text ?? null;
 }
 
+/** Tentativas de entregar um aviso ao webhook antes de desistir. */
+export const TENTATIVAS_DO_WEBHOOK = 4;
+
 export class Sessoes {
     private readonly sessoes = new Map<string, Sessao>();
     private readonly cofre: Cofre;
@@ -69,8 +72,13 @@ export class Sessoes {
     /** Reabre as sessões gravadas, sem novo QR Code (CA3). */
     async retomar(): Promise<void> {
         for (const loja of await this.cofre.lojas()) {
-            const guardado = await this.cofre.ler(loja);
-            if (guardado?.creds) await this.iniciar(loja, guardado);
+            // Arquivo corrompido ou de outra chave não derruba as outras lojas.
+            try {
+                const guardado = await this.cofre.ler(loja);
+                if (guardado?.creds) await this.iniciar(loja, guardado);
+            } catch (erro) {
+                console.error(`sessão da loja ${loja} não reabriu: ${String(erro)}`);
+            }
         }
     }
 
@@ -172,21 +180,38 @@ export class Sessoes {
         sessao.estado = 'reconectando';
         const ms = espera(sessao.tentativas++);
         this.agendar(() => {
-            if (this.sessoes.get(loja) === sessao && !sessao.encerrando) void this.iniciar(loja, sessao.guardado);
+            if (this.sessoes.get(loja) === sessao && !sessao.encerrando) {
+                this.iniciar(loja, sessao.guardado).catch((erro: unknown) =>
+                    console.error(`loja ${loja} não reconectou: ${String(erro)}`),
+                );
+            }
         }, ms);
         if (primeiraQueda) await this.avisar(sessao, { tipo: 'estado', estado: 'reconectando' });
     }
 
-    /** Repassa ao webhook da loja, assinado com o segredo dela (CA4, CA5). */
+    /**
+     * Repassa ao webhook da loja, assinado com o segredo dela (CA4, CA5). Resposta de erro (429, 5xx)
+     * ou falha de rede tenta de novo algumas vezes; o webhook não duplica, porque confere o id.
+     */
     private async avisar(sessao: Sessao, dados: Record<string, string>): Promise<void> {
         const corpo = JSON.stringify(dados);
-        await fetch(sessao.guardado.webhook, {
-            method: 'POST',
-            headers: {
-                'content-type': 'application/json',
-                'x-lancheiro-assinatura': assinar(corpo, sessao.guardado.segredo),
-            },
-            body: corpo,
-        }).catch((erro: unknown) => console.error(`webhook da loja falhou: ${String(erro)}`));
+        for (let tentativa = 0; tentativa < TENTATIVAS_DO_WEBHOOK; tentativa++) {
+            if (tentativa > 0) await new Promise((pronto) => setTimeout(pronto, 500 * 2 ** tentativa));
+            try {
+                const resposta = await fetch(sessao.guardado.webhook, {
+                    method: 'POST',
+                    headers: {
+                        'content-type': 'application/json',
+                        'x-lancheiro-assinatura': assinar(corpo, sessao.guardado.segredo),
+                    },
+                    body: corpo,
+                });
+                // 4xx que não é limite (assinatura errada, loja desligada) não melhora repetindo.
+                if (resposta.ok || (resposta.status < 500 && resposta.status !== 429)) return;
+                console.error(`webhook da loja respondeu ${resposta.status}`);
+            } catch (erro) {
+                console.error(`webhook da loja falhou: ${String(erro)}`);
+            }
+        }
     }
 }

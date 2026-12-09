@@ -17,7 +17,7 @@ use crate::http::handlers::{
     relatorio_de_caixa, relatorio_de_vendas, respostas_do_whatsapp, seguranca, separacao_por_estacao, sessions,
     sync_catalogo, sync_eventos, taxas_por_bairro, usuarios, vendas,
 };
-use crate::http::middleware::exigir_loja;
+use crate::http::middleware::{exigir_loja, limitar_webhook_por_loja};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -39,7 +39,9 @@ pub fn routes(route: &mut Router) {
     route
         .post("/webhooks/whatsapp/{loja}", pedidos_do_whatsapp::store)
         .without_middleware::<PreventRequestForgery>()
-        .middleware(Throttle::per_minute(120).bucket("webhook-whatsapp"));
+        .middleware(limitar_webhook_por_loja)
+        // ponytail: teto por IP alto, só contra varredura de lojas; o serviço local divide este teto.
+        .middleware(Throttle::per_minute(1_200).bucket("webhook-whatsapp-ip"));
 
     // Aceite do convite: quem aceita pode ainda não ter conta (H20).
     route.get("/convites/{loja}/{segredo}", convites_aceitos::show);
