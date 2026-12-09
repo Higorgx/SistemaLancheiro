@@ -5,6 +5,8 @@ pub mod baixas_de_conta;
 pub mod cadastro;
 pub mod caixas;
 pub mod cancelamentos_de_conta;
+pub mod cardapio;
+pub mod cardapio_digital;
 pub mod categorias;
 pub mod chave_pix;
 pub mod clientes;

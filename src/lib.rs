@@ -3,6 +3,7 @@ pub mod adapters;
 mod app;
 pub mod autorizacao;
 pub mod caixa;
+pub mod cardapio;
 pub mod catalogo;
 pub mod clientes;
 pub mod config;

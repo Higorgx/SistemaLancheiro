@@ -8,6 +8,7 @@ mod baixas_de_conta;
 mod cadastro;
 mod caixa_atribuido;
 mod caixas;
+mod cardapio;
 mod categorias;
 mod chave_pix;
 mod cliente_na_venda;

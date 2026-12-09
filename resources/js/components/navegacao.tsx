@@ -113,6 +113,13 @@ const ITENS: Item[] = [
         permissao: 'produtos_ver',
     },
     {
+        href: '/cardapio-digital',
+        rotulo: 'Cardápio digital',
+        icone: QrCode,
+        grupo: 'Catálogo',
+        permissao: 'produtos_editar',
+    },
+    {
         href: '/categorias',
         rotulo: 'Categorias',
         icone: Tags,

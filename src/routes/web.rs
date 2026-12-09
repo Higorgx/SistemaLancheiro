@@ -3,15 +3,15 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    agentes, ajustes_de_estoque, baixas_de_conta, cadastro, caixas, cancelamentos_de_conta, categorias, chave_pix,
-    clientes, codigos_de_login, codigos_de_pareamento, compras, conclusoes_de_inventario, conferencias_de_estoque,
-    configuracoes, contas, convites, convites_aceitos, correcoes_de_venda, cozinha, descartes_de_impressao,
-    documentos_ativos, enderecos_de_cliente, estacoes, estacoes_das_categorias, exportacoes_de_cliente,
-    fechamentos_de_caixa, fichas_tecnicas, fornecedores, grupos_de_opcoes, impressoes, impressoes_pix, impressoras,
-    insumos, inventarios, itens_do_combo, lojas, lojas_ativas, modelos_aplicados, novas_tentativas_de_impressao,
-    ordem_das_categorias, painel, pdv, pedidos_prontos, perdas, perfis, pontos_de_impressao, produtos,
-    reenvios_de_convite, regra_de_estoque, reimpressoes, seguranca, separacao_por_estacao, sessions, sync_catalogo,
-    sync_eventos, usuarios, vendas,
+    agentes, ajustes_de_estoque, baixas_de_conta, cadastro, caixas, cancelamentos_de_conta, cardapio, cardapio_digital,
+    categorias, chave_pix, clientes, codigos_de_login, codigos_de_pareamento, compras, conclusoes_de_inventario,
+    conferencias_de_estoque, configuracoes, contas, convites, convites_aceitos, correcoes_de_venda, cozinha,
+    descartes_de_impressao, documentos_ativos, enderecos_de_cliente, estacoes, estacoes_das_categorias,
+    exportacoes_de_cliente, fechamentos_de_caixa, fichas_tecnicas, fornecedores, grupos_de_opcoes, impressoes,
+    impressoes_pix, impressoras, insumos, inventarios, itens_do_combo, lojas, lojas_ativas, modelos_aplicados,
+    novas_tentativas_de_impressao, ordem_das_categorias, painel, pdv, pedidos_prontos, perdas, perfis,
+    pontos_de_impressao, produtos, reenvios_de_convite, regra_de_estoque, reimpressoes, seguranca,
+    separacao_por_estacao, sessions, sync_catalogo, sync_eventos, usuarios, vendas,
 };
 use crate::http::middleware::exigir_loja;
 
@@ -24,6 +24,9 @@ pub fn routes(route: &mut Router) {
         route.get("/cadastro", cadastro::create);
         route.post("/cadastro", cadastro::store);
     });
+
+    // Cardápio digital público, sem login (H64).
+    route.get("/cardapio/{loja}", cardapio::show);
 
     // Aceite do convite: quem aceita pode ainda não ter conta (H20).
     route.get("/convites/{loja}/{segredo}", convites_aceitos::show);
@@ -92,6 +95,8 @@ pub fn routes(route: &mut Router) {
             route.put("/categorias/ordem", ordem_das_categorias::update);
             route.put("/categorias/{categoria}", categorias::update);
             route.delete("/categorias/{categoria}", categorias::destroy);
+            route.get("/cardapio-digital", cardapio_digital::edit);
+            route.put("/cardapio-digital", cardapio_digital::update);
             route.get("/produtos", produtos::index);
             route.post("/produtos", produtos::store);
             route.get("/produtos/{produto}/editar", produtos::edit);
