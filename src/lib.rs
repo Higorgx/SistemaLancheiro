@@ -29,6 +29,7 @@ pub mod routes;
 #[path = "../database/seeders/mod.rs"]
 pub mod seeders;
 pub mod segundo_fator;
+pub mod servico_whatsapp;
 pub mod sincronizacao;
 pub mod tenant;
 pub mod testing;

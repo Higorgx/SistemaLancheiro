@@ -147,11 +147,13 @@ async fn cada_rota_de_loja_responde_403_a_quem_nao_tem_permissao(app: Applicatio
 
         let configuracoes = app.get("/configuracoes").with_cookies_from(&sessao).await;
         if pode(Configuracao) {
-            configuracoes.assert_ok().assert_see("modulos");
+            configuracoes.assert_ok().assert_see("\"modelo\"");
         } else {
+            // `auth.modulos` é prop de todas as páginas (o menu usa); o que só a Configuração traz é o
+            // modelo e o telefone da loja.
             configuracoes
                 .assert_forbidden()
-                .assert_dont_see("modulos")
+                .assert_dont_see("\"modelo\"")
                 .assert_dont_see("telefone");
         }
 

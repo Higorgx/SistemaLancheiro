@@ -6,8 +6,9 @@ use laravel::http::{Request, StatusCode};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::adapters::whatsapp::{ProvedorWhatsApp, WhatsAppPorQrCode, provedor_configurado};
+use crate::adapters::whatsapp::{ProvedorWhatsApp, provedor_configurado};
 use crate::config::services::Provedores;
+use crate::servico_whatsapp::WhatsAppPorQrCode;
 use crate::tenant::{em_loja, na_plataforma};
 use crate::whatsapp::{
     MensagemRecebida, PedidoRecebido, Recebido, integrado, modo, mudar_estado, receber, registrar_mensagem,

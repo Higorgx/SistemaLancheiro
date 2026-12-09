@@ -2,9 +2,10 @@
 // com canal WhatsApp; link manda o cardápio e o pedido entra com canal WhatsApp; a integração
 // assinada cria o pedido sozinha, e o que não vira venda fica pendente com o motivo.
 
-use app::adapters::whatsapp::{ProvedorWhatsApp, WhatsAppFalso, WhatsAppPorQrCode};
+use app::adapters::whatsapp::{ProvedorWhatsApp, WhatsAppFalso};
 use app::http::handlers::pedidos_do_whatsapp::CABECALHO_DA_ASSINATURA;
 use app::seeders::SENHA_DEMONSTRACAO;
+use app::servico_whatsapp::WhatsAppPorQrCode;
 use app::tenant::{em_loja, na_plataforma};
 use laravel::db;
 use laravel::http::client;

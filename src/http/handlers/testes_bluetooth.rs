@@ -3,7 +3,6 @@
 
 use laravel::auth::Authenticated;
 use laravel::inertia::{self, Page};
-use laravel::prelude::*;
 
 use crate::acesso::exigir;
 use crate::models::User;

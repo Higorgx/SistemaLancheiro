@@ -9,9 +9,9 @@ use laravel::validation::{ValidatesRequest, invalid};
 use serde_json::json;
 
 use crate::acesso::{autorizar, exigir, loja_ativa};
-use crate::adapters::whatsapp::WhatsAppPorQrCode;
 use crate::models::{Loja, User};
 use crate::permissoes::Permissao;
+use crate::servico_whatsapp::WhatsAppPorQrCode;
 use crate::tenant::{em_loja, na_plataforma};
 use crate::whatsapp::ESTADOS;
 

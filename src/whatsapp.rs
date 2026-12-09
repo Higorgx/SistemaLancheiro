@@ -374,7 +374,8 @@ pub async fn avisar_status(tx: &mut AnyTransaction<'_>, venda: i64, evento: &str
 /// Envia a próxima mensagem da fila da loja, se o intervalo e o limite deixarem (H98 CA4, CA5).
 /// Serviço fora do ar deixa a mensagem na fila; vencida não sai. Devolve o que aconteceu.
 pub async fn enviar_da_fila(loja: i64) -> laravel::Result<Option<&'static str>> {
-    use crate::adapters::whatsapp::{ProvedorWhatsApp, WhatsAppPorQrCode, provedor_configurado};
+    use crate::adapters::whatsapp::{ProvedorWhatsApp, provedor_configurado};
+    use crate::servico_whatsapp::WhatsAppPorQrCode;
 
     em_loja(loja, async |tx| {
         let modo = modo(tx).await?;
