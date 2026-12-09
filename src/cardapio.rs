@@ -149,6 +149,9 @@ pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Re
             .scalar::<i64>()
             .await?
         {
+            if tipo == "retirada" {
+                crate::vendas::imprimir_retirada(tx, loja, venda, responsavel).await?;
+            }
             crate::whatsapp::avisar_status(tx, venda, "confirmado").await?;
         }
         Ok(Ok((id, numero)))

@@ -410,3 +410,56 @@ async fn conta_paga_em_partes_libera_a_mesa(app: Application) -> laravel::Result
     assert_eq!(mesa_do_mapa(&livre, "5")["ocupada"], false);
     Ok(())
 }
+
+// C-010 (RF-23 CA2): a pré-conta só sai com o documento ativo no balcão, com os itens, o total e o
+// que falta pagar.
+#[laravel::test]
+async fn pre_conta_sai_so_com_o_documento_ativo(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    let (ze, mesa, comanda) = mesa_aberta(&app, &vendedor).await?;
+    let (versao, produto, preco, ponto) = x_salada(&app, &vendedor, mesa).await;
+    lancar(&app, &vendedor, comanda, versao, produto, preco, &[ponto])
+        .await
+        .assert_redirect();
+    let pre_contas = async || -> laravel::Result<Vec<String>> {
+        Ok(em_loja(ze, async |tx| {
+            db::query!(tx, "SELECT conteudo FROM documentos_impressao WHERE tipo = 'pre_conta'")
+                .select_as::<(String,)>()
+                .await
+        })
+        .await?
+        .into_iter()
+        .map(|(conteudo,)| conteudo)
+        .collect())
+    };
+
+    app.post(&format!("/mesas/{mesa}/pre-conta"))
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_redirect_to(&format!("/mesas/{mesa}"));
+    assert!(pre_contas().await?.is_empty(), "desligada não imprime");
+
+    let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    app.put("/documentos-ativos")
+        .with_cookies_from(&dono)
+        .json(&json!({ "documentos": ["pre_conta"] }))
+        .await
+        .assert_redirect();
+    app.post(&format!("/mesas/{mesa}/pre-conta"))
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_redirect_to(&format!("/mesas/{mesa}"));
+    let impressas = pre_contas().await?;
+    assert_eq!(impressas.len(), 1);
+    let total = app::vendas::reais(preco);
+    for trecho in [
+        "PRÉ-CONTA - Mesa 5".to_string(),
+        "1x X-Salada".to_string(),
+        format!("Total: {total}"),
+        format!("Falta pagar: {total}"),
+    ] {
+        assert!(impressas[0].contains(&trecho), "{trecho} em {}", impressas[0]);
+    }
+    Ok(())
+}

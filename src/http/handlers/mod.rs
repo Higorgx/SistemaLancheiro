@@ -67,6 +67,7 @@ pub mod pedidos_prontos;
 pub mod perdas;
 pub mod perfis;
 pub mod pontos_de_impressao;
+pub mod pre_contas;
 pub mod produtos;
 pub mod reenvios_de_convite;
 pub mod regra_de_estoque;

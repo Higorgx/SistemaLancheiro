@@ -219,6 +219,13 @@ export default function Mesa({ mesa, comandas, catalogo }: Props) {
 
                 <ContaDaMesa mesa={mesa.id} comandas={comandas} erro={erros.valor_centavos} />
 
+                <Botao
+                    className="self-start"
+                    onClick={() => router.post(`/mesas/${mesa.id}/pre-conta`, {}, { preserveScroll: true })}
+                >
+                    Imprimir pré-conta
+                </Botao>
+
                 <Form
                     action={`/mesas/${mesa.id}/comandas`}
                     method="post"

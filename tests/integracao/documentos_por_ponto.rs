@@ -155,20 +155,16 @@ fn movimento(id: &str, loja: i64, sequencia: i64, tipo: &str, valor: i64) -> Val
     )
 }
 
-// CA1 e CA2 (parcial, C-010): os cinco documentos já gerados ligam e desligam um a um; cupom fiscal,
-// retirada e pré-conta ainda não são gerados e não ligam, com a etapa em que chegam; documento fora
-// da lista é recusado; só quem cuida das impressoras altera.
+// CA1 e CA2 (parcial, C-010): os sete documentos já gerados ligam e desligam um a um; o cupom fiscal
+// ainda não é gerado e não liga, com a etapa em que chega; documento fora da lista é recusado; só
+// quem cuida das impressoras altera.
 #[laravel::test]
 async fn cada_documento_liga_e_desliga_sozinho(app: Application) -> laravel::Result<()> {
     app.seed(app::seeders::database).await;
     let loja = loja_do_ze().await?;
     let ze = entrar(&app, "proprietario@lancheriadoze.test").await;
 
-    for (futuro, quando) in [
-        ("cupom_fiscal", "Chega na Fase 13, com a nota fiscal (NFC-e)."),
-        ("retirada", "Chega na Fase 10, com o pedido para retirada."),
-        ("pre_conta", "Chega na Fase 11, com o atendimento em mesa."),
-    ] {
+    for (futuro, quando) in [("cupom_fiscal", "Chega na Fase 13, com a nota fiscal (NFC-e).")] {
         ativar(&app, &ze, &["sangria", futuro])
             .await
             .assert_invalid_messages(&[(
@@ -183,7 +179,15 @@ async fn cada_documento_liga_e_desliga_sozinho(app: Application) -> laravel::Res
     }
     assert_eq!(ativos(loja).await?, Vec::<String>::new(), "a recusa não grava nada");
 
-    let todos = ["pagamento", "fechamento", "sangria", "suprimento", "ficha"];
+    let todos = [
+        "pagamento",
+        "fechamento",
+        "sangria",
+        "suprimento",
+        "ficha",
+        "retirada",
+        "pre_conta",
+    ];
     ativar(&app, &ze, &todos).await.assert_redirect_to("/impressoras");
     let mut esperado: Vec<String> = todos.iter().map(|documento| documento.to_string()).collect();
     esperado.sort();
@@ -355,6 +359,64 @@ async fn ficha_ativa_sai_com_a_venda(app: Application) -> laravel::Result<()> {
             "ficha".to_string(),
             "FICHA - Pedido A1B2-0001\n1x Refrigerante lata".to_string()
         )]
+    );
+    Ok(())
+}
+
+// C-010 (RF-23 CA2): o pedido para retirada gera a senha de retirada só com o documento ativo.
+#[laravel::test]
+async fn retirada_ativa_sai_com_o_pedido_para_retirada(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let loja = loja_do_ze().await?;
+    let ze = entrar(&app, "proprietario@lancheriadoze.test").await;
+    ativar(&app, &ze, &["retirada"])
+        .await
+        .assert_redirect_to("/impressoras");
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    let (_, total) = caixa_com_venda(&app, &vendedor, loja).await?;
+    let antes = fila(loja).await?;
+    assert!(
+        antes.iter().all(|(tipo, _)| tipo != "retirada"),
+        "balcão sem retirada não gera"
+    );
+
+    let catalogo = app.get("/sync/catalogo").with_cookies_from(&vendedor).await.json();
+    let refri = catalogo["produtos"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|produto| produto["nome"] == "Refrigerante lata")
+        .unwrap()
+        .clone();
+    let resultado = enviar(
+        &app,
+        &vendedor,
+        vec![evento(
+            "7a1b2c3d-0000-4000-8000-0000000000b1",
+            loja,
+            "venda_criada",
+            2,
+            json!({
+                "numero": "A1B2-0002", "catalogo_versao": catalogo["versao"], "total_centavos": total,
+                "tipo_de_entrega": "retirada",
+                "itens": [{ "produto_id": refri["id"], "quantidade": 1, "preco_centavos": total }],
+            }),
+        )],
+    )
+    .await;
+    assert_eq!(resultado[0]["estado"], "confirmado", "{resultado:?}");
+    let retiradas: Vec<_> = entraram(loja, &antes)
+        .await?
+        .into_iter()
+        .filter(|(tipo, _)| tipo == "retirada")
+        .collect();
+    assert_eq!(retiradas.len(), 1);
+    assert!(
+        retiradas[0]
+            .1
+            .starts_with("RETIRADA - Pedido A1B2-0002\n1x Refrigerante lata\nTotal: "),
+        "{}",
+        retiradas[0].1
     );
     Ok(())
 }

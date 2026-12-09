@@ -426,6 +426,9 @@ pub async fn criar(
         .await?;
     }
     crate::impressao::gerar_se_ativo(tx, loja, "ficha", &ficha(numero, mesa, &itens), usuario_id).await?;
+    if tipo_de_entrega == Some("retirada") {
+        imprimir_retirada(tx, loja, venda_id, usuario_id).await?;
+    }
     PedidoConfirmado::new(loja, uuid, numero).dispatch().await?;
     Ok(Ok(()))
 }
@@ -473,6 +476,35 @@ pub async fn criar_no_servidor(
 }
 
 /// Ficha do balcão (RF-18 CA2): o número do pedido e os itens, para quem retira.
+/// Senha de retirada (C-010, RF-23 CA2): número, itens e total, para o cliente buscar no balcão.
+/// Só sai se a retirada estiver ativa no balcão.
+pub async fn imprimir_retirada(
+    tx: &mut AnyTransaction<'_>,
+    loja: i64,
+    venda_id: i64,
+    usuario_id: i64,
+) -> laravel::Result<()> {
+    let Some((numero, total, itens)) = db::query!(
+        tx,
+        "SELECT v.numero, v.total_centavos,
+                string_agg(i.quantidade || 'x ' || i.nome, E'\\n' ORDER BY i.ordem)
+         FROM vendas v JOIN itens_da_venda i ON i.venda_id = v.id
+         WHERE v.id = {venda_id} GROUP BY v.id"
+    )
+    .select_as::<(String, i64, String)>()
+    .await?
+    .into_iter()
+    .next() else {
+        return Ok(());
+    };
+    let documento = format!(
+        "RETIRADA - Pedido {numero}\n{itens}\nTotal: {}\nApresente este número no balcão.",
+        reais(total)
+    );
+    crate::impressao::gerar_se_ativo(tx, loja, "retirada", &documento, usuario_id).await?;
+    Ok(())
+}
+
 pub fn ficha(numero: &str, mesa: Option<&str>, itens: &[ItemConferido]) -> String {
     let mut linhas = vec![format!("FICHA - Pedido {numero}")];
     if let Some(mesa) = mesa {
