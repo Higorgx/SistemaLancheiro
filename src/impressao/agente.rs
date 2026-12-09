@@ -95,7 +95,11 @@ impl Agente {
             return Ok(Entrega::Repetido);
         }
 
-        self.impressora.imprimir(&escpos::renderizar(&documento.conteudo))?;
+        let bytes = escpos::renderizar(&documento.conteudo);
+        match &documento.saida {
+            Some(saida) => ImpressoraArquivo { saida: saida.into() }.imprimir(&bytes)?,
+            None => self.impressora.imprimir(&bytes)?,
+        }
 
         // Já saiu no papel: daqui em diante é Impresso mesmo se o registro em disco falhar,
         // senão a falha viraria "tente de novo" e o documento sairia duas vezes.

@@ -13,11 +13,25 @@ use sha2::{Digest, Sha256};
 use crate::tenant::em_loja;
 
 /// Documento como o agente recebe, pelo servidor ou pelo caminho local.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, db::FromRow)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DocumentoParaImprimir {
     pub id: Uuid,
     pub tipo: String,
     pub conteudo: String,
+    /// Impressora do documento (a da estação ou a do ponto), no formato de `LANCHEIRO_SAIDA` do
+    /// agente. Sem ela, o agente usa a saída padrão dele.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub saida: Option<String>,
+}
+
+/// Saída do agente para a impressora cadastrada: rede vira `tcp://IP:9100` (a porta RAW padrão,
+/// quando o endereço não traz outra); USB é o caminho do dispositivo.
+pub fn saida_da_impressora(conexao: &str, endereco: &str) -> String {
+    match conexao {
+        "rede" if endereco.contains(':') => format!("tcp://{endereco}"),
+        "rede" => format!("tcp://{endereco}:9100"),
+        _ => endereco.to_string(),
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, laravel::Enum)]
@@ -330,16 +344,42 @@ pub async fn loja_do_agente(token: Option<&str>) -> laravel::Result<i64> {
 /// Comanda de estação sem impressora fica retida até a estação ganhar uma (RF-07, erro).
 pub async fn fila_da_loja(loja: i64) -> laravel::Result<Vec<DocumentoParaImprimir>> {
     em_loja(loja, async |tx| {
-        db::query!(
+        let pontos: std::collections::HashMap<String, String> = db::query!(
             tx,
-            "SELECT d.id, d.tipo, d.conteudo FROM documentos_impressao d
+            "SELECT p.ponto, i.conexao, i.endereco FROM pontos_de_impressao p
+             JOIN impressoras i ON i.id = p.impressora_id"
+        )
+        .select_as::<(String, String, String)>()
+        .await?
+        .into_iter()
+        .map(|(ponto, conexao, endereco)| (ponto, saida_da_impressora(&conexao, &endereco)))
+        .collect();
+        let documentos = db::query!(
+            tx,
+            "SELECT d.id, d.tipo, d.conteudo, i.conexao, i.endereco FROM documentos_impressao d
              LEFT JOIN estacoes e ON e.id = d.estacao_id
+             LEFT JOIN impressoras i ON i.id = e.impressora_id
              WHERE d.estado IN ('pendente', 'falha')
                AND (d.estacao_id IS NULL OR e.impressora_id IS NOT NULL)
              ORDER BY d.created_at, d.id"
         )
-        .select_as::<DocumentoParaImprimir>()
-        .await
+        .select_as::<(Uuid, String, String, Option<String>, Option<String>)>()
+        .await?;
+        Ok(documentos
+            .into_iter()
+            .map(|(id, tipo, conteudo, conexao, endereco)| {
+                let saida = match (conexao, endereco) {
+                    (Some(conexao), Some(endereco)) => Some(saida_da_impressora(&conexao, &endereco)),
+                    _ => ponto_do_documento(&tipo).and_then(|ponto| pontos.get(ponto).cloned()),
+                };
+                DocumentoParaImprimir {
+                    id,
+                    tipo,
+                    conteudo,
+                    saida,
+                }
+            })
+            .collect())
     })
     .await
 }

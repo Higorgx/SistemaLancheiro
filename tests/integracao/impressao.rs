@@ -46,6 +46,7 @@ async fn documento_nasce_pendente_na_fila_da_loja(_app: Application) -> laravel:
             id: documento.id,
             tipo: "pedido_cozinha".into(),
             conteudo: "Pedido 12\n1 X-Salada".into(),
+            saida: None,
         }]
     );
 
@@ -206,6 +207,7 @@ fn falha_no_caminho_local_fica_na_fila_do_agente() {
         id: laravel::str::Uuid::parse_str("0195f4a0-0000-7000-8000-000000000001").unwrap(),
         tipo: "pedido_cozinha".into(),
         conteudo: "Pedido 3".into(),
+        saida: None,
     };
 
     agente.guardar_local(&documento).unwrap();
@@ -229,6 +231,7 @@ fn mesmo_documento_nao_imprime_duas_vezes() {
         id: laravel::str::Uuid::parse_str("0195f4a0-0000-7000-8000-000000000002").unwrap(),
         tipo: "pedido_cozinha".into(),
         conteudo: "Pedido 5".into(),
+        saida: None,
     };
 
     let agente = Agente::abrir(ImpressoraArquivo { saida: saida.clone() }, pasta.join("dados")).unwrap();
@@ -260,6 +263,7 @@ fn arquivo_corrompido_nao_trava_a_fila_local() {
         id: laravel::str::Uuid::parse_str("0195f4a0-0000-7000-8000-00000000000b").unwrap(),
         tipo: "pedido_cozinha".into(),
         conteudo: "Pedido 8".into(),
+        saida: None,
     };
     agente.guardar_local(&documento).unwrap();
 
@@ -293,6 +297,7 @@ fn falha_ao_registrar_o_impresso_nao_imprime_de_novo() {
         id: laravel::str::Uuid::parse_str("0195f4a0-0000-7000-8000-00000000000c").unwrap(),
         tipo: "pedido_cozinha".into(),
         conteudo: "Pedido 9".into(),
+        saida: None,
     };
 
     assert_eq!(agente.imprimir(&documento).unwrap(), Entrega::Impresso);
@@ -348,6 +353,7 @@ fn impressora_de_rede_recebe_o_esc_pos_pela_conexao() {
         id: laravel::str::Uuid::parse_str(id).unwrap(),
         tipo: "pedido_cozinha".into(),
         conteudo: conteudo.into(),
+        saida: None,
     };
     let recebido = std::thread::spawn(move || {
         let (mut conexao, _) = impressora.accept().unwrap();
@@ -376,4 +382,48 @@ fn impressora_de_rede_recebe_o_esc_pos_pela_conexao() {
     sem_rede.guardar_local(&pedido).unwrap();
     assert!(sem_rede.processar_fila_local().unwrap()[0].1.is_err());
     assert_eq!(sem_rede.fila_local().unwrap(), 1);
+}
+
+// Cada documento vai para a impressora do ponto dele (caixa, balcão, cozinha): rede vira
+// `tcp://IP:9100` e USB é o caminho do dispositivo. Ponto sem impressora usa a saída padrão do agente.
+#[laravel::test]
+async fn documento_leva_a_impressora_do_ponto(_app: Application) -> laravel::Result<()> {
+    let loja = criar_loja("Lancheria do Zé").await?.id;
+    app::tenant::em_loja(loja, async |tx| {
+        laravel::db::query!(
+            tx,
+            "WITH cozinha AS (
+                 INSERT INTO impressoras (tenant_id, nome, conexao, endereco, largura_mm, created_at, updated_at)
+                 VALUES ({loja}, 'Cozinha', 'rede', '192.168.0.50', 80, now(), now()) RETURNING id),
+             caixa AS (
+                 INSERT INTO impressoras (tenant_id, nome, conexao, endereco, largura_mm, created_at, updated_at)
+                 VALUES ({loja}, 'Caixa', 'usb', '/dev/usb/lp0', 58, now(), now()) RETURNING id)
+             INSERT INTO pontos_de_impressao (tenant_id, ponto, impressora_id, created_at, updated_at)
+             SELECT {loja}, 'cozinha', id, now(), now() FROM cozinha
+             UNION ALL SELECT {loja}, 'caixa', id, now(), now() FROM caixa"
+        )
+        .statement()
+        .await
+    })
+    .await?;
+    impressao::enfileirar(loja, "comanda_cozinha", "Pedido 1", None).await?;
+    impressao::enfileirar(loja, "pagamento", "Pago", None).await?;
+    impressao::enfileirar(loja, "ficha", "Ficha", None).await?;
+
+    let saidas: Vec<(String, Option<String>)> = impressao::fila_da_loja(loja)
+        .await?
+        .into_iter()
+        .map(|documento| (documento.tipo, documento.saida))
+        .collect();
+    assert!(saidas.contains(&("comanda_cozinha".into(), Some("tcp://192.168.0.50:9100".into()))));
+    assert!(saidas.contains(&("pagamento".into(), Some("/dev/usb/lp0".into()))));
+    assert!(
+        saidas.contains(&("ficha".into(), None)),
+        "balcão sem impressora: {saidas:?}"
+    );
+    assert_eq!(
+        impressao::saida_da_impressora("rede", "10.0.0.9:9101"),
+        "tcp://10.0.0.9:9101"
+    );
+    Ok(())
 }

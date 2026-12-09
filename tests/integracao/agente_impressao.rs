@@ -28,6 +28,7 @@ fn documento(final_do_id: u8, conteudo: &str) -> DocumentoParaImprimir {
         id: Uuid::parse_str(&format!("0195f4a0-0000-7000-8000-0000000000{final_do_id:02}")).unwrap(),
         tipo: "pedido_cozinha".into(),
         conteudo: conteudo.into(),
+        saida: None,
     }
 }
 

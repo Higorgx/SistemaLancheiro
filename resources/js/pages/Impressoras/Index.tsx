@@ -136,8 +136,8 @@ function FormularioDaImpressora({ impressora, aoTerminar }: { impressora?: Impre
                 rotulo="Endereço"
                 ajuda={
                     formulario.data.conexao === 'usb'
-                        ? 'Porta USB, ex.: /dev/usb/lp0.'
-                        : 'IP da impressora na rede, ex.: 192.168.0.50.'
+                        ? 'Onde o agente acha a impressora: /dev/usb/lp0 (Linux), COM3 (Bluetooth no Windows) ou \\\\localhost\\Termica (compartilhada no Windows).'
+                        : 'IP da impressora na rede, ex.: 192.168.0.50 (porta 9100; outra porta com :9101).'
                 }
                 value={formulario.data.endereco}
                 onChange={(evento) => formulario.setData('endereco', evento.target.value)}
