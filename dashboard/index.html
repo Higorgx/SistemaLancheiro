@@ -12,10 +12,10 @@
   O que ainda não existe fica como "pendente" ou texto vazio. Nunca invente número.
 -->
 <script id="dados" type="application/json">{
-  "atualizado_em": "09/12/2026 às 19:12",
+  "atualizado_em": "09/12/2026 às 19:23",
   "agora": {
-    "titulo": "83 de 97 histórias feitas (86%). Fases 10 e 11 fechadas; fechando a F14.",
-    "resumo": "Fase 11 fechada às 19:12: janela de 24 h do WhatsApp com decisão (D-66, a aprovar) e teste, intervalo variável testado, varredura contra envio em massa em todo src/, trilho reconectando, escuta local testada. Agora: F14 (decisões D-92 a D-96, teste da exportação com linha real de caixa e movimento de estoque)."
+    "titulo": "83 de 97 histórias feitas (86%). Fases 10 e 11 fechadas; F14 na segunda suíte completa.",
+    "resumo": "F14: revisão independente feita, decisões D-92 a D-96, testes reforçados (CSV de caixa com linha real, perda no estoque, revogação da margem auditada), relatório escrito. A 1ª suíte falhou num teste de navegador que dependia da ordem (o Vendedor caía no PDV em vez do Painel); corrigido, a 2ª está rodando. Painel corrigido: só os cinco estados, os 25 requisitos conferidos contra as fases fechadas, decisões até D-67 e D-92 a D-96."
   },
   "etapas": [
     {
@@ -46,11 +46,11 @@
     {
       "nome": "Programação",
       "estado": "andamento",
-      "obs": "Fases 0 a 5 feitas; Fase 6 em andamento"
+      "obs": "Fases 0 a 11 e 14 fechadas; F12, F13 e F15 adiadas, esperando provedores e contador"
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 9 fechadas; F10, F11 e F14 com todas as histórias feitas, falta o fechamento.",
+    "apoio": "Fases 0 a 11 e 14 fechadas, com tag e relatório. F12, F13 e F15 esperam o usuário.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -235,7 +235,7 @@
       {
         "nome": "H42 Documentos por ponto (parcial)",
         "estado": "andamento",
-        "detalhe": "Pagamento, fechamento, sangria, suprimento e ficha saem quando ligados. Cupom fiscal, retirada e pré-conta aparecem desativados, com a etapa em que chegam: Fases 13, 10 e 11 (C-010)."
+        "detalhe": "Pagamento, fechamento, sangria, suprimento, ficha, retirada (F10) e pré-conta (F11) saem quando ligados. Só o cupom fiscal aparece desativado, até a NFC-e (F13, C-010)."
       },
       {
         "nome": "Tela preta no login",
@@ -374,7 +374,7 @@
       },
       {
         "nome": "H59 Trilho de conexão e operações que exigem servidor",
-        "estado": "parcial",
+        "estado": "andamento",
         "detalhe": "Toque com resposta em menos de 200 ms com rede lenta; \"Conferindo o estoque…\" no PDV; motivo no fechamento do caixa sem internet. Pix pela chave segue sem internet (D-23); desconto, link, Pix automático e NFC-e nas F12, F13 e PU-016 (C-013, D-53)."
       },
       {
@@ -515,11 +515,11 @@
     ]
   },
   "como_testar": {
-    "comando": "npm run build && cargo run (e, em outros terminais, cargo run -- queue:work e cargo run -- reverb:start)",
+    "comando": "npm run build && cargo run (e, em outros terminais, cargo run -- queue:work, cargo run -- reverb:start e cargo run -- schedule:work)",
     "endereco": "http://localhost:8000",
     "usuario": "proprietario@lancheriadoze.test",
     "senha": "lancheiro123",
-    "relatorio": "docs/relatorios/fase-9.md",
+    "relatorio": "docs/relatorios/fase-14.md",
     "vazio_titulo": "",
     "vazio_texto": ""
   },
@@ -646,27 +646,28 @@
     {
       "id": "RF-02",
       "nome": "Operar PDV no pico",
-      "estado": "andamento"
+      "estado": "feita"
     },
     {
       "id": "RF-03",
       "nome": "Configurar adicionais e complementos",
-      "estado": "andamento"
+      "estado": "feita"
     },
     {
       "id": "RF-04",
       "nome": "Configurar combo",
-      "estado": "andamento"
+      "estado": "feita"
     },
     {
       "id": "RF-05",
       "nome": "Registrar pedido de delivery próprio",
-      "estado": "pendente"
+      "estado": "feita"
     },
     {
       "id": "RF-06",
       "nome": "Configurar impressoras",
-      "estado": "feita"
+      "estado": "andamento",
+      "detalhe": "Feito nas F0 e F6, menos o cupom fiscal da H42 (F13). Critério novo: impressão Bluetooth pelo celular (H103), a fazer."
     },
     {
       "id": "RF-07",
@@ -691,77 +692,83 @@
     {
       "id": "RF-11",
       "nome": "Receber Pix e link por API",
-      "estado": "pendente"
+      "estado": "adiada",
+      "detalhe": "Só a interface do adaptador e o provedor falso (H13). H75 a H77 esperam a conta de teste do provedor de Pix (F12)."
     },
     {
       "id": "RF-12",
       "nome": "Cadastrar produtos e fornecedores",
-      "estado": "feito"
+      "estado": "feita"
     },
     {
       "id": "RF-13",
       "nome": "Controlar estoque",
-      "estado": "feito"
+      "estado": "feita"
     },
     {
       "id": "RF-14",
       "nome": "Emitir NFC-e",
-      "estado": "pendente"
+      "estado": "adiada",
+      "detalhe": "Só a interface do adaptador e o provedor falso (H13). H78 a H83 esperam o provedor fiscal e o contador (F13)."
     },
     {
       "id": "RF-15",
       "nome": "Publicar cardápio digital",
-      "estado": "pendente"
+      "estado": "feita"
     },
     {
       "id": "RF-16",
       "nome": "Operar mesa opcional",
-      "estado": "pendente"
+      "estado": "feita"
     },
     {
       "id": "RF-17",
       "nome": "Receber pedido pelo WhatsApp",
-      "estado": "pendente"
+      "estado": "feita"
     },
     {
       "id": "RF-18",
       "nome": "Emitir ficha e documentos por ponto",
-      "estado": "andamento"
+      "estado": "andamento",
+      "detalhe": "Ficha, retirada, pré-conta e documentos do caixa saem; falta o cupom fiscal da H42, que chega com a NFC-e (F13)."
     },
     {
       "id": "RF-19",
       "nome": "Convidar usuários e gerenciar perfis",
-      "estado": "andamento"
+      "estado": "feita"
     },
     {
       "id": "RF-20",
       "nome": "Registrar financeiro mínimo",
-      "estado": "pendente"
+      "estado": "feita"
     },
     {
       "id": "RF-21",
       "nome": "Emitir relatórios",
-      "estado": "pendente"
+      "estado": "feita"
     },
     {
       "id": "RF-22",
       "nome": "Administrar SaaS",
-      "estado": "pendente"
+      "estado": "adiada",
+      "detalhe": "H91 a H94 esperam o provedor de cobrança da assinatura (F15)."
     },
     {
       "id": "RF-23",
       "nome": "Operar com internet instável",
-      "estado": "andamento"
+      "estado": "andamento",
+      "detalhe": "F9 fechada; a H59 fica parcial até o desconto, o link, o Pix automático e a NFC-e existirem (F12, F13, C-013)."
     },
     {
       "id": "RF-24",
       "nome": "Cancelar, estornar, devolver e reabrir venda",
-      "estado": "andamento"
+      "estado": "andamento",
+      "detalhe": "Cancelar, estornar, devolver e reabrir feitos (H51); o cancelamento da NFC-e (H81) chega na F13."
     },
     {
       "id": "RF-25",
       "nome": "Cadastrar cliente",
-      "estado": "feito"
+      "estado": "feita"
     }
   ],
   "decisoes": [
@@ -1108,6 +1115,66 @@
       "detalhe": "Registrada pelo agente [A]: o PDV avisa quando tem itens lançados; a visita com versão nova é cancelada e Atualizar agora diz o motivo da recusa."
     },
     {
+      "id": "D-58",
+      "nome": "Venda desfeita continua na fila da cozinha, marcada",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: cancelada ou estornada aparece \"não preparar\", riscada, até sair por \"Tirar da fila\" (C-012)."
+    },
+    {
+      "id": "D-59",
+      "nome": "Sessão sem rede no PDV guardado",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: sem rede, o PDV guardado segue com a última pessoa que entrou; com rede, o login apaga a cópia (C-005)."
+    },
+    {
+      "id": "D-60",
+      "nome": "Pedido do cardápio digital",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: pedido público vira venda com canal cardápio e número C{n}, em nome do Proprietário mais antigo; 10 por minuto por IP e 30 por loja."
+    },
+    {
+      "id": "D-61",
+      "nome": "Taxa por distância sem serviço de mapas",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: linha reta das coordenadas da loja até a localização do cliente; o servidor recalcula a taxa do cardápio."
+    },
+    {
+      "id": "D-62",
+      "nome": "Taxa de entrega lançada no PDV",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: o PDV calcula pela regra ou o operador digita; o servidor aceita de R$ 0 a R$ 500 sem recalcular (venda pode vir sem internet)."
+    },
+    {
+      "id": "D-63",
+      "nome": "Retirada e pré-conta impressas",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: retirada sai com o pedido para retirada; pré-conta só no botão da mesa, com \"Não é documento fiscal\"."
+    },
+    {
+      "id": "D-64",
+      "nome": "Mesa, comanda e conta dividida",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: cada envio do garçom é uma venda M{n} ligada à comanda; dinheiro precisa cobrir a parte; mesa sem pendência libera."
+    },
+    {
+      "id": "D-65",
+      "nome": "Modos de WhatsApp e pedido pela integração",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: desligado, manual, link, API oficial e QR Code; pedido que não confere fica pendente com o motivo."
+    },
+    {
+      "id": "D-66",
+      "nome": "Envio só a quem escreveu nas últimas 24 horas",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: telefone digitado no cardápio não libera envio; muda a leitura do RF-17 CA10."
+    },
+    {
+      "id": "D-67",
+      "nome": "Cliente do serviço de WhatsApp fora de src/adapters",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: adaptadores continuam sem rede; o cliente do serviço local fica em src/servico_whatsapp.rs."
+    },
+    {
       "id": "D-90",
       "nome": "Contas a pagar e a receber",
       "aprovada": false,
@@ -1118,9 +1185,47 @@
       "nome": "Baixa parcial e cancelamento de conta",
       "aprovada": false,
       "detalhe": "Registrada pelo agente [A]: baixa com data informada e saldo guardado; cancelamento exige motivo, só em conta aberta ou paga em parte, sem estornar baixas."
+    },
+    {
+      "id": "D-92",
+      "nome": "Despesas e fluxo por regime de caixa",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: categoria livre até 40 caracteres; cada valor conta no dia em que o dinheiro entrou ou saiu."
+    },
+    {
+      "id": "D-93",
+      "nome": "Período dos relatórios",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: mês corrente por padrão; data inválida vira o padrão; no máximo 366 dias."
+    },
+    {
+      "id": "D-94",
+      "nome": "Relatórios de vendas e de caixa",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: \"por origem\" é por canal; quem não vê todas as vendas vê só as próprias."
+    },
+    {
+      "id": "D-95",
+      "nome": "CMV e margem só com liberação",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: custo guardado na baixa; devolução pelo custo original; Gerente só com liberação auditada; Contador nunca."
+    },
+    {
+      "id": "D-96",
+      "nome": "Exportação em CSV para o contador",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: separador ; e vírgula decimal, BOM e CRLF; proteção contra fórmula na planilha."
     }
   ],
   "registro": [
+    {
+      "quando": "09/12 19:23",
+      "o_que": "Painel corrigido: estados só feita, andamento, pendente, bloqueada e adiada; requisitos conferidos (18 feitos, 4 em andamento, 3 adiados); decisões D-58 a D-67 e D-92 a D-96; etapa Programação e como testar atualizados."
+    },
+    {
+      "quando": "09/12 19:18",
+      "o_que": "F14: 1ª suíte completa falhou em 1 de 106 testes de navegador (teste de movimento dependia da ordem); corrigido, 2ª rodada em andamento."
+    },
     {
       "quando": "09/12 19:12",
       "o_que": "Fase 11 fechada: suíte completa (309 Rust, 8 Node, 106 navegador, 310 s), revisão independente, D-64 a D-67, relatório e tag fase-11."
@@ -1668,6 +1773,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--azulejo); outli
 .requisitos li[data-estado="feita"] { background: var(--alface); border: 1.5px solid var(--alface); color: var(--papel); }
 .requisitos li[data-estado="andamento"] { background: var(--mostarda); border: 1.5px solid var(--mostarda); color: var(--chapa); }
 .requisitos li[data-estado="bloqueada"] { background: var(--ketchup); border: 1.5px solid var(--ketchup); color: var(--papel); }
+.requisitos li[data-estado="adiada"] { border: 1.5px dashed var(--mostarda-escura); color: var(--mostarda-escura); }
 .contagem { margin-top: var(--passo-3); font-size: 15px; color: var(--chapa-suave); }
 
 .vazio {
@@ -1858,7 +1964,7 @@ footer { margin-top: var(--passo-6); padding-top: var(--passo-4); border-top: 1p
   var prontos = 0;
   d.requisitos.forEach(function (r) {
     if (r.estado === "feita") prontos++;
-    por("requisitos").appendChild(el("li", { estado: r.estado, title: r.nome + ": " + (ROTULO[r.estado] || r.estado), texto: r.id }));
+    por("requisitos").appendChild(el("li", { estado: r.estado, title: r.nome + ": " + (ROTULO[r.estado] || r.estado) + (r.detalhe ? ". " + r.detalhe : ""), texto: r.id }));
   });
   texto("requisitos-contagem", prontos + " de " + d.requisitos.length + " requisitos com código e testes passando. Passe o cursor sobre um código para ver o nome.");
 
