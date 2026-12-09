@@ -49,6 +49,7 @@ pub mod insumos;
 pub mod inventarios;
 pub mod itens_do_combo;
 pub mod lancamentos;
+pub mod liberacoes_de_margem;
 pub mod lojas;
 pub mod lojas_ativas;
 pub mod mensagens_do_whatsapp;

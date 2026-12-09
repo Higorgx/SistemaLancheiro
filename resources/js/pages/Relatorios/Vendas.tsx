@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 
 import { FiltroDePeriodo } from '@/components/filtro-de-periodo';
 import { CabecalhoPagina, Vazio } from '@/components/ui';
@@ -21,6 +21,10 @@ interface Props {
     so_as_minhas: boolean;
     canais: PorCanal[];
     formas: { forma: string; pagamentos: number; total_centavos: number }[];
+    /** Só vem para quem pode ver (H89, RN-13). */
+    margem?: { receita_centavos: number; cmv_centavos: number; margem_centavos: number };
+    /** Só vem para o Proprietário. */
+    margem_liberada_ao_gerente?: boolean;
 }
 
 export const CANAIS: Record<string, string> = {
@@ -39,7 +43,14 @@ export const FORMAS: Record<string, string> = {
 };
 
 /** Relatório de vendas (H87, RF-21 CA1): canais com correções e formas de pagamento do período. */
-export default function RelatorioDeVendas({ periodo, so_as_minhas, canais, formas }: Props) {
+export default function RelatorioDeVendas({
+    periodo,
+    so_as_minhas,
+    canais,
+    formas,
+    margem,
+    margem_liberada_ao_gerente,
+}: Props) {
     return (
         <>
             <Head title="Vendas por canal" />
@@ -91,6 +102,50 @@ export default function RelatorioDeVendas({ periodo, so_as_minhas, canais, forma
                         </div>
                     )}
                 </section>
+
+                {margem && (
+                    <section aria-labelledby="margem" className="flex flex-col gap-3">
+                        <h2 id="margem" className="placa text-secao">
+                            CMV e margem
+                        </h2>
+                        <dl className="grid max-w-2xl grid-cols-3 gap-4">
+                            {(
+                                [
+                                    ['Receita', margem.receita_centavos],
+                                    ['CMV', margem.cmv_centavos],
+                                    ['Margem', margem.margem_centavos],
+                                ] as const
+                            ).map(([rotulo, valor]) => (
+                                <div key={rotulo} className="flex flex-col">
+                                    <dt className="text-chapa-suave">{rotulo}</dt>
+                                    <dd className="numeros text-lg font-bold">{reais(valor)}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                        {margem.receita_centavos > 0 && (
+                            <p className="numeros">
+                                Margem de {((margem.margem_centavos / margem.receita_centavos) * 100).toFixed(1)}% da
+                                receita.
+                            </p>
+                        )}
+                        {margem_liberada_ao_gerente !== undefined && (
+                            <label className="flex min-h-11 items-center gap-2">
+                                <input
+                                    type="checkbox"
+                                    checked={margem_liberada_ao_gerente}
+                                    onChange={(evento) =>
+                                        router.put(
+                                            '/relatorios/margem-do-gerente',
+                                            { liberada: evento.target.checked },
+                                            { preserveScroll: true },
+                                        )
+                                    }
+                                />
+                                O Gerente também vê CMV e margem
+                            </label>
+                        )}
+                    </section>
+                )}
 
                 <section aria-labelledby="formas" className="flex flex-col gap-3">
                     <h2 id="formas" className="placa text-secao">

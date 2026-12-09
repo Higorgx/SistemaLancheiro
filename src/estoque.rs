@@ -229,9 +229,10 @@ pub async fn movimentar(tx: &mut AnyTransaction<'_>, loja: i64, movimento: Movim
         tx,
         "INSERT INTO movimentos_de_estoque (tenant_id, insumo_id, tipo, quantidade, saldo_anterior, venda_id,
                                             item_da_venda_id, auditoria_id, motivo, inventario_id, usuario_id,
-                                            created_at, updated_at)
+                                            custo_unitario_centavos, created_at, updated_at)
          VALUES ({loja}, {insumo}, {tipo}, {quantidade}::numeric / 1000, {anterior}::numeric / 1000, {venda_id},
-                 {item}, {auditoria_id}, {motivo}, {inventario_id}, {usuario_id}, now(), now())"
+                 {item}, {auditoria_id}, {motivo}, {inventario_id}, {usuario_id},
+                 (SELECT custo_medio_centavos FROM insumos WHERE id = {insumo}), now(), now())"
     )
     .insert()
     .await?;

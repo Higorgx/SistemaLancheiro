@@ -1,6 +1,8 @@
 // H87: relatório de vendas por canal e forma de pagamento (RF-21 CA1, RNF-09), com canceladas e
 // devoluções por canal; o Vendedor vê só as próprias vendas.
 
+use crate::comum;
+
 use app::correcoes::{Acao, Devolvido, Pedido, corrigir};
 use app::seeders::SENHA_DEMONSTRACAO;
 use app::tenant::{em_loja, na_plataforma};
@@ -188,5 +190,94 @@ async fn relatorio_separa_canais_formas_e_correcoes(app: Application) -> laravel
         .has_count("canais", 1)
         .equals("canais.0.canal", "balcao")
         .equals("formas.1.total_centavos", 2 * preco);
+    Ok(())
+}
+
+async fn loja_do_ze() -> laravel::Result<i64> {
+    Ok(na_plataforma(async |tx| {
+        db::query!(tx, "SELECT id FROM lojas WHERE nome = 'Lancheria do Zé'")
+            .scalar::<i64>()
+            .await
+    })
+    .await?
+    .unwrap())
+}
+
+// H89 (RF-21 CA3, RN-13): Proprietário vê CMV e margem; Gerente só com a liberação dele; Vendedor e
+// Contador nunca, nem nas props.
+#[laravel::test]
+async fn cmv_e_margem_so_com_liberacao(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let loja = loja_do_ze().await?;
+    // Cada refrigerante gasta uma lata de R$ 1,50 do estoque.
+    em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "WITH lata AS (
+                 INSERT INTO insumos (tenant_id, nome, unidade, custo_medio_centavos, saldo, created_at, updated_at)
+                 VALUES ({loja}, 'Lata', 'un', 150, 100, now(), now()) RETURNING id)
+             INSERT INTO itens_da_ficha (tenant_id, produto_id, insumo_id, quantidade, created_at, updated_at)
+             SELECT {loja}, p.id, lata.id, 1, now(), now() FROM produtos p, lata WHERE p.nome = 'Refrigerante lata'"
+        )
+        .statement()
+        .await
+    })
+    .await?;
+    let dinheiro = json!({ "forma": "dinheiro" });
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    let preco = vender(&app, &vendedor, loja, "A1B2", &[(1, dinheiro.clone()), (2, dinheiro)]).await?;
+    let rota = "/relatorios/vendas?de=2026-12-08&ate=2026-12-08";
+
+    let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    app.get(rota)
+        .with_cookies_from(&dono)
+        .await
+        .assert_inertia()
+        .equals("margem.receita_centavos", 3 * preco)
+        .equals("margem.cmv_centavos", 450)
+        .equals("margem.margem_centavos", 3 * preco - 450)
+        .equals("margem_liberada_ao_gerente", false);
+
+    let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
+    let sem_margem = |pagina: &laravel::inertia::AssertablePage| {
+        assert!(pagina.prop("margem").is_none() && pagina.prop("margem_liberada_ao_gerente").is_none());
+    };
+    sem_margem(&app.get(rota).with_cookies_from(&gerente).await.assert_inertia());
+    app.put("/relatorios/margem-do-gerente")
+        .with_cookies_from(&gerente)
+        .json(&json!({ "liberada": true }))
+        .await
+        .assert_forbidden();
+
+    app.put("/relatorios/margem-do-gerente")
+        .with_cookies_from(&dono)
+        .json(&json!({ "liberada": true }))
+        .await
+        .assert_redirect();
+    let pagina = app.get(rota).with_cookies_from(&gerente).await.assert_inertia();
+    pagina.equals("margem.cmv_centavos", 450);
+    assert!(pagina.prop("margem_liberada_ao_gerente").is_none());
+
+    sem_margem(&app.get(rota).with_cookies_from(&vendedor).await.assert_inertia());
+    let contadora = comum::criar_usuario_com_senha("Carla Contadora", "contadora@lancheriadoze.test").await?;
+    let contadora_id = contadora.id as i64;
+    em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO vinculos_loja_usuario (tenant_id, usuario_id, perfil_id, created_at, updated_at)
+             VALUES ({loja}, {contadora_id}, (SELECT id FROM perfis WHERE chave = 'contador'), now(), now())"
+        )
+        .insert()
+        .await
+    })
+    .await?;
+    let contadora = app
+        .post("/login")
+        .form([
+            ("email", "contadora@lancheriadoze.test"),
+            ("password", "senha-forte-123"),
+        ])
+        .await;
+    sem_margem(&app.get(rota).with_cookies_from(&contadora).await.assert_inertia());
     Ok(())
 }

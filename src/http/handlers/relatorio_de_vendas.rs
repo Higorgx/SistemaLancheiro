@@ -1,6 +1,6 @@
 //! Relatório de vendas do período (H87, RF-21 CA1, RNF-09): por canal, com canceladas, estornadas
 //! e devoluções de cada um, e por forma de pagamento. Quem não vê todas as vendas (Vendedor) vê só
-//! as próprias.
+//! as próprias. CMV e margem só para quem pode (H89, RN-13).
 
 use laravel::auth::Authenticated;
 use laravel::db;
@@ -12,7 +12,7 @@ use serde_json::json;
 use crate::acesso::{exigir, loja_ativa, perfil_na_loja};
 use crate::models::User;
 use crate::permissoes::Permissao;
-use crate::relatorios::{Periodo, resolver};
+use crate::relatorios::{Periodo, resolver, ve_margem};
 use crate::tenant::em_loja;
 
 #[derive(Debug, Serialize, db::FromRow)]
@@ -38,12 +38,16 @@ pub async fn index(usuario: Authenticated<User>, Query(periodo): Query<Periodo>)
     exigir(usuario.id, Permissao::RelatoriosVer).await?;
     let loja = loja_ativa()?;
     let usuario_id = usuario.id as i64;
-    let todas = perfil_na_loja(loja, usuario_id)
-        .await?
+    let perfil = perfil_na_loja(loja, usuario_id).await?;
+    let todas = perfil
+        .as_ref()
         .is_some_and(|perfil| perfil.permissoes().contains(&Permissao::VendasVerTodas));
+    let proprietario = perfil
+        .as_ref()
+        .is_some_and(|perfil| perfil.chave.as_deref() == Some("proprietario"));
     // Sem "ver todas", o filtro prende no próprio usuário; com, fica nulo e não filtra.
     let so_de = (!todas).then_some(usuario_id);
-    let (de, ate, canais, formas) = em_loja(loja, async |tx| {
+    let (de, ate, canais, formas, margem, liberada) = em_loja(loja, async |tx| {
         let (de, ate) = resolver(tx, &periodo).await?;
         let canais = db::query!(
             tx,
@@ -79,16 +83,52 @@ pub async fn index(usuario: Authenticated<User>, Query(periodo): Query<Periodo>)
         )
         .select_as::<PorForma>()
         .await?;
-        Ok((de, ate, canais, formas))
+        // CMV pelo custo gravado no movimento de estoque de cada venda válida (com as reversões das
+        // devoluções); receita é o total das válidas menos o devolvido.
+        let margem = if ve_margem(tx, perfil.as_ref()).await? {
+            let (receita, cmv) = db::query!(
+                tx,
+                "WITH validas AS (
+                     SELECT id, total_centavos FROM vendas
+                     WHERE (criada_no_aparelho_em AT TIME ZONE 'America/Sao_Paulo')::date
+                           BETWEEN {de}::date AND {ate}::date
+                       AND situacao NOT IN ('cancelada', 'estornada'))
+                 SELECT (coalesce((SELECT sum(total_centavos) FROM validas), 0)
+                         - coalesce((SELECT sum(valor_centavos) FROM saidas_de_correcao
+                                     WHERE acao = 'devolucao' AND venda_id IN (SELECT id FROM validas)), 0))::int8,
+                        round(coalesce((SELECT -sum(quantidade * custo_unitario_centavos) FROM movimentos_de_estoque
+                                        WHERE tipo IN ('venda', 'reversao_de_venda')
+                                          AND venda_id IN (SELECT id FROM validas)), 0))::int8"
+            )
+            .select_as::<(i64, i64)>()
+            .await?
+            .remove(0);
+            Some(json!({ "receita_centavos": receita, "cmv_centavos": cmv, "margem_centavos": receita - cmv }))
+        } else {
+            None
+        };
+        let liberada = if proprietario {
+            db::query!(tx, "SELECT margem_liberada_ao_gerente FROM configuracoes_loja")
+                .scalar::<bool>()
+                .await?
+        } else {
+            None
+        };
+        Ok((de, ate, canais, formas, margem, liberada))
     })
     .await?;
-    Ok(inertia::render(
-        "Relatorios/Vendas",
-        json!({
-            "periodo": { "de": de, "ate": ate },
-            "so_as_minhas": !todas,
-            "canais": canais,
-            "formas": formas,
-        }),
-    ))
+    let mut props = json!({
+        "periodo": { "de": de, "ate": ate },
+        "so_as_minhas": !todas,
+        "canais": canais,
+        "formas": formas,
+    });
+    // Sem direito, a chave nem existe nas props (H89 CA2).
+    if let Some(margem) = margem {
+        props["margem"] = margem;
+    }
+    if let Some(liberada) = liberada {
+        props["margem_liberada_ao_gerente"] = json!(liberada);
+    }
+    Ok(inertia::render("Relatorios/Vendas", props))
 }

@@ -3,6 +3,9 @@
 
 use laravel::db::{self, AnyTransaction};
 
+use crate::acesso::PerfilNaLoja;
+use crate::permissoes::Permissao;
+
 /// Período mais longo de uma consulta, para a tela não crescer sem fim.
 pub const DIAS_NO_PERIODO: i32 = 366;
 
@@ -32,4 +35,20 @@ pub async fn resolver(tx: &mut AnyTransaction<'_>, periodo: &Periodo) -> laravel
     .select_as::<(String, String)>()
     .await?
     .remove(0))
+}
+
+/// Quem vê CMV e margem (RN-13): quem tem `lucro_ver` (Proprietário) e o Gerente com a liberação
+/// do Proprietário. O Contador nunca, nem com perfil próprio.
+pub async fn ve_margem(tx: &mut AnyTransaction<'_>, perfil: Option<&PerfilNaLoja>) -> laravel::Result<bool> {
+    let Some(perfil) = perfil else {
+        return Ok(false);
+    };
+    Ok(match perfil.chave.as_deref() {
+        Some("contador") => false,
+        Some("gerente") => db::query!(tx, "SELECT margem_liberada_ao_gerente FROM configuracoes_loja")
+            .scalar::<bool>()
+            .await?
+            .unwrap_or(false),
+        _ => perfil.permissoes().contains(&Permissao::LucroVer),
+    })
 }

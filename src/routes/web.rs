@@ -10,12 +10,12 @@ use crate::http::handlers::{
     cotacoes_de_entrega, cozinha, descartes_de_impressao, despesas, documentos_ativos, enderecos_de_cliente,
     entregadores, entregas, estacoes, estacoes_das_categorias, exportacoes_de_cliente, faixas_de_distancia,
     fechamentos_de_caixa, fichas_tecnicas, fluxos_de_caixa, fornecedores, grupos_de_opcoes, impressoes, impressoes_pix,
-    impressoras, insumos, inventarios, itens_do_combo, lancamentos, lojas, lojas_ativas, mensagens_do_whatsapp, mesas,
-    modelos_aplicados, novas_tentativas_de_impressao, ordem_das_categorias, pagamentos_da_mesa, painel, pdv,
-    pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos, perdas, perfis, pontos_de_impressao, produtos,
-    reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa, relatorio_de_vendas,
-    respostas_do_whatsapp, seguranca, separacao_por_estacao, sessions, sync_catalogo, sync_eventos, taxas_por_bairro,
-    usuarios, vendas,
+    impressoras, insumos, inventarios, itens_do_combo, lancamentos, liberacoes_de_margem, lojas, lojas_ativas,
+    mensagens_do_whatsapp, mesas, modelos_aplicados, novas_tentativas_de_impressao, ordem_das_categorias,
+    pagamentos_da_mesa, painel, pdv, pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos, perdas, perfis,
+    pontos_de_impressao, produtos, reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa,
+    relatorio_de_vendas, respostas_do_whatsapp, seguranca, separacao_por_estacao, sessions, sync_catalogo,
+    sync_eventos, taxas_por_bairro, usuarios, vendas,
 };
 use crate::http::middleware::exigir_loja;
 
@@ -163,6 +163,7 @@ pub fn routes(route: &mut Router) {
             route.get("/fluxo-de-caixa", fluxos_de_caixa::index);
             route.get("/relatorios/vendas", relatorio_de_vendas::index);
             route.get("/relatorios/caixa", relatorio_de_caixa::index);
+            route.put("/relatorios/margem-do-gerente", liberacoes_de_margem::update);
             route.post("/despesas", despesas::store);
             route.post("/contas", contas::store);
             route.post("/contas/{conta}/baixas", baixas_de_conta::store);
