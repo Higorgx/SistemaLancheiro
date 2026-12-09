@@ -355,7 +355,7 @@ pub async fn criar(
             tx,
             "INSERT INTO documentos_impressao (id, tenant_id, tipo, conteudo, usuario_id, created_at, updated_at)
              VALUES ({local}, {loja}, 'comanda_cozinha', {comanda}, {usuario_id}, now(), now())
-             ON CONFLICT DO NOTHING"
+             ON CONFLICT (tenant_id, id) DO NOTHING"
         )
         .insert()
         .await?;

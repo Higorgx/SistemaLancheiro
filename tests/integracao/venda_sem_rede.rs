@@ -206,3 +206,112 @@ async fn pdv_recebe_o_segredo_do_agente_so_com_agente_pareado(app: Application) 
         .equals("segredo_do_agente", do_ze.as_str());
     Ok(())
 }
+
+// D-56: com a separação por estação ligada, a comanda que o agente imprimiu sem servidor continua
+// sendo uma só, com o UUID dela e sem estação; a venda com servidor segue separada (H43).
+#[laravel::test]
+async fn comanda_local_sai_inteira_mesmo_com_separacao_por_estacao(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let ze = loja("Lancheria do Zé").await?;
+    let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    for (nome, padrao) in [("Chapa", true), ("Bar", false)] {
+        app.post("/estacoes")
+            .with_cookies_from(&dono)
+            .json(&json!({ "nome": nome, "impressora_id": null, "padrao": padrao }))
+            .await
+            .assert_redirect_to("/impressoras");
+    }
+    let (bar, bebidas) = em_loja(ze, async |tx| {
+        let bar = db::query!(tx, "SELECT id FROM estacoes WHERE nome = 'Bar'")
+            .scalar::<i64>()
+            .await?;
+        let bebidas = db::query!(tx, "SELECT id FROM categorias WHERE nome = 'Bebidas'")
+            .scalar::<i64>()
+            .await?;
+        Ok((bar.expect("bar"), bebidas.expect("bebidas")))
+    })
+    .await?;
+    app.put(&format!("/categorias/{bebidas}/estacao"))
+        .with_cookies_from(&dono)
+        .json(&json!({ "estacao_id": bar }))
+        .await
+        .assert_redirect_to("/impressoras");
+    app.put("/separacao-por-estacao")
+        .with_cookies_from(&dono)
+        .json(&json!({ "separar": true }))
+        .await
+        .assert_redirect_to("/impressoras");
+
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    let catalogo = app.get("/sync/catalogo").with_cookies_from(&vendedor).await.json();
+    let produto = |nome: &str| -> Value {
+        catalogo["produtos"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|produto| produto["nome"] == nome)
+            .unwrap()
+            .clone()
+    };
+    let (lanche, refri) = (produto("X-Burger"), produto("Refrigerante lata"));
+    let preco = |produto: &Value| produto["preco_centavos"].as_i64().unwrap();
+    let itens = json!([
+        { "produto_id": lanche["id"], "quantidade": 1, "preco_centavos": preco(&lanche) },
+        { "produto_id": refri["id"], "quantidade": 1, "preco_centavos": preco(&refri) },
+    ]);
+    let total = preco(&lanche) + preco(&refri);
+    let venda = |id: &str, sequencia: i64, numero: &str, local: Option<&str>| {
+        evento(
+            id,
+            ze,
+            "venda_criada",
+            sequencia,
+            json!({
+                "numero": numero, "catalogo_versao": catalogo["versao"], "total_centavos": total,
+                "comanda_local": local, "itens": itens,
+            }),
+        )
+    };
+    let resposta = app
+        .post("/sync/eventos")
+        .with_cookies_from(&vendedor)
+        .json(&json!({ "eventos": [
+            venda("0195f4a0-0000-7000-8000-000000620011", 1, "A1B2-0631", Some(COMANDA)),
+            venda("0195f4a0-0000-7000-8000-000000620012", 2, "A1B2-0632", None),
+        ] }))
+        .await;
+    resposta.assert_ok();
+    assert_eq!(resposta.json()[0]["estado"], "confirmado", "{}", resposta.json());
+    assert_eq!(resposta.json()[1]["estado"], "confirmado", "{}", resposta.json());
+
+    let comandas = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "SELECT id::text, estacao_id, conteudo FROM documentos_impressao
+             WHERE tipo = 'comanda_cozinha' ORDER BY created_at, conteudo"
+        )
+        .select_as::<(String, Option<i64>, String)>()
+        .await
+    })
+    .await?;
+    let local: Vec<_> = comandas
+        .iter()
+        .filter(|(_, _, conteudo)| conteudo.contains("A1B2-0631"))
+        .collect();
+    assert_eq!(local.len(), 1, "{comandas:?}");
+    assert_eq!(local[0].0, COMANDA);
+    assert_eq!(local[0].1, None);
+    assert!(
+        local[0].2.contains("X-Burger") && local[0].2.contains("Refrigerante lata"),
+        "{}",
+        local[0].2
+    );
+    // A venda com servidor sai separada: uma comanda por estação.
+    let separadas: Vec<_> = comandas
+        .iter()
+        .filter(|(_, _, conteudo)| conteudo.contains("A1B2-0632"))
+        .collect();
+    assert_eq!(separadas.len(), 2, "{comandas:?}");
+    assert!(separadas.iter().all(|(_, estacao, _)| estacao.is_some()));
+    Ok(())
+}

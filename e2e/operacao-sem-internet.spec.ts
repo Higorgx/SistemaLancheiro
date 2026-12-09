@@ -67,7 +67,9 @@ test('H59 CA1: com a rede lenta, cada toque no PDV responde na tela em menos de 
     const receber = page.getByRole('button', { name: 'F9 Receber R$ 7,00' });
     expect(await tempoDeResposta(page, () => receber.click())).toBeLessThan(200);
     await expect(page.getByText(/^Pedido .* recebido\./)).toBeVisible();
-    await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('0 vendas a sincronizar', {
+    await expect(
+        page.getByRole('banner', { name: 'Trilho' }).getByText('0 vendas a sincronizar', { exact: true }),
+    ).toBeVisible({
         timeout: 30_000,
     });
     await cdp.send('Network.emulateNetworkConditions', {
@@ -84,7 +86,7 @@ test('H59 CA2: sem internet, o trilho mostra "Sem internet" e as vendas a sincro
     await page.goto('/pdv');
     const trilho = page.getByRole('banner', { name: 'Trilho' });
     await expect(trilho).toContainText('Online');
-    await expect(trilho).toContainText('0 vendas a sincronizar');
+    await expect(trilho.getByText('0 vendas a sincronizar', { exact: true })).toBeVisible();
 
     await context.setOffline(true);
     await expect(trilho).toContainText('Sem internet');
@@ -97,7 +99,7 @@ test('H59 CA2: sem internet, o trilho mostra "Sem internet" e as vendas a sincro
 
     await context.setOffline(false);
     await expect(trilho).toContainText('Online');
-    await expect(trilho).toContainText('0 vendas a sincronizar', { timeout: 15_000 });
+    await expect(trilho.getByText('0 vendas a sincronizar', { exact: true })).toBeVisible({ timeout: 15_000 });
 });
 
 test('H59 CA3: sem internet, abrir e fechar caixa, cancelar, estornar e reabrir ficam desativados com o motivo', async ({
@@ -125,7 +127,9 @@ test('H59 CA3: sem internet, abrir e fechar caixa, cancelar, estornar e reabrir 
         .getByRole('button', { name: /^Refrigerante lata/ })
         .click();
     await receberEmDinheiro(page, 'R$ 7,00');
-    await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('0 vendas a sincronizar');
+    await expect(
+        page.getByRole('banner', { name: 'Trilho' }).getByText('0 vendas a sincronizar', { exact: true }),
+    ).toBeVisible();
     await page.goto('/vendas');
     await page.getByRole('region', { name: 'Últimas vendas' }).getByRole('link').first().click();
     const venda = page.getByRole('region', { name: /^Venda / });

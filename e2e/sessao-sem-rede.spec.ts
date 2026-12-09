@@ -33,9 +33,12 @@ test('C-005: sessão vencida leva ao login, que apaga a cópia do PDV com os dad
     await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
     await expect.poll(async () => (await copiaDoPdv(page)) ?? '').not.toContain(email);
 
-    // Sem rede, o PDV não abre com o nome de quem estava antes.
+    // Sem rede, o PDV não abre com o nome de quem estava antes: sem a cópia, o worker não tem o que
+    // servir e a navegação falha (ou mostra o login guardado no lugar); com a cópia, o trilho dela
+    // apareceria aqui.
     await context.setOffline(true);
     await page.goto('/pdv').catch(() => null);
+    await expect(page.getByRole('banner', { name: 'Trilho' })).toHaveCount(0);
     await expect(page.getByText('Dona da Loja Própria')).toHaveCount(0);
     await context.setOffline(false);
 });

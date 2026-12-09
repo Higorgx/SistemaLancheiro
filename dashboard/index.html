@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "08/12/2026 às 16:36",
+  "atualizado_em": "09/12/2026 às 14:00",
   "agora": {
     "titulo": "62 de 97 histórias feitas (64%), mais a H42 e a H59 parciais. Sem as fases que esperam você: 62 de 84 (74%).",
-    "resumo": "Duas frentes em paralelo. Fase 9 (operação com internet instável): as cinco histórias feitas, fechamento a seguir. Fase 14 (financeiro e relatórios), por outra sessão: H84 e H85 feitas. Cada conta recebe baixas parciais com o saldo que resta, recusa baixa acima do saldo e pode ser cancelada com motivo, sem perder o histórico. Agora: H86, despesas e fluxo de caixa."
+    "resumo": "Fase 9 fechada (operação com internet instável): trilho com conexão e vendas a sincronizar, limites sem internet, conflitos visíveis em Vendas, venda e comanda sem servidor e versão nova que espera a venda aberta. Revisão independente sem tabela nem teste com problema; suíte completa passando em 258 s. Fase 14 (financeiro) segue em paralelo por outra sessão. Agora: Fase 10, cardápio digital e delivery próprio."
   },
   "etapas": [
     {
@@ -51,7 +51,7 @@
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 8 fechadas; Fase 9 com as cinco histórias feitas, fechamento a seguir.",
+    "apoio": "Fases 0 a 9 fechadas; Fase 10 começando, uma história por commit. F14 em paralelo.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -407,6 +407,11 @@
         "nome": "H85 Baixa parcial e cancelamento com histórico",
         "estado": "feita",
         "detalhe": "Baixa guarda valor, data e saldo restante; acima do saldo é recusada; cancelamento com motivo mantém as baixas. Conta quitada não é cancelada (D-91)."
+      },
+      {
+        "nome": "Revisão independente da Fase 9",
+        "estado": "feita",
+        "detalhe": "Todo critério de aceite tem teste; nenhum teste enfraquecido; nenhuma tabela nova. Comanda local com conflito pela chave da tabela; teste da comanda local com estações; contagem de vendas a sincronizar com texto exato."
       }
     ]
   },
@@ -415,7 +420,7 @@
     "endereco": "http://localhost:8000",
     "usuario": "proprietario@lancheriadoze.test",
     "senha": "lancheiro123",
-    "relatorio": "docs/relatorios/fase-8.md",
+    "relatorio": "docs/relatorios/fase-9.md",
     "vazio_titulo": "",
     "vazio_texto": ""
   },
@@ -487,14 +492,14 @@
       "numero": 9,
       "nome": "Testes da operação com internet instável",
       "cobre": "RF-23",
-      "estado": "andamento",
-      "detalhe": ""
+      "estado": "feita",
+      "detalhe": "H59 a H63 (H59 parcial, C-013); revisão feita, tag fase-9"
     },
     {
       "numero": 10,
       "nome": "Cardápio digital e delivery próprio",
       "cobre": "RF-05, RF-15",
-      "estado": "pendente",
+      "estado": "andamento",
       "detalhe": ""
     },
     {
@@ -1018,6 +1023,10 @@
   ],
   "registro": [
     {
+      "quando": "09/12 14:00",
+      "o_que": "Fase 9 fechada: revisão independente, suíte completa (256 Rust, 90 de navegador, 258 s) e tag fase-9."
+    },
+    {
       "quando": "08/12 16:36",
       "o_que": "H85 feita: baixa parcial e cancelamento de conta, com histórico na tela Contas."
     },
@@ -1335,8 +1344,8 @@
     }
   ],
   "testes": {
-    "passando": 320,
-    "texto": "testes automáticos do sistema real passando (240 Rust, 80 de navegador) na última suíte completa scripts/suite.sh, em 218 s."
+    "passando": 346,
+    "texto": "testes automáticos do sistema real passando (256 Rust, 90 de navegador) na última suíte completa scripts/suite.sh, em 258 s."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }
