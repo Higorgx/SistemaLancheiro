@@ -71,11 +71,11 @@ Sistema SaaS self-service para lojas independentes configurarem operação, cana
 ## Perguntas em abertas
 | Id | Pergunta | Quem responde | Bloqueia o quê | Estado |
 |---|---|---|---|---|
-| Q-05 | Provedor de cobrança recorrente da assinatura | Usuário | Provedor da assinatura; Arquitetura | [H] Asaas ou similar; escolha final na arquitetura |
+| Q-05 | Provedor de cobrança recorrente da assinatura | Usuário | Provedor da assinatura; Arquitetura | [H] Asaas ou similar; escolha final na arquitetura. Pesquisa de 2026-12-09 recomenda Asaas (Parte 2 de docs/pesquisa-pagamentos-fiscal-hospedagem.md) |
 | Q-06 | Volume esperado | Usuário | Infraestrutura e capacidade | [H] Piloto com 1 a 5 lojas, até 300 pedidos/dia por loja e pico de 60 pedidos/hora; 500 lojas no primeiro ano |
-| Q-07 | Infraestrutura inicial | Usuário | Arquitetura | [H] Nuvem gerenciada no Brasil, PostgreSQL gerenciado e backup diário; fornecedor definido na arquitetura |
-| Q-03 | Qual provedor fiscal substituível será usado no piloto? | Usuário | Validação fiscal; Arquitetura | [H] API fiscal com sandbox e cobrança por uso; candidatos Focus NFe, Nuvem Fiscal, PlugNotas, NFE.io |
-| Q-04 | Provedor Pix e link de pagamento | Usuário | Validação de pagamentos; Arquitetura | [H] Mesmo provedor para Pix e link; candidatos Mercado Pago, Asaas e Efí; [D] dinheiro da venda nunca passa por conta da plataforma |
+| Q-07 | Infraestrutura inicial | Usuário | Arquitetura | [H] Nuvem gerenciada no Brasil, PostgreSQL gerenciado e backup diário; fornecedor definido na arquitetura. Pesquisa de 2026-12-09 recomenda Oracle Always Free no piloto e Magalu Cloud com lojas pagantes (Parte 5 de docs/pesquisa-pagamentos-fiscal-hospedagem.md) |
+| Q-03 | Qual provedor fiscal substituível será usado no piloto? | Usuário | Validação fiscal; Arquitetura | [H] API fiscal com sandbox e cobrança por uso; candidatos Focus NFe, Nuvem Fiscal, PlugNotas, NFE.io. Pesquisa de 2026-12-09 recomenda Focus NFe e, depois, emissor próprio (Parte 3 de docs/pesquisa-pagamentos-fiscal-hospedagem.md) |
+| Q-04 | Provedor Pix e link de pagamento | Usuário | Validação de pagamentos; Arquitetura | [H] Mesmo provedor para Pix e link; candidatos Mercado Pago, Asaas e Efí; [D] dinheiro da venda nunca passa por conta da plataforma. Pesquisa de 2026-12-09 recomenda Mercado Pago com OAuth (Parte 1 de docs/pesquisa-pagamentos-fiscal-hospedagem.md) |
 
 ## Histórico das rodadas
 | Data | Assuntos | O que mudou no entendimento |

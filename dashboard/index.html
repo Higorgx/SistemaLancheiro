@@ -12,7 +12,7 @@
   O que ainda não existe fica como "pendente" ou texto vazio. Nunca invente número.
 -->
 <script id="dados" type="application/json">{
-  "atualizado_em": "09/12/2026 às 19:51",
+  "atualizado_em": "09/12/2026 às 20:11",
   "agora": {
     "titulo": "83 de 98 histórias feitas (85%). Fases 0 a 11 e 14 fechadas; H103 (Bluetooth) esperando seu teste.",
     "resumo": "Decisões do agente listadas para você aprovar (docs/decisoes-para-aprovar.md, 25 marcadas para revisar primeiro). Pendências reescritas em ordem de prioridade, com passo a passo; a fila abaixo é a mesma lista. Próximo: histórias que não esperam você."
@@ -618,14 +618,14 @@
       "nome": "Pix e link de pagamento",
       "cobre": "RF-11",
       "estado": "adiada",
-      "detalhe": "Espera a conta de teste do provedor de Pix. É o modo 2 do Pix; o modo 1 (pela chave) entra na Fase 5."
+      "detalhe": "Recomendado: Mercado Pago com OAuth (pesquisa, Parte 1). Espera a aplicação de teste (PU-003). Assinatura do webhook já conferida em código. É o modo 2 do Pix; o modo 1 (pela chave) entra na Fase 5."
     },
     {
       "numero": 13,
       "nome": "Nota fiscal (NFC-e)",
       "cobre": "RF-14",
       "estado": "adiada",
-      "detalhe": "Espera a conta de teste do provedor fiscal e a conversa com o contador."
+      "detalhe": "Recomendado: Focus NFe, depois emissor próprio (pesquisa, Parte 3). Espera a loja piloto com certificado A1 e CSC, e a conversa com o contador."
     },
     {
       "numero": 14,
@@ -639,7 +639,7 @@
       "nome": "Administração da plataforma e assinatura",
       "cobre": "RF-22",
       "estado": "adiada",
-      "detalhe": "Espera a escolha do provedor de cobrança."
+      "detalhe": "Recomendado: Asaas, com NFS-e da mensalidade junto (pesquisa, Parte 2). Espera a conta sandbox (PU-004) e a empresa aberta."
     }
   ],
   "requisitos": [
@@ -1224,6 +1224,10 @@
   ],
   "registro": [
     {
+      "quando": "09/12 20:11",
+      "o_que": "Pesquisa de pagamentos, NFC-e, fiscal, contabilidade e hospedagem (docs/pesquisa-pagamentos-fiscal-hospedagem.md): Mercado Pago com OAuth, Asaas, Focus NFe, SLU no Simples, Oracle grátis no piloto. Plano P-01 a P-17. Conferência da assinatura do webhook do Mercado Pago com teste (preparação da H76)."
+    },
+    {
       "quando": "09/12 19:51",
       "o_que": "docs/decisoes-para-aprovar.md: uma linha por decisão [A], com o que muda se você discordar; 25 marcadas (dinheiro, permissão, dados pessoais, isolamento). Pendências reescritas por prioridade, com passo a passo, e espelhadas na fila."
     },
@@ -1638,6 +1642,12 @@
       "como": "Levar as perguntas da Parte 4E da pesquisa: regime, NFC-e do estado, certificado A1 (PU-005)."
     },
     {
+      "pedido": "Abrir a empresa antes da primeira loja pagante",
+      "estado": "pendente",
+      "trava": "Cobrar a assinatura e emitir a NFS-e. MEI não pode vender software.",
+      "como": "SLU no Simples em Araras, pela VRE da JUCESP: cerca de R$ 219, mais contador (pesquisa, Parte 4C, passo P-09, PU-026)."
+    },
+    {
       "pedido": "Abrir conta de teste na Focus NFe",
       "estado": "pendente",
       "trava": "A Fase 13 com provedor real. Até lá o sistema usa um provedor falso.",
@@ -1701,7 +1711,7 @@
       "pedido": "Decidir tempo real e hospedagem",
       "estado": "adiada",
       "trava": "A produção. O desenvolvimento usa Reverb local.",
-      "como": "Com a loja piloto, medir o RNF-14 e escolher (PU-013)."
+      "como": "Piloto na Oracle Always Free, de graça em São Paulo; com lojas pagantes, Magalu Cloud, cerca de R$ 225 por mês (pesquisa, Parte 5). Medir o RNF-14 no piloto (PU-013)."
     }
   ],
   "testes": {

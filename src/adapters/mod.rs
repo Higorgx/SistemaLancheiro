@@ -3,6 +3,7 @@
 //! Até as Fases 12 e 13 só existe o provedor falso, que não usa rede nem credencial.
 
 pub mod fiscal;
+pub mod mercado_pago;
 pub mod pagamentos;
 pub mod whatsapp;
 

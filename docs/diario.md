@@ -2,6 +2,11 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-09 — Pesquisa de fornecedores e preparação da Fase 12
+
+- Pesquisa de pagamentos, NFC-e, parecer fiscal e contábil, contabilidade e hospedagem em `docs/pesquisa-pagamentos-fiscal-hospedagem.md`, com plano de ação P-01 a P-17. Ligada a Q-03, Q-04, Q-05 e Q-07 (descoberta) e a PU-002 a PU-005. Achado que muda o produto: o Pix pela chave (D-23, modo 1) não atende RS, MT e GO, nem o CE a partir de 05/04/2027 (Parte 4B).
+- Preparação da H76, sem sandbox: `src/adapters/mercado_pago.rs` confere o `x-signature` do webhook do Mercado Pago (HMAC-SHA256 do manifesto `id;request-id;ts`, `data.id` em minúsculas, item ausente fora). A H76 continua a fazer: falta ligar a conferência à rota do webhook, e a Fase 12 segue adiada até o sandbox (P-02). Testes: unidade em `src/adapters/mercado_pago.rs` (4), com vetores gerados à parte pelo `hmac` do Python.
+
 ## 2026-12-08 — Fase 5
 
 - H36 abrir caixa: tabela `caixas` (RLS forçada, cruzamento) com um caixa aberto por aparelho na loja (índice parcial); `/caixa` na moldura Operação mostra o caixa deste aparelho ou abre com o valor inicial (`POST /caixas`, permissão `caixa_operar`, botão desativado sem internet); o trilho mostra "caixa XXXX" (`auth.caixa`); item Caixa no menu; evento de abertura pela fila é rejeitado (D-34). Testes: `tests/caixas.rs` (3), `e2e/caixa.spec.ts` (1), captura `caixa` em `e2e/telas.spec.ts`.
