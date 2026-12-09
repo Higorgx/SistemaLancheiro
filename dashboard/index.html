@@ -12,10 +12,10 @@
   O que ainda não existe fica como "pendente" ou texto vazio. Nunca invente número.
 -->
 <script id="dados" type="application/json">{
-  "atualizado_em": "09/12/2026 às 19:26",
+  "atualizado_em": "09/12/2026 às 19:51",
   "agora": {
     "titulo": "83 de 98 histórias feitas (85%). Fases 0 a 11 e 14 fechadas; H103 (Bluetooth) esperando seu teste.",
-    "resumo": "Impressão Bluetooth registrada: RF-06 CA5, H103 e D-68 (convive com o agente; Chrome 138+ no Android, Chrome ou Edge no computador; iPhone e iPad avisam). Próximo: suíte de navegador de volta a cerca de 2 minutos."
+    "resumo": "Decisões do agente listadas para você aprovar (docs/decisoes-para-aprovar.md, 25 marcadas para revisar primeiro). Pendências reescritas em ordem de prioridade, com passo a passo; a fila abaixo é a mesma lista. Próximo: histórias que não esperam você."
   },
   "etapas": [
     {
@@ -1224,6 +1224,14 @@
   ],
   "registro": [
     {
+      "quando": "09/12 19:51",
+      "o_que": "docs/decisoes-para-aprovar.md: uma linha por decisão [A], com o que muda se você discordar; 25 marcadas (dinheiro, permissão, dados pessoais, isolamento). Pendências reescritas por prioridade, com passo a passo, e espelhadas na fila."
+    },
+    {
+      "quando": "09/12 19:47",
+      "o_que": "Suíte de navegador de 260 para 205 s, sem tirar teste: lojas próprias criadas por requisição, arquivos em paralelo. Total 283 s; os 2 minutos esperam a máquina livre (PU-022)."
+    },
+    {
       "quando": "09/12 19:26",
       "o_que": "H103 registrada (RF-06 CA5, D-68); página de teste Bluetooth avisa no iPhone e no iPad, com teste de navegador."
     },
@@ -1594,63 +1602,111 @@
   ],
   "fila": [
     {
-      "pedido": "Criar conta de teste em um provedor de nota fiscal",
-      "estado": "adiada",
-      "trava": "A Fase 13 com provedor real. Até lá o sistema usa um provedor falso.",
-      "como": "Abrir conta de teste na Focus NFe, Nuvem Fiscal, PlugNotas ou NFE.io e passar a credencial."
-    },
-    {
-      "pedido": "Criar conta de teste em um provedor de Pix",
-      "estado": "adiada",
-      "trava": "A Fase 12 com provedor real. Até lá o sistema usa um provedor falso.",
-      "como": "Abrir conta de teste no Mercado Pago, Asaas ou Efí e passar a credencial."
-    },
-    {
-      "pedido": "Conseguir uma impressora térmica para teste",
+      "pedido": "Tornar privado o repositório do GitHub",
       "estado": "pendente",
-      "trava": "O teste real de impressão. A fila e o programa de impressão seguem com impressora simulada.",
-      "como": "Qualquer modelo ESC/POS de 58 ou 80 mm, USB ou rede."
+      "trava": "Nada no desenvolvimento. Público, qualquer pessoa lê o código e as decisões.",
+      "como": "GitHub, Settings, Danger Zone, Change visibility, Make private (PU-018)."
+    },
+    {
+      "pedido": "Fazer o teste manual do caixa e do cardápio",
+      "estado": "pendente",
+      "trava": "A confiança para a loja piloto.",
+      "como": "Abrir caixa, venda com adicional, Pix lendo o QR sem pagar, fechar caixa e pedido pelo cardápio no celular (PU-019)."
+    },
+    {
+      "pedido": "Revisar as decisões tomadas pelo agente",
+      "estado": "pendente",
+      "trava": "Nada agora; mudar depois custa mais.",
+      "como": "Ler docs/decisoes-para-aprovar.md, começando pelas 25 que mexem com dinheiro, permissão, dados pessoais ou isolamento (PU-020)."
+    },
+    {
+      "pedido": "Confirmar a impressão de teste na impressora Bluetooth",
+      "estado": "pendente",
+      "trava": "A impressora Bluetooth no PDV (H103 CA3 e CA4).",
+      "como": "Parear a impressora, abrir /impressoras/teste-bluetooth e dizer qual página de código saiu com acento (PU-021)."
+    },
+    {
+      "pedido": "Criar a aplicação de teste de Pix no Mercado Pago",
+      "estado": "pendente",
+      "trava": "A Fase 12 com provedor real. Pix pela chave não atende RS, MT, GO e, a partir de 05/04/2027, CE.",
+      "como": "Mercado Pago Developers, aplicação com OAuth, credenciais de teste no .env (PU-003)."
     },
     {
       "pedido": "Conversar com um contador",
       "estado": "pendente",
-      "trava": "A emissão de nota fiscal de verdade.",
-      "como": "Confirmar regime tributário, regras de NFC-e do estado e certificado A1."
+      "trava": "A nota fiscal de verdade e o formato do arquivo para o contador.",
+      "como": "Levar as perguntas da Parte 4E da pesquisa: regime, NFC-e do estado, certificado A1 (PU-005)."
     },
     {
-      "pedido": "Decidir a atualização em tempo real",
-      "estado": "adiada",
-      "trava": "Nada por enquanto. Em desenvolvimento usa a versão local.",
-      "como": "Decidir depois da Fase 0, com os números na mão."
+      "pedido": "Abrir conta de teste na Focus NFe",
+      "estado": "pendente",
+      "trava": "A Fase 13 com provedor real. Até lá o sistema usa um provedor falso.",
+      "como": "Pedir homologação, só com a loja piloto, token no .env (PU-002)."
     },
     {
-      "pedido": "Escolher o provedor de cobrança da assinatura",
-      "estado": "adiada",
-      "trava": "A Fase 15.",
-      "como": "Só precisa estar decidido antes da primeira loja pagar."
+      "pedido": "Abrir conta sandbox no Asaas para a assinatura",
+      "estado": "pendente",
+      "trava": "A Fase 15, antes da primeira loja pagar.",
+      "como": "sandbox.asaas.com, chave de API no .env (PU-004)."
     },
     {
-      "pedido": "Corrigir o acesso do papel lancheiro_dev no PostgreSQL da máquina",
+      "pedido": "Conseguir uma impressora térmica para teste",
+      "estado": "pendente",
+      "trava": "Só a prova física. A fila e o agente seguem com impressora simulada.",
+      "como": "Qualquer ESC/POS de 58 ou 80 mm, USB ou rede (PU-012)."
+    },
+    {
+      "pedido": "Fornecer um celular com número de teste para o WhatsApp",
+      "estado": "pendente",
+      "trava": "Só o teste real das H95 a H98.",
+      "como": "Ler o QR da tela WhatsApp com o celular de teste (PU-014)."
+    },
+    {
+      "pedido": "Liberar o e-mail de produção",
+      "estado": "andamento",
+      "trava": "Só o e-mail a outras pessoas. A conta do Resend em teste só entrega ao seu e-mail.",
+      "como": "Verificar um domínio no Resend ou usar o Gmail com senha de app (PU-015)."
+    },
+    {
+      "pedido": "Deixar a máquina livre durante a suíte",
+      "estado": "pendente",
+      "trava": "Só a meta de 2 minutos; hoje 283 s com a máquina carregada.",
+      "como": "Excluir o projeto e ~/.cargo do Bitdefender e parar os NestJS em --watch (PU-022)."
+    },
+    {
+      "pedido": "Decidir se o desconto no PDV entra",
+      "estado": "pendente",
+      "trava": "Nada. O PDV vende sem desconto.",
+      "como": "Dizer em qual fase, ou fora do MVP (PU-016)."
+    },
+    {
+      "pedido": "Decidir se a pasta laravel-rust-prova sai do Git",
+      "estado": "pendente",
+      "trava": "Nada.",
+      "como": "Responder “tira” ou “deixa” (PU-011)."
+    },
+    {
+      "pedido": "Corrigir o papel lancheiro_dev no PostgreSQL da máquina",
       "estado": "pendente",
       "trava": "Nada. O sistema usa um PostgreSQL próprio em container na porta 55432.",
-      "como": "Ver PU-010 em docs/pendencias-do-usuario.md."
+      "como": "Só se quiser o servidor da máquina (PU-010)."
     },
     {
-      "pedido": "Testar o WhatsApp por QR Code com um número real",
+      "pedido": "Testar o PDV sem internet num aparelho real",
       "estado": "pendente",
-      "trava": "Só o teste real da Fase 11. Os testes automáticos usam conexão simulada e serviço falso.",
-      "como": "Na Fase 11, fornecer um celular de teste; o agente não conecta número real sem isso (PU-014)."
+      "trava": "Nada. Validação de uso real da Fase 9.",
+      "como": "Safari e Firefox, atualização com fila pendente e venda sem internet (PU-007 a PU-009)."
     },
     {
-      "pedido": "Escolher um provedor de e-mail",
-      "estado": "andamento",
-      "trava": "Só o envio a clientes de verdade. Em desenvolvimento o e-mail vai para o log; o envio real liga com LANCHEIRO_EMAIL_REAL=sim e a conta do Resend em modo de teste só entrega ao seu Gmail.",
-      "como": "Verificar um domínio próprio no Resend antes da produção (PU-015)."
+      "pedido": "Decidir tempo real e hospedagem",
+      "estado": "adiada",
+      "trava": "A produção. O desenvolvimento usa Reverb local.",
+      "como": "Com a loja piloto, medir o RNF-14 e escolher (PU-013)."
     }
   ],
   "testes": {
-    "passando": 423,
-    "texto": "testes automáticos passando (309 Rust, 8 do serviço de WhatsApp, 106 de navegador) na suíte completa scripts/suite.sh de 09/12 às 19:23, em 293 s (navegador 242 s, a reduzir)."
+    "passando": 428,
+    "texto": "testes automáticos passando (313 Rust, 4 deles do adaptador do Mercado Pago da outra sessão, ainda sem commit; 8 do serviço de WhatsApp, 107 de navegador) na suíte completa scripts/suite.sh de 09/12 às 19:46, em 283 s (navegador 205 s)."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }</script>

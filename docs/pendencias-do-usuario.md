@@ -1,27 +1,180 @@
 # Pendências do usuário
 
-Atualizado em: 2026-12-07
+Atualizado em: 2026-12-09
 
-O que depende do usuário. O agente segue no que não depende destes itens.
+O que depende do usuário, em ordem de prioridade. O agente segue no que não depende destes itens. O painel (`dashboard/index.html`, "Esperando por você") mostra as mesmas pendências, na mesma ordem.
+
+Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adiada** (o usuário adiou).
 
 ## Pendências abertas
 
-| Id | Pendência | O que bloqueia | Estado |
-|---|---|---|---|
-| PU-002 | Definir provedor fiscal de produção (Q-03) e conta sandbox | Fase 13 com provedor real; o adaptador e o provedor falso seguem | Pendente |
-| PU-003 | Definir provedor Pix/link de produção (Q-04) e conta sandbox | Fase 12 com provedor real; o adaptador e o provedor falso seguem | Pendente |
-| PU-004 | Definir provedor de cobrança da assinatura (Q-05) | Fase 15 antes da primeira loja pagante | Pendente |
-| PU-005 | Validar obrigações fiscais reais com contador (Q-08) | Uso real da Fase 13 | Pendente |
-| PU-007 | Validar PWA offline no Safari e no Firefox | Não bloqueia; cobertura entre navegadores da Fase 9 | Pendente |
-| PU-008 | Validar troca de service worker em espera com fila vazia e com fila pendente em aparelho real | Não bloqueia; RNF-16 em uso real | Pendente |
-| PU-009 | Validar o PDV real com IndexedDB em aparelho de loja | Não bloqueia; validação operacional da Fase 9 | Pendente |
-| PU-010 | O papel `lancheiro_dev` com a senha informada não autenticou no PostgreSQL de 127.0.0.1:5432 desta máquina. O agente subiu um PostgreSQL 18 próprio em container (`lancheiro-pg`, porta 55432), com o mesmo papel e senha (D-11). Para usar o servidor da máquina, corrija o papel e troque as URLs no `.env` | Não bloqueia | Pendente |
-| PU-011 | A pasta `laravel-rust-prova/` está versionada desde o commit `728d901` ("a"), embora o combinado fosse mantê-la fora do Git. O agente não reescreve histórico; decida se ela deve sair do repositório em um commit novo | Não bloqueia | Pendente |
-| PU-012 | Impressora térmica física (58 mm USB e 80 mm rede) para a prova física do agente | Não bloqueia; o agente é testado com impressora simulada que grava ESC/POS em arquivo | Pendente |
-| PU-014 | Teste da conexão de WhatsApp por QR Code com número real (H95 a H98). Depende de um celular do usuário; o agente não conecta nenhum número real sem o usuário fornecer | Não bloqueia; os testes usam conexão simulada e serviço falso | Pendente |
-| PU-015 | Provedor real de e-mail (conta e credenciais) para o aviso aos proprietários quando a chave Pix ou as credenciais mudam (RN-16, H100). O agente não usa credencial que não foi fornecida | Não bloqueia; desenvolvimento grava o e-mail em log e os testes usam `mail::fake`. Transporte SMTP pronto (`MAIL_MAILER=smtp`, `src/email.rs`); Hotmail recusou em 2026-12-08 (535 5.7.139: a Microsoft desligou o login por senha no SMTP); falta uma senha de app do Gmail no `.env` e o teste com `cargo run -- email:teste <endereço>` | Parcial: em 2026-12-08 o usuário forneceu a chave do Resend (no `.env`, `MAIL_MAILER=resend`) e o teste chegou ao Gmail dele. Conta em modo de teste: remetente `onboarding@resend.dev` e só entrega ao e-mail do dono da conta. Para produção falta verificar um domínio próprio no Resend Desde 2026-12-08 o envio real só liga com `LANCHEIRO_EMAIL_REAL=sim` no `.env` (linha comentada); sem ela todo e-mail vai para o log, e destinatário de exemplo (domínio `.test`, `example.com`) nunca recebe. Os testes nunca enviam (`tests/integracao/servicos_externos.rs`). |
-| PU-016 | Desconto no PDV: a matriz de permissões (requisitos, RN-03) e os perfis (H22) têm limite de desconto, mas nenhuma história do plano aplica desconto na venda. Confirmar se o desconto entra e em qual fase; até lá, o agente não cria a funcionalidade (fora de RF com história) | Não bloqueia; o PDV vende sem desconto. A autorização na hora (C-008) entra na F7 com cancelamento, estorno e reabertura | Pendente |
-| PU-013 | Medição do RNF-14 (pedido na cozinha em menos de 1 s) em piloto, decisão da D-05 e hospedagem (Q-07) | Produção; desenvolvimento usa Reverb local | Adiada pelo usuário |
+### 1. PU-018 — Tornar privado o repositório do GitHub
+
+- **Estado:** pendente.
+- **O que você faz:** muda a visibilidade do repositório para privado.
+- **O que trava:** nada no desenvolvimento. Enquanto público, qualquer pessoa lê o código, as decisões e os dados de demonstração.
+- **Passo a passo:**
+  1. Abra o repositório no GitHub.
+  2. Vá em Settings, no fim da página, "Danger Zone".
+  3. Clique em "Change visibility", escolha "Make private" e confirme.
+
+### 2. PU-019 — Teste manual do caixa e do cardápio
+
+- **Estado:** pendente.
+- **O que você faz:** usa o sistema como um operador, uma vez, do começo ao fim.
+- **O que trava:** a confiança para a loja piloto. Os testes automáticos passam; falta o olho de quem vende.
+- **Passo a passo** (servidor em `http://localhost:8000`; no celular, `http://192.168.15.25:8000`, na mesma rede Wi-Fi):
+  1. Entre como `proprietario@lancheriadoze.test`, senha `lancheiro123`.
+  2. Em Caixa, abra o caixa com um troco inicial.
+  3. No PDV, venda um lanche com adicional e receba em dinheiro, com troco.
+  4. Faça outra venda em Pix. Leia o QR Code com o app do banco, confira o nome e o valor, e **não pague**. Use "Confirmar depois".
+  5. Feche o caixa. Confira a diferença e o Pix não confirmado em destaque.
+  6. Em Cardápio digital, copie o link da loja. No celular, abra o link (troque `localhost` pelo IP acima) e faça um pedido.
+  7. Anote o que estranhou e mande ao agente.
+
+### 3. PU-020 — Revisar as decisões tomadas pelo agente
+
+- **Estado:** pendente.
+- **O que você faz:** lê `docs/decisoes-para-aprovar.md` e aprova ou muda cada decisão.
+- **O que trava:** nada agora. Mudar depois custa mais, principalmente nas que mexem com dinheiro, permissão, dados pessoais ou isolamento entre lojas.
+- **Passo a passo:**
+  1. Leia primeiro as 25 da seção "Revise primeiro".
+  2. Responda "aprovo D-xx" ou "mudo D-xx para …".
+  3. O agente passa as aprovadas a [D] e transforma as mudanças em história com teste.
+
+### 4. PU-021 — Confirmar a impressão de teste na impressora Bluetooth
+
+- **Estado:** pendente.
+- **O que você faz:** imprime o cupom de teste numa impressora Bluetooth real e diz qual página de código saiu com acento.
+- **O que trava:** a H103 CA3 e CA4 (impressora "Bluetooth deste aparelho" no PDV).
+- **Passo a passo:**
+  1. Pareie a impressora com o celular Android (ou o computador), pelas configurações de Bluetooth do aparelho.
+  2. O navegador só libera o Bluetooth em HTTPS ou `localhost`. No computador, use `http://localhost:8000`. No Android, abra `chrome://flags`, procure "Insecure origins treated as secure", inclua `http://192.168.15.25:8000`, ative e reinicie o Chrome.
+  3. Entre como Proprietário e abra `/impressoras/teste-bluetooth`.
+  4. Conecte pela serial (Bluetooth clássico) ou pelo BLE e imprima nas três páginas de código.
+  5. Diga ao agente: qual conexão funcionou, qual página saiu com acento certo, se o QR Code e o corte saíram.
+
+### 5. PU-003 — Conta de teste de Pix (Fase 12)
+
+- **Estado:** pendente.
+- **O que você faz:** cria a aplicação de teste no Mercado Pago (recomendação da P-02 em `docs/pesquisa-pagamentos-fiscal-hospedagem.md`).
+- **O que trava:** a Fase 12 com provedor real. O adaptador e o provedor falso seguem. Atenção: o Pix pela chave (D-23) não atende RS, MT e GO, nem o CE a partir de 05/04/2027; nesses estados a loja precisa do Pix integrado.
+- **Passo a passo:**
+  1. Entre em mercadopago.com.br/developers com a sua conta.
+  2. Em "Suas integrações", crie uma aplicação (pagamentos online, Checkout API) com OAuth.
+  3. Gere as credenciais de teste e as contas de teste (vendedor e comprador).
+  4. Grave as credenciais no `.env` (nunca no Git) e avise o agente.
+
+### 6. PU-005 — Conversa com o contador
+
+- **Estado:** pendente.
+- **O que você faz:** leva ao contador as perguntas da Parte 4E de `docs/pesquisa-pagamentos-fiscal-hospedagem.md`.
+- **O que trava:** o uso real da Fase 13 (NFC-e) e o formato do arquivo para o contador (o CSV atual é genérico).
+- **Passo a passo:**
+  1. Imprima ou envie a Parte 4E ao contador.
+  2. Confirme o regime da loja piloto (MEI ou Simples), as regras de NFC-e do estado e o certificado A1.
+  3. Pergunte em que formato ele quer receber vendas e caixa.
+  4. Mande as respostas ao agente.
+
+### 7. PU-002 — Conta de teste no provedor fiscal (Fase 13)
+
+- **Estado:** pendente.
+- **O que você faz:** abre conta de teste na Focus NFe (recomendação da P-11 da pesquisa).
+- **O que trava:** a Fase 13 com provedor real. O adaptador e o provedor falso seguem.
+- **Passo a passo:**
+  1. Cadastre-se em focusnfe.com.br e peça o ambiente de homologação.
+  2. Abra a conta só com a loja piloto.
+  3. Grave o token de homologação no `.env` e avise o agente.
+
+### 8. PU-004 — Provedor de cobrança da assinatura (Fase 15)
+
+- **Estado:** pendente.
+- **O que você faz:** abre conta sandbox no Asaas (recomendação da P-03 da pesquisa).
+- **O que trava:** a Fase 15, antes da primeira loja pagar.
+- **Passo a passo:**
+  1. Crie a conta em sandbox.asaas.com.
+  2. Gere a chave de API em Integrações.
+  3. Grave no `.env` e avise o agente.
+
+### 9. PU-012 — Impressora térmica para teste
+
+- **Estado:** pendente.
+- **O que você faz:** consegue uma impressora ESC/POS de 58 ou 80 mm, USB ou rede.
+- **O que trava:** só a prova física do agente de impressão. A fila e o agente são testados com impressora simulada.
+- **Passo a passo:**
+  1. Ligue a impressora no computador (USB) ou na rede.
+  2. Rode o agente (`cargo run --example agente_impressao`) com o código de pareamento da tela Impressoras.
+  3. Imprima uma comanda e diga ao agente o resultado.
+
+### 10. PU-014 — Celular com número de teste para o WhatsApp
+
+- **Estado:** pendente.
+- **O que você faz:** fornece um celular com um número que pode ser usado em teste.
+- **O que trava:** só o teste real das H95 a H98. Os testes automáticos usam conexão simulada.
+- **Passo a passo:**
+  1. Em WhatsApp, no sistema, escolha a conexão por QR Code.
+  2. Leia o QR com o celular de teste (WhatsApp, Aparelhos conectados).
+  3. Mande uma mensagem para o número e faça um pedido pelo cardápio.
+
+### 11. PU-015 — E-mail de produção
+
+- **Estado:** parcial. A chave do Resend fica no `.env`, fora do Git (decisão de 2026-12-09). A conta está em modo de teste: só entrega ao seu e-mail. O envio real só liga com `LANCHEIRO_EMAIL_REAL=sim`.
+- **O que você faz:** escolhe entre verificar um domínio no Resend ou usar o Gmail com senha de app. O Hotmail não serve (a Microsoft desligou o login por senha no SMTP).
+- **O que trava:** só o e-mail a outras pessoas (aviso aos proprietários, RN-16).
+- **Passo a passo:**
+  1. Resend: em Domains, adicione o domínio e crie os registros DNS indicados.
+  2. Ou Gmail: ative a verificação em duas etapas e crie uma senha de app.
+  3. Grave no `.env` e teste com `cargo run -- email:teste <endereço>`.
+
+### 12. PU-022 — Máquina livre durante a suíte
+
+- **Estado:** pendente.
+- **O que você faz:** reduz a carga da máquina enquanto a suíte roda.
+- **O que trava:** só a meta de cerca de 2 minutos. Hoje a suíte leva 283 s, com a máquina em carga 33 a 46 (`docs/relatorios/tempo-da-suite.md`).
+- **Passo a passo:**
+  1. No Bitdefender, exclua da varredura a pasta do projeto e `~/.cargo`.
+  2. Pare os servidores NestJS em `--watch` que não estiver usando.
+  3. Avise o agente para medir de novo.
+
+### 13. PU-016 — Desconto no PDV
+
+- **Estado:** pendente.
+- **O que você faz:** decide se o desconto na venda entra e em qual fase.
+- **O que trava:** nada. Os perfis já têm limite de desconto, mas o PDV vende sem desconto.
+- **Passo a passo:** responda "desconto entra na fase X" ou "desconto fica fora do MVP".
+
+### 14. PU-011 — Pasta `laravel-rust-prova/` no Git
+
+- **Estado:** pendente.
+- **O que você faz:** decide se a pasta sai do repositório.
+- **O que trava:** nada. Ela está versionada desde o commit `728d901`, embora o combinado fosse mantê-la fora.
+- **Passo a passo:** responda "tira" (o agente remove num commit novo, sem reescrever histórico) ou "deixa".
+
+### 15. PU-010 — Papel `lancheiro_dev` no PostgreSQL da máquina
+
+- **Estado:** pendente.
+- **O que você faz:** nada, se o PostgreSQL em container serve.
+- **O que trava:** nada. O sistema usa o container `lancheiro-pg`, porta 55432 (D-11).
+- **Passo a passo** (só se quiser o servidor da máquina):
+  1. Corrija a senha do papel: `ALTER ROLE lancheiro_dev PASSWORD '…';`.
+  2. Troque as URLs do banco no `.env` para a porta 5432.
+
+### 16. PU-007, PU-008 e PU-009 — Sem internet em aparelho real
+
+- **Estado:** pendente.
+- **O que você faz:** testa o PDV sem internet num aparelho da loja.
+- **O que trava:** nada. Validação de uso real da Fase 9.
+- **Passo a passo:**
+  1. PU-007: abra o PDV no Safari e no Firefox, desligue a internet e recarregue a página.
+  2. PU-008: com uma versão nova publicada, confira o aviso de atualização com a fila vazia e com venda pendente.
+  3. PU-009: venda sem internet no aparelho da loja, religue e confira a sincronização.
+
+### 17. PU-013 — Tempo real em produção e hospedagem
+
+- **Estado:** adiada pelo usuário.
+- **O que você faz:** decide a D-05 (tempo real) e a hospedagem (Q-07).
+- **O que trava:** a produção. O desenvolvimento usa Reverb local.
+- **Passo a passo:** com a loja piloto rodando, medir o RNF-14 (pedido na cozinha em menos de 1 s) e escolher pela Parte 5 da pesquisa.
 
 ## Pendências fechadas
 
@@ -29,11 +182,13 @@ O que depende do usuário. O agente segue no que não depende destes itens.
 |---|---|---|
 | PU-001 | Skills frontend-design e web-design-guidelines | Instaladas em 2026-12-07 em `.claude/skills/` e `.github/skills/` |
 | PU-006 | D-07: prova offline com service worker | Resolvida em 2026-12-07: recarga offline 3/3 e atualização adiada 3/3 (`docs/provas/service-worker.md`) |
-| PU-017 | Biblioteca para desenhar o QR Code do Pix (H101) | Resolvida em 2026-12-08: o usuário instalou `uqr` 0.1.3 com TLS ligado; o agente instalou no projeto `uqr` e `jsqr` 1.4.0 (desenvolvimento) com TLS ligado (D-38) |
+| PU-017 | Biblioteca para desenhar o QR Code do Pix (H101) | Resolvida em 2026-12-08: `uqr` e `jsqr` instalados com TLS ligado (D-38) |
+| PU-023 | Chave do Resend | 2026-12-09: o usuário mantém a chave. Fica só no `.env`, nunca no Git |
+| PU-024 | Senhas digitadas na conversa | 2026-12-09: o usuário decidiu não trocar |
+| PU-025 | Impressora Bluetooth do aparelho | 2026-12-09: o usuário aprovou a exceção; registrada no RF-06 CA5, D-68 e H103 |
 
 ## Itens adiados por decisão do usuário
 
 - Integrações reais de NFC-e (Fase 13), Pix e link (Fase 12) e cobrança da assinatura (Fase 15): o agente implementa a interface do adaptador e um provedor falso para os testes.
-- Impressora física: agente, fila e os dois caminhos de entrega, testados com impressora simulada.
 - Medição do RNF-14 em piloto, decisão da D-05 e hospedagem.
 - Homologação de iFood e apps externos (INT-04): fora do MVP.
