@@ -36,6 +36,7 @@ pub mod entregas;
 pub mod estacoes;
 pub mod estacoes_das_categorias;
 pub mod exportacoes_de_cliente;
+pub mod exportacoes_do_periodo;
 pub mod faixas_de_distancia;
 pub mod fechamentos_de_caixa;
 pub mod fichas_tecnicas;

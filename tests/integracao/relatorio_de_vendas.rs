@@ -259,6 +259,13 @@ async fn cmv_e_margem_so_com_liberacao(app: Application) -> laravel::Result<()> 
     assert!(pagina.prop("margem_liberada_ao_gerente").is_none());
 
     sem_margem(&app.get(rota).with_cookies_from(&vendedor).await.assert_inertia());
+    let contadora = entrar_como_contadora(&app, loja).await?;
+    sem_margem(&app.get(rota).with_cookies_from(&contadora).await.assert_inertia());
+    Ok(())
+}
+
+/// Contadora vinculada à loja pelo perfil padrão "contador" (o seeder não cria uma).
+async fn entrar_como_contadora(app: &Application, loja: i64) -> laravel::Result<TestResponse> {
     let contadora = comum::criar_usuario_com_senha("Carla Contadora", "contadora@lancheriadoze.test").await?;
     let contadora_id = contadora.id as i64;
     em_loja(loja, async |tx| {
@@ -271,13 +278,118 @@ async fn cmv_e_margem_so_com_liberacao(app: Application) -> laravel::Result<()> 
         .await
     })
     .await?;
-    let contadora = app
+    Ok(app
         .post("/login")
         .form([
             ("email", "contadora@lancheriadoze.test"),
             ("password", "senha-forte-123"),
         ])
+        .await)
+}
+
+// H90 (RF-21): a Contadora baixa vendas, caixa e contas do período em CSV e vê o estoque (saldo,
+// mínimo e movimentos); quem não pode recebe 403 sem nenhum dado.
+#[laravel::test]
+async fn contadora_exporta_csv_e_ve_estoque(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let loja = loja_do_ze().await?;
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    let preco = vender(&app, &vendedor, loja, "A1B2", &[(2, json!({ "forma": "dinheiro" }))]).await?;
+    let lata = em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO contas (tenant_id, tipo, origem, valor_centavos, vencimento, grupo, parcela, parcelas,
+                                 usuario_id, created_at, updated_at)
+             SELECT {loja}, 'pagar', 'Aluguel; sala 2', 150000, '2026-12-08', gen_random_uuid(), 1, 1, id, now(), now()
+             FROM users WHERE email = 'proprietario@lancheriadoze.test'"
+        )
+        .insert()
+        .await?;
+        db::query!(
+            tx,
+            "INSERT INTO insumos (tenant_id, nome, unidade, custo_medio_centavos, saldo, minimo, created_at, updated_at)
+             VALUES ({loja}, 'Lata', 'un', 150, 3, 10, now(), now()) RETURNING id"
+        )
+        .scalar::<i64>()
+        .await
+    })
+    .await?
+    .unwrap();
+    let contadora = entrar_como_contadora(&app, loja).await?;
+    let periodo = "?de=2026-12-08&ate=2026-12-08";
+
+    // CA1.
+    let vendas = app
+        .get(&format!("/relatorios/exportacoes/vendas{periodo}"))
+        .with_cookies_from(&contadora)
         .await;
-    sem_margem(&app.get(rota).with_cookies_from(&contadora).await.assert_inertia());
+    vendas.assert_ok().assert_download("vendas-2026-12-08-a-2026-12-08.csv");
+    let texto = vendas.text();
+    let linhas: Vec<&str> = texto.trim_start_matches('\u{feff}').lines().collect();
+    assert_eq!(linhas[0], "numero;data;canal;situacao;total");
+    assert_eq!(linhas.len(), 2);
+    let total = 2 * preco;
+    assert!(
+        linhas[1].starts_with("A1B2-0001;2026-12-08 20:00;balcao;")
+            && linhas[1].ends_with(&format!(";{},{:02}", total / 100, total % 100)),
+        "{}",
+        linhas[1]
+    );
+    let contas = app
+        .get(&format!("/relatorios/exportacoes/contas{periodo}"))
+        .with_cookies_from(&contadora)
+        .await;
+    contas.assert_ok();
+    assert!(
+        contas
+            .text()
+            .contains(";pagar;\"Aluguel; sala 2\";1/1;2026-12-08;1500,00;aberta")
+    );
+    let caixa = app
+        .get(&format!("/relatorios/exportacoes/caixa{periodo}"))
+        .with_cookies_from(&contadora)
+        .await;
+    caixa.assert_ok();
+    assert!(caixa.text().contains("caixa;aparelho;operador"));
+    app.get("/relatorios/vendas")
+        .with_cookies_from(&contadora)
+        .await
+        .assert_inertia()
+        .has_count("exportar", 3);
+
+    // CA2.
+    app.get("/insumos")
+        .with_cookies_from(&contadora)
+        .await
+        .assert_inertia()
+        .equals("insumos.0.saldo_milesimos", 3000)
+        .equals("insumos.0.minimo_milesimos", 10000)
+        .equals("abaixo_do_minimo.0", lata);
+    let insumo = app
+        .get(&format!("/insumos/{lata}"))
+        .with_cookies_from(&contadora)
+        .await
+        .assert_inertia();
+    insumo.equals("insumo.nome", "Lata");
+    assert!(insumo.prop("movimentos").is_some_and(Value::is_array));
+
+    // CA3: o Vendedor não exporta; tipo desconhecido não existe.
+    for tipo in ["vendas", "caixa", "contas"] {
+        let recusa = app
+            .get(&format!("/relatorios/exportacoes/{tipo}{periodo}"))
+            .with_cookies_from(&vendedor)
+            .await;
+        recusa.assert_forbidden();
+        assert!(!recusa.text().contains("A1B2-0001") && !recusa.text().contains("Aluguel"));
+    }
+    app.get("/relatorios/vendas")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .has_count("exportar", 0);
+    app.get(&format!("/relatorios/exportacoes/clientes{periodo}"))
+        .with_cookies_from(&contadora)
+        .await
+        .assert_not_found();
     Ok(())
 }

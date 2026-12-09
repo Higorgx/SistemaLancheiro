@@ -45,6 +45,17 @@ pub async fn index(usuario: Authenticated<User>, Query(periodo): Query<Periodo>)
     let proprietario = perfil
         .as_ref()
         .is_some_and(|perfil| perfil.chave.as_deref() == Some("proprietario"));
+    // Exportações em CSV que o usuário pode baixar (H90).
+    let permissoes = perfil.as_ref().map(|perfil| perfil.permissoes()).unwrap_or_default();
+    let exportar: Vec<&str> = if permissoes.contains(&Permissao::RelatoriosExportar) {
+        let contas = permissoes.contains(&Permissao::FinanceiroVer);
+        ["vendas", "caixa", "contas"]
+            .into_iter()
+            .filter(|tipo| contas || *tipo != "contas")
+            .collect()
+    } else {
+        Vec::new()
+    };
     // Sem "ver todas", o filtro prende no próprio usuário; com, fica nulo e não filtra.
     let so_de = (!todas).then_some(usuario_id);
     let (de, ate, canais, formas, margem, liberada) = em_loja(loja, async |tx| {
@@ -122,6 +133,7 @@ pub async fn index(usuario: Authenticated<User>, Query(periodo): Query<Periodo>)
         "so_as_minhas": !todas,
         "canais": canais,
         "formas": formas,
+        "exportar": exportar,
     });
     // Sem direito, a chave nem existe nas props (H89 CA2).
     if let Some(margem) = margem {

@@ -12,10 +12,10 @@
   O que ainda não existe fica como "pendente" ou texto vazio. Nunca invente número.
 -->
 <script id="dados" type="application/json">{
-  "atualizado_em": "09/12/2026 às 22:00",
+  "atualizado_em": "09/12/2026 às 22:40",
   "agora": {
-    "titulo": "82 de 97 histórias feitas (85%), mais a H42 e a H59 parciais. Sem as fases que esperam você: 82 de 84 (98%).",
-    "resumo": "F10 e F11 com todas as histórias (falta o fechamento com navegador e suíte). F14: contas, despesas, fluxo, relatórios de vendas e caixa, e CMV e margem (Proprietário vê; Gerente só com liberação auditada; Contador e Vendedor nunca, nem nas props). Agora: H90, exportação para o contador e estoque."
+    "titulo": "83 de 97 histórias feitas (86%), mais a H42 e a H59 parciais. Sem as fases que esperam você: todas as histórias feitas.",
+    "resumo": "F14 com todas as histórias: contas, despesas, fluxo, relatórios de vendas e caixa, CMV e margem, e exportação CSV para o contador. Falta fechar F10, F11 e F14: testes de navegador em lote, suíte completa (rodo só com o seu ok), revisão independente e relatórios das fases."
   },
   "etapas": [
     {
@@ -50,7 +50,7 @@
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 9 fechadas; F10 e F11 com todas as histórias feitas, falta o fechamento; F14 com H84 a H89 feitas.",
+    "apoio": "Fases 0 a 9 fechadas; F10, F11 e F14 com todas as histórias feitas, falta o fechamento.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -506,6 +506,11 @@
         "nome": "H89 CMV e margem só com liberação",
         "estado": "feita",
         "detalhe": "Custo do insumo gravado no movimento de estoque; CMV e margem no relatório de vendas; liberação ao Gerente pelo Proprietário com auditoria; sem a chave nas props para quem não pode."
+      },
+      {
+        "nome": "H90 Exportação para o contador e estoque",
+        "estado": "feita",
+        "detalhe": "CSV de vendas, fechamentos de caixa e contas do período (separador ; e vírgula decimal, proteção contra fórmula); contas pedem financeiro_ver; Contador vê saldo, mínimo e movimentos do estoque; quem não pode recebe 403 sem dado."
       }
     ]
   },
@@ -622,7 +627,7 @@
       "nome": "Financeiro e relatórios",
       "cobre": "RF-20, RF-21",
       "estado": "andamento",
-      "detalhe": "H84 a H89 feitas; falta a H90"
+      "detalhe": "H84 a H90 feitas; falta o fechamento da fase"
     },
     {
       "numero": 15,
@@ -1116,6 +1121,10 @@
     }
   ],
   "registro": [
+    {
+      "quando": "09/12 22:40",
+      "o_que": "H90 feita: exportação CSV para o contador. F14 com todas as histórias."
+    },
     {
       "quando": "09/12 22:00",
       "o_que": "H89 feita: CMV e margem com liberação do Proprietário."

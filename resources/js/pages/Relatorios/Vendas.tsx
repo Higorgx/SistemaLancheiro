@@ -25,6 +25,8 @@ interface Props {
     margem?: { receita_centavos: number; cmv_centavos: number; margem_centavos: number };
     /** Só vem para o Proprietário. */
     margem_liberada_ao_gerente?: boolean;
+    /** Exportações em CSV que o usuário pode baixar (H90). */
+    exportar: ('vendas' | 'caixa' | 'contas')[];
 }
 
 export const CANAIS: Record<string, string> = {
@@ -50,6 +52,7 @@ export default function RelatorioDeVendas({
     formas,
     margem,
     margem_liberada_ao_gerente,
+    exportar,
 }: Props) {
     return (
         <>
@@ -60,6 +63,22 @@ export default function RelatorioDeVendas({
             />
             <div className="flex flex-col gap-8">
                 <FiltroDePeriodo rota="/relatorios/vendas" periodo={periodo} />
+
+                {exportar.length > 0 && (
+                    <nav aria-label="Exportar para o contador" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <span className="font-semibold">Exportar em CSV:</span>
+                        {exportar.map((tipo) => (
+                            <a
+                                key={tipo}
+                                href={`/relatorios/exportacoes/${tipo}?de=${periodo.de}&ate=${periodo.ate}`}
+                                download
+                                className="underline underline-offset-4"
+                            >
+                                {{ vendas: 'Vendas', caixa: 'Fechamentos de caixa', contas: 'Contas' }[tipo]}
+                            </a>
+                        ))}
+                    </nav>
+                )}
 
                 <section aria-labelledby="canais" className="flex flex-col gap-3">
                     <h2 id="canais" className="placa text-secao">
