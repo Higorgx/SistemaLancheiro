@@ -13,6 +13,7 @@ import {
     Contact,
     Landmark,
     ChevronDown,
+    ChartColumn,
     ChartLine,
     LayoutDashboard,
     Inbox,
@@ -211,6 +212,13 @@ const ITENS: Item[] = [
         icone: ChartLine,
         grupo: 'Financeiro',
         permissao: 'financeiro_ver',
+    },
+    {
+        href: '/relatorios/vendas',
+        rotulo: 'Vendas por canal',
+        icone: ChartColumn,
+        grupo: 'Relatórios',
+        permissao: 'relatorios_ver',
     },
     {
         href: '/usuarios',

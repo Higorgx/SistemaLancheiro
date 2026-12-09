@@ -1,5 +1,7 @@
-import { Head, router, useForm } from '@inertiajs/react';
-import { useId, useState, type FormEvent } from 'react';
+import { Head, useForm } from '@inertiajs/react';
+import { useId, type FormEvent } from 'react';
+
+import { FiltroDePeriodo } from '@/components/filtro-de-periodo';
 
 import { Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Vazio } from '@/components/ui';
 import { dia, reais } from '@/formatos';
@@ -88,22 +90,12 @@ function NovaDespesa({ categorias }: { categorias: string[] }) {
 
 /** Fluxo de caixa por período (H86, RF-20 CA4): entradas das vendas e contas, saídas das contas e despesas. */
 export default function FluxoDeCaixa({ periodo, dias, totais, despesas, categorias, pode_lancar }: Props) {
-    const [de, setDe] = useState(periodo.de);
-    const [ate, setAte] = useState(periodo.ate);
-    const filtrar = (evento: FormEvent) => {
-        evento.preventDefault();
-        router.get('/fluxo-de-caixa', { de, ate }, { preserveScroll: true });
-    };
     return (
         <>
             <Head title="Fluxo de caixa" />
             <CabecalhoPagina titulo="Fluxo de caixa" apoio="O que entrou e saiu por dia, no período escolhido." />
             <div className="flex flex-col gap-8">
-                <form onSubmit={filtrar} className="flex flex-wrap items-end gap-3">
-                    <Campo rotulo="De" type="date" value={de} onChange={(evento) => setDe(evento.target.value)} />
-                    <Campo rotulo="Até" type="date" value={ate} onChange={(evento) => setAte(evento.target.value)} />
-                    <Botao type="submit">Ver período</Botao>
-                </form>
+                <FiltroDePeriodo rota="/fluxo-de-caixa" periodo={periodo} />
 
                 <dl className="grid max-w-2xl grid-cols-3 gap-4">
                     {[

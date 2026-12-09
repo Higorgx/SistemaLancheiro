@@ -13,8 +13,8 @@ use crate::http::handlers::{
     impressoras, insumos, inventarios, itens_do_combo, lancamentos, lojas, lojas_ativas, mensagens_do_whatsapp, mesas,
     modelos_aplicados, novas_tentativas_de_impressao, ordem_das_categorias, pagamentos_da_mesa, painel, pdv,
     pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos, perdas, perfis, pontos_de_impressao, produtos,
-    reenvios_de_convite, regra_de_estoque, reimpressoes, respostas_do_whatsapp, seguranca, separacao_por_estacao,
-    sessions, sync_catalogo, sync_eventos, taxas_por_bairro, usuarios, vendas,
+    reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_vendas, respostas_do_whatsapp, seguranca,
+    separacao_por_estacao, sessions, sync_catalogo, sync_eventos, taxas_por_bairro, usuarios, vendas,
 };
 use crate::http::middleware::exigir_loja;
 
@@ -160,6 +160,7 @@ pub fn routes(route: &mut Router) {
             route.post("/compras", compras::store);
             route.get("/contas", contas::index);
             route.get("/fluxo-de-caixa", fluxos_de_caixa::index);
+            route.get("/relatorios/vendas", relatorio_de_vendas::index);
             route.post("/despesas", despesas::store);
             route.post("/contas", contas::store);
             route.post("/contas/{conta}/baixas", baixas_de_conta::store);

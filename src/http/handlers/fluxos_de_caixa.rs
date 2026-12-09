@@ -11,16 +11,8 @@ use serde_json::json;
 use crate::acesso::{exigir, loja_ativa, perfil_na_loja};
 use crate::models::User;
 use crate::permissoes::Permissao;
+use crate::relatorios::{Periodo, resolver};
 use crate::tenant::em_loja;
-
-/// Período mais longo de uma consulta, para a tela não crescer sem fim.
-pub const DIAS_NO_PERIODO: i32 = 366;
-
-#[laravel::query]
-pub struct Periodo {
-    de: Option<String>,
-    ate: Option<String>,
-}
 
 #[derive(Debug, Serialize, db::FromRow)]
 pub struct Dia {
@@ -46,21 +38,8 @@ pub async fn index(usuario: Authenticated<User>, Query(periodo): Query<Periodo>)
     let pode_lancar = perfil_na_loja(loja, usuario.id as i64)
         .await?
         .is_some_and(|perfil| perfil.permissoes().contains(&Permissao::FinanceiroLancar));
-    let data =
-        |texto: Option<String>| texto.filter(|texto| laravel::time::civil::Date::strptime("%Y-%m-%d", texto).is_ok());
-    let (de, ate) = (data(periodo.de), data(periodo.ate));
     let (de, ate, dias, despesas, categorias) = em_loja(loja, async |tx| {
-        let (de, ate) = db::query!(
-            tx,
-            "WITH hoje AS (SELECT (now() AT TIME ZONE 'America/Sao_Paulo')::date AS dia),
-                  inicio AS (SELECT coalesce({de}::date, date_trunc('month', hoje.dia)::date) AS dia FROM hoje)
-             SELECT inicio.dia::text,
-                    least(greatest(coalesce({ate}::date, hoje.dia), inicio.dia), inicio.dia + {DIAS_NO_PERIODO})::text
-             FROM hoje, inicio"
-        )
-        .select_as::<(String, String)>()
-        .await?
-        .remove(0);
+        let (de, ate) = resolver(tx, &periodo).await?;
         let dias = db::query!(
             tx,
             "WITH vendas AS (

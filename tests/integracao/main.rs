@@ -56,6 +56,7 @@ mod pix_pela_chave;
 mod produtos;
 mod projeto;
 mod reimpressao;
+mod relatorio_de_vendas;
 mod segundo_fator;
 mod servicos_externos;
 mod sincronizacao;

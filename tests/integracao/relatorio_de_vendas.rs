@@ -1,0 +1,192 @@
+// H87: relatório de vendas por canal e forma de pagamento (RF-21 CA1, RNF-09), com canceladas e
+// devoluções por canal; o Vendedor vê só as próprias vendas.
+
+use app::correcoes::{Acao, Devolvido, Pedido, corrigir};
+use app::seeders::SENHA_DEMONSTRACAO;
+use app::tenant::{em_loja, na_plataforma};
+use laravel::db;
+use laravel::testing::TestResponse;
+use laravel::testing::prelude::*;
+use serde_json::{Value, json};
+
+async fn entrar(app: &Application, email: &str) -> TestResponse {
+    app.post("/login")
+        .form([("email", email), ("password", SENHA_DEMONSTRACAO)])
+        .await
+}
+
+async fn id_de(sql_email: &str) -> laravel::Result<i64> {
+    let email = sql_email.to_string();
+    Ok(na_plataforma(async |tx| {
+        db::query!(tx, "SELECT id FROM users WHERE email = {email}")
+            .scalar::<i64>()
+            .await
+    })
+    .await?
+    .unwrap())
+}
+
+/// Abre o caixa no aparelho e registra vendas de refrigerante (quantidade, pagamento) no dia 08/12.
+async fn vender(
+    app: &Application,
+    sessao: &TestResponse,
+    loja: i64,
+    aparelho: &str,
+    vendas: &[(i64, Value)],
+) -> laravel::Result<i64> {
+    app.post("/caixas")
+        .with_cookies_from(sessao)
+        .json(&json!({ "aparelho": aparelho, "valor_inicial_centavos": 10000 }))
+        .await
+        .assert_redirect();
+    let catalogo = app.get("/sync/catalogo").with_cookies_from(sessao).await.json();
+    let refri = catalogo["produtos"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|produto| produto["nome"] == "Refrigerante lata")
+        .unwrap()
+        .clone();
+    let preco = refri["preco_centavos"].as_i64().unwrap();
+    let mut eventos = Vec::new();
+    for (numero, (quantidade, parte)) in vendas.iter().enumerate() {
+        let numero = numero as i64 + 1;
+        let venda = format!("0195f4a0-{aparelho}-7000-8000-0000008700{numero:02}");
+        let total = quantidade * preco;
+        let mut parte = parte.clone();
+        parte["valor_centavos"] = json!(total);
+        if parte["forma"] == "dinheiro" {
+            parte["recebido_centavos"] = json!(total);
+        }
+        eventos.push(
+            json!({ "id": venda, "loja": loja, "tipo": "venda_criada", "aparelho": aparelho,
+            "sequencia": numero * 2 - 1, "criado_em": "2026-12-08T20:00:00-03:00",
+            "dados": { "numero": format!("{aparelho}-{numero:04}"), "catalogo_versao": catalogo["versao"],
+                       "total_centavos": total,
+                       "itens": [{ "produto_id": refri["id"], "quantidade": quantidade, "preco_centavos": preco }] } }),
+        );
+        eventos.push(
+            json!({ "id": format!("0195f4a0-{aparelho}-7000-8000-0000008701{numero:02}"), "loja": loja,
+            "tipo": "pagamento_registrado", "aparelho": aparelho, "sequencia": numero * 2,
+            "criado_em": "2026-12-08T20:00:00-03:00", "dados": { "venda": venda, "partes": [parte] } }),
+        );
+    }
+    let resposta = app
+        .post("/sync/eventos")
+        .with_cookies_from(sessao)
+        .json(&json!({ "eventos": eventos }))
+        .await;
+    resposta.assert_ok();
+    assert!(
+        resposta
+            .json()
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|resultado| resultado["estado"] == "confirmado"),
+        "{:?}",
+        resposta.json()
+    );
+    Ok(preco)
+}
+
+#[laravel::test]
+async fn relatorio_separa_canais_formas_e_correcoes(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let loja = na_plataforma(async |tx| {
+        db::query!(tx, "SELECT id FROM lojas WHERE nome = 'Lancheria do Zé'")
+            .scalar::<i64>()
+            .await
+    })
+    .await?
+    .unwrap();
+    let dinheiro = json!({ "forma": "dinheiro" });
+    let debito = json!({ "forma": "cartao", "cartao_tipo": "debito", "bandeira": "Visa" });
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    let preco = vender(
+        &app,
+        &vendedor,
+        loja,
+        "A1B2",
+        &[(1, dinheiro.clone()), (1, debito), (2, dinheiro.clone())],
+    )
+    .await?;
+    let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
+    vender(&app, &gerente, loja, "C3D4", &[(3, dinheiro)]).await?;
+
+    // A primeira do vendedor é cancelada; a terceira devolve uma lata. Uma vira mesa.
+    let gerente_id = id_de("gerente@lancheriadoze.test").await?;
+    let vendedor_id = id_de("vendedor@lancheriadoze.test").await?;
+    let (primeira, terceira, item) = em_loja(loja, async |tx| {
+        let ids = db::query!(
+            tx,
+            "SELECT v.id, (SELECT min(i.id) FROM itens_da_venda i WHERE i.venda_id = v.id) FROM vendas v
+             WHERE v.numero IN ('A1B2-0001', 'A1B2-0003') ORDER BY v.numero"
+        )
+        .select_as::<(i64, i64)>()
+        .await?;
+        db::query!(tx, "UPDATE vendas SET canal = 'mesa' WHERE numero = 'C3D4-0001'")
+            .update()
+            .await?;
+        Ok((ids[0].0, ids[1].0, ids[1].1))
+    })
+    .await?;
+    for (venda, acao, itens) in [
+        (primeira, Acao::Cancelamento, vec![]),
+        (
+            terceira,
+            Acao::Devolucao,
+            vec![Devolvido {
+                item_id: item,
+                quantidade: 1,
+            }],
+        ),
+    ] {
+        corrigir(Pedido {
+            loja,
+            venda_id: venda,
+            acao,
+            motivo: "Cliente desistiu",
+            usuario_id: vendedor_id,
+            autorizador_id: gerente_id,
+            itens: &itens,
+        })
+        .await?
+        .unwrap();
+    }
+
+    let pagina = app
+        .get("/relatorios/vendas?de=2026-12-08&ate=2026-12-08")
+        .with_cookies_from(&gerente)
+        .await
+        .assert_inertia();
+    pagina
+        .component("Relatorios/Vendas")
+        .equals("so_as_minhas", false)
+        .has_count("canais", 2)
+        .equals("canais.0.canal", "balcao")
+        .equals("canais.0.vendas", 2)
+        .equals("canais.0.total_centavos", 3 * preco)
+        .equals("canais.0.canceladas", 1)
+        .equals("canais.0.canceladas_centavos", preco)
+        .equals("canais.0.devolvido_centavos", preco)
+        .equals("canais.1.canal", "mesa")
+        .equals("canais.1.total_centavos", 3 * preco)
+        .has_count("formas", 2)
+        .equals("formas.0.forma", "cartao_debito")
+        .equals("formas.0.total_centavos", preco)
+        .equals("formas.1.forma", "dinheiro")
+        .equals("formas.1.pagamentos", 2)
+        .equals("formas.1.total_centavos", 5 * preco);
+
+    // CA3: o Vendedor vê só as dele.
+    app.get("/relatorios/vendas?de=2026-12-08&ate=2026-12-08")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .equals("so_as_minhas", true)
+        .has_count("canais", 1)
+        .equals("canais.0.canal", "balcao")
+        .equals("formas.1.total_centavos", 2 * preco);
+    Ok(())
+}
