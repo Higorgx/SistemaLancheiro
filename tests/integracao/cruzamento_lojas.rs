@@ -281,6 +281,11 @@ const TABELAS: &[TabelaDeLoja] = &[
         inserir: "INSERT INTO fila_whatsapp (tenant_id, telefone, texto, motivo, valida_ate)
                   VALUES ($1, '5511999990000', 'Oi', 'resposta', now() + interval '1 hour')",
     },
+    TabelaDeLoja {
+        nome: "despesas",
+        inserir: "INSERT INTO despesas (tenant_id, categoria, valor_centavos, data, usuario_id, created_at, updated_at)
+                  VALUES ($1, 'Aluguel', 150000, current_date, (SELECT max(id) FROM users), now(), now())",
+    },
 ];
 
 async fn preparar_duas_lojas() -> laravel::Result<(i64, i64)> {

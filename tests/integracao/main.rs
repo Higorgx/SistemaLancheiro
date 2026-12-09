@@ -32,6 +32,7 @@ mod estacoes;
 mod estoque_minimo;
 mod falha_de_impressao;
 mod fechamento_do_caixa;
+mod fluxo_de_caixa;
 mod fornecedores;
 mod grupos_de_opcoes;
 mod impressao;

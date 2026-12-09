@@ -7,14 +7,14 @@ use crate::http::handlers::{
     cardapio, cardapio_digital, categorias, chave_pix, clientes, codigos_de_login, codigos_de_pareamento, comandas,
     compras, conclusoes_de_inventario, conexoes_do_whatsapp, conferencias_de_estoque, configuracao_de_entrega,
     configuracao_do_whatsapp, configuracoes, contas, convites, convites_aceitos, correcoes_de_venda,
-    cotacoes_de_entrega, cozinha, descartes_de_impressao, documentos_ativos, enderecos_de_cliente, entregadores,
-    entregas, estacoes, estacoes_das_categorias, exportacoes_de_cliente, faixas_de_distancia, fechamentos_de_caixa,
-    fichas_tecnicas, fornecedores, grupos_de_opcoes, impressoes, impressoes_pix, impressoras, insumos, inventarios,
-    itens_do_combo, lancamentos, lojas, lojas_ativas, mensagens_do_whatsapp, mesas, modelos_aplicados,
-    novas_tentativas_de_impressao, ordem_das_categorias, pagamentos_da_mesa, painel, pdv, pedidos_do_cardapio,
-    pedidos_do_whatsapp, pedidos_prontos, perdas, perfis, pontos_de_impressao, produtos, reenvios_de_convite,
-    regra_de_estoque, reimpressoes, respostas_do_whatsapp, seguranca, separacao_por_estacao, sessions, sync_catalogo,
-    sync_eventos, taxas_por_bairro, usuarios, vendas,
+    cotacoes_de_entrega, cozinha, descartes_de_impressao, despesas, documentos_ativos, enderecos_de_cliente,
+    entregadores, entregas, estacoes, estacoes_das_categorias, exportacoes_de_cliente, faixas_de_distancia,
+    fechamentos_de_caixa, fichas_tecnicas, fluxos_de_caixa, fornecedores, grupos_de_opcoes, impressoes, impressoes_pix,
+    impressoras, insumos, inventarios, itens_do_combo, lancamentos, lojas, lojas_ativas, mensagens_do_whatsapp, mesas,
+    modelos_aplicados, novas_tentativas_de_impressao, ordem_das_categorias, pagamentos_da_mesa, painel, pdv,
+    pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos, perdas, perfis, pontos_de_impressao, produtos,
+    reenvios_de_convite, regra_de_estoque, reimpressoes, respostas_do_whatsapp, seguranca, separacao_por_estacao,
+    sessions, sync_catalogo, sync_eventos, taxas_por_bairro, usuarios, vendas,
 };
 use crate::http::middleware::exigir_loja;
 
@@ -159,6 +159,8 @@ pub fn routes(route: &mut Router) {
             route.get("/compras", compras::index);
             route.post("/compras", compras::store);
             route.get("/contas", contas::index);
+            route.get("/fluxo-de-caixa", fluxos_de_caixa::index);
+            route.post("/despesas", despesas::store);
             route.post("/contas", contas::store);
             route.post("/contas/{conta}/baixas", baixas_de_conta::store);
             route.post("/contas/{conta}/cancelamento", cancelamentos_de_conta::store);

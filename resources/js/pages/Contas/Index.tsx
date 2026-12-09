@@ -34,7 +34,7 @@ function nome(conta: Conta): string {
 }
 
 /** Hoje no fuso do aparelho, no formato do campo de data. */
-function hoje(): string {
+export function hoje(): string {
     const agora = new Date();
     return new Date(agora.getTime() - agora.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
