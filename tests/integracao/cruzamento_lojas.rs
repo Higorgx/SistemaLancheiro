@@ -242,6 +242,21 @@ const TABELAS: &[TabelaDeLoja] = &[
                   VALUES ($1, (SELECT max(id) FROM contas), 1000, 4000, current_date, (SELECT max(id) FROM users),
                           now(), now())",
     },
+    TabelaDeLoja {
+        nome: "taxas_por_bairro",
+        inserir: "INSERT INTO taxas_por_bairro (tenant_id, bairro, valor_centavos, created_at, updated_at)
+                  VALUES ($1, 'Centro', 500, now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "faixas_de_distancia",
+        inserir: "INSERT INTO faixas_de_distancia (tenant_id, ate_metros, valor_centavos, created_at, updated_at)
+                  VALUES ($1, 3000, 500, now(), now())",
+    },
+    TabelaDeLoja {
+        nome: "entregadores",
+        inserir: "INSERT INTO entregadores (tenant_id, nome, created_at, updated_at)
+                  VALUES ($1, 'Entregador de cruzamento', now(), now())",
+    },
 ];
 
 async fn preparar_duas_lojas() -> laravel::Result<(i64, i64)> {

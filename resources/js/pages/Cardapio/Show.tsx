@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import type { Catalogo, Produto } from '@/catalogo';
+import { EntregaDoPedido, type EscolhaDeEntrega, type RegraDeEntrega } from '@/components/entrega-do-pedido';
 import { gruposDe, PainelDeOpcoes, type Escolha, type ItemMontado } from '@/components/painel-de-opcoes';
 import { Aviso, Botao, Comanda, Vazio } from '@/components/ui';
 import { dinheiro, reais } from '@/formatos';
@@ -9,6 +10,7 @@ import { dinheiro, reais } from '@/formatos';
 interface Props {
     loja: string;
     catalogo: Catalogo;
+    entrega: RegraDeEntrega;
 }
 
 interface ItemDoPedido {
@@ -25,13 +27,16 @@ interface ItemDoPedido {
 let proximaChave = 1;
 
 /** Cardápio digital no celular do cliente, sem login (H64, H65, docs/design.md 6.4). */
-export default function Cardapio({ loja, catalogo }: Props) {
+export default function Cardapio({ loja, catalogo, entrega }: Props) {
     const { categorias, produtos } = catalogo;
     const [itens, setItens] = useState<ItemDoPedido[]>([]);
     const [montando, setMontando] = useState<Produto | null>(null);
     const [vendoPedido, setVendoPedido] = useState(false);
     const [enviando, setEnviando] = useState(false);
     const [erro, setErro] = useState<string | null>(null);
+    const [escolha, setEscolha] = useState<EscolhaDeEntrega | null>(null);
+    const taxa = escolha?.taxa_centavos ?? 0;
+    const podeConfirmar = itens.length > 0 && escolha !== null && escolha.taxa_centavos !== null;
     const quantidade = itens.reduce((soma, item) => soma + item.quantidade, 0);
     const total = itens.reduce((soma, item) => soma + item.preco_centavos * item.quantidade, 0);
 
@@ -84,6 +89,11 @@ export default function Cardapio({ loja, catalogo }: Props) {
                     observacao: item.observacao || null,
                     opcoes: item.escolhas.map((escolha) => escolha.opcao_id),
                 })),
+                tipo_de_entrega: escolha?.tipo_de_entrega,
+                endereco: escolha?.endereco,
+                latitude: escolha?.latitude,
+                longitude: escolha?.longitude,
+                taxa_centavos: taxa,
             },
             {
                 onStart: () => {
@@ -121,10 +131,18 @@ export default function Cardapio({ loja, catalogo }: Props) {
                     rotulo="Seu pedido"
                     cabecalho={<p className="text-chapa-suave">{loja}</p>}
                     rodape={
-                        <p className="flex justify-between text-lg font-bold">
-                            <span>Total</span>
-                            <span className="numeros">{reais(total)}</span>
-                        </p>
+                        <>
+                            {taxa > 0 && (
+                                <p className="flex justify-between">
+                                    <span>Taxa de entrega</span>
+                                    <span className="numeros">{dinheiro(taxa)}</span>
+                                </p>
+                            )}
+                            <p className="flex justify-between text-lg font-bold">
+                                <span>Total</span>
+                                <span className="numeros">{reais(total + taxa)}</span>
+                            </p>
+                        </>
                     }
                 >
                     {itens.length === 0 && <p>Nenhum item no pedido.</p>}
@@ -160,6 +178,7 @@ export default function Cardapio({ loja, catalogo }: Props) {
                         </div>
                     ))}
                 </Comanda>
+                <EntregaDoPedido regra={entrega} aoMudar={setEscolha} />
                 {erro && (
                     <Aviso tom="erro">
                         <p>{erro}</p>
@@ -170,10 +189,10 @@ export default function Cardapio({ loja, catalogo }: Props) {
                     <Botao
                         variante="principal"
                         className="flex-1"
-                        disabled={itens.length === 0 || enviando}
+                        disabled={!podeConfirmar || enviando}
                         onClick={confirmar}
                     >
-                        {enviando ? 'Enviando…' : `Confirmar pedido ${reais(total)}`}
+                        {enviando ? 'Enviando…' : `Confirmar pedido ${reais(total + taxa)}`}
                     </Botao>
                 </div>
             </div>

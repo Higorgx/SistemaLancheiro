@@ -1,0 +1,185 @@
+// Entrega ou retirada no cardápio digital (H67, H68): endereço completo para entregar e a taxa da
+// regra da loja, calculada pelo servidor e mostrada antes de confirmar.
+
+import { useEffect, useId, useState } from 'react';
+
+import { Aviso, Botao, Campo } from '@/components/ui';
+import { reais } from '@/formatos';
+
+export interface RegraDeEntrega {
+    regra: 'fixa' | 'bairro' | 'distancia' | null;
+    bairros: string[];
+    tempo_estimado_minutos: number;
+}
+
+export type Endereco = {
+    nome: string;
+    telefone: string;
+    logradouro: string;
+    numero: string;
+    bairro: string;
+    cidade: string;
+    referencia: string;
+};
+
+export interface EscolhaDeEntrega {
+    tipo_de_entrega: 'entrega' | 'retirada';
+    endereco: Endereco | null;
+    latitude: number | null;
+    longitude: number | null;
+    /** Taxa calculada; null enquanto não há taxa válida para entregar. */
+    taxa_centavos: number | null;
+}
+
+const VAZIO: Endereco = { nome: '', telefone: '', logradouro: '', numero: '', bairro: '', cidade: '', referencia: '' };
+
+export function EntregaDoPedido({
+    regra,
+    aoMudar,
+}: {
+    regra: RegraDeEntrega;
+    aoMudar: (escolha: EscolhaDeEntrega) => void;
+}) {
+    const entrega = regra.regra !== null;
+    const [tipo, setTipo] = useState<'entrega' | 'retirada'>(entrega ? 'entrega' : 'retirada');
+    const [endereco, setEndereco] = useState<Endereco>(VAZIO);
+    const [local, setLocal] = useState<{ latitude: number; longitude: number } | null>(null);
+    const [taxa, setTaxa] = useState<number | null>(null);
+    const [motivo, setMotivo] = useState<string | null>(null);
+    const [buscandoLocal, setBuscandoLocal] = useState(false);
+    const nomeDoGrupo = useId();
+
+    // Pergunta a taxa ao servidor quando muda o que ela depende (bairro ou localização).
+    useEffect(() => {
+        if (tipo !== 'entrega') return;
+        if (regra.regra === 'bairro' && !endereco.bairro) return;
+        if (regra.regra === 'distancia' && !local) return;
+        const parametros = new URLSearchParams();
+        if (endereco.bairro) parametros.set('bairro', endereco.bairro);
+        if (local) {
+            parametros.set('latitude', String(local.latitude));
+            parametros.set('longitude', String(local.longitude));
+        }
+        const controle = new AbortController();
+        fetch(`${window.location.pathname}/taxa?${parametros}`, {
+            signal: controle.signal,
+            headers: { Accept: 'application/json' },
+        })
+            .then(async (resposta) => {
+                const corpo = await resposta.json();
+                if (resposta.ok) {
+                    setTaxa(corpo.taxa_centavos);
+                    setMotivo(null);
+                } else {
+                    setTaxa(null);
+                    setMotivo(corpo.motivo ?? 'Não foi possível calcular a taxa.');
+                }
+            })
+            .catch(() => {
+                if (!controle.signal.aborted) setMotivo('Sem conexão para calcular a taxa.');
+            });
+        return () => controle.abort();
+    }, [tipo, regra.regra, endereco.bairro, local]);
+
+    useEffect(() => {
+        aoMudar({
+            tipo_de_entrega: tipo,
+            endereco: tipo === 'entrega' ? endereco : null,
+            latitude: tipo === 'entrega' ? (local?.latitude ?? null) : null,
+            longitude: tipo === 'entrega' ? (local?.longitude ?? null) : null,
+            taxa_centavos: tipo === 'entrega' ? taxa : 0,
+        });
+    }, [tipo, endereco, local, taxa, aoMudar]);
+
+    const campo = (nome: keyof Endereco) => ({
+        value: endereco[nome],
+        onChange: (evento: { target: { value: string } }) =>
+            setEndereco((atual) => ({ ...atual, [nome]: evento.target.value })),
+    });
+
+    const usarLocalizacao = () => {
+        setBuscandoLocal(true);
+        navigator.geolocation.getCurrentPosition(
+            (posicao) => {
+                setLocal({ latitude: posicao.coords.latitude, longitude: posicao.coords.longitude });
+                setBuscandoLocal(false);
+            },
+            () => {
+                setMotivo('Não deu para ler a localização. Libere o acesso no navegador e tente de novo.');
+                setBuscandoLocal(false);
+            },
+            { enableHighAccuracy: true, timeout: 15_000 },
+        );
+    };
+
+    return (
+        <section aria-label="Entrega" className="flex flex-col gap-4">
+            <fieldset className="flex flex-wrap gap-4">
+                <legend className="mb-2 font-semibold">Como quer receber?</legend>
+                {entrega && (
+                    <label className="flex min-h-12 items-center gap-2">
+                        <input
+                            type="radio"
+                            name={nomeDoGrupo}
+                            checked={tipo === 'entrega'}
+                            onChange={() => setTipo('entrega')}
+                        />
+                        Entrega
+                    </label>
+                )}
+                <label className="flex min-h-12 items-center gap-2">
+                    <input
+                        type="radio"
+                        name={nomeDoGrupo}
+                        checked={tipo === 'retirada'}
+                        onChange={() => setTipo('retirada')}
+                    />
+                    Retirar na loja
+                </label>
+            </fieldset>
+            <p className="text-chapa-suave">Tempo estimado: {regra.tempo_estimado_minutos} min.</p>
+            {tipo === 'entrega' && (
+                <div className="flex flex-col gap-3">
+                    <Campo rotulo="Seu nome" autoComplete="name" required {...campo('nome')} />
+                    <Campo rotulo="Telefone" type="tel" autoComplete="tel" required {...campo('telefone')} />
+                    <Campo rotulo="Rua" autoComplete="address-line1" required {...campo('logradouro')} />
+                    <Campo rotulo="Número" required {...campo('numero')} />
+                    {regra.regra === 'bairro' ? (
+                        <label className="flex flex-col gap-1">
+                            <span className="font-semibold">Bairro</span>
+                            <select
+                                required
+                                className="min-h-12 rounded-ui border-2 border-chapa-suave bg-papel px-3"
+                                {...campo('bairro')}
+                            >
+                                <option value="">Escolha o bairro</option>
+                                {regra.bairros.map((bairro) => (
+                                    <option key={bairro}>{bairro}</option>
+                                ))}
+                            </select>
+                        </label>
+                    ) : (
+                        <Campo rotulo="Bairro" required {...campo('bairro')} />
+                    )}
+                    <Campo rotulo="Cidade" autoComplete="address-level2" required {...campo('cidade')} />
+                    <Campo rotulo="Referência (opcional)" {...campo('referencia')} />
+                    {regra.regra === 'distancia' && (
+                        <Botao onClick={usarLocalizacao} disabled={buscandoLocal}>
+                            {local ? 'Localização lida. Ler de novo' : 'Usar minha localização para a taxa'}
+                        </Botao>
+                    )}
+                    {taxa !== null && (
+                        <p className="text-lg font-semibold" aria-live="polite">
+                            Taxa de entrega: <span className="numeros">{reais(taxa)}</span>
+                        </p>
+                    )}
+                    {motivo && (
+                        <Aviso tom="erro">
+                            <p>{motivo}</p>
+                        </Aviso>
+                    )}
+                </div>
+            )}
+        </section>
+    );
+}

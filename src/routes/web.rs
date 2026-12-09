@@ -5,13 +5,14 @@ use laravel::prelude::*;
 use crate::http::handlers::{
     agentes, ajustes_de_estoque, baixas_de_conta, cadastro, caixas, cancelamentos_de_conta, cardapio, cardapio_digital,
     categorias, chave_pix, clientes, codigos_de_login, codigos_de_pareamento, compras, conclusoes_de_inventario,
-    conferencias_de_estoque, configuracoes, contas, convites, convites_aceitos, correcoes_de_venda, cozinha,
-    descartes_de_impressao, documentos_ativos, enderecos_de_cliente, estacoes, estacoes_das_categorias,
-    exportacoes_de_cliente, fechamentos_de_caixa, fichas_tecnicas, fornecedores, grupos_de_opcoes, impressoes,
-    impressoes_pix, impressoras, insumos, inventarios, itens_do_combo, lojas, lojas_ativas, modelos_aplicados,
-    novas_tentativas_de_impressao, ordem_das_categorias, painel, pdv, pedidos_do_cardapio, pedidos_prontos, perdas,
-    perfis, pontos_de_impressao, produtos, reenvios_de_convite, regra_de_estoque, reimpressoes, seguranca,
-    separacao_por_estacao, sessions, sync_catalogo, sync_eventos, usuarios, vendas,
+    conferencias_de_estoque, configuracao_de_entrega, configuracoes, contas, convites, convites_aceitos,
+    correcoes_de_venda, cotacoes_de_entrega, cozinha, descartes_de_impressao, documentos_ativos, enderecos_de_cliente,
+    entregadores, entregas, estacoes, estacoes_das_categorias, exportacoes_de_cliente, faixas_de_distancia,
+    fechamentos_de_caixa, fichas_tecnicas, fornecedores, grupos_de_opcoes, impressoes, impressoes_pix, impressoras,
+    insumos, inventarios, itens_do_combo, lojas, lojas_ativas, modelos_aplicados, novas_tentativas_de_impressao,
+    ordem_das_categorias, painel, pdv, pedidos_do_cardapio, pedidos_prontos, perdas, perfis, pontos_de_impressao,
+    produtos, reenvios_de_convite, regra_de_estoque, reimpressoes, seguranca, separacao_por_estacao, sessions,
+    sync_catalogo, sync_eventos, taxas_por_bairro, usuarios, vendas,
 };
 use crate::http::middleware::exigir_loja;
 
@@ -31,6 +32,7 @@ pub fn routes(route: &mut Router) {
         .post("/cardapio/{loja}/pedidos", pedidos_do_cardapio::store)
         .middleware(Throttle::per_minute(10).bucket("cardapio"));
     route.get("/cardapio/{loja}/pedidos/{pedido}", pedidos_do_cardapio::show);
+    route.get("/cardapio/{loja}/taxa", cotacoes_de_entrega::show);
 
     // Aceite do convite: quem aceita pode ainda não ter conta (H20).
     route.get("/convites/{loja}/{segredo}", convites_aceitos::show);
@@ -99,6 +101,16 @@ pub fn routes(route: &mut Router) {
             route.put("/categorias/ordem", ordem_das_categorias::update);
             route.put("/categorias/{categoria}", categorias::update);
             route.delete("/categorias/{categoria}", categorias::destroy);
+            route.get("/entrega", configuracao_de_entrega::edit);
+            route.put("/entrega", configuracao_de_entrega::update);
+            route.post("/taxas-por-bairro", taxas_por_bairro::store);
+            route.delete("/taxas-por-bairro/{taxa}", taxas_por_bairro::destroy);
+            route.post("/faixas-de-distancia", faixas_de_distancia::store);
+            route.delete("/faixas-de-distancia/{faixa}", faixas_de_distancia::destroy);
+            route.post("/entregadores", entregadores::store);
+            route.put("/entregadores/{entregador}", entregadores::update);
+            route.get("/entregas", entregas::index);
+            route.put("/entregas/{venda}", entregas::update);
             route.get("/cardapio-digital", cardapio_digital::edit);
             route.put("/cardapio-digital", cardapio_digital::update);
             route.get("/produtos", produtos::index);

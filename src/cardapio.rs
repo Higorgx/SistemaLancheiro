@@ -9,6 +9,7 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::catalogo::{self, Catalogo};
+use crate::entrega::{Destino, Endereco};
 use crate::sincronizacao::EventoDoAparelho;
 use crate::tenant::{em_loja, na_plataforma};
 
@@ -81,6 +82,12 @@ pub struct PedidoDoCliente {
     pub catalogo_versao: i64,
     pub total_centavos: i64,
     pub itens: Vec<serde_json::Value>,
+    /// "entrega" ou "retirada" (H68 CA1).
+    pub tipo_de_entrega: String,
+    pub endereco: Option<Endereco>,
+    pub destino: Destino,
+    /// Taxa que o cliente viu antes de confirmar (H67 CA2): diferente da calculada agora, recusa.
+    pub taxa_centavos: i64,
 }
 
 /// Converte o pedido em venda interna com canal "cardapio" (H66 CA1, CA2): mesma conferência,
@@ -127,12 +134,49 @@ pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Re
                 "itens": pedido.itens,
             }),
         };
+        let (tipo, taxa) = match pedido.tipo_de_entrega.as_str() {
+            "retirada" => ("retirada", 0),
+            "entrega" => {
+                let Some(endereco) = &pedido.endereco else {
+                    return Ok(Err("Informe o endereço da entrega.".to_string()));
+                };
+                let faltando = endereco.faltando();
+                if !faltando.is_empty() {
+                    return Ok(Err(format!("Endereço incompleto: falta {}.", faltando.join(", "))));
+                }
+                let destino = Destino {
+                    bairro: Some(endereco.bairro.clone()),
+                    ..pedido.destino.clone()
+                };
+                let taxa = match crate::entrega::taxa(tx, &destino).await? {
+                    Ok(taxa) => taxa,
+                    Err(motivo) => return Ok(Err(motivo)),
+                };
+                if taxa != pedido.taxa_centavos {
+                    return Ok(Err(
+                        "A taxa de entrega mudou. Confira o pedido e confirme de novo.".to_string()
+                    ));
+                }
+                ("entrega", taxa)
+            }
+            _ => return Ok(Err("Escolha entrega ou retirada.".to_string())),
+        };
         if let Err(motivo) = crate::vendas::criar(tx, &evento, responsavel).await? {
             return Ok(Err(motivo));
         }
-        db::query!(tx, "UPDATE vendas SET canal = 'cardapio' WHERE uuid = {id}")
-            .update()
-            .await?;
+        let endereco = match tipo {
+            "entrega" => Some(serde_json::to_string(&pedido.endereco)?),
+            _ => None,
+        };
+        db::query!(
+            tx,
+            "UPDATE vendas SET canal = 'cardapio', tipo_de_entrega = {tipo}, entrega = {endereco}::jsonb,
+                    taxa_entrega_centavos = {taxa}, status_entrega = 'recebido',
+                    estimativa_minutos = (SELECT tempo_estimado_minutos FROM configuracoes_loja)
+             WHERE uuid = {id}"
+        )
+        .update()
+        .await?;
         Ok(Ok((id, numero)))
     })
     .await

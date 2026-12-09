@@ -162,6 +162,7 @@ fn pedido(versao: i64, produto: i64, preco: i64, opcoes: &[i64]) -> serde_json::
         "total_centavos": preco,
         "itens": [{ "produto_id": produto, "quantidade": 1, "preco_centavos": preco,
                     "observacao": "sem cebola", "opcoes": opcoes }],
+        "tipo_de_entrega": "retirada",
     })
 }
 

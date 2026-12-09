@@ -92,6 +92,13 @@ const ITENS: Item[] = [
         permissao: 'vendas_criar',
     },
     {
+        href: '/entregas',
+        rotulo: 'Entregas',
+        icone: Truck,
+        grupo: 'Operação',
+        permissao: 'vendas_criar',
+    },
+    {
         href: '/impressoes',
         rotulo: 'Impressões',
         icone: ReceiptText,
@@ -111,6 +118,13 @@ const ITENS: Item[] = [
         icone: Package,
         grupo: 'Catálogo',
         permissao: 'produtos_ver',
+    },
+    {
+        href: '/entrega',
+        rotulo: 'Entrega',
+        icone: Truck,
+        grupo: 'Configurações',
+        permissao: 'vendedores_gerenciar',
     },
     {
         href: '/cardapio-digital',

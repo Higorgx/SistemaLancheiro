@@ -1,0 +1,356 @@
+// H67 e H68: taxa de entrega pela regra da loja (RF-05 CA2, RN-06) e delivery próprio com endereço,
+// estimativa, entregador e status (RF-05 CA1, CA3 a CA6).
+
+use app::seeders::SENHA_DEMONSTRACAO;
+use app::tenant::{em_loja, na_plataforma};
+use laravel::db;
+use laravel::testing::TestResponse;
+use laravel::testing::prelude::*;
+use serde_json::{Value, json};
+
+async fn entrar(app: &Application, email: &str) -> TestResponse {
+    app.post("/login")
+        .form([("email", email), ("password", SENHA_DEMONSTRACAO)])
+        .await
+}
+
+/// Lancheria do Zé com o cardápio publicado: (loja, identificador público).
+async fn ze() -> laravel::Result<(i64, String)> {
+    let (ze, public_id) = na_plataforma(async |tx| {
+        db::query!(
+            tx,
+            "SELECT id, public_id::text FROM lojas WHERE nome = 'Lancheria do Zé'"
+        )
+        .select_as::<(i64, String)>()
+        .await
+    })
+    .await?
+    .remove(0);
+    em_loja(ze, async |tx| {
+        db::query!(tx, "UPDATE configuracoes_loja SET cardapio_publicado = true")
+            .update()
+            .await
+    })
+    .await?;
+    Ok((ze, public_id))
+}
+
+async fn regra(app: &Application, sessao: &TestResponse, dados: Value) -> TestResponse {
+    app.put("/entrega")
+        .with_cookies_from(sessao)
+        .header("referer", "/entrega")
+        .json(&dados)
+        .await
+}
+
+fn regra_fixa(centavos: i64) -> Value {
+    json!({ "regra_de_entrega": "fixa", "taxa_fixa_centavos": centavos, "tempo_estimado_minutos": 35 })
+}
+
+/// Taxa cotada para o cliente: Ok(centavos) ou Err(motivo).
+async fn cotar(app: &Application, public_id: &str, consulta: &str) -> Result<i64, String> {
+    let resposta = app.get(&format!("/cardapio/{public_id}/taxa?{consulta}")).await;
+    let corpo = resposta.json();
+    match corpo["taxa_centavos"].as_i64() {
+        Some(taxa) => Ok(taxa),
+        None => Err(corpo["motivo"].as_str().unwrap_or_default().to_string()),
+    }
+}
+
+/// Pedido de um Refrigerante lata (sem opções) com a versão atual do catálogo.
+async fn pedido(app: &Application, ze: i64, public_id: &str, entrega: Value) -> laravel::Result<Value> {
+    let pagina = app.get(&format!("/cardapio/{public_id}")).await.assert_inertia();
+    let versao = pagina.prop("catalogo.versao").and_then(Value::as_i64).unwrap();
+    let (produto, preco) = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "SELECT id, preco_centavos::int8 FROM produtos WHERE nome = 'Refrigerante lata'"
+        )
+        .select_as::<(i64, i64)>()
+        .await
+    })
+    .await?
+    .remove(0);
+    let mut corpo = json!({
+        "catalogo_versao": versao,
+        "total_centavos": preco,
+        "itens": [{ "produto_id": produto, "quantidade": 1, "preco_centavos": preco, "opcoes": [] }],
+    });
+    corpo
+        .as_object_mut()
+        .unwrap()
+        .extend(entrega.as_object().unwrap().clone());
+    Ok(corpo)
+}
+
+fn endereco(bairro: &str) -> Value {
+    json!({ "nome": "Ana", "telefone": "11999990000", "logradouro": "Rua das Flores", "numero": "10",
+            "bairro": bairro, "cidade": "São Paulo" })
+}
+
+async fn enviar(app: &Application, public_id: &str, corpo: &Value) -> TestResponse {
+    app.post(&format!("/cardapio/{public_id}/pedidos"))
+        .header("referer", &format!("/cardapio/{public_id}"))
+        .json(corpo)
+        .await
+}
+
+async fn vendas_com_entrega(ze: i64) -> laravel::Result<i64> {
+    Ok(em_loja(ze, async |tx| {
+        db::query!(tx, "SELECT count(*) FROM vendas WHERE tipo_de_entrega IS NOT NULL")
+            .scalar::<i64>()
+            .await
+    })
+    .await?
+    .unwrap_or_default())
+}
+
+// H67 CA1 e CA2: o Proprietário escolhe a regra; a taxa calculada aparece ao cliente.
+#[laravel::test]
+async fn loja_escolhe_a_regra_e_o_cliente_ve_a_taxa(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (_, public_id) = ze().await?;
+    assert_eq!(
+        cotar(&app, &public_id, "").await,
+        Err("Esta loja não faz entrega.".into())
+    );
+
+    let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
+    regra(&app, &gerente, regra_fixa(500)).await.assert_forbidden();
+
+    let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    regra(&app, &dono, regra_fixa(500)).await.assert_redirect();
+    assert_eq!(cotar(&app, &public_id, "").await, Ok(500));
+    app.get(&format!("/cardapio/{public_id}"))
+        .await
+        .assert_inertia()
+        .equals("entrega.regra", "fixa")
+        .equals("entrega.tempo_estimado_minutos", 35);
+
+    regra(
+        &app,
+        &dono,
+        json!({ "regra_de_entrega": "bairro", "taxa_fixa_centavos": 0, "tempo_estimado_minutos": 35 }),
+    )
+    .await
+    .assert_redirect();
+    app.post("/taxas-por-bairro")
+        .with_cookies_from(&dono)
+        .header("referer", "/entrega")
+        .json(&json!({ "bairro": "Centro", "valor_centavos": 700 }))
+        .await
+        .assert_redirect();
+    assert_eq!(cotar(&app, &public_id, "bairro=centro").await, Ok(700));
+
+    regra(
+        &app,
+        &dono,
+        json!({ "regra_de_entrega": "distancia", "taxa_fixa_centavos": 0, "tempo_estimado_minutos": 35,
+                "latitude": -23.550520, "longitude": -46.633309 }),
+    )
+    .await
+    .assert_redirect();
+    for (ate, valor) in [(2_000, 400), (5_000, 900)] {
+        app.post("/faixas-de-distancia")
+            .with_cookies_from(&dono)
+            .header("referer", "/entrega")
+            .json(&json!({ "ate_metros": ate, "valor_centavos": valor }))
+            .await
+            .assert_redirect();
+    }
+    // Avenida Paulista: cerca de 2,6 km da Praça da Sé.
+    assert_eq!(
+        cotar(&app, &public_id, "latitude=-23.561414&longitude=-46.655881").await,
+        Ok(900)
+    );
+    assert_eq!(
+        cotar(&app, &public_id, "latitude=-23.5510&longitude=-46.6340").await,
+        Ok(400)
+    );
+    Ok(())
+}
+
+// H67 CA3: bairro não atendido e distância fora das faixas impedem confirmar o delivery.
+#[laravel::test]
+async fn fora_da_area_nao_confirma_a_entrega(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id) = ze().await?;
+    let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    regra(
+        &app,
+        &dono,
+        json!({ "regra_de_entrega": "bairro", "taxa_fixa_centavos": 0, "tempo_estimado_minutos": 35 }),
+    )
+    .await
+    .assert_redirect();
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO taxas_por_bairro (tenant_id, bairro, valor_centavos, created_at, updated_at)
+             VALUES ({ze}, 'Centro', 700, now(), now())"
+        )
+        .insert()
+        .await?;
+        db::query!(
+            tx,
+            "INSERT INTO faixas_de_distancia (tenant_id, ate_metros, valor_centavos, created_at, updated_at)
+             VALUES ({ze}, 1000, 400, now(), now())"
+        )
+        .insert()
+        .await
+    })
+    .await?;
+    assert!(
+        cotar(&app, &public_id, "bairro=Longe")
+            .await
+            .unwrap_err()
+            .contains("não entrega no bairro Longe")
+    );
+    let corpo = pedido(
+        &app,
+        ze,
+        &public_id,
+        json!({ "tipo_de_entrega": "entrega", "endereco": endereco("Longe"), "taxa_centavos": 700 }),
+    )
+    .await?;
+    enviar(&app, &public_id, &corpo).await.assert_invalid(&["itens"]);
+
+    regra(
+        &app,
+        &dono,
+        json!({ "regra_de_entrega": "distancia", "taxa_fixa_centavos": 0, "tempo_estimado_minutos": 35,
+                "latitude": -23.550520, "longitude": -46.633309 }),
+    )
+    .await
+    .assert_redirect();
+    assert!(
+        cotar(&app, &public_id, "latitude=-23.561414&longitude=-46.655881")
+            .await
+            .unwrap_err()
+            .contains("fora da área de entrega")
+    );
+    let corpo = pedido(
+        &app,
+        ze,
+        &public_id,
+        json!({ "tipo_de_entrega": "entrega", "endereco": endereco("Centro"), "taxa_centavos": 400,
+                "latitude": -23.561414, "longitude": -46.655881 }),
+    )
+    .await?;
+    enviar(&app, &public_id, &corpo).await.assert_invalid(&["itens"]);
+    assert_eq!(vendas_com_entrega(ze).await?, 0);
+    Ok(())
+}
+
+// H68 CA1: entrega exige endereço completo; retirada não exige endereço nem entregador.
+#[laravel::test]
+async fn entrega_exige_endereco_completo_e_retirada_nao(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id) = ze().await?;
+    let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    regra(&app, &dono, regra_fixa(500)).await.assert_redirect();
+
+    let mut incompleto = endereco("Centro");
+    incompleto["numero"] = json!("");
+    let corpo = pedido(
+        &app,
+        ze,
+        &public_id,
+        json!({ "tipo_de_entrega": "entrega", "endereco": incompleto, "taxa_centavos": 500 }),
+    )
+    .await?;
+    let resposta = enviar(&app, &public_id, &corpo).await;
+    resposta.assert_invalid(&["itens"]);
+    resposta.assert_json_path("errors.itens.0", "Endereço incompleto: falta número.");
+
+    let corpo = pedido(&app, ze, &public_id, json!({ "tipo_de_entrega": "retirada" })).await?;
+    enviar(&app, &public_id, &corpo).await.assert_redirect();
+    let (tipo, status, taxa) = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "SELECT tipo_de_entrega, status_entrega, taxa_entrega_centavos::int8 FROM vendas WHERE canal = 'cardapio'"
+        )
+        .select_as::<(String, String, i64)>()
+        .await
+    })
+    .await?
+    .remove(0);
+    assert_eq!((tipo.as_str(), status.as_str(), taxa), ("retirada", "recebido", 0));
+    Ok(())
+}
+
+// H68 CA2 a CA4: estimativa ao operador e ao cliente, entregador associado e status pelo link.
+#[laravel::test]
+async fn entrega_anda_do_recebido_ao_entregue(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id) = ze().await?;
+    let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    regra(&app, &dono, regra_fixa(500)).await.assert_redirect();
+    let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
+    app.post("/entregadores")
+        .with_cookies_from(&gerente)
+        .header("referer", "/entrega")
+        .json(&json!({ "nome": "Carlos Moto", "telefone": "11988887777" }))
+        .await
+        .assert_redirect();
+    let entregador = em_loja(ze, async |tx| {
+        db::query!(tx, "SELECT id FROM entregadores WHERE nome = 'Carlos Moto'")
+            .scalar::<i64>()
+            .await
+    })
+    .await?
+    .unwrap();
+
+    let corpo = pedido(
+        &app,
+        ze,
+        &public_id,
+        json!({ "tipo_de_entrega": "entrega", "endereco": endereco("Centro"), "taxa_centavos": 500 }),
+    )
+    .await?;
+    let resposta = enviar(&app, &public_id, &corpo).await;
+    let link = resposta.header("location").unwrap().to_string();
+    app.get(&link)
+        .await
+        .assert_inertia()
+        .equals("status", "recebido")
+        .equals("estimativa_minutos", 35);
+
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    let painel = app.get("/entregas").with_cookies_from(&vendedor).await.assert_inertia();
+    painel
+        .component("Entregas/Index")
+        .equals("entregas.0.estimativa_minutos", 35)
+        .equals("entregas.0.taxa_entrega_centavos", 500)
+        .equals("entregas.0.entrega.bairro", "Centro");
+    let venda = painel.prop("entregas.0.id").and_then(Value::as_i64).unwrap();
+
+    let mudar = async |dados: Value| {
+        app.put(&format!("/entregas/{venda}"))
+            .with_cookies_from(&vendedor)
+            .header("referer", "/entregas")
+            .json(&dados)
+            .await
+    };
+    mudar(json!({ "entregador_id": entregador })).await.assert_redirect();
+    for _ in 0..3 {
+        mudar(json!({ "avancar": true })).await.assert_redirect();
+    }
+    mudar(json!({ "avancar": true }))
+        .await
+        .assert_invalid(&["entregador_id"]);
+
+    let (status, associado) = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "SELECT status_entrega, entregador_id FROM vendas WHERE id = {venda}"
+        )
+        .select_as::<(String, Option<i64>)>()
+        .await
+    })
+    .await?
+    .remove(0);
+    assert_eq!((status.as_str(), associado), ("entregue", Some(entregador)));
+    app.get(&link).await.assert_inertia().equals("status", "entregue");
+    Ok(())
+}

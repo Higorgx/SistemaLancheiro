@@ -27,6 +27,7 @@ mod cruzamento_lojas;
 mod demonstracao;
 mod documentos_por_ponto;
 mod enderecos_de_cliente;
+mod entregas;
 mod estacoes;
 mod estoque_minimo;
 mod falha_de_impressao;

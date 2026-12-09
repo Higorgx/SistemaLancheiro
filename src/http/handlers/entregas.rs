@@ -1,0 +1,140 @@
+//! Entregas e retiradas em andamento (H68, RF-05 CA2 a CA5, UC-07): o operador vê endereço, taxa e
+//! estimativa, associa o entregador e avança o status.
+
+use laravel::auth::Authenticated;
+use laravel::db;
+use laravel::http::Request;
+use laravel::inertia::{self, Page};
+use laravel::prelude::*;
+use laravel::time::Timestamp;
+use laravel::validation::{ValidatesRequest, invalid};
+use serde::Serialize;
+use serde_json::json;
+
+use crate::acesso::{autorizar, exigir, loja_ativa};
+use crate::entrega::proximo_status;
+use crate::models::User;
+use crate::permissoes::Permissao;
+use crate::tenant::em_loja;
+
+#[derive(Debug, Serialize, db::FromRow)]
+struct Entrega {
+    id: i64,
+    numero: String,
+    canal: String,
+    tipo_de_entrega: String,
+    status_entrega: String,
+    #[db(json)]
+    entrega: Option<serde_json::Value>,
+    total_centavos: i64,
+    taxa_entrega_centavos: i32,
+    estimativa_minutos: Option<i32>,
+    entregador_id: Option<i64>,
+    criada_no_aparelho_em: Timestamp,
+}
+
+#[derive(Debug, Serialize, db::FromRow)]
+struct Entregador {
+    id: i64,
+    nome: String,
+}
+
+pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
+    exigir(usuario.id, Permissao::VendasCriar).await?;
+    let loja = loja_ativa()?;
+    let (entregas, entregadores) = em_loja(loja, async |tx| {
+        // Em andamento e as terminadas nas últimas 12 horas, mais novas primeiro.
+        let entregas = db::query!(
+            tx,
+            "SELECT id, numero, canal, tipo_de_entrega, status_entrega, entrega, total_centavos::int8 AS total_centavos,
+                    taxa_entrega_centavos, estimativa_minutos, entregador_id, criada_no_aparelho_em
+             FROM vendas
+             WHERE tipo_de_entrega IS NOT NULL
+               AND (status_entrega NOT IN ('entregue', 'retirado') OR updated_at > now() - interval '12 hours')
+             ORDER BY status_entrega IN ('entregue', 'retirado'), criada_no_aparelho_em DESC
+             LIMIT 100"
+        )
+        .select_as::<Entrega>()
+        .await?;
+        let entregadores = db::query!(tx, "SELECT id, nome FROM entregadores WHERE ativo ORDER BY lower(nome)")
+            .select_as::<Entregador>()
+            .await?;
+        Ok((entregas, entregadores))
+    })
+    .await?;
+    Ok(inertia::render(
+        "Entregas/Index",
+        json!({ "entregas": entregas, "entregadores": entregadores }),
+    ))
+}
+
+#[laravel::input]
+pub struct Mudanca {
+    entregador_id: Option<i64>,
+    #[serde(default)]
+    avancar: bool,
+}
+
+impl ValidatesRequest for Mudanca {
+    async fn authorize(request: &Request) -> laravel::Result<bool> {
+        autorizar(request, Permissao::VendasCriar).await
+    }
+}
+
+/// Associa o entregador (só em entrega) e avança o status um passo (CA3, CA4).
+pub async fn update(Params(venda): Params<i64>, Valid(dados): Valid<Mudanca>) -> laravel::Result<Redirect> {
+    let loja = loja_ativa()?;
+    let (entregador, avancar) = (dados.entregador_id, dados.avancar);
+    let recusa = em_loja(loja, async |tx| {
+        let Some((tipo, status)) = db::query!(
+            tx,
+            "SELECT tipo_de_entrega, status_entrega FROM vendas
+             WHERE id = {venda} AND tipo_de_entrega IS NOT NULL FOR UPDATE"
+        )
+        .select_as::<(String, String)>()
+        .await?
+        .into_iter()
+        .next() else {
+            return Err(laravel::abort(404));
+        };
+        if let Some(entregador) = entregador {
+            if tipo != "entrega" {
+                return Ok(Some("Retirada não tem entregador."));
+            }
+            let ativo = db::query!(
+                tx,
+                "SELECT count(*) FROM entregadores WHERE id = {entregador} AND ativo"
+            )
+            .scalar::<i64>()
+            .await?
+            .unwrap_or_default();
+            if ativo == 0 {
+                return Ok(Some("Escolha um entregador ativo da loja."));
+            }
+            db::query!(
+                tx,
+                "UPDATE vendas SET entregador_id = {entregador}, updated_at = now() WHERE id = {venda}"
+            )
+            .update()
+            .await?;
+        }
+        if avancar {
+            let Some(proximo) = proximo_status(&tipo, &status) else {
+                return Ok(Some("Este pedido já terminou."));
+            };
+            db::query!(
+                tx,
+                "UPDATE vendas SET status_entrega = {proximo}, updated_at = now() WHERE id = {venda}"
+            )
+            .update()
+            .await?;
+        }
+        Ok(None)
+    })
+    .await?;
+    if let Some(recusa) = recusa {
+        invalid!(entregador_id => recusa);
+    }
+    inertia::flash("aviso", "Entrega atualizada.")?;
+    Ok(redirect!(index))
+}
