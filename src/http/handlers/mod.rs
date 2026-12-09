@@ -1,3 +1,4 @@
+pub mod aberturas_de_mesa;
 pub mod agente;
 pub mod agentes;
 pub mod ajustes_de_estoque;
@@ -44,6 +45,7 @@ pub mod inventarios;
 pub mod itens_do_combo;
 pub mod lojas;
 pub mod lojas_ativas;
+pub mod mesas;
 pub mod modelos_aplicados;
 pub mod novas_tentativas_de_impressao;
 pub mod ordem_das_categorias;

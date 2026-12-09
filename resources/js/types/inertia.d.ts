@@ -60,6 +60,8 @@ declare module '@inertiajs/core' {
                 perfil: PerfilNaLoja | null;
                 permissoes: Permissao[];
                 caixa: string | null;
+                /** Módulos ligados na loja (src/models/configuracao.rs); só para esconder telas. */
+                modulos: Record<string, boolean> | null;
             };
             status: string | null;
         };

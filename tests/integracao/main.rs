@@ -42,6 +42,7 @@ mod inventario;
 mod isolamento;
 mod lgpd_do_cliente;
 mod lojas_novas;
+mod mesas;
 mod movimentos_do_caixa;
 mod pagamentos;
 mod painel;

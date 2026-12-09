@@ -19,6 +19,7 @@ pub mod http;
 pub mod impressao;
 pub mod listeners;
 pub mod lojas;
+pub mod mesas;
 pub mod models;
 pub mod pagamentos;
 pub mod permissoes;

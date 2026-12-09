@@ -6,6 +6,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import * as Dica from '@radix-ui/react-tooltip';
 import {
+    Armchair,
     Check,
     ChefHat,
     ClipboardList,
@@ -56,6 +57,8 @@ interface Item {
     grupo?: Grupo;
     /** Permissão que mostra o item; sem ela, todos veem. O servidor confere de novo na rota. */
     permissao?: Permissao;
+    /** Módulo da loja que precisa estar ligado para o item aparecer. */
+    modulo?: string;
 }
 
 const GRUPOS: Grupo[] = ['Operação', 'Catálogo', 'Estoque', 'Clientes', 'Financeiro', 'Relatórios', 'Configurações'];
@@ -90,6 +93,14 @@ const ITENS: Item[] = [
         icone: ChefHat,
         grupo: 'Operação',
         permissao: 'vendas_criar',
+    },
+    {
+        href: '/mesas',
+        rotulo: 'Mesas',
+        icone: Armchair,
+        grupo: 'Operação',
+        permissao: 'vendas_criar',
+        modulo: 'mesa',
     },
     {
         href: '/entregas',
@@ -220,8 +231,10 @@ const ITENS: Item[] = [
 
 /** Itens que a pessoa pode abrir na loja ativa. */
 export function useItensVisiveis(): Item[] {
-    const permissoes = usePage().props.auth.permissoes;
-    return ITENS.filter((item) => !item.permissao || permissoes.includes(item.permissao));
+    const { permissoes, modulos } = usePage().props.auth;
+    return ITENS.filter(
+        (item) => (!item.permissao || permissoes.includes(item.permissao)) && (!item.modulo || modulos?.[item.modulo]),
+    );
 }
 
 /** Pode abrir a tela deste endereço? Para mostrar o botão do próximo passo só a quem pode. */
