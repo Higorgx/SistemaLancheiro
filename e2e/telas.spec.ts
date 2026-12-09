@@ -113,6 +113,35 @@ test.describe('aparência', () => {
                 }
             });
 
+            test(`delivery, cardápio digital, mesas, WhatsApp e relatórios ${onde}`, async ({ page }) => {
+                const captura = await preparar(page, tema, largura);
+                await entrar(page, USUARIOS.proprietarioZe);
+                for (const [endereco, titulo, tela] of [
+                    ['/cardapio-digital', 'Cardápio digital', 'cardapio-digital'],
+                    ['/entrega', 'Entrega', 'entrega'],
+                    ['/entregas', 'Entregas', 'entregas'],
+                    ['/mesas', 'Mesas', 'mesas'],
+                    ['/whatsapp', 'WhatsApp', 'whatsapp'],
+                    ['/fluxo-de-caixa', 'Fluxo de caixa', 'fluxo-de-caixa'],
+                    ['/relatorios/vendas', 'Vendas por canal', 'relatorio-de-vendas'],
+                    ['/relatorios/caixa', 'Fechamentos de caixa', 'relatorio-de-caixa'],
+                ] as const) {
+                    await page.goto(endereco);
+                    await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
+                    await expect(page.locator('html')).toHaveAttribute('data-tema', tema.nome);
+                    await captura(tela);
+                }
+
+                // Cardápio público, como o cliente abre no celular.
+                await page.goto('/cardapio-digital');
+                const publicar = page.getByRole('button', { name: 'Publicar cardápio' });
+                if (await publicar.isVisible()) await publicar.click();
+                const link = await page.getByRole('link', { name: /\/cardapio\// }).textContent();
+                await page.goto(new URL(link!).pathname);
+                await expect(page.getByRole('heading', { name: 'Lancheria do Zé', level: 1 })).toBeVisible();
+                await captura('cardapio-publico');
+            });
+
             test(`produto, PDV, gaveta, cozinha e caixa ${onde}`, async ({ page }) => {
                 const captura = await preparar(page, tema, largura);
                 await entrar(page, USUARIOS.proprietarioZe);

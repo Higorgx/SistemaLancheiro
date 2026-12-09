@@ -965,6 +965,33 @@ Alternativas:
 
 Afeta comportamento visível? Sim.
 
+## D-62 [A] Taxa de entrega lançada no PDV (C-014)
+Contexto: a entrega lançada no PDV (H69) não cobrava taxa. O cardápio digital recalcula a taxa no servidor (D-61), mas a venda do PDV pode ser feita sem internet (H60) e sincronizar horas depois, quando a regra da loja pode ter mudado.
+
+Decisão:
+- O PDV calcula a taxa pela regra da loja que recebeu na página: sem regra, zero; fixa, o valor da loja; por bairro, o valor do bairro do endereço do cliente (sem diferenciar acento nem maiúscula). Por distância ou bairro fora da tabela, o operador digita a taxa no campo "Taxa de entrega (R$)".
+- O servidor aceita a taxa que o PDV manda, de R$ 0,00 a R$ 500,00, sem recalcular pela regra. Fora disso recusa com "Taxa de entrega inválida.". Quem lança é pessoa logada com permissão de vender.
+- O pagamento precisa cobrir itens mais taxa para a venda ficar quitada.
+
+Alternativas:
+- Recalcular no servidor, como no cardápio: recusaria venda feita sem internet, já entregue, quando a regra mudou no meio tempo; e a regra por distância não tem a localização do cliente no PDV.
+- Sem limite de valor: um erro de digitação (5000 em vez de 5,00) passaria.
+
+Afeta comportamento visível? Sim: a taxa aparece no PDV e soma ao que se recebe.
+
+## D-63 [A] Retirada e pré-conta impressas (C-010)
+Contexto: a H42 pede retirada e pré-conta ativáveis por ponto, e elas ficaram desativadas até existir pedido para retirada (F10) e mesa (F11).
+
+Decisão:
+- Retirada sai na confirmação do pedido para retirada, no PDV e no cardápio digital, quando o documento está ativo no ponto: número do pedido, itens, total e "Apresente este número no balcão.".
+- Pré-conta sai só quando alguém toca "Imprimir pré-conta" na mesa (vender e o módulo de mesas): itens por comanda, subtotal, total, pago, falta pagar e "Não é documento fiscal.". Desligada, a tela avisa e nada vai para a fila.
+- O cupom fiscal segue desativado até a NFC-e (F13).
+
+Alternativas:
+- Pré-conta automática ao pedir a conta: não existe o passo "pedir a conta"; o garçom decide quando imprimir.
+
+Afeta comportamento visível? Sim: botão na mesa e os dois documentos na tela Impressoras.
+
 ## D-90 [A] Contas a pagar e a receber (H84)
 Contexto: a H84 (RF-20 CA1) pede conta com tipo, valor, vencimento, status e origem, e parcelas com uma conta por vencimento. O requisito não diz o que é a origem, nem como os vencimentos das parcelas se espaçam e como o valor se divide. A Fase 14 corre em paralelo com a F9 a F11, feita por outra sessão; por isso as decisões desta fase começam em D-90 e as migrations em `2026_12_08_9000NN`.
 

@@ -188,7 +188,8 @@ async fn pedido_incompleto_ou_indisponivel_nao_confirma(app: Application) -> lar
         .header("referer", &format!("/cardapio/{public_id}"))
         .json(&pedido(versao, produto, preco, &[]))
         .await
-        .assert_invalid(&["itens"]);
+        .assert_invalid(&["itens"])
+        .assert_json_path_where("errors.itens.0", |erro: String| erro.contains("Ponto da carne"));
 
     em_loja(ze, async |tx| {
         db::query!(tx, "UPDATE produtos SET disponivel = false WHERE id = {produto}")
@@ -196,11 +197,21 @@ async fn pedido_incompleto_ou_indisponivel_nao_confirma(app: Application) -> lar
             .await
     })
     .await?;
+    // O pedido vai com a versão nova, que a página entrega, para a recusa vir da
+    // indisponibilidade e não do catálogo desatualizado.
+    let versao = app
+        .get(&format!("/cardapio/{public_id}"))
+        .await
+        .assert_inertia()
+        .prop("catalogo.versao")
+        .and_then(|valor| valor.as_i64())
+        .unwrap();
     app.post(&rota)
         .header("referer", &format!("/cardapio/{public_id}"))
         .json(&pedido(versao, produto, preco, &[ponto]))
         .await
-        .assert_invalid(&["itens"]);
+        .assert_invalid(&["itens"])
+        .assert_json_path_where("errors.itens.0", |erro: String| erro.contains("indisponível"));
 
     assert_eq!(vendas_do_cardapio(ze).await?, 0);
     Ok(())

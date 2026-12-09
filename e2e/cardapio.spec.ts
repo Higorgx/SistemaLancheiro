@@ -1,5 +1,5 @@
-// H64 e H65: o cliente abre o cardápio publicado e monta o pedido com opções, adicionais e
-// observação; opção obrigatória incompleta não deixa adicionar. Não confirma o pedido: a Lancheria
+// H64 e H65: o cliente abre o cardápio publicado e monta o pedido com opções, adicionais,
+// observação e combo; opção obrigatória incompleta não deixa adicionar. Não confirma o pedido: a Lancheria
 // do Zé é dividida com outros testes (C-011), e a confirmação tem teste de integração.
 
 import { expect, test } from './base';
@@ -33,11 +33,24 @@ test('H65: cliente monta o pedido no cardápio publicado', async ({ page, browse
     await adicionar.click();
 
     await expect(cliente.getByText(/^1 item ·/)).toBeVisible();
+
+    // Combo: mostra o que inclui e pede a bebida antes de adicionar.
+    await cliente.getByRole('button', { name: 'Adicionar Combo X-Burger' }).click();
+    const combo = cliente.getByRole('region', { name: 'Montar Combo X-Burger' });
+    await expect(combo).toContainText('Inclui 1 X-Burger, 1 Batata frita.');
+    await expect(combo.getByRole('button', { name: 'Adicionar R$ 39,00' })).toBeDisabled();
+    await combo.getByRole('radio', { name: /^Suco natural/ }).check();
+    await combo.getByRole('button', { name: 'Adicionar R$ 41,00' }).click();
+    await expect(cliente.getByText(/^2 itens ·/)).toBeVisible();
+
     await cliente.getByRole('button', { name: 'Ver pedido' }).click();
     const comanda = cliente.getByRole('region', { name: 'Seu pedido' });
     await expect(comanda).toContainText('X-Salada');
     await expect(comanda).toContainText('Ao ponto');
     await expect(comanda).toContainText('sem cebola');
+    await expect(comanda).toContainText('Combo X-Burger');
+    await expect(comanda).toContainText('1 X-Burger');
+    await expect(comanda).toContainText('Suco natural');
     await expect(cliente.getByRole('button', { name: /^Confirmar pedido R\$/ })).toBeEnabled();
     await cliente.close();
 });

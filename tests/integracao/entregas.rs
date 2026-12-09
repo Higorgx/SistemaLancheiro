@@ -213,7 +213,12 @@ async fn fora_da_area_nao_confirma_a_entrega(app: Application) -> laravel::Resul
         json!({ "tipo_de_entrega": "entrega", "endereco": endereco("Longe"), "taxa_centavos": 700 }),
     )
     .await?;
-    enviar(&app, &public_id, &corpo).await.assert_invalid(&["itens"]);
+    enviar(&app, &public_id, &corpo)
+        .await
+        .assert_invalid(&["itens"])
+        .assert_json_path_where("errors.itens.0", |erro: String| {
+            erro.contains("não entrega no bairro Longe")
+        });
 
     regra(
         &app,
@@ -237,7 +242,12 @@ async fn fora_da_area_nao_confirma_a_entrega(app: Application) -> laravel::Resul
                 "latitude": -23.561414, "longitude": -46.655881 }),
     )
     .await?;
-    enviar(&app, &public_id, &corpo).await.assert_invalid(&["itens"]);
+    enviar(&app, &public_id, &corpo)
+        .await
+        .assert_invalid(&["itens"])
+        .assert_json_path_where("errors.itens.0", |erro: String| {
+            erro.contains("fora da área de entrega")
+        });
     assert_eq!(vendas_com_entrega(ze).await?, 0);
     Ok(())
 }
@@ -352,6 +362,30 @@ async fn entrega_anda_do_recebido_ao_entregue(app: Application) -> laravel::Resu
     .remove(0);
     assert_eq!((status.as_str(), associado), ("entregue", Some(entregador)));
     app.get(&link).await.assert_inertia().equals("status", "entregue");
+
+    // Retirada não sai para entrega: de "em preparo" vai para "retirado", sem entregador.
+    let corpo = pedido(&app, ze, &public_id, json!({ "tipo_de_entrega": "retirada" })).await?;
+    let link = enviar(&app, &public_id, &corpo)
+        .await
+        .header("location")
+        .unwrap()
+        .to_string();
+    let retirada = em_loja(ze, async |tx| {
+        db::query!(tx, "SELECT id FROM vendas WHERE tipo_de_entrega = 'retirada'")
+            .scalar::<i64>()
+            .await
+    })
+    .await?
+    .unwrap();
+    for _ in 0..2 {
+        app.put(&format!("/entregas/{retirada}"))
+            .with_cookies_from(&vendedor)
+            .header("referer", "/entregas")
+            .json(&json!({ "avancar": true }))
+            .await
+            .assert_redirect();
+    }
+    app.get(&link).await.assert_inertia().equals("status", "retirado");
     Ok(())
 }
 

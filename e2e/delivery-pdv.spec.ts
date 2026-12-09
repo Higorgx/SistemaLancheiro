@@ -1,11 +1,11 @@
-// H69: no PDV, a entrega pede cliente e endereço antes de receber; retirada não pede. Loja própria
-// (C-011).
+// H69: no PDV, a entrega pede cliente e endereço antes de receber; retirada não pede. C-014: a taxa
+// da regra da loja soma ao que se recebe. Loja própria (C-011).
 
 import { expect, test } from './base';
 
 import { abrirCaixa, lojaPropria, receberEmDinheiro } from './ajuda';
 
-test('H69: entrega no PDV pede cliente e endereço; retirada não pede', async ({ page }) => {
+test('H69 e C-014: entrega no PDV pede cliente e endereço e cobra a taxa; retirada não pede', async ({ page }) => {
     await lojaPropria(page);
     await page.goto('/clientes');
     const novo = page.getByRole('region', { name: 'Novo cliente' });
@@ -20,6 +20,12 @@ test('H69: entrega no PDV pede cliente e endereço; retirada não pede', async (
     await endereco.getByLabel('Cidade').fill('Porto Alegre');
     await endereco.getByRole('button', { name: 'Adicionar endereço' }).click();
     await expect(page.getByText(/Rua das Flores/)).toBeVisible();
+
+    await page.goto('/entrega');
+    await page.getByLabel('Taxa fixa', { exact: true }).check();
+    await page.getByLabel('Taxa fixa (R$)').fill('5,00');
+    await page.getByRole('button', { name: 'Salvar entrega' }).click();
+    await expect(page.getByText('Entrega salva.', { exact: true })).toBeVisible();
 
     await abrirCaixa(page);
     await page.goto('/pdv');
@@ -36,7 +42,8 @@ test('H69: entrega no PDV pede cliente e endereço; retirada não pede', async (
     await expect(receber).toBeDisabled();
     await page.getByLabel('Endereço da entrega').selectOption({ label: 'Rua das Flores, 120 - Centro' });
     await expect(receber).toBeEnabled();
-    await receberEmDinheiro(page, 'R$ 7,00');
+    await expect(page.getByText('Taxa de entrega: R$ 5,00')).toBeVisible();
+    await receberEmDinheiro(page, 'R$ 12,00');
     await expect(page.getByText(/^Pedido .* recebido\./)).toBeVisible();
     await expect(page.getByLabel('Balcão')).toBeChecked();
 
