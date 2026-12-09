@@ -18,16 +18,38 @@ use serde::Deserialize;
 
 use super::{DocumentoParaImprimir, Resultado, ResultadoImpressao, escpos};
 
-/// Impressora simulada: grava o ESC/POS no fim de um arquivo. Usada nos testes e sem impressora física.
+/// Para onde o agente manda o ESC/POS. `saida` é:
+/// - `tcp://IP:PORTA`: impressora de rede, em geral na porta 9100 (RAW);
+/// - um caminho: arquivo (impressora simulada, testes), dispositivo USB no Linux (`/dev/usb/lp0`),
+///   Bluetooth pareado como porta serial (`/dev/rfcomm0`, `COM5` no Windows) ou impressora
+///   compartilhada no Windows (`\\localhost\Termica`).
 pub struct ImpressoraArquivo {
     pub saida: PathBuf,
 }
 
+/// Tempo para conectar e enviar à impressora de rede: desligada, a impressão falha e vai para a fila.
+const TEMPO_DA_REDE: std::time::Duration = std::time::Duration::from_secs(5);
+
 impl ImpressoraArquivo {
     fn imprimir(&self, bytes: &[u8]) -> io::Result<()> {
+        let saida = self.saida.to_string_lossy();
+        if let Some(endereco) = saida.strip_prefix("tcp://") {
+            use std::net::{TcpStream, ToSocketAddrs};
+            let endereco = endereco
+                .to_socket_addrs()?
+                .next()
+                .ok_or_else(|| io::Error::other(format!("endereço inválido: {endereco}")))?;
+            let mut conexao = TcpStream::connect_timeout(&endereco, TEMPO_DA_REDE)?;
+            conexao.set_write_timeout(Some(TEMPO_DA_REDE))?;
+            conexao.write_all(bytes)?;
+            return conexao.flush();
+        }
+        // Porta COM e impressora compartilhada não aceitam abrir em modo de acréscimo.
+        let dispositivo = saida.starts_with("COM") || saida.starts_with("\\\\") || saida.starts_with("/dev/");
         OpenOptions::new()
-            .create(true)
-            .append(true)
+            .create(!dispositivo)
+            .append(!dispositivo)
+            .write(true)
             .open(&self.saida)?
             .write_all(bytes)
     }

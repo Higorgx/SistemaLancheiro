@@ -326,3 +326,54 @@ async fn mesmo_uuid_de_documento_em_outra_loja_nao_colide(_app: Application) -> 
 
     Ok(())
 }
+
+// Impressora de rede (porta RAW, em geral 9100): o agente manda o ESC/POS pela conexão TCP; com a
+// impressora desligada, falha e o documento fica na fila até ela voltar.
+#[test]
+fn impressora_de_rede_recebe_o_esc_pos_pela_conexao() {
+    use std::io::Read;
+    use std::net::TcpListener;
+
+    let pasta = pasta_de_teste("rede");
+    let impressora = TcpListener::bind("127.0.0.1:0").unwrap();
+    let endereco = impressora.local_addr().unwrap();
+    let agente = Agente::abrir(
+        ImpressoraArquivo {
+            saida: format!("tcp://{endereco}").into(),
+        },
+        pasta.join("dados"),
+    )
+    .unwrap();
+    let documento = |id: &str, conteudo: &str| DocumentoParaImprimir {
+        id: laravel::str::Uuid::parse_str(id).unwrap(),
+        tipo: "pedido_cozinha".into(),
+        conteudo: conteudo.into(),
+    };
+    let recebido = std::thread::spawn(move || {
+        let (mut conexao, _) = impressora.accept().unwrap();
+        let mut bytes = Vec::new();
+        conexao.read_to_end(&mut bytes).unwrap();
+        bytes
+    });
+    assert_eq!(
+        agente
+            .imprimir(&documento("0195f4a0-0000-7000-8000-0000000000c1", "Pedido 7"))
+            .unwrap(),
+        Entrega::Impresso
+    );
+    assert_eq!(recebido.join().unwrap(), escpos::renderizar("Pedido 7"));
+
+    // Desligada: ninguém escuta na porta.
+    let desligada = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+    let sem_rede = Agente::abrir(
+        ImpressoraArquivo {
+            saida: format!("tcp://{desligada}").into(),
+        },
+        pasta.join("dados-desligada"),
+    )
+    .unwrap();
+    let pedido = documento("0195f4a0-0000-7000-8000-0000000000c2", "Pedido 8");
+    sem_rede.guardar_local(&pedido).unwrap();
+    assert!(sem_rede.processar_fila_local().unwrap()[0].1.is_err());
+    assert_eq!(sem_rede.fila_local().unwrap(), 1);
+}

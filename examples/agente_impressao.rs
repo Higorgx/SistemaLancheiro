@@ -4,7 +4,9 @@
 //! - `LANCHEIRO_CODIGO`: código de pareamento gerado na tela Impressoras. Na primeira partida o agente
 //!   troca o código pelo token e guarda o token em `LANCHEIRO_DADOS/token`.
 //! - `LANCHEIRO_TOKEN`: token do agente, se já estiver pareado (tem preferência sobre o arquivo).
-//! - `LANCHEIRO_SAIDA`: arquivo da impressora simulada (o ESC/POS é gravado no fim dele).
+//! - `LANCHEIRO_SAIDA`: para onde vai o ESC/POS: `tcp://IP:9100` (impressora de rede), `/dev/usb/lp0`
+//!   (USB no Linux), `COM5` ou `/dev/rfcomm0` (Bluetooth pareado como porta serial),
+//!   `\\localhost\Termica` (impressora compartilhada no Windows) ou um arquivo (impressora simulada).
 //! - `LANCHEIRO_DADOS`: pasta da fila local e da lista de impressos (padrão `./agente-impressao`).
 //! - `LANCHEIRO_PORTA_LOCAL`: porta do caminho sem internet em 127.0.0.1 (padrão 9123).
 //! - `LANCHEIRO_SEGREDO_LOCAL` e `LANCHEIRO_ORIGEM`: segredo e origem aceitos no caminho local.
