@@ -1,15 +1,15 @@
-//! Webhook da integração de WhatsApp (H74 CA1, CA4): a API oficial ou o serviço por QR Code entrega
-//! o pedido assinado com o segredo da loja; sem modo integrado, a loja recusa pedido externo.
+//! Webhook da integração de WhatsApp (H74 CA1, CA4; H96 CA2): a API oficial ou o serviço por QR Code
+//! entrega pedido ou mensagem assinados com o segredo da loja; sem modo integrado, a loja recusa.
 
 use laravel::db;
 use laravel::http::{Request, StatusCode};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::adapters::whatsapp::{ProvedorWhatsApp, provedor_configurado};
+use crate::adapters::whatsapp::{ProvedorWhatsApp, WhatsAppPorQrCode, provedor_configurado};
 use crate::config::services::Provedores;
 use crate::tenant::{em_loja, na_plataforma};
-use crate::whatsapp::{PedidoRecebido, Recebido, integrado, modo, receber};
+use crate::whatsapp::{MensagemRecebida, PedidoRecebido, Recebido, integrado, modo, receber, registrar_mensagem};
 
 pub const CABECALHO_DA_ASSINATURA: &str = "x-lancheiro-assinatura";
 
@@ -35,11 +35,25 @@ pub async fn store(Params(loja): Params<String>, request: Request) -> laravel::R
     }
     let corpo = request.content().or_abort(400)?;
     let assinatura = request.header(CABECALHO_DA_ASSINATURA).unwrap_or_default();
-    let provedor = provedor_configurado(laravel::config().section::<Provedores>())?;
-    if !provedor.verificar_webhook(corpo.as_ref(), assinatura, &segredo) {
+    let assinado = if modo == "qrcode" {
+        WhatsAppPorQrCode::da_loja(loja).verificar_webhook(corpo.as_ref(), assinatura, &segredo)
+    } else {
+        provedor_configurado(laravel::config().section::<Provedores>())?.verificar_webhook(
+            corpo.as_ref(),
+            assinatura,
+            &segredo,
+        )
+    };
+    if !assinado {
         return Err(laravel::abort(401));
     }
-    let pedido: PedidoRecebido = serde_json::from_slice(corpo.as_ref()).map_err(|_| laravel::abort(400))?;
+    let dados: serde_json::Value = serde_json::from_slice(corpo.as_ref()).map_err(|_| laravel::abort(400))?;
+    if dados["tipo"] == "mensagem" {
+        let mensagem: MensagemRecebida = serde_json::from_value(dados).map_err(|_| laravel::abort(400))?;
+        registrar_mensagem(loja, mensagem).await?;
+        return Ok(Json(json!({ "registrada": true })).into_response());
+    }
+    let pedido: PedidoRecebido = serde_json::from_value(dados).map_err(|_| laravel::abort(400))?;
     Ok(match receber(loja, pedido).await? {
         Recebido::Criado(numero) => (
             StatusCode::CREATED,

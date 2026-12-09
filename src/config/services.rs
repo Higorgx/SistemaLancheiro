@@ -24,3 +24,12 @@ pub struct Rede {
     #[env("PROXIES_CONFIAVEIS", separator = ",", default = Vec::new())]
     pub proxies_confiaveis: Vec<String>,
 }
+
+/// Serviço de WhatsApp por QR Code (`servicos/whatsapp`, D-17): só escuta no endereço local.
+#[derive(Debug, Clone, Section)]
+pub struct ServicoWhatsApp {
+    #[env("WHATSAPP_SERVICO_URL", default = "http://127.0.0.1:3456")]
+    pub url: String,
+    #[env("WHATSAPP_SERVICO_SEGREDO", default = "")]
+    pub segredo: String,
+}

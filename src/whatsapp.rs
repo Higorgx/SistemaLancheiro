@@ -130,3 +130,66 @@ async fn criar_venda(
         .ok_or_else(|| laravel::Error::msg("venda do WhatsApp sem id"))?;
     Ok(Ok((id, numero)))
 }
+
+/// Dias que o texto das mensagens recebidas fica guardado (H96 CA5): o bastante para atender o
+/// pedido e conferir depois; mais que isso é dado pessoal sem uso.
+pub const RETENCAO_DE_MENSAGENS_DIAS: i64 = 30;
+
+/// Mensagem que o cliente mandou, repassada pelo serviço por QR Code.
+#[derive(Debug, Deserialize)]
+pub struct MensagemRecebida {
+    pub id: String,
+    pub telefone: String,
+    pub texto: String,
+}
+
+/// Guarda a mensagem ligada ao cliente com o mesmo telefone (H96 CA3). Repetida pelo id, ignora.
+pub async fn registrar_mensagem(loja: i64, mensagem: MensagemRecebida) -> laravel::Result<()> {
+    let id = mensagem.id.trim().chars().take(120).collect::<String>();
+    let telefone: String = mensagem
+        .telefone
+        .chars()
+        .filter(char::is_ascii_digit)
+        .take(20)
+        .collect();
+    let texto: String = mensagem.texto.chars().take(4096).collect();
+    em_loja(loja, async |tx| {
+        // O WhatsApp manda com o código do país (55...); o cadastro costuma ter só DDD e número.
+        db::query!(
+            tx,
+            "INSERT INTO mensagens_whatsapp (tenant_id, mensagem_id, telefone, texto, cliente_id, recebida_em)
+             VALUES ({loja}, {id}, {telefone}, {texto},
+                     (SELECT c.id FROM clientes c
+                      WHERE c.anonimizado_em IS NULL AND length(c.telefone) >= 10
+                        AND {telefone} LIKE '%' || c.telefone
+                      ORDER BY c.id LIMIT 1),
+                     now())
+             ON CONFLICT (tenant_id, mensagem_id) DO NOTHING"
+        )
+        .statement()
+        .await
+    })
+    .await?;
+    Ok(())
+}
+
+/// Apaga das lojas as mensagens além do prazo de retenção. Devolve quantas saíram.
+pub async fn apagar_mensagens_vencidas() -> laravel::Result<u64> {
+    let lojas =
+        crate::tenant::na_plataforma(async |tx| db::query!(tx, "SELECT id FROM lojas").select_as::<(i64,)>().await)
+            .await?;
+    let mut apagadas = 0;
+    for (loja,) in lojas {
+        apagadas += em_loja(loja, async |tx| {
+            db::query!(
+                tx,
+                "DELETE FROM mensagens_whatsapp
+                 WHERE recebida_em < now() - make_interval(days => {RETENCAO_DE_MENSAGENS_DIAS}::int)"
+            )
+            .delete()
+            .await
+        })
+        .await?;
+    }
+    Ok(apagadas)
+}

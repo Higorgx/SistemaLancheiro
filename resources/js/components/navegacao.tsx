@@ -14,6 +14,7 @@ import {
     Landmark,
     ChevronDown,
     LayoutDashboard,
+    Inbox,
     LogOut,
     MessageCircle,
     Monitor,
@@ -94,6 +95,14 @@ const ITENS: Item[] = [
         icone: ChefHat,
         grupo: 'Operação',
         permissao: 'vendas_criar',
+    },
+    {
+        href: '/whatsapp/mensagens',
+        rotulo: 'Mensagens',
+        icone: Inbox,
+        grupo: 'Operação',
+        permissao: 'vendas_criar',
+        modulo: 'whatsapp',
     },
     {
         href: '/mesas',

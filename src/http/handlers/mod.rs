@@ -48,6 +48,7 @@ pub mod itens_do_combo;
 pub mod lancamentos;
 pub mod lojas;
 pub mod lojas_ativas;
+pub mod mensagens_do_whatsapp;
 pub mod mesas;
 pub mod modelos_aplicados;
 pub mod novas_tentativas_de_impressao;

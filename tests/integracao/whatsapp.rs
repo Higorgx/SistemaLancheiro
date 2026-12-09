@@ -2,11 +2,12 @@
 // com canal WhatsApp; link manda o cardápio e o pedido entra com canal WhatsApp; a integração
 // assinada cria o pedido sozinha, e o que não vira venda fica pendente com o motivo.
 
-use app::adapters::whatsapp::WhatsAppFalso;
+use app::adapters::whatsapp::{ProvedorWhatsApp, WhatsAppFalso, WhatsAppPorQrCode};
 use app::http::handlers::pedidos_do_whatsapp::CABECALHO_DA_ASSINATURA;
 use app::seeders::SENHA_DEMONSTRACAO;
 use app::tenant::{em_loja, na_plataforma};
 use laravel::db;
+use laravel::http::client;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
@@ -252,5 +253,100 @@ async fn integracao_cria_pedido_e_falha_fica_pendente(app: Application) -> larav
         .has_count("pendentes", 1)
         .equals("pendentes.0.telefone", "5551987654321")
         .equals("pendentes.0.itens.0.nome", "X-Salada");
+    Ok(())
+}
+
+async fn webhook_qrcode(app: &Application, public_id: &str, corpo: &Value, segredo: &str) -> TestResponse {
+    let corpo = corpo.to_string();
+    app.post(&format!("/webhooks/whatsapp/{public_id}"))
+        .header("content-type", "application/json")
+        .header(
+            CABECALHO_DA_ASSINATURA,
+            &WhatsAppPorQrCode::assinar(corpo.as_bytes(), segredo),
+        )
+        .body(corpo)
+        .await
+}
+
+// H96 CA1 a CA3: no modo QR Code o webhook confere o HMAC do serviço; a mensagem fica ligada ao
+// cliente pelo telefone, uma vez só, e aparece na tela de mensagens.
+#[laravel::test]
+async fn mensagem_do_servico_por_qr_code_aparece_ligada_ao_cliente(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id, segredo) = ze_no_modo("qrcode").await?;
+    let cliente = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO clientes (tenant_id, nome, telefone, created_at, updated_at)
+             VALUES ({ze}, 'Elisa Rocha', '51987654321', now(), now()) RETURNING id"
+        )
+        .scalar::<i64>()
+        .await
+    })
+    .await?
+    .unwrap();
+    let mensagem = json!({ "tipo": "mensagem", "id": "ABC1", "telefone": "5551987654321",
+                           "texto": "Quero um X-Salada" });
+
+    // Assinatura do provedor da API oficial não vale no modo QR Code.
+    webhook(&app, &public_id, &mensagem, &segredo).await.assert_status(401);
+    for _ in 0..2 {
+        webhook_qrcode(&app, &public_id, &mensagem, &segredo).await.assert_ok();
+    }
+
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    app.get("/whatsapp/mensagens")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .component("WhatsApp/Mensagens")
+        .has_count("mensagens", 1)
+        .equals("mensagens.0.texto", "Quero um X-Salada")
+        .equals("mensagens.0.cliente.id", cliente);
+    Ok(())
+}
+
+// H96 CA1: o modo QR Code usa a mesma interface de envio, falando com o serviço local.
+#[laravel::test]
+async fn modo_qr_code_envia_pelo_servico_local(_app: Application) -> laravel::Result<()> {
+    let http = client::fake().with("127.0.0.1:3456/*", json!({ "enviada": true }));
+    async fn enviar(provedor: &impl ProvedorWhatsApp) -> laravel::Result<()> {
+        provedor.enviar("5551987654321", "Seu pedido saiu.").await
+    }
+    enviar(&WhatsAppPorQrCode::da_loja(7)).await?;
+    http.assert_sent(|request| {
+        request.url() == "http://127.0.0.1:3456/lojas/7/mensagem"
+            && request.header("x-lancheiro-segredo").is_some()
+            && request.data()["texto"] == "Seu pedido saiu."
+    });
+    Ok(())
+}
+
+// H96 CA5: mensagem passa do prazo de retenção e sai; a recente fica.
+#[laravel::test]
+async fn mensagens_vencidas_sao_apagadas(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, _, _) = ze_no_modo("qrcode").await?;
+    let prazo = app::whatsapp::RETENCAO_DE_MENSAGENS_DIAS;
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO mensagens_whatsapp (tenant_id, mensagem_id, telefone, texto, recebida_em)
+             VALUES ({ze}, 'velha', '5551987654321', 'Oi', now() - make_interval(days => {prazo}::int + 1)),
+                    ({ze}, 'nova', '5551987654321', 'Oi', now() - make_interval(days => {prazo}::int - 1))"
+        )
+        .statement()
+        .await
+    })
+    .await?;
+
+    assert_eq!(app::whatsapp::apagar_mensagens_vencidas().await?, 1);
+    let restantes = em_loja(ze, async |tx| {
+        db::query!(tx, "SELECT mensagem_id FROM mensagens_whatsapp")
+            .select_as::<(String,)>()
+            .await
+    })
+    .await?;
+    assert_eq!(restantes, vec![("nova".to_string(),)]);
     Ok(())
 }

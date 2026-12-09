@@ -12,10 +12,10 @@
   O que ainda não existe fica como "pendente" ou texto vazio. Nunca invente número.
 -->
 <script id="dados" type="application/json">{
-  "atualizado_em": "09/12/2026 às 18:05",
+  "atualizado_em": "09/12/2026 às 18:40",
   "agora": {
-    "titulo": "75 de 97 histórias feitas (77%), mais a H42 e a H59 parciais. Sem as fases que esperam você: 75 de 84 (89%).",
-    "resumo": "Fase 11: mesas, comandas, divisão da conta, modos de WhatsApp e o serviço de WhatsApp por QR Code (Node + Baileys 7.2.0 fixado, só endereço local, sessão cifrada, reconexão crescente, mensagens repassadas assinadas). Agora: H96, canal QR Code no backend e mensagens recebidas."
+    "titulo": "76 de 97 histórias feitas (78%), mais a H42 e a H59 parciais. Sem as fases que esperam você: 76 de 84 (90%).",
+    "resumo": "Fase 11: mesas, comandas, divisão da conta, modos de WhatsApp, serviço por QR Code e o canal QR Code no backend: mensagens dos clientes chegam assinadas, ficam ligadas ao cadastro pelo telefone e saem depois de 30 dias. Agora: H97, conectar e desconectar pelo QR Code."
   },
   "etapas": [
     {
@@ -50,7 +50,7 @@
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 9 fechadas; F10 feita, falta o fechamento; F11 com H70 a H74 e H95 feitas, faltam H96 a H98. F14 em paralelo.",
+    "apoio": "Fases 0 a 9 fechadas; F10 feita, falta o fechamento; F11 com H70 a H74, H95 e H96 feitas, faltam H97 e H98. F14 em paralelo.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -471,6 +471,11 @@
         "nome": "H95 Serviço de WhatsApp por QR Code",
         "estado": "feita",
         "detalhe": "servicos/whatsapp: abrir sessão com QR, estado, uma mensagem a um número, encerrar. Segredo compartilhado, sessão cifrada AES-GCM, 6 testes com conexão simulada."
+      },
+      {
+        "nome": "H96 Canal WhatsApp por QR Code e mensagens recebidas",
+        "estado": "feita",
+        "detalhe": "Adaptador do serviço local com a mesma interface da API oficial; webhook confere HMAC e é idempotente; tela Mensagens com o cliente pelo telefone; retenção de 30 dias com tarefa diária."
       }
     ]
   },
@@ -566,7 +571,7 @@
       "nome": "Mesa e WhatsApp",
       "cobre": "RF-16, RF-17",
       "estado": "andamento",
-      "detalhe": "H70 a H74 e H95 feitas; faltam H96 a H98"
+      "detalhe": "H70 a H74, H95 e H96 feitas; faltam H97 e H98"
     },
     {
       "numero": 12,
@@ -1081,6 +1086,10 @@
     }
   ],
   "registro": [
+    {
+      "quando": "09/12 18:40",
+      "o_que": "H96 feita: mensagens do WhatsApp por QR Code aparecem ligadas ao cliente."
+    },
     {
       "quando": "09/12 18:05",
       "o_que": "H95 feita: serviço de WhatsApp por QR Code com testes próprios na suíte."
