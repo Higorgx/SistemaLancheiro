@@ -5,6 +5,7 @@ import {
     conectarBle,
     conectarSerial,
     contextoSeguro,
+    ehAparelhoApple,
     temWebBluetooth,
     temWebSerial,
     type ConexaoDeImpressora,
@@ -85,7 +86,7 @@ export default function TesteBluetooth() {
             <Head title="Teste de impressora Bluetooth" />
             <CabecalhoPagina
                 titulo="Teste de impressora Bluetooth"
-                apoio="Imprime direto deste aparelho, sem app. Funciona no Chrome do Android e do computador; no iPhone, não."
+                apoio="Imprime direto deste aparelho, sem app. Funciona no Chrome do Android e no Chrome ou Edge do computador; no iPhone e no iPad, não."
             />
             <div className="flex max-w-xl flex-col gap-6">
                 <section aria-labelledby="navegador" className="flex flex-col gap-2">
@@ -97,7 +98,27 @@ export default function TesteBluetooth() {
                         <Disponivel nome="Web Serial (Bluetooth clássico)" sim={temWebSerial()} />
                         <Disponivel nome="Web Bluetooth (BLE)" sim={temWebBluetooth()} />
                     </ul>
-                    {!contextoSeguro() && (
+                    {ehAparelhoApple() ? (
+                        <Aviso tom="atencao">
+                            <p>
+                                No iPhone e no iPad a impressão Bluetooth pelo navegador não funciona: a Apple não
+                                libera o Bluetooth para páginas, em nenhum navegador. Nesta loja, imprima pelo agente de
+                                impressão no computador do caixa ou numa impressora de rede.
+                            </p>
+                        </Aviso>
+                    ) : (
+                        !temWebSerial() &&
+                        !temWebBluetooth() &&
+                        contextoSeguro() && (
+                            <Aviso tom="atencao">
+                                <p>
+                                    Este navegador não tem Bluetooth para páginas. Use o Chrome no Android ou o Chrome
+                                    ou o Edge no computador; ou imprima pelo agente de impressão.
+                                </p>
+                            </Aviso>
+                        )
+                    )}
+                    {!ehAparelhoApple() && !contextoSeguro() && (
                         <Aviso tom="erro">
                             <p>
                                 Sem HTTPS o navegador esconde o Bluetooth. Abra pelo endereço com HTTPS ou libere este

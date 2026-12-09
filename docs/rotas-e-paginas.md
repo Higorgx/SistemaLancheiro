@@ -153,3 +153,4 @@ Exceções futuras:
 | 2026-12-09 | `/relatorios/caixa` | Fechamentos com registrado, conferido e diferença por forma, operador, horários e justificativa (D-94) | H88 |
 | 2026-12-09 | `/relatorios/vendas`, `/relatorios/margem-do-gerente` | Receita, CMV e margem para quem tem `lucro_ver` e para o Gerente liberado pelo Proprietário, com auditoria (D-95) | H89 |
 | 2026-12-09 | `/relatorios/exportacoes/{tipo}`, `/insumos` | CSV de vendas, caixa e contas para o contador (D-96); prop `exportar`; Contador lê o estoque | H90 |
+| 2026-12-09 | `/impressoras/teste-bluetooth` | Teste da impressora Bluetooth do aparelho (Web Serial e Web Bluetooth), com o ESC/POS gerado no navegador em três páginas de código; aviso no iPhone e no iPad e em navegador sem Bluetooth (D-68) | H103 |

@@ -154,8 +154,9 @@ Critérios de aceite:
 - CA2. Documento só é enviado ao ponto onde foi ativado.
 - CA3. Cupom fiscal usa térmica não fiscal.
 - CA4. Falha avisa operador e mantém fila.
+- CA5. Impressora Bluetooth do próprio aparelho (celular Android ou computador), sem app instalado: o navegador gera o ESC/POS e manda direto à impressora pareada; no iPhone e no iPad a tela avisa que não funciona e a impressão segue pelo agente da loja (D-68).
 Erros: impressora indisponível não descarta documento.
-Origem: descoberta.md, Impressão.
+Origem: descoberta.md, Impressão; CA5 por exceção aprovada pelo usuário em 2026-12-09.
 
 ### RF-07 [C] Separar comanda por estação
 Objetivo: enviar itens aos setores configurados.

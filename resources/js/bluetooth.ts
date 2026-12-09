@@ -65,6 +65,13 @@ export const temWebSerial = () => 'serial' in navigator;
 export const temWebBluetooth = () => 'bluetooth' in navigator;
 /** As duas APIs só existem em contexto seguro (HTTPS ou localhost). */
 export const contextoSeguro = () => window.isSecureContext;
+/**
+ * iPhone e iPad: todo navegador lá usa o motor do Safari, que não libera Bluetooth para páginas. O
+ * iPad recente se apresenta como Mac, mas tem toque.
+ */
+export const ehAparelhoApple = () =>
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
 
 /** Pede a impressora pelo Bluetooth clássico (SPP). A velocidade quase nunca importa no Bluetooth. */
 export async function conectarSerial(): Promise<ConexaoDeImpressora> {

@@ -668,6 +668,19 @@ Critérios de aceite:
 Testes automáticos: integração CA1 a CA3.
 Feito quando: definição de feito + commit `H46: reimpressão (RF-08, RF-18)`.
 
+#### H103 Impressora Bluetooth do aparelho, sem app (pedido do usuário, 2026-12-09)
+Requisitos: RF-06 (CA5), D-68.
+Depende de: H45.
+Como operador no celular Android, quero imprimir na impressora Bluetooth pareada com o aparelho, sem instalar app nem agente.
+Critérios de aceite:
+  CA1. Página de teste em Impressoras: mostra se o navegador tem Web Serial e Web Bluetooth, conecta pela serial (Bluetooth clássico) ou pelo BLE e imprime um cupom com acentos, QR Code e corte em cada página de código (sem acento, CP850, CP860).
+  CA2. No iPhone e no iPad, e em navegador sem as duas APIs, a página avisa que não funciona e aponta o agente.
+  CA3. Impressora "Bluetooth deste aparelho" na tela Impressoras, com a página de código escolhida no teste; o PDV pede a impressora uma vez, lembra e reconecta.
+  CA4. O documento do ponto ligado a essa impressora sai pelo navegador; sem conexão com ela, o documento volta para a fila do agente e o operador é avisado (RF-06 CA4).
+Testes automáticos: navegador CA1 e CA2 (porta serial falsa, agente de usuário de iPhone); navegador CA3 e CA4 com a porta falsa.
+Feito quando: definição de feito + commit `H103: impressora Bluetooth do aparelho (RF-06)`.
+Estado: andamento. CA1 e CA2 feitos (`/impressoras/teste-bluetooth`, `e2e/impressoras.spec.ts`). CA3 e CA4 esperam o usuário confirmar a impressão de teste numa impressora real (pendência do usuário).
+
 ## Fase F7 — Cliente e correções de venda
 Objetivo: cadastro de cliente e correções de venda com efeito em caixa e auditoria (RF-24, RF-25).
 O que o usuário verá: clientes com endereços, vínculo na venda, cancelamento, estorno, devolução e reabertura com motivo e autorização.

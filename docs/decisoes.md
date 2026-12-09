@@ -1047,6 +1047,23 @@ Alternativas:
 
 Afeta comportamento visível? Não.
 
+## D-68 [A] Impressora Bluetooth do aparelho ao lado do agente local (H103)
+Contexto: a D-08 escolheu o agente local e descartou Web Serial e Web Bluetooth por não funcionarem no celular. Desde o Chrome 138, o Android tem Web Serial pelo Bluetooth clássico, e a maioria das térmicas baratas de 58 mm é Bluetooth. Em 2026-12-09 o usuário aprovou a impressão pelo celular como exceção, sem copiar o RawBT.
+
+Decisão:
+- O agente local continua o caminho padrão (D-08): USB, rede, sem internet, qualquer navegador.
+- A impressora "Bluetooth deste aparelho" é opcional, por impressora. O navegador gera o ESC/POS (`resources/js/escpos.ts`, a mesma saída do agente, com a página de código escolhida) e manda pela Web Serial (Bluetooth clássico, perfil serial) ou pela Web Bluetooth (BLE).
+- Onde funciona: Chrome 138 ou mais novo no Android (serial e BLE); Chrome e Edge no computador (Windows, macOS, Linux, ChromeOS). Exige HTTPS (ou localhost) e a impressora pareada antes nas configurações do aparelho.
+- Onde não funciona: iPhone e iPad (todo navegador lá usa o motor do Safari, sem Bluetooth para páginas), Firefox e Safari. A tela avisa e aponta o agente.
+- Sem conexão com a impressora Bluetooth, o documento não se perde: volta para a fila do agente e o operador é avisado (RF-06 CA4).
+- A integração no PDV (CA3 e CA4 da H103) só entra depois que o usuário confirmar a impressão de teste numa impressora real.
+
+Alternativas:
+- App próprio no Android, como o RawBT: loja de apps, atualização e permissões; o usuário pediu para não copiar.
+- Manter só o agente: a loja que só tem celular e impressora Bluetooth precisaria de um computador ligado.
+
+Afeta comportamento visível? Sim: página de teste em Impressoras e, depois do teste do usuário, a impressora Bluetooth no PDV.
+
 ## D-90 [A] Contas a pagar e a receber (H84)
 Contexto: a H84 (RF-20 CA1) pede conta com tipo, valor, vencimento, status e origem, e parcelas com uma conta por vencimento. O requisito não diz o que é a origem, nem como os vencimentos das parcelas se espaçam e como o valor se divide. A Fase 14 corre em paralelo com a F9 a F11, feita por outra sessão; por isso as decisões desta fase começam em D-90 e as migrations em `2026_12_08_9000NN`.
 

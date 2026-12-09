@@ -66,3 +66,20 @@ test('teste Bluetooth conecta pela serial e manda o ESC/POS com a página de có
     expect(bytes.some((_, i) => acao.every((byte, j) => bytes[i + j] === byte))).toBe(true);
     expect(bytes.slice(-4)).toEqual([0x1d, 0x56, 0x42, 0x03]);
 });
+
+test.describe('no iPhone', () => {
+    test.use({
+        userAgent:
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1',
+        viewport: { width: 390, height: 844 },
+    });
+
+    test('impressora Bluetooth: a página avisa que não funciona e aponta o agente', async ({ page }) => {
+        await lojaPropria(page);
+        await page.goto('/impressoras/teste-bluetooth');
+        await expect(
+            page.getByText(/No iPhone e no iPad a impressão Bluetooth pelo navegador não funciona/),
+        ).toBeVisible();
+        await expect(page.getByText(/agente de impressão no computador do caixa/)).toBeVisible();
+    });
+});

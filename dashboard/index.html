@@ -12,10 +12,10 @@
   O que ainda não existe fica como "pendente" ou texto vazio. Nunca invente número.
 -->
 <script id="dados" type="application/json">{
-  "atualizado_em": "09/12/2026 às 19:25",
+  "atualizado_em": "09/12/2026 às 19:35",
   "agora": {
-    "titulo": "83 de 97 histórias feitas (86%). Fases 0 a 11 e 14 fechadas; F12, F13 e F15 esperam o usuário.",
-    "resumo": "Fase 14 fechada às 19:25 (tag fase-14). Agora, na ordem do pedido de 09/12: impressão Bluetooth no RF-06 (H103 e decisão), suíte de volta a cerca de 2 minutos no navegador, decisoes-para-aprovar.md e pendencias-do-usuario.md."
+    "titulo": "83 de 98 histórias feitas (85%). Fases 0 a 11 e 14 fechadas; H103 (Bluetooth) esperando seu teste.",
+    "resumo": "Impressão Bluetooth registrada: RF-06 CA5, H103 e D-68 (convive com o agente; Chrome 138+ no Android, Chrome ou Edge no computador; iPhone e iPad avisam). Próximo: suíte de navegador de volta a cerca de 2 minutos."
   },
   "etapas": [
     {
@@ -511,6 +511,11 @@
         "nome": "H90 Exportação para o contador e estoque",
         "estado": "feita",
         "detalhe": "CSV de vendas, fechamentos de caixa e contas do período (separador ; e vírgula decimal, proteção contra fórmula); contas pedem financeiro_ver; Contador vê saldo, mínimo e movimentos do estoque; quem não pode recebe 403 sem dado."
+      },
+      {
+        "nome": "H103 Impressora Bluetooth do aparelho, sem app",
+        "estado": "andamento",
+        "detalhe": "Página de teste com aviso no iPhone feita; impressora no PDV depois do seu teste numa impressora real (D-68)."
       }
     ]
   },
@@ -667,7 +672,7 @@
       "id": "RF-06",
       "nome": "Configurar impressoras",
       "estado": "andamento",
-      "detalhe": "Feito nas F0 e F6, menos o cupom fiscal da H42 (F13). Critério novo: impressão Bluetooth pelo celular (H103), a fazer."
+      "detalhe": "Feito nas F0 e F6, menos o cupom fiscal da H42 (F13). CA5 novo, impressão Bluetooth pelo celular (H103): página de teste feita, PDV depois do teste do usuário."
     },
     {
       "id": "RF-07",
@@ -1218,6 +1223,10 @@
     }
   ],
   "registro": [
+    {
+      "quando": "09/12 19:35",
+      "o_que": "H103 registrada (RF-06 CA5, D-68); página de teste Bluetooth avisa no iPhone e no iPad, com teste de navegador."
+    },
     {
       "quando": "09/12 19:25",
       "o_que": "Fase 14 fechada: suíte completa (309 Rust, 8 Node, 106 navegador, 293 s), revisão independente, D-92 a D-96, relatório e tag fase-14."
