@@ -1,4 +1,4 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Link, Head, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 
@@ -534,6 +534,11 @@ export default function Impressoras(props: Props) {
                 titulo="Impressoras"
                 apoio="Térmicas de 58 ou 80 mm. Mudar aqui não mexe na configuração geral da loja."
             />
+            <p className="mb-6">
+                <Link href="/impressoras/teste-bluetooth" className="underline underline-offset-4">
+                    Testar impressora Bluetooth deste aparelho
+                </Link>
+            </p>
             <div className="grid max-w-5xl grid-cols-1 gap-8 lg:grid-cols-2">
                 <section aria-labelledby="impressoras-da-loja" className="flex flex-col gap-4">
                     <h2 id="impressoras-da-loja" className="text-produto font-bold">

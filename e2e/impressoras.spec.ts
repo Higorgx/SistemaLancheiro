@@ -34,3 +34,35 @@ test('documentos ainda não gerados aparecem desativados com a etapa em que cheg
     await page.reload();
     await expect(documentos.getByRole('checkbox', { name: 'Ficha', exact: true })).toBeChecked();
 });
+
+test('teste Bluetooth conecta pela serial e manda o ESC/POS com a página de código', async ({ page }) => {
+    // Impressora serial simulada: guarda o que o navegador escreve.
+    await page.addInitScript(() => {
+        const enviados: number[][] = [];
+        Object.assign(window, { enviados });
+        Object.defineProperty(navigator, 'serial', {
+            value: {
+                requestPort: async () => ({
+                    open: async () => undefined,
+                    close: async () => undefined,
+                    getInfo: () => ({}),
+                    writable: new WritableStream<Uint8Array>({ write: (pedaco) => void enviados.push([...pedaco]) }),
+                }),
+            },
+        });
+    });
+    await lojaPropria(page);
+    await page.goto('/impressoras/teste-bluetooth');
+    await expect(page.getByRole('listitem').filter({ hasText: 'Web Serial' })).toContainText('Disponível');
+    await page.getByRole('button', { name: 'Conectar por Bluetooth (serial)' }).click();
+    await expect(page.getByText(/^Conectado:/)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Só CP850' }).click();
+    await expect(page.getByText('Enviado. Confira o papel.')).toBeVisible();
+    const bytes = await page.evaluate(() => (window as unknown as { enviados: number[][] }).enviados.flat());
+    // ESC @, ESC t 2 (PC850), "Ação" com ç = 0x87 e ã = 0xc6, e o corte no fim.
+    expect(bytes.slice(0, 5)).toEqual([0x1b, 0x40, 0x1b, 0x74, 2]);
+    const acao = [0x41, 0x87, 0xc6, 0x6f];
+    expect(bytes.some((_, i) => acao.every((byte, j) => bytes[i + j] === byte))).toBe(true);
+    expect(bytes.slice(-4)).toEqual([0x1d, 0x56, 0x42, 0x03]);
+});

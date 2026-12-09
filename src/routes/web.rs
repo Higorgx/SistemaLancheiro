@@ -16,7 +16,7 @@ use crate::http::handlers::{
     pedidos_do_whatsapp, pedidos_prontos, perdas, perfis, pontos_de_impressao, pre_contas, produtos,
     reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa, relatorio_de_vendas,
     respostas_do_whatsapp, seguranca, separacao_por_estacao, sessions, sync_catalogo, sync_eventos, taxas_por_bairro,
-    usuarios, vendas,
+    testes_bluetooth, usuarios, vendas,
 };
 use crate::http::middleware::{exigir_loja, limitar_webhook_por_loja};
 
@@ -69,6 +69,7 @@ pub fn routes(route: &mut Router) {
             route.put("/pix", chave_pix::update);
             route.post("/pix/impressoes", impressoes_pix::store);
             route.get("/impressoras", impressoras::index);
+            route.get("/impressoras/teste-bluetooth", testes_bluetooth::show);
             route.post("/impressoras", impressoras::store);
             route.put("/impressoras/{impressora}", impressoras::update);
             route.put("/pontos-de-impressao", pontos_de_impressao::update);
