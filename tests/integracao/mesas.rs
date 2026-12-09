@@ -128,3 +128,197 @@ async fn mesa_ocupada_nao_abre_de_novo_e_modulo_desligado_recusa(app: Applicatio
     cadastrar(&app, &gerente, "8").await.assert_not_found();
     Ok(())
 }
+
+/// Mesa "5" aberta na Lancheria do Zé com o módulo ligado: (loja, mesa, comanda da mesa).
+async fn mesa_aberta(app: &Application, vendedor: &TestResponse) -> laravel::Result<(i64, i64, i64)> {
+    let ze = modulo_mesa(true).await?;
+    let mesa = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO mesas (tenant_id, nome, created_at, updated_at) VALUES ({ze}, '5', now(), now()) RETURNING id"
+        )
+        .scalar::<i64>()
+        .await
+    })
+    .await?
+    .unwrap();
+    app.post(&format!("/mesas/{mesa}/abertura"))
+        .with_cookies_from(vendedor)
+        .header("referer", "/mesas")
+        .await
+        .assert_redirect();
+    let comanda = em_loja(ze, async |tx| {
+        db::query!(tx, "SELECT id FROM comandas WHERE mesa_id = {mesa}")
+            .scalar::<i64>()
+            .await
+    })
+    .await?
+    .unwrap();
+    Ok((ze, mesa, comanda))
+}
+
+/// X-Salada "Ao ponto" com o catálogo atual: (versão, produto, preço, opção).
+async fn x_salada(app: &Application, vendedor: &TestResponse, mesa: i64) -> (i64, i64, i64, i64) {
+    let pagina = app
+        .get(&format!("/mesas/{mesa}"))
+        .with_cookies_from(vendedor)
+        .await
+        .assert_inertia();
+    let catalogo = pagina.prop("catalogo").cloned().unwrap();
+    let produto = catalogo["produtos"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|produto| produto["nome"] == "X-Salada")
+        .unwrap()
+        .clone();
+    let id = produto["id"].as_i64().unwrap();
+    let ponto = catalogo["grupos"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|grupo| grupo["produto_id"] == id && grupo["nome"] == "Ponto da carne")
+        .unwrap()["opcoes"][1]["id"]
+        .as_i64()
+        .unwrap();
+    (
+        catalogo["versao"].as_i64().unwrap(),
+        id,
+        produto["preco_centavos"].as_i64().unwrap(),
+        ponto,
+    )
+}
+
+async fn lancar(
+    app: &Application,
+    sessao: &TestResponse,
+    comanda: i64,
+    versao: i64,
+    produto: i64,
+    preco: i64,
+    opcoes: &[i64],
+) -> TestResponse {
+    app.post(&format!("/comandas/{comanda}/lancamentos"))
+        .with_cookies_from(sessao)
+        .header("referer", "/mesas")
+        .json(&json!({
+            "catalogo_versao": versao, "total_centavos": preco,
+            "itens": [{ "produto_id": produto, "quantidade": 1, "preco_centavos": preco, "opcoes": opcoes }],
+        }))
+        .await
+}
+
+// H71 CA1 e CA2: o garçom lança itens com opções na comanda da mesa; a cozinha recebe a comanda.
+#[laravel::test]
+async fn garcom_lanca_itens_e_a_cozinha_recebe(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    let (ze, mesa, comanda) = mesa_aberta(&app, &vendedor).await?;
+    let (versao, produto, preco, ponto) = x_salada(&app, &vendedor, mesa).await;
+
+    lancar(&app, &vendedor, comanda, versao, produto, preco, &[])
+        .await
+        .assert_invalid(&["itens"]);
+    lancar(&app, &vendedor, comanda, versao, produto, preco, &[ponto])
+        .await
+        .assert_redirect();
+
+    let (canal, mesa_ou_comanda, ligada, cozinha) = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "SELECT v.canal, v.mesa_ou_comanda, v.comanda_id,
+                    (SELECT count(*) FROM documentos_impressao d WHERE d.tipo = 'comanda_cozinha' AND d.conteudo LIKE '%Mesa 5%')
+             FROM vendas v WHERE v.canal = 'mesa'"
+        )
+        .select_as::<(String, Option<String>, Option<i64>, i64)>()
+        .await
+    })
+    .await?
+    .remove(0);
+    assert_eq!(
+        (canal.as_str(), mesa_ou_comanda.as_deref(), ligada),
+        ("mesa", Some("Mesa 5"), Some(comanda))
+    );
+    assert!(cozinha >= 1);
+    app.get("/cozinha")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .equals("pedidos.0.numero", "M1");
+    app.get(&format!("/mesas/{mesa}"))
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .equals("comandas.0.itens.0.nome", "X-Salada")
+        .equals("comandas.0.total_centavos", preco);
+    Ok(())
+}
+
+// H72 CA1: a comanda é da mesa ou de uma pessoa identificada nela.
+#[laravel::test]
+async fn comanda_da_mesa_ou_da_pessoa(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    let (ze, mesa, da_mesa) = mesa_aberta(&app, &vendedor).await?;
+    app.post(&format!("/mesas/{mesa}/comandas"))
+        .with_cookies_from(&vendedor)
+        .header("referer", &format!("/mesas/{mesa}"))
+        .json(&json!({ "pessoa": "Ana" }))
+        .await
+        .assert_redirect();
+    let da_ana = em_loja(ze, async |tx| {
+        db::query!(tx, "SELECT id FROM comandas WHERE pessoa = 'Ana'")
+            .scalar::<i64>()
+            .await
+    })
+    .await?
+    .unwrap();
+    let (versao, produto, preco, ponto) = x_salada(&app, &vendedor, mesa).await;
+    lancar(&app, &vendedor, da_mesa, versao, produto, preco, &[ponto])
+        .await
+        .assert_redirect();
+    lancar(&app, &vendedor, da_ana, versao, produto, preco, &[ponto])
+        .await
+        .assert_redirect();
+
+    let pagina = app
+        .get(&format!("/mesas/{mesa}"))
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia();
+    pagina
+        .has_count("comandas", 2)
+        .equals("comandas.0.pessoa", Value::Null)
+        .equals("comandas.1.pessoa", "Ana")
+        .has_count("comandas.0.itens", 1)
+        .has_count("comandas.1.itens", 1);
+    let identificacoes = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "SELECT mesa_ou_comanda FROM vendas WHERE canal = 'mesa' ORDER BY id"
+        )
+        .select_as::<(String,)>()
+        .await
+    })
+    .await?;
+    assert_eq!(identificacoes, [("Mesa 5".to_string(),), ("Mesa 5 Ana".to_string(),)]);
+
+    // Mesa livre não ganha comanda de pessoa.
+    let livre = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO mesas (tenant_id, nome, created_at, updated_at) VALUES ({ze}, '6', now(), now()) RETURNING id"
+        )
+        .scalar::<i64>()
+        .await
+    })
+    .await?
+    .unwrap();
+    app.post(&format!("/mesas/{livre}/comandas"))
+        .with_cookies_from(&vendedor)
+        .header("referer", "/mesas")
+        .json(&json!({ "pessoa": "Bia" }))
+        .await
+        .assert_invalid(&["pessoa"]);
+    Ok(())
+}

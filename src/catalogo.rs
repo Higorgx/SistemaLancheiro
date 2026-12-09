@@ -222,6 +222,25 @@ pub async fn atual(tx: &mut AnyTransaction<'_>, versao: i64) -> laravel::Result<
     })
 }
 
+/// Catálogo atual, guardado como servido: o pedido feito com ele é conferido por ele (H33).
+pub async fn servir(tx: &mut AnyTransaction<'_>, loja: i64) -> laravel::Result<Catalogo> {
+    let versao = db::query!(tx, "SELECT versao FROM versoes_do_catalogo")
+        .scalar::<i64>()
+        .await?
+        .unwrap_or(0);
+    let catalogo = atual(tx, versao).await?;
+    let dados = serde_json::to_string(&catalogo)?;
+    db::query!(
+        tx,
+        "INSERT INTO catalogos_servidos (tenant_id, versao, dados, created_at, updated_at)
+         VALUES ({loja}, {versao}, {dados}::jsonb, now(), now())
+         ON CONFLICT (tenant_id, versao) DO NOTHING"
+    )
+    .insert()
+    .await?;
+    Ok(catalogo)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

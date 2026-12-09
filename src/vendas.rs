@@ -419,6 +419,48 @@ pub async fn criar(
     Ok(Ok(()))
 }
 
+/// Venda feita com conexão, no servidor (cardápio, mesa): exige o catálogo atual, porque não há
+/// "venda para revisar" sem internet (H61), e numera pelo canal (`C1`, `M1`). Devolve UUID e número.
+pub async fn criar_no_servidor(
+    tx: &mut AnyTransaction<'_>,
+    loja: i64,
+    usuario_id: i64,
+    canal: &str,
+    prefixo: &str,
+    mut dados: serde_json::Value,
+) -> laravel::Result<Result<(laravel::str::Uuid, String), String>> {
+    let atual = db::query!(tx, "SELECT versao FROM versoes_do_catalogo")
+        .scalar::<i64>()
+        .await?
+        .unwrap_or(0);
+    if dados["catalogo_versao"].as_i64() != Some(atual) {
+        return Ok(Err("O cardápio mudou. Confira o pedido e confirme de novo.".to_string()));
+    }
+    let seguinte = db::query!(tx, "SELECT count(*) + 1 FROM vendas WHERE canal = {canal}")
+        .scalar::<i64>()
+        .await?
+        .unwrap_or(1);
+    let numero = format!("{prefixo}{seguinte}");
+    dados["numero"] = serde_json::Value::from(numero.clone());
+    let id = laravel::str::uuid7();
+    let evento = EventoDoAparelho {
+        id,
+        loja,
+        tipo: "venda_criada".to_string(),
+        aparelho: canal.to_string(),
+        sequencia: 1,
+        criado_em: laravel::time::Timestamp::now(),
+        dados,
+    };
+    if let Err(motivo) = criar(tx, &evento, usuario_id).await? {
+        return Ok(Err(motivo));
+    }
+    db::query!(tx, "UPDATE vendas SET canal = {canal} WHERE uuid = {id}")
+        .update()
+        .await?;
+    Ok(Ok((id, numero)))
+}
+
 /// Ficha do balcão (RF-18 CA2): o número do pedido e os itens, para quem retira.
 pub fn ficha(numero: &str, mesa: Option<&str>, itens: &[ItemConferido]) -> String {
     let mut linhas = vec![format!("FICHA - Pedido {numero}")];

@@ -81,3 +81,55 @@ pub async fn store(Valid(dados): Valid<NovaMesa>) -> laravel::Result<Redirect> {
     inertia::flash("aviso", "Mesa cadastrada.")?;
     Ok(redirect!(index))
 }
+
+#[derive(Debug, Serialize, db::FromRow)]
+struct Comanda {
+    id: i64,
+    pessoa: Option<String>,
+    /// Itens das vendas ainda não pagas nem desfeitas, com a venda de cada um.
+    #[db(json)]
+    itens: serde_json::Value,
+    total_centavos: i64,
+    pago_centavos: i64,
+}
+
+/// Mesa aberta (H71 a H73): comandas da mesa e das pessoas, itens lançados e o que falta pagar.
+pub async fn show(usuario: Authenticated<User>, Params(mesa): Params<i64>) -> laravel::Result<Page> {
+    exigir(usuario.id, Permissao::VendasCriar).await?;
+    let loja = loja_ativa()?;
+    exigir_modulo(loja).await?;
+    let (nome, comandas) = em_loja(loja, async |tx| {
+        let nome = db::query!(tx, "SELECT nome FROM mesas WHERE id = {mesa}")
+            .scalar::<String>()
+            .await?
+            .ok_or_else(|| laravel::abort(404))?;
+        let comandas = db::query!(
+            tx,
+            "SELECT c.id, c.pessoa,
+                    coalesce((SELECT jsonb_agg(jsonb_build_object('id', i.id, 'venda', v.numero, 'nome', i.nome,
+                                  'quantidade', i.quantidade, 'preco_centavos', i.preco_centavos, 'opcoes', i.opcoes,
+                                  'observacao', i.observacao) ORDER BY v.id, i.ordem)
+                              FROM vendas v JOIN itens_da_venda i ON i.venda_id = v.id
+                              WHERE v.comanda_id = c.id AND v.situacao IN ('pendente', 'paga')), '[]') AS itens,
+                    coalesce((SELECT sum(v.total_centavos) FROM vendas v
+                              WHERE v.comanda_id = c.id AND v.situacao IN ('pendente', 'paga')), 0)::int8
+                        AS total_centavos,
+                    coalesce((SELECT sum(p.valor_centavos) FROM pagamentos p JOIN vendas v ON v.id = p.venda_id
+                              WHERE v.comanda_id = c.id AND p.revertido_em IS NULL), 0)::int8 AS pago_centavos
+             FROM comandas c WHERE c.mesa_id = {mesa} AND c.fechada_em IS NULL
+             ORDER BY c.pessoa IS NOT NULL, c.id"
+        )
+        .select_as::<Comanda>()
+        .await?;
+        Ok((nome, comandas))
+    })
+    .await?;
+    if comandas.is_empty() {
+        return Err(laravel::abort(404));
+    }
+    let catalogo = crate::cardapio::catalogo_publico(loja).await?;
+    Ok(inertia::render(
+        "Mesas/Show",
+        json!({ "mesa": { "id": mesa, "nome": nome }, "comandas": comandas, "catalogo": catalogo }),
+    ))
+}
