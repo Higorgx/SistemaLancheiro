@@ -30,6 +30,9 @@ pub struct VendaDoAparelho {
     pub tipo_de_entrega: Option<String>,
     #[serde(default)]
     pub endereco_id: Option<i64>,
+    /// Taxa da entrega cobrada no PDV (C-014): soma ao que o pagamento precisa cobrir.
+    #[serde(default)]
+    pub taxa_entrega_centavos: i64,
     /// Pedido que chegou pela conversa do WhatsApp e o operador lançou no PDV (H74 CA2).
     #[serde(default)]
     pub pelo_whatsapp: bool,
@@ -67,6 +70,9 @@ pub struct ItemConferido {
     pub opcoes: Vec<OpcaoVendida>,
     pub inclui: Vec<String>,
 }
+
+/// Teto da taxa de entrega que o PDV informa (R$ 500,00): barra erro de digitação.
+pub const TAXA_DE_ENTREGA_MAXIMA: i64 = 50_000;
 
 pub fn reais(centavos: i64) -> String {
     format!("R$ {},{:02}", centavos / 100, centavos % 100)
@@ -335,6 +341,14 @@ pub async fn criar(
         }
         Some(_) => return Ok(Err("Escolha entrega ou retirada.".to_string())),
     }
+    let taxa = if tipo_de_entrega == Some("entrega") {
+        venda.taxa_entrega_centavos
+    } else {
+        0
+    };
+    if !(0..=TAXA_DE_ENTREGA_MAXIMA).contains(&taxa) {
+        return Ok(Err("Taxa de entrega inválida.".to_string()));
+    }
     if venda.pelo_whatsapp && crate::whatsapp::modo(tx).await? == "desligado" {
         return Ok(Err("O WhatsApp está desligado nesta loja.".to_string()));
     }
@@ -353,7 +367,7 @@ pub async fn criar(
         let endereco = venda.endereco_id.filter(|_| tipo == "entrega");
         db::query!(
             tx,
-            "UPDATE vendas SET tipo_de_entrega = {tipo}, status_entrega = 'recebido',
+            "UPDATE vendas SET tipo_de_entrega = {tipo}, status_entrega = 'recebido', taxa_entrega_centavos = {taxa},
                     canal = CASE WHEN {tipo} = 'entrega' THEN 'delivery' ELSE canal END,
                     estimativa_minutos = (SELECT tempo_estimado_minutos FROM configuracoes_loja),
                     entrega = (SELECT jsonb_build_object('nome', c.nome, 'telefone', c.telefone,
@@ -682,6 +696,7 @@ mod tests {
             comanda_local: None,
             tipo_de_entrega: None,
             endereco_id: None,
+            taxa_entrega_centavos: 0,
             pelo_whatsapp: false,
         }
     }

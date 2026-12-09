@@ -448,3 +448,101 @@ async fn entrega_do_pdv_exige_cliente_e_endereco(app: Application) -> laravel::R
     );
     Ok(())
 }
+
+// C-014: a entrega do PDV leva a taxa, e o pagamento só quita com itens mais taxa. O PDV recebe a regra
+// da loja e o bairro dos endereços para calcular a taxa sem internet.
+#[laravel::test]
+async fn entrega_do_pdv_cobra_a_taxa(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, _) = ze().await?;
+    let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    regra(&app, &dono, regra_fixa(600)).await.assert_redirect();
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    let catalogo = app.get("/sync/catalogo").with_cookies_from(&vendedor).await.json();
+    let refri = catalogo["produtos"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|produto| produto["nome"] == "Refrigerante lata")
+        .unwrap()
+        .clone();
+    let preco = refri["preco_centavos"].as_i64().unwrap();
+    let (cliente, endereco) = em_loja(ze, async |tx| {
+        let cliente = db::query!(
+            tx,
+            "INSERT INTO clientes (tenant_id, nome, telefone, created_at, updated_at)
+             VALUES ({ze}, 'Elisa Rocha', '51987654321', now(), now()) RETURNING id"
+        )
+        .scalar::<i64>()
+        .await?
+        .unwrap();
+        let endereco = db::query!(
+            tx,
+            "INSERT INTO enderecos_de_cliente (tenant_id, cliente_id, logradouro, numero, bairro, cidade, created_at, updated_at)
+             VALUES ({ze}, {cliente}, 'Rua das Flores', '120', 'Centro', 'Porto Alegre', now(), now()) RETURNING id"
+        )
+        .scalar::<i64>()
+        .await?
+        .unwrap();
+        Ok((cliente, endereco))
+    })
+    .await?;
+    app.post("/caixas")
+        .with_cookies_from(&vendedor)
+        .json(&json!({ "aparelho": "A1B2", "valor_inicial_centavos": 10000 }))
+        .await
+        .assert_redirect();
+    let pdv = app.get("/pdv").with_cookies_from(&vendedor).await.assert_inertia();
+    pdv.equals("entrega.regra", "fixa")
+        .equals("entrega.taxa_fixa_centavos", 600);
+
+    let venda = "0195f4a0-0000-7000-8000-000000140001";
+    let evento = |id: &str, sequencia: i64, tipo: &str, dados: Value| {
+        json!({ "id": id, "loja": ze, "tipo": tipo, "aparelho": "A1B2", "sequencia": sequencia,
+                "criado_em": "2026-12-09T12:00:00-03:00", "dados": dados })
+    };
+    let item = json!([{ "produto_id": refri["id"], "quantidade": 1, "preco_centavos": preco }]);
+    let resposta = app
+        .post("/sync/eventos")
+        .with_cookies_from(&vendedor)
+        .json(&json!({ "eventos": [
+            evento("0195f4a0-0000-7000-8000-000000140009", 1, "venda_criada",
+                   json!({ "numero": "A1B2-0001", "catalogo_versao": catalogo["versao"], "total_centavos": preco,
+                           "itens": item, "tipo_de_entrega": "entrega", "cliente_id": cliente,
+                           "endereco_id": endereco, "taxa_entrega_centavos": -1 })),
+            evento(venda, 2, "venda_criada",
+                   json!({ "numero": "A1B2-0002", "catalogo_versao": catalogo["versao"], "total_centavos": preco,
+                           "itens": item, "tipo_de_entrega": "entrega", "cliente_id": cliente,
+                           "endereco_id": endereco, "taxa_entrega_centavos": 600 })),
+            evento("0195f4a0-0000-7000-8000-000000140002", 3, "pagamento_registrado",
+                   json!({ "venda": venda, "partes": [{ "forma": "dinheiro", "valor_centavos": preco + 600,
+                                                         "recebido_centavos": preco + 600 }] })),
+        ] }))
+        .await;
+    resposta.assert_ok();
+    let estados: Vec<String> = resposta
+        .json()
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|resultado| resultado["estado"].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(
+        estados,
+        ["rejeitado", "confirmado", "confirmado"],
+        "{:?}",
+        resposta.json()
+    );
+    let (taxa, situacao) = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "SELECT taxa_entrega_centavos::int8, situacao FROM vendas WHERE uuid = {venda}::uuid"
+        )
+        .select_as::<(i64, String)>()
+        .await
+    })
+    .await?
+    .remove(0);
+    assert_eq!((taxa, situacao.as_str()), (600, "paga"));
+    Ok(())
+}

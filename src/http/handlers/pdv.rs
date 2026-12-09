@@ -63,7 +63,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         db::query!(
             tx,
             "SELECT c.id, c.nome, c.telefone,
-                    coalesce((SELECT jsonb_agg(jsonb_build_object('id', e.id, 'resumo',
+                    coalesce((SELECT jsonb_agg(jsonb_build_object('id', e.id, 'bairro', e.bairro, 'resumo',
                                   e.logradouro || ', ' || e.numero || ' - ' || e.bairro) ORDER BY e.id)
                               FROM enderecos_de_cliente e WHERE e.cliente_id = c.id), '[]') AS enderecos
              FROM clientes c WHERE c.anonimizado_em IS NULL ORDER BY c.nome, c.id"
@@ -93,8 +93,23 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     })
     .await?;
     let whatsapp = em_loja(loja, async |tx| crate::whatsapp::modo(tx).await).await? != "desligado";
+    // Regra da taxa de entrega (C-014): o PDV calcula sem internet pela taxa fixa ou pelo bairro.
+    let entrega = em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "SELECT jsonb_build_object(
+                 'regra', c.regra_de_entrega, 'taxa_fixa_centavos', c.taxa_fixa_centavos,
+                 'bairros', coalesce((SELECT jsonb_agg(jsonb_build_object('bairro', t.bairro,
+                                                                          'valor_centavos', t.valor_centavos))
+                                      FROM taxas_por_bairro t), '[]'))
+             FROM configuracoes_loja c"
+        )
+        .scalar::<serde_json::Value>()
+        .await
+    })
+    .await?;
     Ok(inertia::render(
         "PDV/Index",
-        props! { caixas_abertos, pix, pode_cadastrar_pix, impressoes_com_falha, clientes, regra_de_estoque, agente_local, whatsapp },
+        props! { caixas_abertos, pix, pode_cadastrar_pix, impressoes_com_falha, clientes, regra_de_estoque, agente_local, whatsapp, entrega },
     ))
 }

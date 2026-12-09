@@ -169,7 +169,27 @@ interface ClienteDoPdv {
     id: number;
     nome: string;
     telefone: string;
-    enderecos: { id: number; resumo: string }[];
+    enderecos: { id: number; bairro: string; resumo: string }[];
+}
+
+interface RegraDaEntrega {
+    regra: 'fixa' | 'bairro' | 'distancia' | null;
+    taxa_fixa_centavos: number;
+    bairros: { bairro: string; valor_centavos: number }[];
+}
+
+/** Taxa pela regra da loja (C-014); `null` quando o operador precisa informar (distância ou bairro fora da tabela). */
+function taxaDaRegra(entrega: RegraDaEntrega, bairro: string | undefined): number | null {
+    if (entrega.regra === null) return 0;
+    if (entrega.regra === 'fixa') return entrega.taxa_fixa_centavos;
+    if (entrega.regra === 'bairro' && bairro !== undefined) {
+        const procurado = semAcento(bairro.trim().toLowerCase());
+        return (
+            entrega.bairros.find((taxa) => semAcento(taxa.bairro.trim().toLowerCase()) === procurado)?.valor_centavos ??
+            null
+        );
+    }
+    return null;
 }
 
 type ComoRecebe = 'balcao' | 'entrega' | 'retirada';
@@ -190,6 +210,7 @@ interface Props {
     clientes: ClienteDoPdv[];
     /** Loja com WhatsApp ligado: o operador marca o pedido que veio da conversa (H74 CA2). */
     whatsapp: boolean;
+    entrega: RegraDaEntrega;
 }
 
 export default function PDV({
@@ -201,6 +222,7 @@ export default function PDV({
     regra_de_estoque,
     agente_local: agenteLocal,
     whatsapp,
+    entrega,
 }: Props) {
     const campoDoCliente = useId();
     const campoDoEndereco = useId();
@@ -211,7 +233,11 @@ export default function PDV({
     const [endereco, setEndereco] = useState('');
     const [peloWhatsapp, setPeloWhatsapp] = useState(false);
     const enderecosDoCliente = clientes.find((outro) => String(outro.id) === cliente)?.enderecos ?? [];
-    const faltaEntrega = comoRecebe === 'entrega' && (!cliente || !endereco);
+    const [taxaDigitada, setTaxaDigitada] = useState('');
+    const bairroDaEntrega = enderecosDoCliente.find((outro) => String(outro.id) === endereco)?.bairro;
+    const taxaCalculada = comoRecebe === 'entrega' && endereco ? taxaDaRegra(entrega, bairroDaEntrega) : 0;
+    const taxa = taxaCalculada ?? centavos(taxaDigitada);
+    const faltaEntrega = comoRecebe === 'entrega' && (!cliente || !endereco || taxa === null);
     const busca = useId();
     const larga = useTelaLarga();
     const { props } = usePage();
@@ -225,6 +251,8 @@ export default function PDV({
     );
     const temIndisponivel = conferidos.some((item) => item.indisponivel);
     const total = conferidos.reduce((soma, item) => soma + item.preco_centavos * item.quantidade, 0);
+    // O pagamento cobre os itens e a taxa da entrega (C-014).
+    const aPagar = total + (taxa ?? 0);
 
     const produtos = useMemo(() => (catalogo ? vitrine(catalogo, categoria, termo) : []), [catalogo, categoria, termo]);
     const categoriasComProduto = useMemo(
@@ -251,8 +279,8 @@ export default function PDV({
     useEffect(() => {
         setPartes([]);
         setPagando(null);
-    }, [total]);
-    const falta = total - somaDasPartes(partes);
+    }, [aPagar]);
+    const falta = aPagar - somaDasPartes(partes);
 
     function colocar(montado: ItemMontado) {
         // O catálogo pode ter mudado com o painel aberto: produto que ficou indisponível não entra.
@@ -382,9 +410,9 @@ export default function PDV({
         if (pagando === null) return void abrirPagamento('dinheiro');
         const valor = pagando === 'dinheiro' && falta > 0 ? centavos(recebido) : null;
         const finais = valor ? [...partes, parteEmDinheiro(valor, falta)] : partes;
-        if (somaDasPartes(finais) < total) {
+        if (somaDasPartes(finais) < aPagar) {
             setPartes(finais);
-            setRecebido(dinheiro(total - somaDasPartes(finais)));
+            setRecebido(dinheiro(aPagar - somaDasPartes(finais)));
             return;
         }
         void confirmar(finais);
@@ -452,6 +480,7 @@ export default function PDV({
                     comanda_local: comandaLocal,
                     tipo_de_entrega: comoRecebe === 'balcao' ? null : comoRecebe,
                     endereco_id: comoRecebe === 'entrega' ? Number(endereco) : null,
+                    taxa_entrega_centavos: comoRecebe === 'entrega' ? (taxa ?? 0) : 0,
                     pelo_whatsapp: peloWhatsapp,
                     itens: conferidos.map((item) => ({
                         produto_id: item.produto_id,
@@ -555,7 +584,7 @@ export default function PDV({
                     </div>
                     {pagando !== null ? (
                         <PainelDePagamento
-                            total={total}
+                            total={aPagar}
                             pix={pix}
                             venda={venda}
                             aoPagarPix={pagarPix}
@@ -566,7 +595,7 @@ export default function PDV({
                             aoTrocarForma={(forma) => abrirPagamento(forma)}
                             aoMudarPartes={(novas) => {
                                 setPartes(novas);
-                                setRecebido(dinheiro(total - somaDasPartes(novas)));
+                                setRecebido(dinheiro(aPagar - somaDasPartes(novas)));
                             }}
                             aoVoltar={() => setPagando(null)}
                         />
@@ -629,7 +658,7 @@ export default function PDV({
                         <p className="placa flex items-baseline justify-between text-preco">
                             <span>Total</span>
                             <span className="text-placa">
-                                <NumeroAnimado valor={total} formato="dinheiro" />
+                                <NumeroAnimado valor={aPagar} formato="dinheiro" />
                             </span>
                         </p>
                     }
@@ -723,6 +752,20 @@ export default function PDV({
                             </select>
                         </div>
                     )}
+                    {comoRecebe === 'entrega' && endereco && taxaCalculada === null && (
+                        <label className="flex flex-col gap-1">
+                            <span className="text-apoio font-semibold">Taxa de entrega (R$)</span>
+                            <input
+                                inputMode="decimal"
+                                value={taxaDigitada}
+                                onChange={(evento) => setTaxaDigitada(evento.target.value)}
+                                className="min-h-12 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa hover:border-chapa focus-visible:border-azulejo"
+                            />
+                        </label>
+                    )}
+                    {comoRecebe === 'entrega' && taxa !== null && taxa > 0 && (
+                        <p className="numeros">Taxa de entrega: {reais(taxa)}</p>
+                    )}
                     {faltaEntrega && conferidos.length > 0 && (
                         <p role="status" className="font-semibold text-chapa">
                             {clientes.length === 0
@@ -731,7 +774,9 @@ export default function PDV({
                                   ? 'Entrega: escolha o cliente.'
                                   : enderecosDoCliente.length === 0
                                     ? 'Entrega: o cliente não tem endereço. Cadastre na tela Clientes.'
-                                    : 'Entrega: escolha o endereço.'}
+                                    : !endereco
+                                      ? 'Entrega: escolha o endereço.'
+                                      : 'Entrega: informe a taxa.'}
                         </p>
                     )}
                     {conferindo && (
@@ -817,7 +862,7 @@ export default function PDV({
                     disabled={!podeReceber}
                     onClick={receber}
                 >
-                    Receber {reais(total)}
+                    Receber {reais(aPagar)}
                 </Botao>
             </footer>
         </>
