@@ -76,7 +76,17 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   3. Pergunte em que formato ele quer receber vendas e caixa.
   4. Mande as respostas ao agente.
 
-### 7. PU-002 — Conta de teste no provedor fiscal (Fase 13)
+### 7. PU-026 — Abrir a empresa antes da primeira loja pagante
+
+- **Estado:** pendente.
+- **O que você faz:** abre a empresa dona do Lancheiro e contrata um contador.
+- **O que trava:** cobrar a assinatura e emitir a NFS-e da mensalidade (Fase 15 em produção). O MEI não pode vender software.
+- **Passo a passo** (Parte 4C e passo P-09 de `docs/pesquisa-pagamentos-fiscal-hospedagem.md`):
+  1. Contrate uma contabilidade online que inclua pró-labore e fator R (Parte 4D, R$ 130 a R$ 260 por mês).
+  2. Abra uma SLU no Simples, em Araras, pela VRE da JUCESP: cerca de R$ 219, CNAE 6203-1/00 e 6311-9/00.
+  3. Com o CNPJ, abra a conta Asaas de produção e ligue a NFS-e automática (P-12).
+
+### 8. PU-002 — Conta de teste no provedor fiscal (Fase 13)
 
 - **Estado:** pendente.
 - **O que você faz:** abre conta de teste na Focus NFe (recomendação da P-11 da pesquisa).
@@ -86,7 +96,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   2. Abra a conta só com a loja piloto.
   3. Grave o token de homologação no `.env` e avise o agente.
 
-### 8. PU-004 — Provedor de cobrança da assinatura (Fase 15)
+### 9. PU-004 — Provedor de cobrança da assinatura (Fase 15)
 
 - **Estado:** pendente.
 - **O que você faz:** abre conta sandbox no Asaas (recomendação da P-03 da pesquisa).
@@ -96,7 +106,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   2. Gere a chave de API em Integrações.
   3. Grave no `.env` e avise o agente.
 
-### 9. PU-012 — Impressora térmica para teste
+### 10. PU-012 — Impressora térmica para teste
 
 - **Estado:** pendente.
 - **O que você faz:** consegue uma impressora ESC/POS de 58 ou 80 mm, USB ou rede.
@@ -106,7 +116,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   2. Rode o agente (`cargo run --example agente_impressao`) com o código de pareamento da tela Impressoras.
   3. Imprima uma comanda e diga ao agente o resultado.
 
-### 10. PU-014 — Celular com número de teste para o WhatsApp
+### 11. PU-014 — Celular com número de teste para o WhatsApp
 
 - **Estado:** pendente.
 - **O que você faz:** fornece um celular com um número que pode ser usado em teste.
@@ -116,7 +126,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   2. Leia o QR com o celular de teste (WhatsApp, Aparelhos conectados).
   3. Mande uma mensagem para o número e faça um pedido pelo cardápio.
 
-### 11. PU-015 — E-mail de produção
+### 12. PU-015 — E-mail de produção
 
 - **Estado:** parcial. A chave do Resend fica no `.env`, fora do Git (decisão de 2026-12-09). A conta está em modo de teste: só entrega ao seu e-mail. O envio real só liga com `LANCHEIRO_EMAIL_REAL=sim`.
 - **O que você faz:** escolhe entre verificar um domínio no Resend ou usar o Gmail com senha de app. O Hotmail não serve (a Microsoft desligou o login por senha no SMTP).
@@ -126,7 +136,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   2. Ou Gmail: ative a verificação em duas etapas e crie uma senha de app.
   3. Grave no `.env` e teste com `cargo run -- email:teste <endereço>`.
 
-### 12. PU-022 — Máquina livre durante a suíte
+### 13. PU-022 — Máquina livre durante a suíte
 
 - **Estado:** pendente.
 - **O que você faz:** reduz a carga da máquina enquanto a suíte roda.
@@ -136,21 +146,21 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   2. Pare os servidores NestJS em `--watch` que não estiver usando.
   3. Avise o agente para medir de novo.
 
-### 13. PU-016 — Desconto no PDV
+### 14. PU-016 — Desconto no PDV
 
 - **Estado:** pendente.
 - **O que você faz:** decide se o desconto na venda entra e em qual fase.
 - **O que trava:** nada. Os perfis já têm limite de desconto, mas o PDV vende sem desconto.
 - **Passo a passo:** responda "desconto entra na fase X" ou "desconto fica fora do MVP".
 
-### 14. PU-011 — Pasta `laravel-rust-prova/` no Git
+### 15. PU-011 — Pasta `laravel-rust-prova/` no Git
 
 - **Estado:** pendente.
 - **O que você faz:** decide se a pasta sai do repositório.
 - **O que trava:** nada. Ela está versionada desde o commit `728d901`, embora o combinado fosse mantê-la fora.
 - **Passo a passo:** responda "tira" (o agente remove num commit novo, sem reescrever histórico) ou "deixa".
 
-### 15. PU-010 — Papel `lancheiro_dev` no PostgreSQL da máquina
+### 16. PU-010 — Papel `lancheiro_dev` no PostgreSQL da máquina
 
 - **Estado:** pendente.
 - **O que você faz:** nada, se o PostgreSQL em container serve.
@@ -159,7 +169,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   1. Corrija a senha do papel: `ALTER ROLE lancheiro_dev PASSWORD '…';`.
   2. Troque as URLs do banco no `.env` para a porta 5432.
 
-### 16. PU-007, PU-008 e PU-009 — Sem internet em aparelho real
+### 17. PU-007, PU-008 e PU-009 — Sem internet em aparelho real
 
 - **Estado:** pendente.
 - **O que você faz:** testa o PDV sem internet num aparelho da loja.
@@ -169,12 +179,15 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   2. PU-008: com uma versão nova publicada, confira o aviso de atualização com a fila vazia e com venda pendente.
   3. PU-009: venda sem internet no aparelho da loja, religue e confira a sincronização.
 
-### 17. PU-013 — Tempo real em produção e hospedagem
+### 18. PU-013 — Tempo real em produção e hospedagem
 
 - **Estado:** adiada pelo usuário.
 - **O que você faz:** decide a D-05 (tempo real) e a hospedagem (Q-07).
 - **O que trava:** a produção. O desenvolvimento usa Reverb local.
-- **Passo a passo:** com a loja piloto rodando, medir o RNF-14 (pedido na cozinha em menos de 1 s) e escolher pela Parte 5 da pesquisa.
+- **Passo a passo:**
+  1. Piloto na Oracle Always Free, de graça, em São Paulo (P-07), com backup diário.
+  2. Com a loja piloto rodando, medir o RNF-14 (pedido na cozinha em menos de 1 s).
+  3. Com lojas pagantes, migrar para a Magalu Cloud, cerca de R$ 225 por mês (P-14, Parte 5 da pesquisa).
 
 ## Pendências fechadas
 
