@@ -350,3 +350,111 @@ async fn mensagens_vencidas_sao_apagadas(app: Application) -> laravel::Result<()
     assert_eq!(restantes, vec![("nova".to_string(),)]);
     Ok(())
 }
+
+// H97 CA1 e CA2: só o Proprietário conecta, e só depois de aceitar o aviso; o aceite vai para a
+// auditoria e a tela mostra o QR Code do serviço.
+#[laravel::test]
+async fn proprietario_conecta_por_qr_code_depois_do_aviso(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, _, _) = ze_no_modo("link").await?;
+    let http = client::fake()
+        .with(
+            "127.0.0.1:3456/lojas/*/sessao",
+            json!({ "estado": "qrcode", "qr": "QR-1" }),
+        )
+        .with(
+            "127.0.0.1:3456/lojas/*/estado",
+            json!({ "estado": "qrcode", "qr": "QR-2" }),
+        );
+
+    let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
+    app.post("/whatsapp/conexao")
+        .with_cookies_from(&gerente)
+        .json(&json!({ "aceite": true }))
+        .await
+        .assert_forbidden();
+    app.delete("/whatsapp/conexao")
+        .with_cookies_from(&gerente)
+        .await
+        .assert_forbidden();
+
+    let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    app.post("/whatsapp/conexao")
+        .with_cookies_from(&dono)
+        .header("referer", "/whatsapp")
+        .json(&json!({ "aceite": false }))
+        .await
+        .assert_invalid(&["aceite"]);
+    http.assert_nothing_sent();
+
+    app.post("/whatsapp/conexao")
+        .with_cookies_from(&dono)
+        .json(&json!({ "aceite": true }))
+        .await
+        .assert_redirect();
+    http.assert_sent(|request| {
+        request.url() == format!("http://127.0.0.1:3456/lojas/{ze}/sessao")
+            && request.data()["webhook"]
+                .as_str()
+                .is_some_and(|webhook| webhook.contains("/webhooks/whatsapp/"))
+    });
+    let aceites = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "SELECT count(*) FROM auditorias WHERE acao = 'whatsapp_qrcode_aceite'"
+        )
+        .scalar::<i64>()
+        .await
+    })
+    .await?;
+    assert_eq!(aceites, Some(1));
+    app.get("/whatsapp")
+        .with_cookies_from(&dono)
+        .await
+        .assert_inertia()
+        .equals("modo", "qrcode")
+        .equals("estado", "qrcode")
+        .equals("qr", "QR-2");
+    Ok(())
+}
+
+// H97 CA3 e CA4: a queda chega pelo webhook, o trilho avisa e a venda segue; o Proprietário
+// desconecta quando quiser.
+#[laravel::test]
+async fn queda_do_qr_code_avisa_e_nao_trava_pedido(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id, segredo) = ze_no_modo("qrcode").await?;
+    let http = client::fake();
+    webhook_qrcode(
+        &app,
+        &public_id,
+        &json!({ "tipo": "estado", "estado": "desconectado" }),
+        &segredo,
+    )
+    .await
+    .assert_ok();
+
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    app.get("/pdv")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .equals("auth.whatsapp", "desconectado");
+    assert_eq!(venda_do_pdv(&app, ze, true).await, "confirmado");
+
+    let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    app.delete("/whatsapp/conexao")
+        .with_cookies_from(&dono)
+        .await
+        .assert_redirect();
+    http.assert_sent(|request| {
+        request.method() == laravel::http::Method::DELETE
+            && request.url() == format!("http://127.0.0.1:3456/lojas/{ze}/sessao")
+    });
+    app.get("/pdv")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .equals("auth.whatsapp", serde_json::Value::Null);
+    Ok(())
+}

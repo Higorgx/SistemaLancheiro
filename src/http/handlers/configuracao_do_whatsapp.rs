@@ -10,13 +10,15 @@ use laravel::validation::ValidatesRequest;
 use serde_json::json;
 
 use crate::acesso::{autorizar, exigir, loja_ativa};
+use crate::adapters::whatsapp::WhatsAppPorQrCode;
+use crate::http::handlers::conexoes_do_whatsapp::AVISO;
 use crate::models::{Loja, User};
 use crate::permissoes::Permissao;
 use crate::tenant::{em_loja, na_plataforma};
 
 #[laravel::input]
 pub struct Modo {
-    // O modo por QR Code liga pela tela de conexão, com o aviso e o aceite (H96).
+    // O modo por QR Code liga por /whatsapp/conexao, com o aviso e o aceite (H97).
     #[validate(required, one_of("desligado", "manual", "link", "api").message("Escolha um modo."))]
     modo: String,
 }
@@ -34,13 +36,14 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
         .await?
         .ok_or_else(|| laravel::abort(404))?
         .public_id;
-    let (modo, segredo, modulo, pendentes) = em_loja(loja, async |tx| {
-        let (modo, segredo, modulo) = db::query!(
+    let (modo, segredo, modulo, mut estado, pendentes) = em_loja(loja, async |tx| {
+        let (modo, segredo, modulo, estado) = db::query!(
             tx,
-            "SELECT whatsapp_modo, whatsapp_segredo, coalesce((modulos ->> 'whatsapp')::boolean, false)
+            "SELECT whatsapp_modo, whatsapp_segredo, coalesce((modulos ->> 'whatsapp')::boolean, false),
+                    whatsapp_estado
              FROM configuracoes_loja"
         )
-        .select_as::<(String, String, bool)>()
+        .select_as::<(String, String, bool, String)>()
         .await?
         .into_iter()
         .next()
@@ -59,9 +62,27 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
         )
         .scalar::<serde_json::Value>()
         .await?;
-        Ok((modo, segredo, modulo, pendentes))
+        Ok((modo, segredo, modulo, estado, pendentes))
     })
     .await?;
+    // Enquanto não conecta, pergunta ao serviço pelo QR Code novo (ele troca a cada poucos segundos).
+    let mut qr = None;
+    let mut servico_fora = false;
+    if modo == "qrcode" && estado != "conectado" {
+        match WhatsAppPorQrCode::da_loja(loja)
+            .chamar("GET", "estado", json!({}))
+            .await
+        {
+            Ok(resposta) => {
+                qr = resposta["qr"].as_str().map(str::to_string);
+                if let Some(atual) = resposta["estado"].as_str().filter(|atual| *atual != estado) {
+                    crate::whatsapp::mudar_estado(loja, atual).await?;
+                    estado = atual.to_string();
+                }
+            }
+            Err(_) => servico_fora = true,
+        }
+    }
     let base = laravel::config().app.url.trim_end_matches('/').to_string();
     let link = format!("{base}/cardapio/{public_id}?origem=whatsapp");
     Ok(inertia::render(
@@ -73,6 +94,10 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
             "webhook": format!("{base}/webhooks/whatsapp/{public_id}"),
             "segredo": segredo,
             "pendentes": pendentes,
+            "estado": estado,
+            "qr": qr,
+            "servico_fora": servico_fora,
+            "aviso": AVISO,
         }),
     ))
 }
@@ -80,10 +105,23 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
 pub async fn update(Valid(dados): Valid<Modo>) -> laravel::Result<Redirect> {
     let loja = loja_ativa()?;
     let modo = dados.modo;
+    let anterior = em_loja(loja, async |tx| {
+        db::query!(tx, "SELECT whatsapp_modo FROM configuracoes_loja")
+            .scalar::<String>()
+            .await
+    })
+    .await?;
+    // Sair do QR Code encerra a sessão no serviço; fora do ar, a loja troca de modo do mesmo jeito.
+    if anterior.as_deref() == Some("qrcode") {
+        let _ = WhatsAppPorQrCode::da_loja(loja)
+            .chamar("DELETE", "sessao", json!({}))
+            .await;
+    }
     em_loja(loja, async |tx| {
         db::query!(
             tx,
-            "UPDATE configuracoes_loja SET whatsapp_modo = {modo}, updated_at = now()"
+            "UPDATE configuracoes_loja SET whatsapp_modo = {modo}, whatsapp_estado = 'desconectado',
+                    updated_at = now()"
         )
         .update()
         .await

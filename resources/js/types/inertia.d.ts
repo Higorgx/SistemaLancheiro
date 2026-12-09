@@ -62,6 +62,8 @@ declare module '@inertiajs/core' {
                 caixa: string | null;
                 /** Módulos ligados na loja (src/models/configuracao.rs); só para esconder telas. */
                 modulos: Record<string, boolean> | null;
+                /** Estado do WhatsApp por QR Code; nulo nos outros modos (H97). */
+                whatsapp: 'desconectado' | 'conectando' | 'qrcode' | 'conectado' | 'reconectando' | null;
             };
             status: string | null;
         };

@@ -193,3 +193,36 @@ pub async fn apagar_mensagens_vencidas() -> laravel::Result<u64> {
     }
     Ok(apagadas)
 }
+
+/// Estados que o serviço por QR Code informa.
+pub const ESTADOS: [&str; 5] = ["desconectado", "conectando", "qrcode", "conectado", "reconectando"];
+
+/// Guarda o estado avisado pelo serviço. Estado desconhecido é ignorado.
+pub async fn mudar_estado(loja: i64, estado: &str) -> laravel::Result<()> {
+    if !ESTADOS.contains(&estado) {
+        return Ok(());
+    }
+    em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE configuracoes_loja SET whatsapp_estado = {estado}, updated_at = now()"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    Ok(())
+}
+
+/// Estado da conexão por QR Code para o trilho; nulo fora desse modo.
+pub async fn estado_no_trilho(loja: i64) -> laravel::Result<Option<String>> {
+    em_loja(loja, async |tx| {
+        if modo(tx).await? != "qrcode" {
+            return Ok(None);
+        }
+        db::query!(tx, "SELECT whatsapp_estado FROM configuracoes_loja")
+            .scalar::<String>()
+            .await
+    })
+    .await
+}

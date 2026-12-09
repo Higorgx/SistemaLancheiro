@@ -80,10 +80,17 @@ const abrir = () =>
         body: JSON.stringify({ webhook: enderecoDoWebhook, segredo: SEGREDO_DA_LOJA }),
     });
 
-const esperarWebhook = async (quantos: number) => {
-    for (let vez = 0; vez < 100 && recebidos.length < quantos; vez++)
-        await new Promise((pronto) => setTimeout(pronto, 10));
-    assert.equal(recebidos.length, quantos);
+/** Espera o webhook receber um corpo com `tipo` e devolve o primeiro deles. */
+const esperarWebhook = async (tipo: string, estado?: string) => {
+    const procura = () =>
+        recebidos.find(({ corpo }) => {
+            const dados = JSON.parse(corpo) as Record<string, string>;
+            return dados.tipo === tipo && (estado === undefined || dados.estado === estado);
+        });
+    for (let vez = 0; vez < 100 && !procura(); vez++) await new Promise((pronto) => setTimeout(pronto, 10));
+    const achado = procura();
+    assert.ok(achado, `webhook ${tipo} ${estado ?? ''} não chegou`);
+    return achado;
 };
 
 before(async () => {
@@ -181,18 +188,16 @@ void test('reconecta com espera crescente e avisa quando o WhatsApp encerra (CA4
 
     agendadas[1][0]();
     await new Promise((pronto) => setTimeout(pronto, 20));
-    const encerrada = { output: { statusCode: DisconnectReason.loggedOut } };
+    const saiu = { output: { statusCode: DisconnectReason.loggedOut } };
     conexoes[2].emit('connection.update', {
         connection: 'close',
-        lastDisconnect: { error: Object.assign(new Error('saiu'), encerrada), date: new Date() },
+        lastDisconnect: { error: Object.assign(new Error('saiu'), saiu), date: new Date() },
     });
-    await esperarWebhook(1);
+    const reconectando = await esperarWebhook('estado', 'reconectando');
+    const encerrada = await esperarWebhook('estado', 'desconectado');
     assert.equal(sessoes.estado('7').estado, 'desconectado');
-    assert.deepEqual(JSON.parse(recebidos[0].corpo), { tipo: 'estado', estado: 'desconectado' });
-    assert.equal(
-        recebidos[0].assinatura,
-        createHmac('sha256', SEGREDO_DA_LOJA).update(recebidos[0].corpo).digest('hex'),
-    );
+    assert.ok(recebidos.indexOf(reconectando) < recebidos.indexOf(encerrada));
+    assert.equal(encerrada.assinatura, createHmac('sha256', SEGREDO_DA_LOJA).update(encerrada.corpo).digest('hex'));
     assert.deepEqual(await readdir(pasta), []);
 });
 
@@ -210,15 +215,13 @@ void test('repassa a mensagem recebida ao webhook da loja, assinada (CA5)', asyn
             mensagem('123456@g.us', false, 'ABC3'),
         ],
     });
-    await esperarWebhook(1);
-    assert.deepEqual(JSON.parse(recebidos[0].corpo), {
+    const recebida = await esperarWebhook('mensagem');
+    assert.deepEqual(JSON.parse(recebida.corpo), {
         tipo: 'mensagem',
         id: 'ABC1',
         telefone: '5551987654321',
         texto: 'Quero um X-Salada',
     });
-    assert.equal(
-        recebidos[0].assinatura,
-        createHmac('sha256', SEGREDO_DA_LOJA).update(recebidos[0].corpo).digest('hex'),
-    );
+    assert.equal(recebida.assinatura, createHmac('sha256', SEGREDO_DA_LOJA).update(recebida.corpo).digest('hex'));
+    assert.equal(recebidos.filter(({ corpo }) => JSON.parse(corpo).tipo === 'mensagem').length, 1);
 });

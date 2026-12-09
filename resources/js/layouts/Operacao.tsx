@@ -9,13 +9,22 @@ import { useMudouDeConexao, useOnline } from '@/conexao';
 import { usePendentes } from '@/fila';
 import { Moldura } from '@/layouts/moldura';
 
+const WHATSAPP: Record<string, string> = {
+    conectado: 'WhatsApp conectado',
+    conectando: 'WhatsApp conectando',
+    qrcode: 'WhatsApp esperando o QR Code',
+    reconectando: 'WhatsApp reconectando',
+    desconectado: 'WhatsApp desconectado',
+};
+
 function vendasASincronizar(quantidade: number) {
     return quantidade === 1 ? '1 venda a sincronizar' : `${quantidade} vendas a sincronizar`;
 }
 
 /**
  * O trilho (docs/design.md, 5.2 e 12.2): botão do menu, depois loja e caixa, conexão, vendas a
- * sincronizar e operador. Sempre nesta ordem.
+ * sincronizar e operador. Sempre nesta ordem. Com o WhatsApp por QR Code, o estado dele entra antes
+ * do operador (H97 CA3).
  */
 export function Trilho({ aoAbrirMenu, menuAberto }: { aoAbrirMenu: () => void; menuAberto: boolean }) {
     const { auth } = usePage().props;
@@ -54,6 +63,14 @@ export function Trilho({ aoAbrirMenu, menuAberto }: { aoAbrirMenu: () => void; m
             >
                 {vendasASincronizar(pendentes)}
             </p>
+            {auth.whatsapp && (
+                <p
+                    data-whatsapp={auth.whatsapp}
+                    className={`border-l border-trilho-texto/20 px-4 py-3 font-semibold ${auth.whatsapp === 'conectado' ? '' : 'bg-ketchup text-sobre-ketchup'}`}
+                >
+                    {WHATSAPP[auth.whatsapp]}
+                </p>
+            )}
             <p className="ml-auto border-l border-trilho-texto/20 px-4 py-3">
                 Operador: {auth.usuario?.nome ?? 'ninguém conectado'}
             </p>

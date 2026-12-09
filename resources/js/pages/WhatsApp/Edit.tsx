@@ -1,6 +1,7 @@
-import { Head, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { Head, router, usePoll } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 
+import { QrCode } from '@/components/qr-code';
 import { Aviso, Botao, CabecalhoPagina, Comanda, Vazio } from '@/components/ui';
 import { data, hora, telefone } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
@@ -22,6 +23,96 @@ interface Props {
     webhook: string;
     segredo: string;
     pendentes: Pendente[];
+    estado: string;
+    qr: string | null;
+    servico_fora: boolean;
+    aviso: string;
+}
+
+const ESTADOS: Record<string, string> = {
+    conectado: 'Conectado',
+    conectando: 'Conectando…',
+    qrcode: 'Esperando a leitura do QR Code',
+    reconectando: 'Reconectando…',
+    desconectado: 'Desconectado',
+};
+
+/** Conexão por QR Code (H97): aviso com confirmação antes; QR e estado enquanto conecta. */
+function ConexaoPorQrCode({
+    modo,
+    estado,
+    qr,
+    servico_fora,
+    aviso,
+}: Pick<Props, 'modo' | 'estado' | 'qr' | 'servico_fora' | 'aviso'>) {
+    const [aceite, setAceite] = useState(false);
+    const [enviando, setEnviando] = useState(false);
+    const [erro, setErro] = useState<string | null>(null);
+    const conectando = modo === 'qrcode' && estado !== 'conectado';
+    const { start, stop } = usePoll(3_000, { only: ['estado', 'qr', 'servico_fora', 'auth'] }, { autoStart: false });
+    useEffect(() => {
+        if (conectando) start();
+        else stop();
+        return stop;
+    }, [conectando, start, stop]);
+    const opcoes = {
+        preserveScroll: true,
+        onStart: () => setEnviando(true),
+        onFinish: () => setEnviando(false),
+        onError: (erros: Record<string, string>) => setErro(erros.aceite ?? null),
+    };
+
+    if (modo !== 'qrcode') {
+        return (
+            <div className="flex flex-col gap-3">
+                <Aviso tom="erro">
+                    <p>{aviso}</p>
+                </Aviso>
+                <label className="flex min-h-11 items-center gap-2">
+                    <input type="checkbox" checked={aceite} onChange={(evento) => setAceite(evento.target.checked)} />
+                    Li o aviso e quero conectar mesmo assim
+                </label>
+                {erro && <p className="text-ketchup">{erro}</p>}
+                <Botao
+                    variante="principal"
+                    className="self-start"
+                    disabled={!aceite || enviando}
+                    onClick={() => router.post('/whatsapp/conexao', { aceite }, opcoes)}
+                >
+                    Conectar por QR Code
+                </Botao>
+            </div>
+        );
+    }
+
+    return (
+        <div className="flex flex-col gap-3">
+            <p>
+                Estado: <strong data-estado={estado}>{ESTADOS[estado] ?? estado}</strong>
+            </p>
+            {servico_fora && (
+                <Aviso tom="erro">
+                    <p>
+                        O serviço de WhatsApp não respondeu. Os pedidos seguem normalmente; tente de novo em instantes.
+                    </p>
+                </Aviso>
+            )}
+            {qr && (
+                <>
+                    <p>No celular da loja, abra o WhatsApp, vá em Aparelhos conectados e leia o código.</p>
+                    <QrCode texto={qr} rotulo="QR Code para conectar o WhatsApp" />
+                </>
+            )}
+            <Botao
+                variante="destrutivo"
+                className="self-start"
+                disabled={enviando}
+                onClick={() => router.delete('/whatsapp/conexao', opcoes)}
+            >
+                Desconectar
+            </Botao>
+        </div>
+    );
 }
 
 const MODOS: { valor: Modo; nome: string; apoio: string }[] = [
@@ -36,7 +127,7 @@ const MODOS: { valor: Modo; nome: string; apoio: string }[] = [
 ];
 
 /** Modo de WhatsApp da loja (H74, RF-17 CA1 a CA4). */
-export default function WhatsApp({ modo, modulo_ligado, mensagem, webhook, segredo, pendentes }: Props) {
+export default function WhatsApp({ modo, modulo_ligado, mensagem, webhook, segredo, pendentes, ...conexao }: Props) {
     const [enviando, setEnviando] = useState(false);
     const [copiada, setCopiada] = useState(false);
     const mudar = (novo: Modo) =>
@@ -79,6 +170,13 @@ export default function WhatsApp({ modo, modulo_ligado, mensagem, webhook, segre
                     ))}
                 </fieldset>
 
+                <section aria-labelledby="qrcode" className="flex flex-col gap-3">
+                    <h2 id="qrcode" className="placa text-secao">
+                        Conexão por QR Code
+                    </h2>
+                    <ConexaoPorQrCode modo={modo} {...conexao} />
+                </section>
+
                 {modo !== 'desligado' && (
                     <section aria-labelledby="mensagem" className="flex flex-col gap-2">
                         <h2 id="mensagem" className="placa text-secao">
@@ -91,7 +189,7 @@ export default function WhatsApp({ modo, modulo_ligado, mensagem, webhook, segre
                     </section>
                 )}
 
-                {(modo === 'api' || modo === 'qrcode') && (
+                {modo === 'api' && (
                     <section aria-labelledby="integracao" className="flex flex-col gap-2">
                         <h2 id="integracao" className="placa text-secao">
                             Integração

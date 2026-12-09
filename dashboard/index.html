@@ -12,10 +12,10 @@
   O que ainda não existe fica como "pendente" ou texto vazio. Nunca invente número.
 -->
 <script id="dados" type="application/json">{
-  "atualizado_em": "09/12/2026 às 18:40",
+  "atualizado_em": "09/12/2026 às 19:20",
   "agora": {
-    "titulo": "76 de 97 histórias feitas (78%), mais a H42 e a H59 parciais. Sem as fases que esperam você: 76 de 84 (90%).",
-    "resumo": "Fase 11: mesas, comandas, divisão da conta, modos de WhatsApp, serviço por QR Code e o canal QR Code no backend: mensagens dos clientes chegam assinadas, ficam ligadas ao cadastro pelo telefone e saem depois de 30 dias. Agora: H97, conectar e desconectar pelo QR Code."
+    "titulo": "77 de 97 histórias feitas (79%), mais a H42 e a H59 parciais. Sem as fases que esperam você: 77 de 84 (92%).",
+    "resumo": "Fase 11: mesas, comandas, divisão da conta, modos de WhatsApp, serviço por QR Code, mensagens recebidas e agora conectar/desconectar pelo QR Code (aviso com aceite na auditoria, só Proprietário, estado no trilho, queda não trava venda). Agora: H98, respostas e avisos automáticos com limites."
   },
   "etapas": [
     {
@@ -50,7 +50,7 @@
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 9 fechadas; F10 feita, falta o fechamento; F11 com H70 a H74, H95 e H96 feitas, faltam H97 e H98. F14 em paralelo.",
+    "apoio": "Fases 0 a 9 fechadas; F10 feita, falta o fechamento; F11 com H70 a H74 e H95 a H97 feitas, falta a H98. F14 em paralelo.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -476,6 +476,11 @@
         "nome": "H96 Canal WhatsApp por QR Code e mensagens recebidas",
         "estado": "feita",
         "detalhe": "Adaptador do serviço local com a mesma interface da API oficial; webhook confere HMAC e é idempotente; tela Mensagens com o cliente pelo telefone; retenção de 30 dias com tarefa diária."
+      },
+      {
+        "nome": "H97 Conectar e desconectar pelo QR Code",
+        "estado": "feita",
+        "detalhe": "Aviso com confirmação e aceite na auditoria; só Proprietário; QR Code e estado na tela; trilho mostra conectado, reconectando ou desconectado; queda não trava venda. Teste de navegador no lote da fase."
       }
     ]
   },
@@ -571,7 +576,7 @@
       "nome": "Mesa e WhatsApp",
       "cobre": "RF-16, RF-17",
       "estado": "andamento",
-      "detalhe": "H70 a H74, H95 e H96 feitas; faltam H97 e H98"
+      "detalhe": "H70 a H74 e H95 a H97 feitas; falta a H98"
     },
     {
       "numero": 12,
@@ -1086,6 +1091,10 @@
     }
   ],
   "registro": [
+    {
+      "quando": "09/12 19:20",
+      "o_que": "H97 feita: Proprietário conecta o WhatsApp lendo o QR Code e desconecta quando quiser."
+    },
     {
       "quando": "09/12 18:40",
       "o_que": "H96 feita: mensagens do WhatsApp por QR Code aparecem ligadas ao cliente."

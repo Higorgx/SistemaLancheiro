@@ -4,7 +4,6 @@
 use laravel::auth::Authenticated;
 use laravel::db;
 use laravel::inertia::{self, Page};
-use laravel::prelude::*;
 use serde_json::json;
 
 use crate::acesso::{exigir, loja_ativa, modulos};

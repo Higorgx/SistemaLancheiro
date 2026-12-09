@@ -1,4 +1,4 @@
-// Sessões por loja (H95 CA1, CA4, CA5): abre e devolve o QR Code, informa o estado, envia uma
+// Sessões por loja (H95 CA1, CA4, CA5; H97 CA3): abre e devolve o QR Code, informa o estado, envia uma
 // mensagem a um número e encerra. Sem regra de negócio e sem envio em lote: quem decide é o Lancheiro.
 
 import { createHmac } from 'node:crypto';
@@ -155,6 +155,7 @@ export class Sessoes {
             sessao.estado = 'conectado';
             sessao.qr = null;
             sessao.tentativas = 0;
+            await this.avisar(sessao, { tipo: 'estado', estado: 'conectado' });
         }
         if (mudanca.connection !== 'close') return;
         const codigo = (mudanca.lastDisconnect?.error as { output?: { statusCode?: number } } | undefined)?.output
@@ -167,11 +168,13 @@ export class Sessoes {
             await this.avisar(sessao, { tipo: 'estado', estado: 'desconectado' });
             return;
         }
+        const primeiraQueda = sessao.estado !== 'reconectando';
         sessao.estado = 'reconectando';
         const ms = espera(sessao.tentativas++);
         this.agendar(() => {
             if (this.sessoes.get(loja) === sessao && !sessao.encerrando) void this.iniciar(loja, sessao.guardado);
         }, ms);
+        if (primeiraQueda) await this.avisar(sessao, { tipo: 'estado', estado: 'reconectando' });
     }
 
     /** Repassa ao webhook da loja, assinado com o segredo dela (CA4, CA5). */

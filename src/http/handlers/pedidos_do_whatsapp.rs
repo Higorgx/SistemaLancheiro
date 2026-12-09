@@ -9,7 +9,9 @@ use serde_json::json;
 use crate::adapters::whatsapp::{ProvedorWhatsApp, WhatsAppPorQrCode, provedor_configurado};
 use crate::config::services::Provedores;
 use crate::tenant::{em_loja, na_plataforma};
-use crate::whatsapp::{MensagemRecebida, PedidoRecebido, Recebido, integrado, modo, receber, registrar_mensagem};
+use crate::whatsapp::{
+    MensagemRecebida, PedidoRecebido, Recebido, integrado, modo, mudar_estado, receber, registrar_mensagem,
+};
 
 pub const CABECALHO_DA_ASSINATURA: &str = "x-lancheiro-assinatura";
 
@@ -48,6 +50,10 @@ pub async fn store(Params(loja): Params<String>, request: Request) -> laravel::R
         return Err(laravel::abort(401));
     }
     let dados: serde_json::Value = serde_json::from_slice(corpo.as_ref()).map_err(|_| laravel::abort(400))?;
+    if dados["tipo"] == "estado" {
+        mudar_estado(loja, dados["estado"].as_str().unwrap_or_default()).await?;
+        return Ok(Json(json!({ "registrado": true })).into_response());
+    }
     if dados["tipo"] == "mensagem" {
         let mensagem: MensagemRecebida = serde_json::from_value(dados).map_err(|_| laravel::abort(400))?;
         registrar_mensagem(loja, mensagem).await?;

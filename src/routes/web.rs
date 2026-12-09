@@ -5,15 +5,16 @@ use laravel::prelude::*;
 use crate::http::handlers::{
     aberturas_de_mesa, agentes, ajustes_de_estoque, baixas_de_conta, cadastro, caixas, cancelamentos_de_conta,
     cardapio, cardapio_digital, categorias, chave_pix, clientes, codigos_de_login, codigos_de_pareamento, comandas,
-    compras, conclusoes_de_inventario, conferencias_de_estoque, configuracao_de_entrega, configuracao_do_whatsapp,
-    configuracoes, contas, convites, convites_aceitos, correcoes_de_venda, cotacoes_de_entrega, cozinha,
-    descartes_de_impressao, documentos_ativos, enderecos_de_cliente, entregadores, entregas, estacoes,
-    estacoes_das_categorias, exportacoes_de_cliente, faixas_de_distancia, fechamentos_de_caixa, fichas_tecnicas,
-    fornecedores, grupos_de_opcoes, impressoes, impressoes_pix, impressoras, insumos, inventarios, itens_do_combo,
-    lancamentos, lojas, lojas_ativas, mensagens_do_whatsapp, mesas, modelos_aplicados, novas_tentativas_de_impressao,
-    ordem_das_categorias, pagamentos_da_mesa, painel, pdv, pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos,
-    perdas, perfis, pontos_de_impressao, produtos, reenvios_de_convite, regra_de_estoque, reimpressoes, seguranca,
-    separacao_por_estacao, sessions, sync_catalogo, sync_eventos, taxas_por_bairro, usuarios, vendas,
+    compras, conclusoes_de_inventario, conexoes_do_whatsapp, conferencias_de_estoque, configuracao_de_entrega,
+    configuracao_do_whatsapp, configuracoes, contas, convites, convites_aceitos, correcoes_de_venda,
+    cotacoes_de_entrega, cozinha, descartes_de_impressao, documentos_ativos, enderecos_de_cliente, entregadores,
+    entregas, estacoes, estacoes_das_categorias, exportacoes_de_cliente, faixas_de_distancia, fechamentos_de_caixa,
+    fichas_tecnicas, fornecedores, grupos_de_opcoes, impressoes, impressoes_pix, impressoras, insumos, inventarios,
+    itens_do_combo, lancamentos, lojas, lojas_ativas, mensagens_do_whatsapp, mesas, modelos_aplicados,
+    novas_tentativas_de_impressao, ordem_das_categorias, pagamentos_da_mesa, painel, pdv, pedidos_do_cardapio,
+    pedidos_do_whatsapp, pedidos_prontos, perdas, perfis, pontos_de_impressao, produtos, reenvios_de_convite,
+    regra_de_estoque, reimpressoes, seguranca, separacao_por_estacao, sessions, sync_catalogo, sync_eventos,
+    taxas_por_bairro, usuarios, vendas,
 };
 use crate::http::middleware::exigir_loja;
 
@@ -125,6 +126,8 @@ pub fn routes(route: &mut Router) {
             route.put("/entregas/{venda}", entregas::update);
             route.get("/whatsapp", configuracao_do_whatsapp::edit);
             route.get("/whatsapp/mensagens", mensagens_do_whatsapp::index);
+            route.post("/whatsapp/conexao", conexoes_do_whatsapp::store);
+            route.delete("/whatsapp/conexao", conexoes_do_whatsapp::destroy);
             route.put("/whatsapp", configuracao_do_whatsapp::update);
             route.get("/cardapio-digital", cardapio_digital::edit);
             route.put("/cardapio-digital", cardapio_digital::update);

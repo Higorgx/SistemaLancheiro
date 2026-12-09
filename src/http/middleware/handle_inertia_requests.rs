@@ -15,7 +15,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let usuario: Option<User> = request.user().await?;
         let Some(usuario) = usuario else {
             return Ok(props! {
-                auth => json!({ "usuario": null, "loja": null, "lojas": [], "perfil": null, "permissoes": [], "caixa": null, "modulos": null }),
+                auth => json!({ "usuario": null, "loja": null, "lojas": [], "perfil": null, "permissoes": [], "caixa": null, "modulos": null, "whatsapp": null }),
                 status => status,
             });
         };
@@ -39,6 +39,12 @@ impl inertia::Middleware for HandleInertiaRequests {
             None => None,
         };
 
+        // Estado do WhatsApp por QR Code no trilho (H97 CA3); nulo nos outros modos.
+        let whatsapp = match loja {
+            Some(loja) => crate::whatsapp::estado_no_trilho(loja.id).await?,
+            None => None,
+        };
+
         Ok(props! {
             auth => json!({
                 "usuario": { "id": usuario.id, "nome": usuario.name, "email": usuario.email },
@@ -49,6 +55,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 "perfil": perfil,
                 "caixa": caixa,
                 "modulos": modulos,
+                "whatsapp": whatsapp,
             }),
             status => status,
         })

@@ -16,6 +16,7 @@ pub mod codigos_de_pareamento;
 pub mod comandas;
 pub mod compras;
 pub mod conclusoes_de_inventario;
+pub mod conexoes_do_whatsapp;
 pub mod conferencias_de_estoque;
 pub mod configuracao_de_entrega;
 pub mod configuracao_do_whatsapp;
