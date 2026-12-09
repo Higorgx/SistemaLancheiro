@@ -17,8 +17,9 @@ pub const CABECALHO_DA_ASSINATURA: &str = "x-lancheiro-assinatura";
 
 pub async fn store(Params(loja): Params<String>, request: Request) -> laravel::Result<Response> {
     let public_id = loja;
+    let consulta = public_id.clone();
     let loja = na_plataforma(async move |tx| {
-        db::query!(tx, "SELECT id FROM lojas WHERE public_id::text = {public_id}")
+        db::query!(tx, "SELECT id FROM lojas WHERE public_id::text = {consulta}")
             .scalar::<i64>()
             .await
     })
@@ -56,7 +57,11 @@ pub async fn store(Params(loja): Params<String>, request: Request) -> laravel::R
     }
     if dados["tipo"] == "mensagem" {
         let mensagem: MensagemRecebida = serde_json::from_value(dados).map_err(|_| laravel::abort(400))?;
-        registrar_mensagem(loja, mensagem).await?;
+        let link = format!(
+            "{}/cardapio/{public_id}?origem=whatsapp",
+            laravel::config().app.url.trim_end_matches('/')
+        );
+        registrar_mensagem(loja, &link, mensagem).await?;
         return Ok(Json(json!({ "registrada": true })).into_response());
     }
     let pedido: PedidoRecebido = serde_json::from_value(dados).map_err(|_| laravel::abort(400))?;

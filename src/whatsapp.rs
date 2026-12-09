@@ -82,6 +82,9 @@ pub async fn receber(loja: i64, pedido: PedidoRecebido) -> laravel::Result<Receb
         )
         .insert()
         .await?;
+        if let Ok((venda, _)) = &resultado {
+            avisar_status(tx, *venda, "confirmado").await?;
+        }
         Ok(match resultado {
             Ok((_, numero)) => Recebido::Criado(numero),
             Err(motivo) => Recebido::Pendente(motivo),
@@ -144,7 +147,8 @@ pub struct MensagemRecebida {
 }
 
 /// Guarda a mensagem ligada ao cliente com o mesmo telefone (H96 CA3). Repetida pelo id, ignora.
-pub async fn registrar_mensagem(loja: i64, mensagem: MensagemRecebida) -> laravel::Result<()> {
+/// Mensagem nova pode ganhar a resposta automática com o link do cardápio (H98 CA1).
+pub async fn registrar_mensagem(loja: i64, link_do_cardapio: &str, mensagem: MensagemRecebida) -> laravel::Result<()> {
     let id = mensagem.id.trim().chars().take(120).collect::<String>();
     let telefone: String = mensagem
         .telefone
@@ -155,7 +159,7 @@ pub async fn registrar_mensagem(loja: i64, mensagem: MensagemRecebida) -> larave
     let texto: String = mensagem.texto.chars().take(4096).collect();
     em_loja(loja, async |tx| {
         // O WhatsApp manda com o código do país (55...); o cadastro costuma ter só DDD e número.
-        db::query!(
+        let inserida = db::query!(
             tx,
             "INSERT INTO mensagens_whatsapp (tenant_id, mensagem_id, telefone, texto, cliente_id, recebida_em)
              VALUES ({loja}, {id}, {telefone}, {texto},
@@ -166,11 +170,35 @@ pub async fn registrar_mensagem(loja: i64, mensagem: MensagemRecebida) -> larave
                      now())
              ON CONFLICT (tenant_id, mensagem_id) DO NOTHING"
         )
-        .statement()
-        .await
+        .update()
+        .await?;
+        if inserida == 0 {
+            return Ok(());
+        }
+        let resposta = db::query!(
+            tx,
+            "SELECT coalesce(whatsapp_resposta_texto, 'Olá! Faça seu pedido pelo nosso cardápio:')
+             FROM configuracoes_loja c
+             WHERE c.whatsapp_resposta_automatica
+               AND NOT EXISTS (SELECT 1 FROM fila_whatsapp f
+                               WHERE f.motivo = 'resposta' AND f.telefone = {telefone}
+                                 AND f.created_at > now() - make_interval(hours => {RESPOSTA_POR_NUMERO_HORAS}::int))"
+        )
+        .scalar::<String>()
+        .await?;
+        if let Some(resposta) = resposta {
+            enfileirar(
+                tx,
+                &telefone,
+                &format!("{resposta} {link_do_cardapio}"),
+                "resposta",
+                None,
+            )
+            .await?;
+        }
+        Ok(())
     })
-    .await?;
-    Ok(())
+    .await
 }
 
 /// Apaga das lojas as mensagens além do prazo de retenção. Devolve quantas saíram.
@@ -225,4 +253,209 @@ pub async fn estado_no_trilho(loja: i64) -> laravel::Result<Option<String>> {
             .await
     })
     .await
+}
+
+/// Uma resposta automática por número neste intervalo, por mais que ele escreva.
+pub const RESPOSTA_POR_NUMERO_HORAS: i64 = 12;
+/// Envios automáticos por loja a cada minuto; entre um e outro, de 4 a 9 segundos, sorteado.
+pub const LIMITE_POR_MINUTO: i64 = 6;
+/// Minutos que a mensagem espera na fila; depois disso não faz mais sentido e não sai.
+pub const VALIDADE_DA_RESPOSTA_MINUTOS: i64 = 30;
+pub const VALIDADE_DO_STATUS_MINUTOS: i64 = 120;
+
+/// Número no formato do WhatsApp: só dígitos, com o 55 quando veio só DDD e número.
+pub fn numero_whatsapp(telefone: &str) -> String {
+    let digitos: String = telefone.chars().filter(char::is_ascii_digit).collect();
+    if matches!(digitos.len(), 10 | 11) {
+        format!("55{digitos}")
+    } else {
+        digitos
+    }
+}
+
+/// O único caminho de envio (H98 CA3): só para quem escreveu nas últimas 24 horas ou, com
+/// `venda`, para o telefone daquele pedido ainda em andamento. Devolve se entrou na fila.
+pub async fn enfileirar(
+    tx: &mut AnyTransaction<'_>,
+    telefone: &str,
+    texto: &str,
+    motivo: &str,
+    venda: Option<i64>,
+) -> laravel::Result<bool> {
+    if !integrado(&modo(tx).await?) {
+        return Ok(false);
+    }
+    let telefone = numero_whatsapp(telefone);
+    let liberado = match venda {
+        Some(venda) => db::query!(
+            tx,
+            "SELECT count(*) FROM vendas v
+             LEFT JOIN clientes c ON c.id = v.cliente_id
+             LEFT JOIN pedidos_whatsapp p ON p.venda_id = v.id
+             WHERE v.id = {venda} AND coalesce(v.status_entrega, '') NOT IN ('entregue', 'retirado')
+               AND EXISTS (SELECT 1 FROM unnest(ARRAY[v.entrega ->> 'telefone', c.telefone, p.telefone]) t
+                           WHERE length(regexp_replace(t, '[^0-9]', '', 'g')) >= 10
+                             AND {telefone} LIKE '%' || regexp_replace(t, '[^0-9]', '', 'g'))"
+        ),
+        None => db::query!(
+            tx,
+            "SELECT count(*) FROM mensagens_whatsapp
+             WHERE telefone = {telefone} AND recebida_em > now() - interval '1 day'"
+        ),
+    }
+    .scalar::<i64>()
+    .await?
+    .unwrap_or_default()
+        > 0;
+    if !liberado {
+        return Ok(false);
+    }
+    let validade = match motivo {
+        "resposta" => VALIDADE_DA_RESPOSTA_MINUTOS,
+        _ => VALIDADE_DO_STATUS_MINUTOS,
+    };
+    let texto: String = texto.chars().take(1000).collect();
+    db::query!(
+        tx,
+        "INSERT INTO fila_whatsapp (tenant_id, telefone, texto, motivo, venda_id, valida_ate)
+         VALUES (current_setting('app.current_tenant_id')::bigint, {telefone}, {texto}, {motivo}, {venda},
+                 now() + make_interval(mins => {validade}::int))"
+    )
+    .insert()
+    .await?;
+    Ok(true)
+}
+
+/// Aviso de status ao cliente do próprio pedido (H98 CA2): "confirmado", "saiu" ou "pronto".
+pub async fn avisar_status(tx: &mut AnyTransaction<'_>, venda: i64, evento: &str) -> laravel::Result<()> {
+    let Some((numero, estimativa, telefone)) = db::query!(
+        tx,
+        "SELECT v.numero, v.estimativa_minutos, coalesce(v.entrega ->> 'telefone', c.telefone, p.telefone)
+         FROM vendas v
+         LEFT JOIN clientes c ON c.id = v.cliente_id
+         LEFT JOIN pedidos_whatsapp p ON p.venda_id = v.id
+         WHERE v.id = {venda}"
+    )
+    .select_as::<(String, Option<i32>, Option<String>)>()
+    .await?
+    .into_iter()
+    .next() else {
+        return Ok(());
+    };
+    let Some(telefone) = telefone else {
+        return Ok(());
+    };
+    let texto = match evento {
+        "confirmado" => match estimativa {
+            Some(minutos) => format!("Pedido {numero} confirmado. Previsão: {minutos} minutos."),
+            None => format!("Pedido {numero} confirmado."),
+        },
+        "saiu" => format!("Pedido {numero} saiu para entrega."),
+        "pronto" => format!("Pedido {numero} pronto para retirada."),
+        _ => return Ok(()),
+    };
+    enfileirar(tx, &telefone, &texto, "status", Some(venda)).await?;
+    Ok(())
+}
+
+/// Envia a próxima mensagem da fila da loja, se o intervalo e o limite deixarem (H98 CA4, CA5).
+/// Serviço fora do ar deixa a mensagem na fila; vencida não sai. Devolve o que aconteceu.
+pub async fn enviar_da_fila(loja: i64) -> laravel::Result<Option<&'static str>> {
+    use crate::adapters::whatsapp::{ProvedorWhatsApp, WhatsAppPorQrCode, provedor_configurado};
+
+    em_loja(loja, async |tx| {
+        let modo = modo(tx).await?;
+        if !integrado(&modo) {
+            return Ok(None);
+        }
+        db::query!(
+            tx,
+            "UPDATE fila_whatsapp SET estado = 'vencida', updated_at = now()
+             WHERE estado = 'pendente' AND valida_ate < now()"
+        )
+        .update()
+        .await?;
+        let pode = db::query!(
+            tx,
+            "SELECT coalesce(whatsapp_proximo_envio_em <= now(), true)
+                    AND (SELECT count(*) FROM fila_whatsapp
+                         WHERE enviada_em > now() - interval '1 minute') < {LIMITE_POR_MINUTO}
+             FROM configuracoes_loja FOR UPDATE"
+        )
+        .scalar::<bool>()
+        .await?
+        .unwrap_or(false);
+        if !pode {
+            return Ok(None);
+        }
+        let Some((id, telefone, texto)) = db::query!(
+            tx,
+            "SELECT id, telefone, texto FROM fila_whatsapp WHERE estado = 'pendente'
+             ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED"
+        )
+        .select_as::<(i64, String, String)>()
+        .await?
+        .into_iter()
+        .next() else {
+            return Ok(None);
+        };
+        let enviado = if modo == "qrcode" {
+            WhatsAppPorQrCode::da_loja(loja).enviar(&telefone, &texto).await
+        } else {
+            provedor_configurado(laravel::config().section::<crate::config::services::Provedores>())?
+                .enviar(&telefone, &texto)
+                .await
+        };
+        db::query!(
+            tx,
+            "UPDATE configuracoes_loja
+             SET whatsapp_proximo_envio_em = now() + make_interval(secs => 4 + random() * 5)"
+        )
+        .update()
+        .await?;
+        if let Err(erro) = enviado {
+            tracing::warn!("WhatsApp da loja {loja} não enviou: {erro}");
+            db::query!(
+                tx,
+                "UPDATE fila_whatsapp SET tentativas = tentativas + 1, updated_at = now() WHERE id = {id}"
+            )
+            .update()
+            .await?;
+            return Ok(Some("falhou"));
+        }
+        db::query!(
+            tx,
+            "UPDATE fila_whatsapp SET estado = 'enviada', enviada_em = now(), updated_at = now() WHERE id = {id}"
+        )
+        .update()
+        .await?;
+        Ok(Some("enviada"))
+    })
+    .await
+}
+
+/// Tarefa agendada: uma passada pela fila de cada loja. Erro numa loja não para as outras.
+// ponytail: passa por todas as lojas a cada tique; filtrar só as com fila quando houver muitas.
+pub async fn enviar_filas() -> laravel::Result<()> {
+    let lojas =
+        crate::tenant::na_plataforma(async |tx| db::query!(tx, "SELECT id FROM lojas").select_as::<(i64,)>().await)
+            .await?;
+    for (loja,) in lojas {
+        if let Err(erro) = enviar_da_fila(loja).await {
+            tracing::warn!("fila de WhatsApp da loja {loja}: {erro}");
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod testes {
+    use super::numero_whatsapp;
+
+    #[test]
+    fn numero_ganha_o_55_quando_vem_so_com_ddd() {
+        assert_eq!(numero_whatsapp("(51) 98765-4321"), "5551987654321");
+        assert_eq!(numero_whatsapp("5551987654321"), "5551987654321");
+        assert_eq!(numero_whatsapp("51 3333-4444"), "555133334444");
+    }
 }

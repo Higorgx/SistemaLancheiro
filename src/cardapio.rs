@@ -145,6 +145,12 @@ pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Re
         )
         .update()
         .await?;
+        if let Some(venda) = db::query!(tx, "SELECT id FROM vendas WHERE uuid = {id}")
+            .scalar::<i64>()
+            .await?
+        {
+            crate::whatsapp::avisar_status(tx, venda, "confirmado").await?;
+        }
         Ok(Ok((id, numero)))
     })
     .await

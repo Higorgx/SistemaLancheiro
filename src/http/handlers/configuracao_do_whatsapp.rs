@@ -36,14 +36,14 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
         .await?
         .ok_or_else(|| laravel::abort(404))?
         .public_id;
-    let (modo, segredo, modulo, mut estado, pendentes) = em_loja(loja, async |tx| {
-        let (modo, segredo, modulo, estado) = db::query!(
+    let (modo, segredo, modulo, mut estado, resposta, pendentes) = em_loja(loja, async |tx| {
+        let (modo, segredo, modulo, estado, resposta_ligada, resposta_texto) = db::query!(
             tx,
             "SELECT whatsapp_modo, whatsapp_segredo, coalesce((modulos ->> 'whatsapp')::boolean, false),
-                    whatsapp_estado
+                    whatsapp_estado, whatsapp_resposta_automatica, whatsapp_resposta_texto
              FROM configuracoes_loja"
         )
-        .select_as::<(String, String, bool, String)>()
+        .select_as::<(String, String, bool, String, bool, Option<String>)>()
         .await?
         .into_iter()
         .next()
@@ -62,7 +62,8 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
         )
         .scalar::<serde_json::Value>()
         .await?;
-        Ok((modo, segredo, modulo, estado, pendentes))
+        let resposta = json!({ "ligada": resposta_ligada, "texto": resposta_texto });
+        Ok((modo, segredo, modulo, estado, resposta, pendentes))
     })
     .await?;
     // Enquanto não conecta, pergunta ao serviço pelo QR Code novo (ele troca a cada poucos segundos).
@@ -98,6 +99,7 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
             "qr": qr,
             "servico_fora": servico_fora,
             "aviso": AVISO,
+            "resposta": resposta,
         }),
     ))
 }

@@ -67,6 +67,7 @@ pub mod produtos;
 pub mod reenvios_de_convite;
 pub mod regra_de_estoque;
 pub mod reimpressoes;
+pub mod respostas_do_whatsapp;
 pub mod seguranca;
 pub mod separacao_por_estacao;
 pub mod sessions;

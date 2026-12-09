@@ -458,3 +458,219 @@ async fn queda_do_qr_code_avisa_e_nao_trava_pedido(app: Application) -> laravel:
         .equals("auth.whatsapp", serde_json::Value::Null);
     Ok(())
 }
+
+async fn fila(loja: i64) -> laravel::Result<Vec<(String, String, String)>> {
+    em_loja(loja, async |tx| {
+        db::query!(tx, "SELECT telefone, motivo, texto FROM fila_whatsapp ORDER BY id")
+            .select_as::<(String, String, String)>()
+            .await
+    })
+    .await
+}
+
+async fn liberar_envio(loja: i64) -> laravel::Result<()> {
+    em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE configuracoes_loja SET whatsapp_proximo_envio_em = now() - interval '1 second'"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    Ok(())
+}
+
+// H98 CA1: quem escreve recebe o link do cardápio, uma vez por período; desligada, ninguém recebe.
+#[laravel::test]
+async fn resposta_automatica_manda_o_link_uma_vez(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id, segredo) = ze_no_modo("qrcode").await?;
+    let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    app.put("/whatsapp/resposta")
+        .with_cookies_from(&dono)
+        .json(&json!({ "ligada": true, "texto": "Oi! Peça por aqui:" }))
+        .await
+        .assert_redirect();
+
+    for id in ["M1", "M2"] {
+        let mensagem = json!({ "tipo": "mensagem", "id": id, "telefone": "5551987654321", "texto": "Oi" });
+        webhook_qrcode(&app, &public_id, &mensagem, &segredo).await.assert_ok();
+    }
+    let enfileiradas = fila(ze).await?;
+    assert_eq!(enfileiradas.len(), 1);
+    assert_eq!(enfileiradas[0].0, "5551987654321");
+    assert!(
+        enfileiradas[0].2.starts_with("Oi! Peça por aqui: ")
+            && enfileiradas[0]
+                .2
+                .ends_with(&format!("/cardapio/{public_id}?origem=whatsapp")),
+        "{}",
+        enfileiradas[0].2
+    );
+
+    app.put("/whatsapp/resposta")
+        .with_cookies_from(&dono)
+        .json(&json!({ "ligada": false }))
+        .await
+        .assert_redirect();
+    let outra = json!({ "tipo": "mensagem", "id": "M3", "telefone": "5551911112222", "texto": "Oi" });
+    webhook_qrcode(&app, &public_id, &outra, &segredo).await.assert_ok();
+    assert_eq!(fila(ze).await?.len(), 1);
+    Ok(())
+}
+
+// H98 CA2 e CA3: o aviso de status vai só para o telefone do próprio pedido; número que não
+// escreveu nem tem pedido em andamento não recebe nada.
+#[laravel::test]
+async fn aviso_de_status_so_para_o_cliente_do_pedido(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id, segredo) = ze_no_modo("api").await?;
+    let (refri, _) = produto(ze, "Refrigerante lata").await?;
+    let pedido = json!({ "id": "wamid.9", "telefone": "5551987654321",
+                         "itens": [{ "produto_id": refri, "quantidade": 1 }] });
+    webhook(&app, &public_id, &pedido, &segredo).await.assert_status(201);
+
+    let enfileiradas = fila(ze).await?;
+    assert_eq!(enfileiradas.len(), 1);
+    assert_eq!(
+        (enfileiradas[0].0.as_str(), enfileiradas[0].1.as_str()),
+        ("5551987654321", "status")
+    );
+    assert!(enfileiradas[0].2.starts_with("Pedido W1 confirmado"));
+
+    let (estranho, de_outro_pedido) = em_loja(ze, async |tx| {
+        let venda = db::query!(tx, "SELECT id FROM vendas WHERE numero = 'W1'")
+            .scalar::<i64>()
+            .await?
+            .unwrap();
+        let estranho = app::whatsapp::enfileirar(tx, "5551900000000", "Promoção!", "resposta", None).await?;
+        let de_outro = app::whatsapp::enfileirar(tx, "5551900000000", "Seu pedido", "status", Some(venda)).await?;
+        Ok((estranho, de_outro))
+    })
+    .await?;
+    assert!(!estranho && !de_outro_pedido);
+    assert_eq!(fila(ze).await?.len(), 1);
+    Ok(())
+}
+
+// H98 CA4 e CA5: intervalo entre envios e limite por minuto; serviço fora do ar mantém na fila;
+// vencida não sai.
+#[laravel::test]
+async fn fila_respeita_intervalo_limite_e_validade(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, _, _) = ze_no_modo("qrcode").await?;
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO mensagens_whatsapp (tenant_id, mensagem_id, telefone, texto, recebida_em)
+             VALUES ({ze}, 'M1', '5551987654321', 'Oi', now())"
+        )
+        .statement()
+        .await?;
+        for texto in ["um", "dois", "tres"] {
+            app::whatsapp::enfileirar(tx, "5551987654321", texto, "resposta", None).await?;
+        }
+        Ok(())
+    })
+    .await?;
+
+    let fora = client::fake().with("127.0.0.1:3456/*", client::failed_connection());
+    assert_eq!(app::whatsapp::enviar_da_fila(ze).await?, Some("falhou"));
+    drop(fora);
+
+    let http = client::fake().with("127.0.0.1:3456/*", json!({ "enviada": true }));
+    // Logo depois de uma tentativa, o intervalo segura a próxima.
+    assert_eq!(app::whatsapp::enviar_da_fila(ze).await?, None);
+    liberar_envio(ze).await?;
+    assert_eq!(app::whatsapp::enviar_da_fila(ze).await?, Some("enviada"));
+    http.assert_sent(|request| request.data()["texto"] == "um");
+
+    // Com o limite do minuto cheio, nada sai mesmo com o intervalo vencido.
+    let limite = app::whatsapp::LIMITE_POR_MINUTO;
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO fila_whatsapp (tenant_id, telefone, texto, motivo, estado, valida_ate, enviada_em)
+             SELECT {ze}, '5551987654321', 'antiga', 'resposta', 'enviada', now(), now()
+             FROM generate_series(1, {limite}::int)"
+        )
+        .statement()
+        .await
+    })
+    .await?;
+    liberar_envio(ze).await?;
+    assert_eq!(app::whatsapp::enviar_da_fila(ze).await?, None);
+
+    // Passado o minuto, "dois" venceu e não sai; "tres" sai.
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE fila_whatsapp SET enviada_em = now() - interval '2 minutes' WHERE estado = 'enviada'"
+        )
+        .update()
+        .await?;
+        db::query!(
+            tx,
+            "UPDATE fila_whatsapp SET valida_ate = now() - interval '1 second' WHERE texto = 'dois'"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    liberar_envio(ze).await?;
+    assert_eq!(app::whatsapp::enviar_da_fila(ze).await?, Some("enviada"));
+    http.assert_sent(|request| request.data()["texto"] == "tres");
+    http.assert_not_sent(|request| request.data()["texto"] == "dois");
+    let estados = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "SELECT texto, estado FROM fila_whatsapp WHERE texto <> 'antiga' ORDER BY id"
+        )
+        .select_as::<(String, String)>()
+        .await
+    })
+    .await?;
+    assert_eq!(
+        estados,
+        [("um", "enviada"), ("dois", "vencida"), ("tres", "enviada")]
+            .map(|(texto, estado)| (texto.to_string(), estado.to_string()))
+    );
+    Ok(())
+}
+
+// H98 CA3: não existe rota nem operação de envio em massa, nem no backend nem no serviço; o envio
+// passa só pela fila.
+#[laravel::test]
+async fn nao_existe_envio_em_massa(_app: Application) -> laravel::Result<()> {
+    let raiz = env!("CARGO_MANIFEST_DIR");
+    let ler = |caminho: &str| {
+        std::fs::read_to_string(format!("{raiz}/{caminho}"))
+            .unwrap()
+            .to_lowercase()
+    };
+    let rotas = [
+        "src/routes/web.rs",
+        "src/routes/api.rs",
+        "servicos/whatsapp/src/servidor.ts",
+    ]
+    .map(ler)
+    .join("\n");
+    for proibida in ["massa", "lote", "broadcast", "disparo", "campanha"] {
+        assert!(!rotas.contains(proibida), "rota com \"{proibida}\"");
+    }
+    // O serviço só conhece estas três rotas por loja; "mensagem" leva um número de cada vez.
+    assert!(rotas.contains(r"/(sessao|estado|mensagem)$/"));
+    let chamadas: Vec<_> = std::fs::read_dir(format!("{raiz}/src"))
+        .unwrap()
+        .chain(std::fs::read_dir(format!("{raiz}/src/http/handlers")).unwrap())
+        .filter_map(|entrada| entrada.ok().map(|entrada| entrada.path()))
+        .filter(|caminho| caminho.extension().is_some_and(|extensao| extensao == "rs"))
+        .filter(|caminho| std::fs::read_to_string(caminho).unwrap().contains(".enviar(&"))
+        .collect();
+    assert_eq!(
+        chamadas,
+        vec![std::path::PathBuf::from(format!("{raiz}/src/whatsapp.rs"))]
+    );
+    Ok(())
+}

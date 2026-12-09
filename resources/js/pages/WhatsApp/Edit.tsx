@@ -1,8 +1,8 @@
-import { Head, router, usePoll } from '@inertiajs/react';
+import { Head, router, useForm, usePoll } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 import { QrCode } from '@/components/qr-code';
-import { Aviso, Botao, CabecalhoPagina, Comanda, Vazio } from '@/components/ui';
+import { Aviso, Botao, CabecalhoPagina, Campo, Comanda, Vazio } from '@/components/ui';
 import { data, hora, telefone } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 
@@ -27,6 +27,7 @@ interface Props {
     qr: string | null;
     servico_fora: boolean;
     aviso: string;
+    resposta: { ligada: boolean; texto: string | null };
 }
 
 const ESTADOS: Record<string, string> = {
@@ -126,8 +127,51 @@ const MODOS: { valor: Modo; nome: string; apoio: string }[] = [
     { valor: 'api', nome: 'API oficial', apoio: 'A integração homologada cria o pedido sozinha.' },
 ];
 
+/** Resposta automática com o link do cardápio (H98 CA1): uma por número a cada 12 horas. */
+function RespostaAutomatica({ resposta }: { resposta: Props['resposta'] }) {
+    const formulario = useForm({ ligada: resposta.ligada, texto: resposta.texto ?? '' });
+    return (
+        <form
+            className="flex flex-col gap-3"
+            onSubmit={(evento) => {
+                evento.preventDefault();
+                formulario.put('/whatsapp/resposta', { preserveScroll: true });
+            }}
+        >
+            <label className="flex min-h-11 items-center gap-2">
+                <input
+                    type="checkbox"
+                    checked={formulario.data.ligada}
+                    onChange={(evento) => formulario.setData('ligada', evento.target.checked)}
+                />
+                Responder sozinho com o link do cardápio
+            </label>
+            <Campo
+                rotulo="Texto antes do link"
+                value={formulario.data.texto}
+                onChange={(evento) => formulario.setData('texto', evento.target.value)}
+                placeholder="Olá! Faça seu pedido pelo nosso cardápio:"
+                maxLength={300}
+                erro={formulario.errors.texto}
+            />
+            <Botao type="submit" className="self-start" disabled={formulario.processing}>
+                Salvar resposta automática
+            </Botao>
+        </form>
+    );
+}
+
 /** Modo de WhatsApp da loja (H74, RF-17 CA1 a CA4). */
-export default function WhatsApp({ modo, modulo_ligado, mensagem, webhook, segredo, pendentes, ...conexao }: Props) {
+export default function WhatsApp({
+    modo,
+    modulo_ligado,
+    mensagem,
+    webhook,
+    segredo,
+    pendentes,
+    resposta,
+    ...conexao
+}: Props) {
     const [enviando, setEnviando] = useState(false);
     const [copiada, setCopiada] = useState(false);
     const mudar = (novo: Modo) =>
@@ -176,6 +220,19 @@ export default function WhatsApp({ modo, modulo_ligado, mensagem, webhook, segre
                     </h2>
                     <ConexaoPorQrCode modo={modo} {...conexao} />
                 </section>
+
+                {(modo === 'api' || modo === 'qrcode') && (
+                    <section aria-labelledby="resposta" className="flex flex-col gap-3">
+                        <h2 id="resposta" className="placa text-secao">
+                            Resposta automática
+                        </h2>
+                        <RespostaAutomatica resposta={resposta} />
+                        <p className="text-chapa-suave">
+                            O cliente também recebe sozinho os avisos do próprio pedido: confirmado, saiu para entrega e
+                            pronto para retirada.
+                        </p>
+                    </section>
+                )}
 
                 {modo !== 'desligado' && (
                     <section aria-labelledby="mensagem" className="flex flex-col gap-2">

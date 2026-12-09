@@ -128,6 +128,9 @@ pub async fn update(Params(venda): Params<i64>, Valid(dados): Valid<Mudanca>) ->
             )
             .update()
             .await?;
+            if proximo == "saiu_para_entrega" {
+                crate::whatsapp::avisar_status(tx, venda, "saiu").await?;
+            }
         }
         Ok(None)
     })
