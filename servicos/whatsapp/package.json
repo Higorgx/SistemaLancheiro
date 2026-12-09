@@ -1,0 +1,20 @@
+{
+    "name": "lancheiro-whatsapp",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "start": "node --disable-warning=ExperimentalWarning src/main.ts",
+        "test": "node --disable-warning=ExperimentalWarning --test 'test/*.test.ts'",
+        "types": "tsc --noEmit"
+    },
+    "dependencies": {
+        "baileys": "7.2.0"
+    },
+    "devDependencies": {
+        "@types/node": "22.20.7",
+        "typescript": "5.9.3"
+    },
+    "engines": {
+        "node": ">=23.6"
+    }
+}

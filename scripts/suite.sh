@@ -23,6 +23,7 @@ etapa "compilação dos testes Rust" cargo test --no-run --quiet
 etapa "testes Rust" cargo test --quiet
 etapa "verificação de tipos do frontend" npm run types:check
 etapa "lint e formatação do frontend" npm run check
+etapa "serviço de WhatsApp: tipos e testes" sh -c 'cd servicos/whatsapp && npm ci --silent && npm run --silent types && npm test --silent'
 etapa "build do Vite" npm run build
 etapa "testes de navegador (Playwright)" npx playwright test
 
