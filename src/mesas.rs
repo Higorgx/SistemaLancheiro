@@ -124,6 +124,9 @@ pub async fn pagar(
         let Some(pedacos) = repartir(parte.valor_centavos, &em_aberto) else {
             invalid!(valor_centavos => format!("Falta pagar {}.", crate::vendas::reais(falta)));
         };
+        if parte.forma == "dinheiro" && parte.recebido_centavos.is_some_and(|recebido| recebido < parte.valor_centavos) {
+            invalid!(valor_centavos => "O valor recebido em dinheiro não cobre a parte.");
+        }
         let troco = parte
             .recebido_centavos
             .map_or(0, |recebido| recebido - parte.valor_centavos)

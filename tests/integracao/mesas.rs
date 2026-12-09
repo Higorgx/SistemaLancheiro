@@ -359,6 +359,10 @@ async fn conta_paga_em_partes_libera_a_mesa(app: Application) -> laravel::Result
     pagar(json!({ "aparelho": "M5X1", "forma": "dinheiro", "valor_centavos": total + 1 }))
         .await
         .assert_invalid(&["valor_centavos"]);
+    // Dinheiro recebido abaixo da parte é recusado (o caixa não fecha com falta escondida).
+    pagar(json!({ "aparelho": "M5X1", "forma": "dinheiro", "valor_centavos": preco, "recebido_centavos": preco - 1 }))
+        .await
+        .assert_invalid_messages(&[("valor_centavos", "O valor recebido em dinheiro não cobre a parte.")]);
 
     // Duas partes iguais: a primeira em dinheiro com troco, atravessando as duas vendas.
     let partes = app::mesas::dividir_igual(total, 2);

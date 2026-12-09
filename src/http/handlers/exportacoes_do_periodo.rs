@@ -130,7 +130,7 @@ fn reais(centavos: i64) -> String {
 /// Aspas só quando o texto tem separador, aspas ou quebra de linha (RFC 4180). Texto que começa
 /// como fórmula ganha um apóstrofo para a planilha não executar (injeção de CSV).
 fn campo(texto: &str) -> String {
-    let texto = if texto.starts_with(['=', '+', '-', '@']) {
+    let texto = if texto.starts_with(['=', '+', '-', '@', '\t', '\r']) {
         format!("'{texto}")
     } else {
         texto.to_string()
@@ -153,6 +153,7 @@ mod tests {
         assert_eq!(campo("Pão; queijo"), "\"Pão; queijo\"");
         assert_eq!(campo("diz \"oi\""), "\"diz \"\"oi\"\"\"");
         assert_eq!(campo("=HYPERLINK(1)"), "'=HYPERLINK(1)");
+        assert_eq!(campo("\t=1+1"), "'\t=1+1");
         assert_eq!(campo("Aluguel"), "Aluguel");
     }
 }

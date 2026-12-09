@@ -450,6 +450,10 @@ pub async fn criar_no_servidor(
     if dados["catalogo_versao"].as_i64() != Some(atual) {
         return Ok(Err("O cardápio mudou. Confira o pedido e confirme de novo.".to_string()));
     }
+    // Dois pedidos ao mesmo tempo não pegam o mesmo número: a linha da loja serializa a numeração.
+    db::query!(tx, "SELECT 1 FROM configuracoes_loja FOR UPDATE")
+        .statement()
+        .await?;
     let seguinte = db::query!(tx, "SELECT count(*) + 1 FROM vendas WHERE canal = {canal}")
         .scalar::<i64>()
         .await?

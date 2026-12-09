@@ -232,7 +232,12 @@ pub async fn movimentar(tx: &mut AnyTransaction<'_>, loja: i64, movimento: Movim
                                             custo_unitario_centavos, created_at, updated_at)
          VALUES ({loja}, {insumo}, {tipo}, {quantidade}::numeric / 1000, {anterior}::numeric / 1000, {venda_id},
                  {item}, {auditoria_id}, {motivo}, {inventario_id}, {usuario_id},
-                 (SELECT custo_medio_centavos FROM insumos WHERE id = {insumo}), now(), now())"
+                 -- A reversão devolve pelo custo da baixa original, não pelo custo médio de hoje (CMV, H89).
+                 coalesce((SELECT o.custo_unitario_centavos FROM movimentos_de_estoque o
+                           WHERE {tipo} = 'reversao_de_venda' AND o.tipo = 'venda' AND o.venda_id = {venda_id}
+                             AND o.item_da_venda_id = {item} AND o.insumo_id = {insumo}
+                           ORDER BY o.id LIMIT 1),
+                          (SELECT custo_medio_centavos FROM insumos WHERE id = {insumo})), now(), now())"
     )
     .insert()
     .await?;

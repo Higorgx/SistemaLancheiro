@@ -238,6 +238,42 @@ async fn cmv_e_margem_so_com_liberacao(app: Application) -> laravel::Result<()> 
         .equals("margem.margem_centavos", 3 * preco - 450)
         .equals("margem_liberada_ao_gerente", false);
 
+    // A lata encarece; a devolução de uma lata volta pelo custo da baixa (R$ 1,50), não pelo de hoje.
+    let (venda, item) = em_loja(loja, async |tx| {
+        db::query!(tx, "UPDATE insumos SET custo_medio_centavos = 300 WHERE nome = 'Lata'")
+            .update()
+            .await?;
+        Ok(db::query!(
+            tx,
+            "SELECT v.id, i.id FROM vendas v JOIN itens_da_venda i ON i.venda_id = v.id WHERE v.numero = 'A1B2-0002'"
+        )
+        .select_as::<(i64, i64)>()
+        .await?
+        .remove(0))
+    })
+    .await?;
+    let gerente_id = id_de("gerente@lancheriadoze.test").await?;
+    corrigir(Pedido {
+        loja,
+        venda_id: venda,
+        acao: Acao::Devolucao,
+        motivo: "Lata amassada",
+        usuario_id: gerente_id,
+        autorizador_id: gerente_id,
+        itens: &[Devolvido {
+            item_id: item,
+            quantidade: 1,
+        }],
+    })
+    .await?
+    .unwrap();
+    app.get(rota)
+        .with_cookies_from(&dono)
+        .await
+        .assert_inertia()
+        .equals("margem.receita_centavos", 2 * preco)
+        .equals("margem.cmv_centavos", 300);
+
     let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
     let sem_margem = |pagina: &laravel::inertia::AssertablePage| {
         assert!(pagina.prop("margem").is_none() && pagina.prop("margem_liberada_ao_gerente").is_none());
@@ -255,7 +291,7 @@ async fn cmv_e_margem_so_com_liberacao(app: Application) -> laravel::Result<()> 
         .await
         .assert_redirect();
     let pagina = app.get(rota).with_cookies_from(&gerente).await.assert_inertia();
-    pagina.equals("margem.cmv_centavos", 450);
+    pagina.equals("margem.cmv_centavos", 300);
     assert!(pagina.prop("margem_liberada_ao_gerente").is_none());
 
     sem_margem(&app.get(rota).with_cookies_from(&vendedor).await.assert_inertia());
