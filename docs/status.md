@@ -1,11 +1,11 @@
 # Status — Sistema Lancheiro
 Atualizado em: 2026-12-09
 
-Etapa atual: execução — fechamento da Fase 14 (Etapa C)
+Etapa atual: execução — Fases 0 a 11 e 14 fechadas; pedidos do usuário de 09/12 (Bluetooth, suíte, decisões, pendências) (Etapa C)
 Versão da arquitetura: 0.4, revisada em 2026-12-07 (Pix pela chave, D-23; serviço de WhatsApp por QR Code, D-17)
 Último gate aprovado: Gate 6 em 2026-12-07 (Gates 4 e 5 com aprovação antecipada conferida)
 Última história concluída: H98 (respostas e avisos de WhatsApp); H90 na F14. Parciais: H59 (C-013): trilho e operações que exigem servidor; desconto, link, Pix automático e NFC-e ganham o desligamento sem internet nas próprias histórias (F12, F13, PU-016). H42 parcial (C-010): retirada (F10) e pré-conta (F11) já saem; falta o cupom fiscal, na F13
-Em andamento: fechamento da Fase 14 (financeiro e relatórios), com H84 a H90 feitas. Fases 0 a 11 fechadas com as tags `fase-0` a `fase-11` (relatórios em `docs/relatorios/`).
+Em andamento: nenhuma fase. Fases 0 a 11 e 14 fechadas com as tags `fase-0` a `fase-11` e `fase-14` (relatórios em `docs/relatorios/`). F12, F13 e F15 adiadas, esperando o usuário.
 Bloqueios: nenhum
 - D-07 não está bloqueada: prova offline 3/3 e atualização adiada 3/3 (`docs/provas/service-worker.md`).
 - D-05 (tempo real em produção) segue [A], adiada pelo usuário; desenvolvimento usa Reverb local.
@@ -15,7 +15,7 @@ Ambiente desta máquina:
 - Repositório: `SistemaLancheiro/` (pasta com `.git`).
 - PostgreSQL 18 em container `lancheiro-pg`, 127.0.0.1:55432, papel `lancheiro_dev` (D-11). Subir com `docker start lancheiro-pg`.
 - Ferramentas: `. "$HOME/.cargo/env"; . "$HOME/.config/laravel-cli/env.sh"` antes de `cargo` e `laravel`.
-- Suíte completa: `scripts/suite.sh` (pode rodar com o Vite de desenvolvimento ligado). Servidor para o usuário testar sem Vite: `npm run build`, a migration com `MIGRATION_DATABASE_URL` e três processos: `cargo run` (porta 8000), `cargo run -- queue:work` e `cargo run -- reverb:start`. Última suíte completa: 309 testes Rust (60 de unidade, 249 de integração), 8 do serviço de WhatsApp e 106 de navegador passando em 310 s (fechamento da Fase 11, 2026-12-09 19:11; navegador em 255 s, a reduzir). Os testes de navegador usam uma raiz sem `public/hot` (`target/e2e-raiz`), então rodam com o `npm run dev` ligado. Conjunto rápido, por história: `scripts/rapido.sh` (cerca de 27 s). Bancos e papéis: `scripts/preparar-banco.sh`. Testes de navegador sobem os servidores sozinhos (`scripts/servidor-e2e.sh`): 6 processos, portas 8100 a 8105, bancos `lancheiro_e2e_0` a `_5` copiados de `lancheiro_e2e_modelo` (docs/relatorios/tempo-da-suite.md). Testes Rust de integração num binário só, em `tests/integracao/`.
+- Suíte completa: `scripts/suite.sh` (pode rodar com o Vite de desenvolvimento ligado). Servidor para o usuário testar sem Vite: `npm run build`, a migration com `MIGRATION_DATABASE_URL` e três processos: `cargo run` (porta 8000), `cargo run -- queue:work` e `cargo run -- reverb:start`. Última suíte completa: 309 testes Rust (60 de unidade, 249 de integração), 8 do serviço de WhatsApp e 106 de navegador passando em 293 s (fechamento da Fase 14, 2026-12-09 19:23; navegador em 242 s, a reduzir). Os testes de navegador usam uma raiz sem `public/hot` (`target/e2e-raiz`), então rodam com o `npm run dev` ligado. Conjunto rápido, por história: `scripts/rapido.sh` (cerca de 27 s). Bancos e papéis: `scripts/preparar-banco.sh`. Testes de navegador sobem os servidores sozinhos (`scripts/servidor-e2e.sh`): 6 processos, portas 8100 a 8105, bancos `lancheiro_e2e_0` a `_5` copiados de `lancheiro_e2e_modelo` (docs/relatorios/tempo-da-suite.md). Testes Rust de integração num binário só, em `tests/integracao/`.
 - Acesso ao banco: sempre por `tenant::em_loja` ou `tenant::na_plataforma` (`src/tenant.rs`). Tabela de loja nova: `lancheiro_proteger_tabela_de_loja` na migration e uma linha em `TABELAS` de `tests/integracao/cruzamento_lojas.rs`.
 - Usuários de demonstração (seeder): `proprietario@lancheriadoze.test` (José Almeida), `gerente@lancheriadoze.test` (Ana Souza), `vendedor@lancheriadoze.test` (Bruno Lima), `contador@lancheiro.test` (Carla Mendes, nas duas lojas) e os da Hamburgueria Centro; senha `lancheiro123`.
 - Vendas: o PDV grava a venda no aparelho e manda `venda_criada` pela fila (`resources/js/fila.ts`); o servidor confere pela cópia do catálogo da versão usada (`catalogos_servidos`, D-33) em `src/vendas.rs` e grava `vendas` e `itens_da_venda`. Cozinha em `/cozinha`, com aviso no canal `loja.{id}.cozinha`.

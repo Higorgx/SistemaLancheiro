@@ -148,3 +148,8 @@ Exceções futuras:
 | 2026-12-09 | `/whatsapp/mensagens` | Mensagens recebidas ligadas ao cliente pelo telefone, para quem vende | H96 |
 | 2026-12-09 | `/whatsapp/conexao` | Proprietário conecta por QR Code depois do aviso aceito (na auditoria) e desconecta; estado no trilho da operação | H97 |
 | 2026-12-09 | `/whatsapp/resposta` | Resposta automática com o link do cardápio, desligável; avisos de status só ao cliente do pedido; envio só a quem escreveu nas últimas 24 horas (D-66) | H98 |
+| 2026-12-09 | `/fluxo-de-caixa`, `/despesas` | Fluxo de caixa por dia no período (vendas pelo pagamento, baixas de conta, despesas), com totais e saldo; despesa com categoria livre e sugestões, só para quem lança (D-92, D-93); item no grupo Financeiro | H86 |
+| 2026-12-09 | `/relatorios/vendas` | Vendas por canal (válidas, canceladas, estornadas, devolvido) e por forma de pagamento; sem `vendas_ver_todas`, só as próprias (D-94) | H87 |
+| 2026-12-09 | `/relatorios/caixa` | Fechamentos com registrado, conferido e diferença por forma, operador, horários e justificativa (D-94) | H88 |
+| 2026-12-09 | `/relatorios/vendas`, `/relatorios/margem-do-gerente` | Receita, CMV e margem para quem tem `lucro_ver` e para o Gerente liberado pelo Proprietário, com auditoria (D-95) | H89 |
+| 2026-12-09 | `/relatorios/exportacoes/{tipo}`, `/insumos` | CSV de vendas, caixa e contas para o contador (D-96); prop `exportar`; Contador lê o estoque | H90 |

@@ -46,7 +46,7 @@ Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de
 | F11 | Mesa e WhatsApp | H70–H74, H95–H98 | Mesas, comandas, divisão de conta e modos de WhatsApp, inclusive conexão por QR Code | Feita (tag fase-11, relatório em docs/relatorios/fase-11.md) |
 | F12 | Pix e link de pagamento em sandbox | H75–H77 | Cobrança Pix/link com baixa automática | Adiada (Q-04) |
 | F13 | NFC-e em sandbox | H78–H83 | Emissão, cancelamento, contingência e inutilização | Adiada (Q-03, Q-08) |
-| F14 | Financeiro e relatórios | H84–H90 | Contas, fluxo e relatórios por perfil | Em andamento em paralelo com a F9 a F11; H84 e H85 feitas |
+| F14 | Financeiro e relatórios | H84–H90 | Contas, fluxo e relatórios por perfil | Feita (tag fase-14, relatório em docs/relatorios/fase-14.md) |
 | F15 | Administração SaaS e assinatura | H91–H94 | Planos, teste grátis, suspensão e suporte | Adiada (Q-05) |
 
 Ordem de execução combinada com o usuário: F0 a F11, depois F14. F12, F13 e F15 ficam planejadas e adiadas; a interface dos adaptadores e os provedores falsos entram na H13.

@@ -294,6 +294,25 @@ async fn cmv_e_margem_so_com_liberacao(app: Application) -> laravel::Result<()> 
     pagina.equals("margem.cmv_centavos", 300);
     assert!(pagina.prop("margem_liberada_ao_gerente").is_none());
 
+    // Retirar a liberação vale na hora; ligar e desligar ficam na auditoria.
+    app.put("/relatorios/margem-do-gerente")
+        .with_cookies_from(&dono)
+        .json(&json!({ "liberada": false }))
+        .await
+        .assert_redirect();
+    sem_margem(&app.get(rota).with_cookies_from(&gerente).await.assert_inertia());
+    let dono_id = id_de("proprietario@lancheriadoze.test").await?;
+    let auditadas = em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "SELECT count(*) FROM auditorias WHERE acao = 'margem_do_gerente' AND usuario_id = {dono_id}"
+        )
+        .scalar::<i64>()
+        .await
+    })
+    .await?;
+    assert_eq!(auditadas, Some(2));
+
     sem_margem(&app.get(rota).with_cookies_from(&vendedor).await.assert_inertia());
     let contadora = entrar_como_contadora(&app, loja).await?;
     sem_margem(&app.get(rota).with_cookies_from(&contadora).await.assert_inertia());
@@ -351,6 +370,34 @@ async fn contadora_exporta_csv_e_ve_estoque(app: Application) -> laravel::Result
     })
     .await?
     .unwrap();
+    // Caixa do aparelho fechado no dia, com R$ 0,50 a menos na conferência do dinheiro.
+    let registrado = 10_000 + 2 * preco;
+    em_loja(loja, async |tx| {
+        let caixa = db::query!(
+            tx,
+            "UPDATE caixas SET fechado_em = '2026-12-08 21:00:00-03', updated_at = now()
+             WHERE aparelho = 'A1B2' RETURNING id"
+        )
+        .scalar::<i64>()
+        .await?
+        .unwrap();
+        db::query!(
+            tx,
+            "INSERT INTO conferencias_do_caixa (tenant_id, caixa_id, forma, registrado_centavos,
+                                               conferido_centavos, diferenca_centavos, created_at, updated_at)
+             VALUES ({loja}, {caixa}, 'dinheiro', {registrado}, {registrado} - 50, -50, now(), now())"
+        )
+        .insert()
+        .await
+    })
+    .await?;
+    let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
+    app.post(&format!("/insumos/{lata}/perdas"))
+        .with_cookies_from(&gerente)
+        .header("referer", "/insumos")
+        .json(&json!({ "quantidade": "1", "motivo": "Amassou" }))
+        .await
+        .assert_redirect();
     let contadora = entrar_como_contadora(&app, loja).await?;
     let periodo = "?de=2026-12-08&ate=2026-12-08";
 
@@ -386,7 +433,24 @@ async fn contadora_exporta_csv_e_ve_estoque(app: Application) -> laravel::Result
         .with_cookies_from(&contadora)
         .await;
     caixa.assert_ok();
-    assert!(caixa.text().contains("caixa;aparelho;operador"));
+    let texto = caixa.text();
+    let linhas: Vec<&str> = texto.trim_start_matches('\u{feff}').lines().collect();
+    assert_eq!(
+        linhas[0],
+        "caixa;aparelho;operador;aberto_em;fechado_em;forma;registrado;conferido;diferenca"
+    );
+    let reais = |centavos: i64| format!("{},{:02}", centavos / 100, centavos % 100);
+    assert_eq!(linhas.len(), 2, "{texto}");
+    assert!(
+        linhas[1].contains(";A1B2;Bruno Lima;")
+            && linhas[1].ends_with(&format!(
+                ";2026-12-08 21:00;dinheiro;{};{};-0,50",
+                reais(registrado),
+                reais(registrado - 50)
+            )),
+        "{}",
+        linhas[1]
+    );
     app.get("/relatorios/vendas")
         .with_cookies_from(&contadora)
         .await
@@ -398,7 +462,7 @@ async fn contadora_exporta_csv_e_ve_estoque(app: Application) -> laravel::Result
         .with_cookies_from(&contadora)
         .await
         .assert_inertia()
-        .equals("insumos.0.saldo_milesimos", 3000)
+        .equals("insumos.0.saldo_milesimos", 2000)
         .equals("insumos.0.minimo_milesimos", 10000)
         .equals("abaixo_do_minimo.0", lata);
     let insumo = app
@@ -406,8 +470,11 @@ async fn contadora_exporta_csv_e_ve_estoque(app: Application) -> laravel::Result
         .with_cookies_from(&contadora)
         .await
         .assert_inertia();
-    insumo.equals("insumo.nome", "Lata");
-    assert!(insumo.prop("movimentos").is_some_and(Value::is_array));
+    insumo
+        .equals("insumo.nome", "Lata")
+        .equals("movimentos.0.tipo", "perda")
+        .equals("movimentos.0.quantidade_milesimos", -1000)
+        .equals("movimentos.0.motivo", "Amassou");
 
     // CA3: o Vendedor não exporta; tipo desconhecido não existe.
     for tipo in ["vendas", "caixa", "contas"] {

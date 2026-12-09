@@ -1078,3 +1078,68 @@ Alternativas:
 - Data da baixa sempre a do registro: o lojista costuma lançar depois de pagar, e o fluxo por período (H86) ficaria no dia errado.
 
 Afeta comportamento visível? Sim: "Dar baixa" e "Cancelar" em cada conta aberta da tela Contas, com o histórico.
+
+## D-92 [A] Despesas e fluxo de caixa por regime de caixa (H86)
+Contexto: a H86 (RF-20 CA4 e CA5) pede despesas por categoria e fluxo de caixa por período. O requisito não diz se as categorias são fixas, nem em que dia cada entrada e saída conta.
+
+Decisão:
+- Categoria é texto livre de até 40 caracteres, com sugestões das já usadas na loja; descrição opcional. Lança quem tem `financeiro_lancar`; vê quem tem `financeiro_ver`. Vendedor recebe 403.
+- O fluxo é por regime de caixa, no dia em que o dinheiro entrou ou saiu: vendas pelo dia do pagamento; contas pelo `pago_em` de cada baixa; despesas pela data informada.
+
+Alternativas:
+- Lista fixa de categorias: o lojista teria de pedir categoria nova ao suporte.
+- Regime de competência (venda no dia da venda, conta no vencimento): é o que o contador faz; o lojista quer saber quanto dinheiro tem.
+
+Afeta comportamento visível? Sim: despesas lançadas e listadas na tela Fluxo de caixa.
+
+## D-93 [A] Período dos relatórios
+Contexto: fluxo, relatórios e exportação recebem "de" e "até" pela URL; o requisito não diz o padrão nem o limite.
+
+Decisão:
+- Sem período, vale o mês corrente no fuso de São Paulo. Data inválida vira o padrão; "até" antes de "de" vira "de".
+- No máximo 366 dias por consulta.
+
+Alternativas:
+- Recusar data inválida com erro: o link antigo ou digitado errado abriria uma página de erro em vez do mês.
+
+Afeta comportamento visível? Sim.
+
+## D-94 [A] Relatórios de vendas e de caixa (H87 e H88)
+Contexto: o RF-21 pede vendas "por origem" e forma de pagamento e o relatório de caixa com conferência. O requisito não diz quem vê as vendas de quem.
+
+Decisão:
+- "Por origem" é por canal (balcão, cardápio, mesa, delivery, WhatsApp).
+- Vendas contam pelo dia em que o aparelho criou a venda; formas de pagamento pelo dia do pagamento.
+- Quem não tem `vendas_ver_todas` vê só as próprias vendas e os próprios caixas, nos relatórios e na exportação.
+
+Alternativas:
+- Origem como aparelho: o lojista pergunta por canal, não por aparelho.
+
+Afeta comportamento visível? Sim.
+
+## D-95 [A] CMV e margem só com liberação (H89)
+Contexto: a H89 (RF-21 CA3, RN-13) pede CMV e margem visíveis só a quem pode. O custo médio muda depois da venda.
+
+Decisão:
+- O custo vai junto em cada movimento de estoque, no momento da baixa. A devolução e o cancelamento revertem pelo custo da baixa original, não pelo custo médio do dia.
+- Receita é a das vendas válidas menos o devolvido.
+- Quem tem `lucro_ver` (o Proprietário) vê sempre. O Gerente vê só se o Proprietário liberar, e a liberação retirada vale na hora; cada liga e desliga vai para a auditoria. Vendedor e Contador nunca recebem o CMV nem a chave nas props.
+
+Alternativas:
+- CMV pelo custo médio do dia do relatório: o mesmo mês mudaria de valor a cada compra nova.
+
+Afeta comportamento visível? Sim: margem e a chave de liberação no relatório de vendas.
+
+## D-96 [A] Exportação em CSV para o contador (H90)
+Contexto: a H90 (RF-21 CA4) pede exportação para o contador. O requisito não diz o formato.
+
+Decisão:
+- Três arquivos por período: vendas, fechamentos de caixa e contas. Exporta quem tem `relatorios_exportar`; contas também exige `financeiro_ver`. Tipo desconhecido responde 404.
+- Separador `;` e vírgula decimal, valores em reais ("12,34"), BOM UTF-8 e fim de linha CRLF, como o Excel em português abre sem configurar. Nome `{tipo}-{de}-a-{ate}.csv`.
+- Texto com `;`, aspas ou quebra de linha vai entre aspas. Texto que começa com `=`, `+`, `-`, `@`, tabulação ou retorno ganha um apóstrofo, para a planilha não executar fórmula.
+
+Alternativas:
+- Vírgula como separador: o Excel em português abriria tudo numa coluna.
+- Arquivo do sistema contábil (SPED): depende do contador da loja (pendência PU-005).
+
+Afeta comportamento visível? Sim: "Exportar em CSV" no relatório de vendas.

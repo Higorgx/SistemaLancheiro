@@ -317,6 +317,10 @@ const movimentoVisto = (page: Page) =>
     );
 
 async function percorrer(page: Page) {
+    // A sessão guardada volta à página do primeiro login no processo, que pode ser o PDV: começa no
+    // Painel, na retaguarda.
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1, name: 'Painel' })).toBeVisible();
     // Computador: recolher e abrir o menu, trocar o tema, abrir o menu da pessoa, ir ao PDV.
     const botao = page.getByRole('button', { name: 'Menu', exact: true });
     await botao.click();

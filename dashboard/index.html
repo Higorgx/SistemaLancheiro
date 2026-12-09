@@ -12,10 +12,10 @@
   O que ainda não existe fica como "pendente" ou texto vazio. Nunca invente número.
 -->
 <script id="dados" type="application/json">{
-  "atualizado_em": "09/12/2026 às 19:23",
+  "atualizado_em": "09/12/2026 às 19:25",
   "agora": {
-    "titulo": "83 de 97 histórias feitas (86%). Fases 10 e 11 fechadas; F14 na segunda suíte completa.",
-    "resumo": "F14: revisão independente feita, decisões D-92 a D-96, testes reforçados (CSV de caixa com linha real, perda no estoque, revogação da margem auditada), relatório escrito. A 1ª suíte falhou num teste de navegador que dependia da ordem (o Vendedor caía no PDV em vez do Painel); corrigido, a 2ª está rodando. Painel corrigido: só os cinco estados, os 25 requisitos conferidos contra as fases fechadas, decisões até D-67 e D-92 a D-96."
+    "titulo": "83 de 97 histórias feitas (86%). Fases 0 a 11 e 14 fechadas; F12, F13 e F15 esperam o usuário.",
+    "resumo": "Fase 14 fechada às 19:25 (tag fase-14). Agora, na ordem do pedido de 09/12: impressão Bluetooth no RF-06 (H103 e decisão), suíte de volta a cerca de 2 minutos no navegador, decisoes-para-aprovar.md e pendencias-do-usuario.md."
   },
   "etapas": [
     {
@@ -626,8 +626,8 @@
       "numero": 14,
       "nome": "Financeiro e relatórios",
       "cobre": "RF-20, RF-21",
-      "estado": "andamento",
-      "detalhe": "H84 a H90 feitas; falta o fechamento da fase"
+      "estado": "feita",
+      "detalhe": "H84 a H90; revisão independente, D-92 a D-96, testes reforçados; suíte completa às 19:23 (2ª rodada); tag fase-14"
     },
     {
       "numero": 15,
@@ -1219,6 +1219,10 @@
   ],
   "registro": [
     {
+      "quando": "09/12 19:25",
+      "o_que": "Fase 14 fechada: suíte completa (309 Rust, 8 Node, 106 navegador, 293 s), revisão independente, D-92 a D-96, relatório e tag fase-14."
+    },
+    {
       "quando": "09/12 19:23",
       "o_que": "Painel corrigido: estados só feita, andamento, pendente, bloqueada e adiada; requisitos conferidos (18 feitos, 4 em andamento, 3 adiados); decisões D-58 a D-67 e D-92 a D-96; etapa Programação e como testar atualizados."
     },
@@ -1637,7 +1641,7 @@
   ],
   "testes": {
     "passando": 423,
-    "texto": "testes automáticos passando (309 Rust, 8 do serviço de WhatsApp, 106 de navegador) na suíte completa scripts/suite.sh de 09/12 às 19:11, em 310 s (navegador 255 s, a reduzir)."
+    "texto": "testes automáticos passando (309 Rust, 8 do serviço de WhatsApp, 106 de navegador) na suíte completa scripts/suite.sh de 09/12 às 19:23, em 293 s (navegador 242 s, a reduzir)."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }</script>
