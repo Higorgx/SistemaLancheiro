@@ -938,6 +938,33 @@ Alternativas:
 
 Afeta comportamento visível? Não; registra a regra.
 
+## D-60 [A] Pedido do cardápio digital (H64 a H66)
+Contexto: o pedido público não tem pessoa logada, mas a venda guarda quem a fez (`vendas.usuario_id NOT NULL`), e a baixa de estoque e os documentos de impressão também.
+
+Decisão:
+- O cardápio abre por `/cardapio/{public_id}` só com `configuracoes_loja.cardapio_publicado`; Proprietário e Gerente publicam (`produtos_editar`).
+- O pedido entra pelo mesmo `vendas::criar` da venda do PDV, com canal `cardapio` e número `C{n}`, em nome do Proprietário ativo mais antigo da loja.
+- Catálogo diferente do atual recusa o pedido e o cardápio recarrega: sem internet não há pedido público, então não existe a "venda para revisar" do PDV (H61).
+- Limite de 10 pedidos por minuto por IP (`Throttle` na rota) e 30 por minuto por loja.
+
+Alternativas:
+- `usuario_id` opcional na venda: muda baixa de estoque, correções e impressão; fica para quando houver relatório por vendedor.
+
+Afeta comportamento visível? Sim: vendas do cardápio aparecem como do Proprietário.
+
+## D-61 [A] Taxa de entrega por distância sem serviço de mapas (H67)
+Contexto: RN-06 pede taxa por distância, e o sistema não usa serviço de mapas nem de geocodificação.
+
+Decisão:
+- A loja grava latitude e longitude; o cliente toca "Usar minha localização" no cardápio (`navigator.geolocation`).
+- A distância é em linha reta (haversine, `entrega::distancia_em_metros`); a taxa é a da menor faixa que cobre a distância. Além da maior faixa, não entrega.
+- O servidor recalcula a taxa na confirmação; diferente da mostrada, recusa.
+
+Alternativas:
+- Distância por rua com serviço de mapas: custo e conta externa; pode substituir a função sem mudar as faixas.
+
+Afeta comportamento visível? Sim.
+
 ## D-90 [A] Contas a pagar e a receber (H84)
 Contexto: a H84 (RF-20 CA1) pede conta com tipo, valor, vencimento, status e origem, e parcelas com uma conta por vencimento. O requisito não diz o que é a origem, nem como os vencimentos das parcelas se espaçam e como o valor se divide. A Fase 14 corre em paralelo com a F9 a F11, feita por outra sessão; por isso as decisões desta fase começam em D-90 e as migrations em `2026_12_08_9000NN`.
 
