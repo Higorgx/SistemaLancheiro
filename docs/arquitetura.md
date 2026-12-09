@@ -615,7 +615,7 @@ Limites:
 - Uma sessão por loja; dados da sessão guardados cifrados, para a loja não ler o QR Code a cada reinício do serviço.
 - Reconexão automática com espera crescente. Sessão encerrada pelo WhatsApp passa o estado a "desconectado" e a loja é avisada.
 - Sessão, credenciais e segredo do webhook separados por loja. Webhook autenticado e idempotente pelo id da mensagem.
-- Não existe operação de envio em massa nem de envio a número que não escreveu ou não tem pedido em andamento, nem no serviço nem no backend.
+- Não existe operação de envio em massa nem de envio a número que não escreveu à loja nas últimas 24 horas (mensagem ou pedido pela própria conversa, D-66), nem no serviço nem no backend.
 
 Lado do Lancheiro:
 - O adaptador de canal em Rust tem a mesma interface prevista para a API oficial (H74); o modo por QR Code é outra implementação dela.

@@ -140,3 +140,11 @@ Exceções futuras:
 | 2026-12-09 | `/entregadores`, `/entregas`, `/entregas/{venda}` | Entregadores, painel de entregas com estimativa e status (recebido, em preparo, saiu, entregue ou retirado); item Entregas no menu | H68 |
 | 2026-12-09 | `/pdv`, evento `venda_criada` | Entrega no PDV pede cliente e endereço e cobra a taxa da regra ou digitada (`tipo_de_entrega`, `endereco_id`, `taxa_entrega_centavos`; prop `entrega`, D-62) | H69, C-014 |
 | 2026-12-09 | `/impressoras` | Retirada sai com o pedido para retirada, no PDV e no cardápio (D-63) | C-010 |
+| 2026-12-09 | `/mesas`, `/mesas/{mesa}/abertura`, `/mesas/{mesa}` | Mapa de mesas com Livre ou Ocupada escrito e valor em aberto; abrir cria a comanda da mesa; módulo desligado responde 404 e o item some do menu (`auth.modulos`, D-64) | H70 |
+| 2026-12-09 | `/mesas/{mesa}`, `/comandas/{comanda}/lancamentos`, `/mesas/{mesa}/comandas` | Garçom lança itens com opções pelo celular (venda canal `mesa`, número `M{n}`); comanda por pessoa | H71, H72 |
+| 2026-12-09 | `/mesas/{mesa}/pagamentos`, `/mesas/{mesa}/liberacao` | Conta dividida (igual, por item, por pessoa) recebida parte por parte no caixa do aparelho; dinheiro cobre a parte; mesa sem pendência libera (D-64) | H73 |
+| 2026-12-09 | `/mesas/{mesa}/pre-conta` | Pré-conta impressa sob demanda, quando ativa no ponto (D-63) | C-010 |
+| 2026-12-09 | `/whatsapp`, `/webhooks/whatsapp/{loja}`, `/pdv` | Modos desligado, manual, link, API oficial e QR Code; webhook assinado cria a venda ou deixa pendente com o motivo; 120 por minuto por loja e 1.200 por IP; marca "veio do WhatsApp" no PDV (D-65) | H74 |
+| 2026-12-09 | `/whatsapp/mensagens` | Mensagens recebidas ligadas ao cliente pelo telefone, para quem vende | H96 |
+| 2026-12-09 | `/whatsapp/conexao` | Proprietário conecta por QR Code depois do aviso aceito (na auditoria) e desconecta; estado no trilho da operação | H97 |
+| 2026-12-09 | `/whatsapp/resposta` | Resposta automática com o link do cardápio, desligável; avisos de status só ao cliente do pedido; envio só a quem escreveu nas últimas 24 horas (D-66) | H98 |

@@ -302,7 +302,7 @@ Critérios de aceite:
 - CA7. Mensagem recebida de cliente aparece no sistema, vinculada ao cliente pelo telefone.
 - CA8. Resposta automática com o link do cardápio digital para quem escreveu, configurável e desligável.
 - CA9. Aviso de status do pedido (confirmado, saiu para entrega, pronto para retirada) somente para o cliente daquele pedido.
-- CA10. Proibido por construção: envio para quem não escreveu nem tem pedido em andamento, e qualquer envio em massa. Não existe tela nem rota para isso, nem no serviço nem no backend.
+- CA10. Proibido por construção: envio para quem não escreveu nem tem pedido em andamento, e qualquer envio em massa. Não existe tela nem rota para isso, nem no serviço nem no backend. Leitura aplicada (D-66, a aprovar): "escreveu" é mensagem nas últimas 24 horas, e "pedido em andamento" é o que chegou pela própria conversa; o telefone digitado no cardápio não libera envio.
 - CA11. Intervalo mínimo e variável entre envios automáticos e limite de mensagens por minuto por loja.
 - CA12. Estado da conexão visível na configuração e no trilho da operação: conectado, reconectando, desconectado. Queda de sessão gera aviso e não trava pedido nenhum.
 - CA13. Com o serviço de WhatsApp fora do ar, o sistema segue funcionando e as mensagens a enviar ficam em fila com prazo de validade.

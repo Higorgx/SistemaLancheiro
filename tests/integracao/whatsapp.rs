@@ -469,6 +469,20 @@ async fn fila(loja: i64) -> laravel::Result<Vec<(String, String, String)>> {
     .await
 }
 
+/// Segundos até o próximo envio automático da loja.
+async fn espera_do_proximo_envio(loja: i64) -> laravel::Result<f64> {
+    Ok(em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "SELECT extract(epoch FROM whatsapp_proximo_envio_em - now())::float8 FROM configuracoes_loja"
+        )
+        .scalar::<f64>()
+        .await
+    })
+    .await?
+    .unwrap_or_default())
+}
+
 async fn liberar_envio(loja: i64) -> laravel::Result<()> {
     em_loja(loja, async |tx| {
         db::query!(
@@ -582,7 +596,8 @@ async fn limite_do_webhook_e_por_loja(app: Application) -> laravel::Result<()> {
     }
     assert!(barrada, "a loja passou do limite e não foi barrada");
     let outra = webhook(&app, &centro, &corpo, &segredo).await;
-    assert_ne!(outra.status(), 429, "a outra loja tem a própria cota");
+    // A outra loja tem a própria cota: a resposta é a dela (sem WhatsApp integrado, 403), não 429.
+    assert_eq!(outra.status(), 403, "a outra loja tem a própria cota");
     Ok(())
 }
 
@@ -625,6 +640,20 @@ async fn telefone_do_cardapio_sem_conversa_nao_recebe_aviso(app: Application) ->
 
     pedir().await;
     assert!(fila(ze).await?.is_empty(), "número que nunca escreveu não recebe");
+
+    // Conversa de mais de 24 horas não libera o envio.
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO mensagens_whatsapp (tenant_id, mensagem_id, telefone, texto, recebida_em)
+             VALUES ({ze}, 'M-antiga', '5551900001111', 'Oi', now() - interval '25 hours')"
+        )
+        .insert()
+        .await
+    })
+    .await?;
+    pedir().await;
+    assert!(fila(ze).await?.is_empty(), "conversa de mais de 24 horas não libera");
 
     em_loja(ze, async |tx| {
         db::query!(
@@ -670,6 +699,8 @@ async fn fila_respeita_intervalo_limite_e_validade(app: Application) -> laravel:
     let fora = client::fake().with("127.0.0.1:3456/*", client::failed_connection());
     assert_eq!(app::whatsapp::enviar_da_fila(ze).await?, Some("falhou"));
     drop(fora);
+    // Intervalo mínimo de 4 s e variável até 9 s: cada tentativa sorteia o seu.
+    let mut esperas = vec![espera_do_proximo_envio(ze).await?];
 
     let http = client::fake().with("127.0.0.1:3456/*", json!({ "enviada": true }));
     // Logo depois de uma tentativa, o intervalo segura a próxima.
@@ -677,6 +708,7 @@ async fn fila_respeita_intervalo_limite_e_validade(app: Application) -> laravel:
     liberar_envio(ze).await?;
     assert_eq!(app::whatsapp::enviar_da_fila(ze).await?, Some("enviada"));
     http.assert_sent(|request| request.data()["texto"] == "um");
+    esperas.push(espera_do_proximo_envio(ze).await?);
 
     // Com o limite do minuto cheio, nada sai mesmo com o intervalo vencido.
     let limite = app::whatsapp::LIMITE_POR_MINUTO;
@@ -714,6 +746,15 @@ async fn fila_respeita_intervalo_limite_e_validade(app: Application) -> laravel:
     assert_eq!(app::whatsapp::enviar_da_fila(ze).await?, Some("enviada"));
     http.assert_sent(|request| request.data()["texto"] == "tres");
     http.assert_not_sent(|request| request.data()["texto"] == "dois");
+    esperas.push(espera_do_proximo_envio(ze).await?);
+    assert!(
+        esperas.iter().all(|espera| (3.5..=9.0).contains(espera)),
+        "intervalo fora de 4 a 9 s: {esperas:?}"
+    );
+    assert!(
+        esperas.windows(2).any(|par| (par[0] - par[1]).abs() > 0.01),
+        "intervalo não variou: {esperas:?}"
+    );
     let estados = em_loja(ze, async |tx| {
         db::query!(
             tx,
@@ -753,16 +794,43 @@ async fn nao_existe_envio_em_massa(_app: Application) -> laravel::Result<()> {
     }
     // O serviço só conhece estas três rotas por loja; "mensagem" leva um número de cada vez.
     assert!(rotas.contains(r"/(sessao|estado|mensagem)$/"));
-    let chamadas: Vec<_> = std::fs::read_dir(format!("{raiz}/src"))
-        .unwrap()
-        .chain(std::fs::read_dir(format!("{raiz}/src/http/handlers")).unwrap())
-        .filter_map(|entrada| entrada.ok().map(|entrada| entrada.path()))
-        .filter(|caminho| caminho.extension().is_some_and(|extensao| extensao == "rs"))
-        .filter(|caminho| std::fs::read_to_string(caminho).unwrap().contains(".enviar(&"))
-        .collect();
+    // Todo `src/`, com as subpastas: só a fila chama o envio de um provedor.
+    let mut pastas = vec![std::path::PathBuf::from(format!("{raiz}/src"))];
+    let mut chamadas = Vec::new();
+    while let Some(pasta) = pastas.pop() {
+        for caminho in std::fs::read_dir(pasta).unwrap().map(|entrada| entrada.unwrap().path()) {
+            if caminho.is_dir() {
+                pastas.push(caminho);
+            } else if caminho.extension().is_some_and(|extensao| extensao == "rs")
+                && std::fs::read_to_string(&caminho).unwrap().contains(".enviar(")
+            {
+                chamadas.push(caminho);
+            }
+        }
+    }
     assert_eq!(
         chamadas,
         vec![std::path::PathBuf::from(format!("{raiz}/src/whatsapp.rs"))]
     );
+    Ok(())
+}
+
+// H95 CA2: o serviço de WhatsApp só escuta no endereço local; nenhum outro `listen` no código dele.
+#[laravel::test]
+async fn servico_escuta_so_no_endereco_local(_app: Application) -> laravel::Result<()> {
+    let pasta = format!("{}/servicos/whatsapp/src", env!("CARGO_MANIFEST_DIR"));
+    let escutas: Vec<String> = std::fs::read_dir(pasta)
+        .unwrap()
+        .map(|entrada| std::fs::read_to_string(entrada.unwrap().path()).unwrap())
+        .flat_map(|codigo| {
+            codigo
+                .lines()
+                .filter(|linha| linha.contains(".listen("))
+                .map(str::to_string)
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert_eq!(escutas.len(), 1, "{escutas:?}");
+    assert!(escutas[0].contains(".listen(porta, '127.0.0.1'"), "{escutas:?}");
     Ok(())
 }

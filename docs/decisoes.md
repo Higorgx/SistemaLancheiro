@@ -992,6 +992,61 @@ Alternativas:
 
 Afeta comportamento visível? Sim: botão na mesa e os dois documentos na tela Impressoras.
 
+## D-64 [A] Mesa, comanda e conta dividida (H70 a H73)
+Contexto: o RF-16 pede mapa de mesas, garçom lançando pelo celular, comanda da mesa ou da pessoa e conta dividida. O requisito não diz se a mesa é uma venda só que cresce ou várias, nem como o pagamento parcial se distribui.
+
+Decisão:
+- Mesa é cadastro da loja, só com o módulo de mesas ligado (desligado, as rotas respondem 404 e o item some do menu). Abrir a mesa cria a comanda dela; uma comanda aberta por mesa, garantida por índice único.
+- Cada envio do garçom vira uma venda com canal `mesa` e número `M{n}`, ligada à comanda, com "Mesa 5" na comanda da cozinha. Cozinha, estoque e impressão seguem iguais ao balcão. O garçom lança só com conexão.
+- Comanda por pessoa ("Mesa 5 Ana") só em mesa aberta; o garçom escolhe em qual lançar.
+- A divisão (igual, por item ou por pessoa) é calculada na tela; na igual, os centavos que sobram ficam na primeira parte. Cada parte é recebida no caixa aberto do aparelho pelas regras do RF-10: o valor se reparte pelas vendas em aberto, da mais antiga, e dinheiro precisa cobrir a parte.
+- Quando nada mais falta, as comandas fecham e a mesa fica livre. Mesa sem nada a pagar (aberta por engano) libera em "Liberar mesa"; com saldo, recusa com quanto falta.
+- Pix na mesa fica para depois.
+
+Alternativas:
+- Uma venda só por mesa, que cresce a cada pedido: mudaria a venda conferida pela versão do catálogo (D-33) e a comanda da cozinha por envio.
+- Liberar a mesa com saldo: a conta ficaria sem cobrar, sem correção auditada.
+
+Afeta comportamento visível? Sim: telas Mesas e da mesa.
+
+## D-65 [A] Modos de WhatsApp e pedido pela integração (H74)
+Contexto: o RF-17 pede os modos desligado, manual, link e integração. A integração precisa de webhook público, que vira alvo de abuso.
+
+Decisão:
+- Modos por loja: desligado, manual (o operador marca no PDV que o pedido veio do WhatsApp), link (responde com o link do cardápio, e o pedido entra com canal `whatsapp`), API oficial e QR Code (D-17).
+- Na integração, o webhook assinado cria a venda; o que não confere (produto, preço, catálogo) fica pendente com o motivo na tela WhatsApp, sem travar a loja.
+- Webhook limitado a 120 chamadas por minuto por loja e 1.200 por minuto por IP.
+
+Alternativas:
+- Recusar o pedido que não confere: o cliente da conversa ficaria sem resposta e a loja não saberia.
+
+Afeta comportamento visível? Sim: tela WhatsApp e marca no PDV.
+
+## D-66 [A] Envio só a quem escreveu nas últimas 24 horas (H98)
+Contexto: o RF-17 CA10 permite enviar a quem escreveu ou tem pedido em andamento. A revisão da F11 achou que "pedido em andamento" incluía o telefone digitado no cardápio: qualquer pessoa poderia fazer a loja mandar mensagem para o número de outra, o que é spam e leva ao bloqueio do número.
+
+Decisão:
+- O único caminho de envio (`whatsapp::enfileirar`) exige mensagem do número à loja nas últimas 24 horas, ou pedido que chegou pela própria conversa nas últimas 24 horas.
+- Aviso de status também precisa ser o telefone daquele pedido, ainda em andamento.
+- O telefone digitado num pedido do cardápio, sozinho, não libera envio.
+- Resposta automática: uma por número a cada 12 horas.
+- Fila: uma mensagem por vez, intervalo sorteado de 4 a 9 segundos, no máximo 6 por minuto por loja, prazo de validade; o agendador roda a cada 5 segundos, e o erro de uma loja não para as outras.
+
+Alternativas:
+- Liberar o envio para o telefone do pedido do cardápio: o cliente que nunca escreveu receberia o status, mas o número da loja ficaria exposto a abuso.
+
+Afeta comportamento visível? Sim: cliente que pede pelo cardápio sem nunca ter escrito não recebe aviso no WhatsApp. Muda a leitura do RF-17 CA10 e do H98 CA3.
+
+## D-67 [A] Cliente do serviço de WhatsApp fora de `src/adapters`
+Contexto: `src/adapters` guarda só as interfaces e os provedores falsos, sem rede (H13 CA2 e CA4, com teste que varre a pasta). O cliente do serviço local por QR Code fala HTTP com 127.0.0.1.
+
+Decisão: o cliente `WhatsAppPorQrCode` fica em `src/servico_whatsapp.rs`, implementando a mesma interface `ProvedorWhatsApp`.
+
+Alternativas:
+- Abrir exceção no teste para o serviço local: a regra "adaptador não usa rede" deixaria de ser verificável.
+
+Afeta comportamento visível? Não.
+
 ## D-90 [A] Contas a pagar e a receber (H84)
 Contexto: a H84 (RF-20 CA1) pede conta com tipo, valor, vencimento, status e origem, e parcelas com uma conta por vencimento. O requisito não diz o que é a origem, nem como os vencimentos das parcelas se espaçam e como o valor se divide. A Fase 14 corre em paralelo com a F9 a F11, feita por outra sessão; por isso as decisões desta fase começam em D-90 e as migrations em `2026_12_08_9000NN`.
 

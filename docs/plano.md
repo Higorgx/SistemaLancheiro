@@ -43,7 +43,7 @@ Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de
 | F8 | Estoque, fornecedores, compras e ficha técnica | H52–H58 | Compras, ficha técnica, baixa automática, perdas, inventário | Feita (tag fase-8, relatório em docs/relatorios/fase-8.md) |
 | F9 | Operação com internet instável | H59–H63 | Venda sem internet reconciliada sem duplicar | Feita com a H59 parcial (C-013); tag fase-9, relatório em docs/relatorios/fase-9.md |
 | F10 | Cardápio digital e delivery próprio | H64–H69 | Cardápio por link/QR e delivery com taxa e status | Feita (tag fase-10, relatório em docs/relatorios/fase-10.md) |
-| F11 | Mesa e WhatsApp | H70–H74, H95–H98 | Mesas, comandas, divisão de conta e modos de WhatsApp, inclusive conexão por QR Code | A fazer |
+| F11 | Mesa e WhatsApp | H70–H74, H95–H98 | Mesas, comandas, divisão de conta e modos de WhatsApp, inclusive conexão por QR Code | Feita (tag fase-11, relatório em docs/relatorios/fase-11.md) |
 | F12 | Pix e link de pagamento em sandbox | H75–H77 | Cobrança Pix/link com baixa automática | Adiada (Q-04) |
 | F13 | NFC-e em sandbox | H78–H83 | Emissão, cancelamento, contingência e inutilização | Adiada (Q-03, Q-08) |
 | F14 | Financeiro e relatórios | H84–H90 | Contas, fluxo e relatórios por perfil | Em andamento em paralelo com a F9 a F11; H84 e H85 feitas |
@@ -1016,7 +1016,7 @@ Como Proprietário, quero que o cliente receba o link do cardápio e o status do
 Critérios de aceite:
   CA1. Resposta automática com o link do cardápio digital para quem escreveu; configurável e desligável.
   CA2. Aviso de status (confirmado, saiu para entrega, pronto para retirada) só para o cliente daquele pedido.
-  CA3. O único caminho de envio exige que o número tenha escrito ou tenha pedido em andamento; não existe tela, rota nem função de envio em massa (teste varre rotas do backend e do serviço).
+  CA3. O único caminho de envio exige que o número tenha escrito à loja nas últimas 24 horas (mensagem ou pedido pela própria conversa; o telefone digitado no cardápio não basta, D-66); não existe tela, rota nem função de envio em massa (teste varre rotas do backend e do serviço).
   CA4. Intervalo mínimo e variável entre envios automáticos e limite de mensagens por minuto por loja.
   CA5. Com o serviço fora do ar, o sistema segue e as mensagens ficam na fila até o prazo de validade; vencidas não são enviadas.
 Testes automáticos: unidade (limites), integração CA1 a CA5, com o serviço de WhatsApp falso.

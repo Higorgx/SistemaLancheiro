@@ -19,14 +19,15 @@ async function ligarModuloWhatsApp(page: Page) {
     await expect(page.getByRole('region', { name: /^Avisos/ })).toContainText('Configurações salvas.');
 }
 
-/** Serviço falso: abre a sessão e responde o estado com um QR Code esperando leitura. */
-async function servicoFalso(): Promise<Server> {
+/** Serviço falso: abre a sessão e responde o estado (de início, um QR Code esperando leitura). */
+async function servicoFalso(): Promise<{ servico: Server; mudarEstado: (estado: string) => void }> {
+    let estado = 'qrcode';
     const servico = createServer((pedido, resposta) => {
         resposta.setHeader('content-type', 'application/json');
-        resposta.end(pedido.method === 'DELETE' ? '{}' : JSON.stringify({ estado: 'qrcode', qr: '2@teste-lancheiro' }));
+        resposta.end(pedido.method === 'DELETE' ? '{}' : JSON.stringify({ estado, qr: '2@teste-lancheiro' }));
     });
     await new Promise<void>((pronto) => servico.listen(PORTA_DO_SERVICO, '127.0.0.1', pronto));
-    return servico;
+    return { servico, mudarEstado: (novo) => (estado = novo) };
 }
 
 async function derrubar(servico: Server) {
@@ -85,7 +86,7 @@ test('H97: conectar por QR Code exige o aceite do aviso; trilho mostra o estado;
     await conectar.click();
     await expect(conexao).toContainText('O serviço de WhatsApp não respondeu. Tente de novo em instantes.');
 
-    const servico = await servicoFalso();
+    const { servico, mudarEstado } = await servicoFalso();
     try {
         await conectar.click();
         await expect(conexao).toContainText('Estado: Esperando a leitura do QR Code');
@@ -93,6 +94,12 @@ test('H97: conectar por QR Code exige o aceite do aviso; trilho mostra o estado;
 
         await page.goto('/caixa');
         await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('WhatsApp esperando o QR Code');
+
+        // A sessão cai: a configuração lê o estado novo do serviço, e o trilho acompanha.
+        mudarEstado('reconectando');
+        await page.goto('/whatsapp');
+        await page.goto('/caixa');
+        await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('WhatsApp reconectando');
     } finally {
         await derrubar(servico);
     }

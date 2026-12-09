@@ -56,20 +56,6 @@ pub fn dividir_igual(total: i64, pessoas: i64) -> Vec<i64> {
     }
 }
 
-/// Divisão por item (H73 CA2): cada parte é a soma dos itens escolhidos para ela.
-pub fn dividir_por_item(itens: &[(i64, i64)], partes: &[Vec<i64>]) -> Vec<i64> {
-    partes
-        .iter()
-        .map(|escolhidos| {
-            itens
-                .iter()
-                .filter(|(id, _)| escolhidos.contains(id))
-                .map(|(_, valor)| valor)
-                .sum()
-        })
-        .collect()
-}
-
 /// Reparte um pagamento pelas vendas em aberto, da mais antiga à mais nova: (venda, quanto paga).
 /// Valor acima do que falta não reparte.
 pub fn repartir(valor: i64, em_aberto: &[(i64, i64)]) -> Option<Vec<(i64, i64)>> {
@@ -195,13 +181,6 @@ mod tests {
         assert_eq!(dividir_igual(10_000, 3).iter().sum::<i64>(), 10_000);
         assert_eq!(dividir_igual(500, 1), [500]);
         assert_eq!(dividir_igual(2, 3), [2]);
-    }
-
-    #[test]
-    fn divisao_por_item_soma_os_itens_de_cada_parte() {
-        let itens = [(1, 3_200), (2, 700), (3, 1_500)];
-        assert_eq!(dividir_por_item(&itens, &[vec![1], vec![2, 3]]), [3_200, 2_200]);
-        assert_eq!(dividir_por_item(&itens, &[vec![]]), [0]);
     }
 
     #[test]
