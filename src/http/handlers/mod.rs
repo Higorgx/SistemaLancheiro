@@ -44,6 +44,7 @@ pub mod novas_tentativas_de_impressao;
 pub mod ordem_das_categorias;
 pub mod painel;
 pub mod pdv;
+pub mod pedidos_do_cardapio;
 pub mod pedidos_prontos;
 pub mod perdas;
 pub mod perfis;

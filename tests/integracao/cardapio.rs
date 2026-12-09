@@ -125,3 +125,159 @@ async fn cardapio_mostra_so_produtos_disponiveis_da_loja(app: Application) -> la
     app.get("/cardapio/nao-e-uuid").await.assert_not_found();
     Ok(())
 }
+
+/// Publica o cardápio da Lancheria do Zé e devolve (loja, identificador público, versão do catálogo).
+async fn ze_publicado(app: &Application) -> laravel::Result<(i64, String, i64)> {
+    let (ze, public_id) = loja("Lancheria do Zé").await?;
+    em_loja(ze, async |tx| {
+        db::query!(tx, "UPDATE configuracoes_loja SET cardapio_publicado = true")
+            .update()
+            .await
+    })
+    .await?;
+    let pagina = app.get(&format!("/cardapio/{public_id}")).await.assert_inertia();
+    let versao = pagina.prop("catalogo.versao").and_then(|valor| valor.as_i64()).unwrap();
+    Ok((ze, public_id, versao))
+}
+
+/// X-Salada com o id dele, o preço e a primeira opção do "Ponto da carne" (obrigatório).
+async fn x_salada(loja: i64) -> laravel::Result<(i64, i64, i64)> {
+    Ok(em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "SELECT p.id, p.preco_centavos, (SELECT min(o.id) FROM opcoes o WHERE o.grupo_id = g.id)
+             FROM produtos p JOIN grupos_de_opcoes g ON g.produto_id = p.id AND g.nome = 'Ponto da carne'
+             WHERE p.nome = 'X-Salada'"
+        )
+        .select_as::<(i64, i64, i64)>()
+        .await
+    })
+    .await?
+    .remove(0))
+}
+
+fn pedido(versao: i64, produto: i64, preco: i64, opcoes: &[i64]) -> serde_json::Value {
+    json!({
+        "catalogo_versao": versao,
+        "total_centavos": preco,
+        "itens": [{ "produto_id": produto, "quantidade": 1, "preco_centavos": preco,
+                    "observacao": "sem cebola", "opcoes": opcoes }],
+    })
+}
+
+async fn vendas_do_cardapio(loja: i64) -> laravel::Result<i64> {
+    Ok(em_loja(loja, async |tx| {
+        db::query!(tx, "SELECT count(*) FROM vendas WHERE canal = 'cardapio'")
+            .scalar::<i64>()
+            .await
+    })
+    .await?
+    .unwrap_or_default())
+}
+
+// H65 CA2 e CA3: opção obrigatória incompleta e produto indisponível não confirmam (servidor).
+#[laravel::test]
+async fn pedido_incompleto_ou_indisponivel_nao_confirma(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id, versao) = ze_publicado(&app).await?;
+    let (produto, preco, ponto) = x_salada(ze).await?;
+    let rota = format!("/cardapio/{public_id}/pedidos");
+
+    app.post(&rota)
+        .header("referer", &format!("/cardapio/{public_id}"))
+        .json(&pedido(versao, produto, preco, &[]))
+        .await
+        .assert_invalid(&["itens"]);
+
+    em_loja(ze, async |tx| {
+        db::query!(tx, "UPDATE produtos SET disponivel = false WHERE id = {produto}")
+            .update()
+            .await
+    })
+    .await?;
+    app.post(&rota)
+        .header("referer", &format!("/cardapio/{public_id}"))
+        .json(&pedido(versao, produto, preco, &[ponto]))
+        .await
+        .assert_invalid(&["itens"]);
+
+    assert_eq!(vendas_do_cardapio(ze).await?, 0);
+    Ok(())
+}
+
+// H66 CA1 e CA2: pedido confirmado vira venda com canal cardápio, comanda na cozinha e aviso.
+#[laravel::test]
+async fn pedido_confirmado_entra_no_fluxo_interno(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id, versao) = ze_publicado(&app).await?;
+    let (produto, preco, ponto) = x_salada(ze).await?;
+
+    let resposta = app
+        .post(&format!("/cardapio/{public_id}/pedidos"))
+        .header("referer", &format!("/cardapio/{public_id}"))
+        .json(&pedido(versao, produto, preco, &[ponto]))
+        .await;
+    resposta.assert_redirect_contains(&format!("/cardapio/{public_id}/pedidos/"));
+
+    let (numero, canal, itens, comandas) = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "SELECT v.numero, v.canal,
+                    (SELECT count(*) FROM itens_da_venda i WHERE i.venda_id = v.id),
+                    (SELECT count(*) FROM documentos_impressao d
+                      WHERE d.tipo = 'comanda_cozinha' AND d.conteudo LIKE '%' || v.numero || '%')
+             FROM vendas v WHERE v.canal = 'cardapio'"
+        )
+        .select_as::<(String, String, i64, i64)>()
+        .await
+    })
+    .await?
+    .remove(0);
+    assert_eq!((numero.as_str(), canal.as_str(), itens), ("C1", "cardapio", 1));
+    assert!(comandas >= 1);
+
+    let destino = resposta.header("location").unwrap().to_string();
+    app.get(&destino)
+        .await
+        .assert_inertia()
+        .component("Cardapio/Pedido")
+        .equals("numero", "C1");
+
+    let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
+    app.get("/cozinha")
+        .with_cookies_from(&gerente)
+        .await
+        .assert_inertia()
+        .equals("pedidos.0.numero", "C1");
+    Ok(())
+}
+
+// H66 CA3: limite de pedidos por IP (na rota) e por loja (todos os clientes juntos).
+#[laravel::test]
+async fn criacao_do_pedido_tem_limite_por_ip_e_por_loja(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id, versao) = ze_publicado(&app).await?;
+    let (produto, preco, ponto) = x_salada(ze).await?;
+    let rota = format!("/cardapio/{public_id}/pedidos");
+
+    let limite =
+        laravel::rate_limit::Limit::per_minute(app::http::handlers::pedidos_do_cardapio::PEDIDOS_POR_LOJA_POR_MINUTO);
+    for _ in 0..app::http::handlers::pedidos_do_cardapio::PEDIDOS_POR_LOJA_POR_MINUTO {
+        laravel::rate_limit::hit(&format!("cardapio:{ze}"), limite).await?;
+    }
+    app.post(&rota)
+        .header("referer", &format!("/cardapio/{public_id}"))
+        .json(&pedido(versao, produto, preco, &[ponto]))
+        .await
+        .assert_invalid(&["itens"]);
+    assert_eq!(vendas_do_cardapio(ze).await?, 0);
+
+    for _ in 0..9 {
+        app.post(&rota).json(&pedido(versao, produto, preco, &[])).await;
+    }
+    app.post(&rota)
+        .json(&pedido(versao, produto, preco, &[ponto]))
+        .await
+        .assert_status(429);
+    Ok(())
+}

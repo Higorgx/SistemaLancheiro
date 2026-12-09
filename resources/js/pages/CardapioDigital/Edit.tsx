@@ -17,7 +17,11 @@ export default function CardapioDigital({ publicado, link }: Props) {
         router.put(
             '/cardapio-digital',
             { publicado: !publicado },
-            { preserveScroll: true, onStart: () => setEnviando(true), onFinish: () => setEnviando(false) },
+            {
+                preserveScroll: true,
+                onStart: () => setEnviando(true),
+                onFinish: () => setEnviando(false),
+            },
         );
 
     return (
@@ -35,7 +39,13 @@ export default function CardapioDigital({ publicado, link }: Props) {
                         </Aviso>
                         <p className="flex flex-col gap-1">
                             <span className="text-sm font-semibold">Link do cardápio</span>
-                            <a href={link} target="_blank" rel="noreferrer" className="break-all underline" translate="no">
+                            <a
+                                href={link}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="break-all underline"
+                                translate="no"
+                            >
                                 {link}
                             </a>
                         </p>

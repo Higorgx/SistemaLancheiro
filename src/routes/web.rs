@@ -1,5 +1,5 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
-use laravel::http::middleware::PreventRequestForgery;
+use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
@@ -9,8 +9,8 @@ use crate::http::handlers::{
     descartes_de_impressao, documentos_ativos, enderecos_de_cliente, estacoes, estacoes_das_categorias,
     exportacoes_de_cliente, fechamentos_de_caixa, fichas_tecnicas, fornecedores, grupos_de_opcoes, impressoes,
     impressoes_pix, impressoras, insumos, inventarios, itens_do_combo, lojas, lojas_ativas, modelos_aplicados,
-    novas_tentativas_de_impressao, ordem_das_categorias, painel, pdv, pedidos_prontos, perdas, perfis,
-    pontos_de_impressao, produtos, reenvios_de_convite, regra_de_estoque, reimpressoes, seguranca,
+    novas_tentativas_de_impressao, ordem_das_categorias, painel, pdv, pedidos_do_cardapio, pedidos_prontos, perdas,
+    perfis, pontos_de_impressao, produtos, reenvios_de_convite, regra_de_estoque, reimpressoes, seguranca,
     separacao_por_estacao, sessions, sync_catalogo, sync_eventos, usuarios, vendas,
 };
 use crate::http::middleware::exigir_loja;
@@ -27,6 +27,10 @@ pub fn routes(route: &mut Router) {
 
     // Cardápio digital público, sem login (H64).
     route.get("/cardapio/{loja}", cardapio::show);
+    route
+        .post("/cardapio/{loja}/pedidos", pedidos_do_cardapio::store)
+        .middleware(Throttle::per_minute(10).bucket("cardapio"));
+    route.get("/cardapio/{loja}/pedidos/{pedido}", pedidos_do_cardapio::show);
 
     // Aceite do convite: quem aceita pode ainda não ter conta (H20).
     route.get("/convites/{loja}/{segredo}", convites_aceitos::show);
