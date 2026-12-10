@@ -13,6 +13,7 @@ use serde_json::json;
 
 use crate::acesso::{autorizar, exigir, loja_ativa};
 use crate::entrega::proximo_status;
+use crate::http::handlers::caixas::PedidoAReceber;
 use crate::models::{Loja, User};
 use crate::permissoes::Permissao;
 use crate::tenant::{em_loja, na_plataforma};
@@ -66,7 +67,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         "{}/entregador/{public_id}/",
         laravel::config().app.url.trim_end_matches('/')
     );
-    let (entregas, entregadores, acerto) = em_loja(loja, async |tx| {
+    let (entregas, entregadores, acerto, a_receber) = em_loja(loja, async |tx| {
         // Em andamento e as terminadas nas últimas 12 horas, mais novas primeiro.
         let entregas = db::query!(
             tx,
@@ -101,12 +102,27 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         )
         .select_as::<Acerto>()
         .await?;
-        Ok((entregas, entregadores, acerto))
+        // Entregue e ainda não pago: o entregador presta contas e o caixa recebe (D-126).
+        let a_receber = db::query!(
+            tx,
+            "SELECT v.id, v.numero, v.entrega ->> 'nome' AS nome, e.nome AS entregador,
+                    greatest(v.total_centavos + v.taxa_entrega_centavos + v.taxa_servico_centavos
+                             - coalesce((SELECT sum(p.valor_centavos) FROM pagamentos p
+                                         WHERE p.venda_id = v.id AND p.revertido_em IS NULL), 0), 0)::int8
+                        AS falta_centavos,
+                    v.pagamento_previsto, v.troco_para_centavos, true AS pronto
+             FROM vendas v LEFT JOIN entregadores e ON e.id = v.entregador_id
+             WHERE v.tipo_de_entrega = 'entrega' AND v.status_entrega = 'entregue' AND v.situacao = 'pendente'
+             ORDER BY lower(e.nome), v.entregue_em, v.id"
+        )
+        .select_as::<PedidoAReceber>()
+        .await?;
+        Ok((entregas, entregadores, acerto, a_receber))
     })
     .await?;
     Ok(inertia::render(
         "Entregas/Index",
-        json!({ "entregas": entregas, "entregadores": entregadores, "acerto": acerto }),
+        json!({ "entregas": entregas, "entregadores": entregadores, "acerto": acerto, "a_receber": a_receber }),
     ))
 }
 

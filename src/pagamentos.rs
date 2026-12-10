@@ -401,3 +401,49 @@ mod tests {
         assert!(conferir(3000, 2000, &[pix]).is_err());
     }
 }
+
+/// Recebe pelo servidor o que falta de um pedido que já saiu da cozinha: a retirada no Caixa e a
+/// entrega no acerto do entregador (D-125, D-126). Uma parte só, no caixa aberto deste aparelho,
+/// pelas regras do PDV. O Pix pela chave entra confirmado: quem recebe conferiu no banco.
+pub async fn receber_o_que_falta(
+    tx: &mut AnyTransaction<'_>,
+    loja: i64,
+    venda_id: i64,
+    usuario_id: i64,
+    qualquer_caixa: bool,
+    aparelho: &str,
+    parte: Parte,
+) -> laravel::Result<Result<(), String>> {
+    let Some((uuid, falta)) = db::query!(
+        tx,
+        "SELECT v.uuid, (v.total_centavos + v.taxa_entrega_centavos + v.taxa_servico_centavos
+                         - coalesce((SELECT sum(p.valor_centavos) FROM pagamentos p
+                                     WHERE p.venda_id = v.id AND p.revertido_em IS NULL), 0))::int8
+         FROM vendas v WHERE v.id = {venda_id}"
+    )
+    .select_as::<(laravel::str::Uuid, i64)>()
+    .await?
+    .into_iter()
+    .next() else {
+        return Ok(Err("Pedido não encontrado.".to_string()));
+    };
+    if falta <= 0 {
+        return Ok(Ok(()));
+    }
+    let confirmado = (parte.forma == "pix_chave").then_some(true);
+    let parte = Parte {
+        valor_centavos: falta,
+        confirmado,
+        ..parte
+    };
+    let evento = EventoDoAparelho {
+        id: laravel::str::uuid7(),
+        loja,
+        tipo: "pagamento_registrado".to_string(),
+        aparelho: aparelho.to_string(),
+        sequencia: 1,
+        criado_em: laravel::time::Timestamp::now(),
+        dados: serde_json::json!({ "venda": uuid, "partes": [parte] }),
+    };
+    registrar(tx, &evento, usuario_id, qualquer_caixa).await
+}

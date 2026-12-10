@@ -18,7 +18,7 @@ pub struct Senha {
     nome: Option<String>,
 }
 
-/// Quanto tempo o pronto fica na tela.
+/// Quanto tempo o pronto do balcão fica na tela; a retirada fica até o "Retirado" no Caixa (D-125).
 const MINUTOS_NA_TELA: i64 = 15;
 
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
@@ -43,7 +43,10 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
             "SELECT v.numero, coalesce(split_part(coalesce(cl.nome, v.nome_do_cliente, v.entrega ->> 'nome'), ' ', 1),
                              'final ' || right(v.celular_do_cliente, 4)) AS nome
              FROM vendas v LEFT JOIN clientes cl ON cl.id = v.cliente_id
-             WHERE v.pronta_em > now() - make_interval(mins => {minutos}::int) AND v.comanda_id IS NULL
+             WHERE v.comanda_id IS NULL
+               AND CASE WHEN v.tipo_de_entrega = 'retirada'
+                        THEN v.status_entrega <> 'retirado' AND v.pronta_em > now() - interval '12 hours'
+                        ELSE v.pronta_em > now() - make_interval(mins => {minutos}::int) END
                AND v.tipo_de_entrega IS DISTINCT FROM 'entrega' AND v.levar_na_mesa IS NULL
                AND v.situacao NOT IN ('cancelada', 'estornada')
              ORDER BY v.pronta_em DESC, v.id DESC"

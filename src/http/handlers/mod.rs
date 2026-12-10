@@ -1,6 +1,7 @@
 pub mod abertura_da_loja;
 pub mod aberturas_de_mesa;
 pub mod aberturas_manuais;
+pub mod acertos_de_entrega;
 pub mod agente;
 pub mod agentes;
 pub mod ajustes_de_estoque;
@@ -99,8 +100,10 @@ pub mod reenvios_de_convite;
 pub mod regra_de_estoque;
 pub mod reimpressoes;
 pub mod relatorio_de_caixa;
+pub mod relatorio_de_entregadores;
 pub mod relatorio_de_vendas;
 pub mod respostas_do_whatsapp;
+pub mod retiradas;
 pub mod segundo_fator_da_plataforma;
 pub mod seguranca;
 pub mod senhas;

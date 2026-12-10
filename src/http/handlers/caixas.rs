@@ -70,10 +70,23 @@ impl ValidatesRequest for Abertura {
     }
 }
 
+/// Pedido que a loja recebe depois de sair da cozinha: a retirada no Caixa e a entrega no acerto.
+#[derive(Debug, Serialize, db::FromRow)]
+pub struct PedidoAReceber {
+    pub id: i64,
+    pub numero: String,
+    pub nome: Option<String>,
+    pub entregador: Option<String>,
+    pub falta_centavos: i64,
+    pub pagamento_previsto: Option<String>,
+    pub troco_para_centavos: Option<i64>,
+    pub pronto: bool,
+}
+
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     exigir(usuario.id, Permissao::CaixaOperar).await?;
     let loja = loja_ativa()?;
-    let (caixas, movimentos, registrados) = em_loja(loja, async |tx| {
+    let (caixas, movimentos, registrados, retiradas) = em_loja(loja, async |tx| {
         let caixas = db::query!(
             tx,
             "SELECT caixas.id, caixas.usuario_id, caixas.aparelho, users.name AS operador, caixas.valor_inicial_centavos, caixas.aberto_em
@@ -102,7 +115,26 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
                 pix_chave: crate::caixa::pix_no_caixa(tx, caixa.id).await?,
             });
         }
-        Ok((caixas, movimentos, registrados))
+        // Retirada (do PDV ou do cardápio) que ainda não saiu do balcão, nas últimas 24 horas.
+        let retiradas = db::query!(
+            tx,
+            "SELECT v.id, v.numero,
+                    coalesce(cl.nome, v.nome_do_cliente, 'final ' || right(v.celular_do_cliente, 4)) AS nome,
+                    NULL::text AS entregador,
+                    greatest(v.total_centavos + v.taxa_entrega_centavos + v.taxa_servico_centavos
+                             - coalesce((SELECT sum(p.valor_centavos) FROM pagamentos p
+                                         WHERE p.venda_id = v.id AND p.revertido_em IS NULL), 0), 0)::int8
+                        AS falta_centavos,
+                    v.pagamento_previsto, v.troco_para_centavos, v.pronta_em IS NOT NULL AS pronto
+             FROM vendas v LEFT JOIN clientes cl ON cl.id = v.cliente_id
+             WHERE v.tipo_de_entrega = 'retirada' AND v.levar_na_mesa IS NULL
+               AND v.status_entrega <> 'retirado' AND v.situacao NOT IN ('cancelada', 'estornada')
+               AND v.criada_no_aparelho_em > now() - interval '24 hours'
+             ORDER BY v.pronta_em NULLS LAST, v.id"
+        )
+            .select_as::<PedidoAReceber>()
+            .await?;
+        Ok((caixas, movimentos, registrados, retiradas))
     })
     .await?;
 
@@ -112,7 +144,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
 
     Ok(inertia::render(
         "Caixa/Index",
-        props! { caixas, movimentos, registrados, opera_qualquer_caixa },
+        props! { caixas, movimentos, registrados, opera_qualquer_caixa, retiradas },
     ))
 }
 

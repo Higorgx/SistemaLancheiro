@@ -3,10 +3,10 @@ use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    abertura_da_loja, aberturas_de_mesa, aberturas_manuais, agentes, ajustes_de_estoque, assinatura_da_loja,
-    auditoria_da_plataforma, baixas_de_conta, cadastro, caixas, cancelamentos_de_conta, cardapio, cardapio_digital,
-    categorias, chamados_da_mesa, chave_pix, clientes, codigos_de_login, codigos_de_pareamento, codigos_por_email,
-    comandas, compras, comunicados_da_plataforma, conclusoes_de_inventario, conexoes_do_whatsapp,
+    abertura_da_loja, aberturas_de_mesa, aberturas_manuais, acertos_de_entrega, agentes, ajustes_de_estoque,
+    assinatura_da_loja, auditoria_da_plataforma, baixas_de_conta, cadastro, caixas, cancelamentos_de_conta, cardapio,
+    cardapio_digital, categorias, chamados_da_mesa, chave_pix, clientes, codigos_de_login, codigos_de_pareamento,
+    codigos_por_email, comandas, compras, comunicados_da_plataforma, conclusoes_de_inventario, conexoes_do_whatsapp,
     conferencias_de_estoque, configuracao_de_entrega, configuracao_do_whatsapp, configuracoes, contas, convites,
     convites_aceitos, correcoes_de_venda, cotacoes_de_entrega, cozinha, descartes_de_impressao, despesas,
     documentos_ativos, enderecos_da_loja, enderecos_de_cliente, entregadores, entregas, entregas_do_entregador,
@@ -19,10 +19,11 @@ use crate::http::handlers::{
     pagamentos_da_mesa, pagamentos_por_fora, painel, pausas_do_cardapio, pdv, pedidos_de_ajuda, pedidos_do_cardapio,
     pedidos_do_whatsapp, pedidos_prontos, perdas, perfis, planos_da_loja, planos_da_plataforma, pontos_de_impressao,
     pre_contas, produtos, reativacoes_da_loja, recusas_da_taxa, reenvios_de_convite, regra_de_estoque, reimpressoes,
-    relatorio_de_caixa, relatorio_de_vendas, respostas_do_whatsapp, segundo_fator_da_plataforma, seguranca, senhas,
-    senhas_esquecidas, senhas_pelo_segundo_fator, senhas_redefinidas, separacao_por_estacao, sessions,
-    sessoes_de_suporte, suspensoes_da_loja, sync_catalogo, sync_eventos, taxa_de_servico, taxas_por_bairro,
-    telefones_do_cliente, tempos_de_entrega, tendencias, testes_bluetooth, usuarios, vendas, visao_geral_da_plataforma,
+    relatorio_de_caixa, relatorio_de_entregadores, relatorio_de_vendas, respostas_do_whatsapp, retiradas,
+    segundo_fator_da_plataforma, seguranca, senhas, senhas_esquecidas, senhas_pelo_segundo_fator, senhas_redefinidas,
+    separacao_por_estacao, sessions, sessoes_de_suporte, suspensoes_da_loja, sync_catalogo, sync_eventos,
+    taxa_de_servico, taxas_por_bairro, telefones_do_cliente, tempos_de_entrega, tendencias, testes_bluetooth, usuarios,
+    vendas, visao_geral_da_plataforma,
 };
 use crate::http::middleware::{exigir_loja, exigir_plataforma, limitar_webhook_por_loja};
 
@@ -214,6 +215,8 @@ pub fn routes(route: &mut Router) {
             route.post("/comandas/{comanda}/lancamentos", lancamentos::store);
             route.get("/entregas", entregas::index);
             route.put("/entregas/{venda}", entregas::update);
+            route.post("/entregas/{venda}/acerto", acertos_de_entrega::store);
+            route.post("/retiradas/{venda}", retiradas::store);
             route.get("/whatsapp", configuracao_do_whatsapp::edit);
             route.get("/whatsapp/mensagens", mensagens_do_whatsapp::index);
             route.put("/whatsapp/resposta", respostas_do_whatsapp::update);
@@ -260,6 +263,7 @@ pub fn routes(route: &mut Router) {
             route.get("/relatorios/tendencias", tendencias::index);
             route.get("/relatorios/vendas", relatorio_de_vendas::index);
             route.get("/relatorios/caixa", relatorio_de_caixa::index);
+            route.get("/relatorios/entregadores", relatorio_de_entregadores::index);
             route.put("/relatorios/margem-do-gerente", liberacoes_de_margem::update);
             route.get("/relatorios/exportacoes/{tipo}", exportacoes_do_periodo::show);
             route.post("/despesas", despesas::store);

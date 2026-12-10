@@ -1,7 +1,8 @@
-import { Head, router, usePoll } from '@inertiajs/react';
+import { Head, router, usePage, usePoll } from '@inertiajs/react';
 import { useState } from 'react';
 
-import { Botao, CabecalhoPagina, Comanda, Vazio } from '@/components/ui';
+import { previsto, ReceberPedido, type PedidoAReceber } from '@/components/receber-pedido';
+import { Aviso, Botao, CabecalhoPagina, Comanda, Vazio } from '@/components/ui';
 import { hora, mascarar, reais } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 import { BotaoDoSom, usePedidoNovo } from '@/pedido-novo';
@@ -67,6 +68,40 @@ interface Props {
     entregas: Entrega[];
     entregadores: { id: number; nome: string; telefone: string | null }[];
     acerto: { entregador: string; entregas: number; taxas_centavos: number }[];
+    /** Entregues e ainda não pagas: o entregador presta contas e o caixa recebe (D-126). */
+    a_receber: PedidoAReceber[];
+}
+
+/** Acerto do entregador (D-126): cada entrega paga na porta entra no caixa aberto deste aparelho. */
+function AReceber({ pedidos }: { pedidos: PedidoAReceber[] }) {
+    const erro = (usePage().props.errors as Record<string, string>).forma;
+    if (pedidos.length === 0) return null;
+    return (
+        <section aria-labelledby="a-receber" className="mt-8 flex max-w-xl flex-col gap-3">
+            <h2 id="a-receber" className="placa text-secao">
+                Receber do entregador
+            </h2>
+            <p className="text-chapa-suave">
+                Entregues e ainda não pagas. O valor entra no caixa aberto deste aparelho.
+            </p>
+            {erro && <Aviso tom="erro">{erro}</Aviso>}
+            <ul aria-label="Entregas a receber" className="flex flex-col gap-3">
+                {pedidos.map((pedido) => (
+                    <li key={pedido.id} className="flex flex-col gap-2 rounded-ui bg-papel p-4">
+                        <p className="text-produto font-bold">
+                            Pedido {pedido.numero}
+                            {pedido.nome && ` · ${pedido.nome}`}
+                        </p>
+                        <p className="text-chapa-suave">
+                            {pedido.entregador ? `Entregador: ${pedido.entregador}` : 'Sem entregador'}
+                            {previsto(pedido) && ` · ${previsto(pedido)}`}
+                        </p>
+                        <ReceberPedido acao={`/entregas/${pedido.id}/acerto`} pedido={pedido} rotulo="Receber" />
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
 }
 
 /** Acerto do fim do dia (H113): o que cada entregador levou hoje e quanto somam as taxas. */
@@ -161,7 +196,7 @@ function mudar(venda: number, dados: { entregador_id?: number; avancar?: boolean
 }
 
 /** Entregas e retiradas (H68, UC-07): endereço, estimativa, entregador e status. Atualiza a cada 20 s. */
-export default function Entregas({ entregas, entregadores, acerto }: Props) {
+export default function Entregas({ entregas, entregadores, acerto, a_receber: aReceber }: Props) {
     usePoll(20_000);
     const { novos, som, alternarSom } = usePedidoNovo(entregas.map((entrega) => entrega.id));
     return (
@@ -289,6 +324,7 @@ export default function Entregas({ entregas, entregadores, acerto }: Props) {
                     })}
                 </ul>
             )}
+            <AReceber pedidos={aReceber} />
             <Acerto acerto={acerto} />
         </>
     );

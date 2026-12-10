@@ -245,6 +245,13 @@ const ITENS: Item[] = [
         permissao: 'relatorios_ver',
     },
     {
+        href: '/relatorios/entregadores',
+        rotulo: 'Entregas por entregador',
+        icone: Truck,
+        grupo: 'Relatórios',
+        permissao: 'relatorios_ver',
+    },
+    {
         href: '/usuarios',
         rotulo: 'Pessoas',
         icone: Users,

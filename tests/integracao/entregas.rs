@@ -886,3 +886,132 @@ async fn entrega_abaixo_do_pedido_minimo_nao_confirma(app: Application) -> larav
     assert_eq!(vendas_com_entrega(ze).await?, 1);
     Ok(())
 }
+
+// D-125 e D-126: a retirada é recebida no Caixa e marcada "Retirado"; a entrega paga na porta é
+// recebida no acerto do entregador. O relatório conta as entregas por entregador.
+#[laravel::test]
+async fn retirada_no_caixa_e_entrega_no_acerto(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id) = ze().await?;
+    let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    regra(&app, &dono, regra_fixa(500)).await.assert_redirect();
+    app.post("/entregadores")
+        .with_cookies_from(&dono)
+        .header("referer", "/entrega")
+        .json(&json!({ "nome": "Carlos Moto", "telefone": "11988887777" }))
+        .await
+        .assert_redirect();
+    let entregador = em_loja(ze, async |tx| {
+        db::query!(tx, "SELECT id FROM entregadores WHERE nome = 'Carlos Moto'")
+            .scalar::<i64>()
+            .await
+    })
+    .await?
+    .unwrap();
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    app.post("/caixas")
+        .with_cookies_from(&vendedor)
+        .json(&json!({ "aparelho": "A1B2", "valor_inicial_centavos": 10000 }))
+        .await
+        .assert_redirect();
+    let situacao = async |venda: i64| -> laravel::Result<(String, String)> {
+        Ok(em_loja(ze, async |tx| {
+            db::query!(tx, "SELECT situacao, status_entrega FROM vendas WHERE id = {venda}")
+                .select_as::<(String, String)>()
+                .await
+        })
+        .await?
+        .remove(0))
+    };
+
+    // Retirada: aparece no Caixa até alguém receber e marcar "Retirado".
+    let corpo = pedido(
+        &app,
+        ze,
+        &public_id,
+        json!({ "tipo_de_entrega": "retirada", "pagamento": "dinheiro", "nome": "Ana Lima" }),
+    )
+    .await?;
+    enviar(&app, &public_id, &corpo).await.assert_redirect();
+    let caixa = app.get("/caixa").with_cookies_from(&vendedor).await.assert_inertia();
+    caixa
+        .has_count("retiradas", 1)
+        .equals("retiradas.0.nome", "Ana Lima")
+        .equals("retiradas.0.pagamento_previsto", "dinheiro");
+    let retirada = caixa.prop("retiradas.0.id").and_then(Value::as_i64).unwrap();
+    let receber = async |rota: String, dados: Value| {
+        app.post(&rota)
+            .with_cookies_from(&vendedor)
+            .header("referer", "/caixa")
+            .json(&dados)
+            .await
+    };
+    receber(format!("/retiradas/{retirada}"), json!({ "aparelho": "A1B2" }))
+        .await
+        .assert_invalid(&["forma"]);
+    receber(
+        format!("/retiradas/{retirada}"),
+        json!({ "aparelho": "A1B2", "forma": "dinheiro", "recebido_centavos": 10000 }),
+    )
+    .await
+    .assert_redirect();
+    assert_eq!(situacao(retirada).await?, ("paga".into(), "retirado".into()));
+    app.get("/caixa")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .has_count("retiradas", 0);
+
+    // Entrega paga na porta: depois de entregue, o caixa recebe no acerto.
+    let corpo = pedido(
+        &app,
+        ze,
+        &public_id,
+        json!({ "tipo_de_entrega": "entrega", "endereco": endereco("Centro"), "taxa_centavos": 500 }),
+    )
+    .await?;
+    enviar(&app, &public_id, &corpo).await.assert_redirect();
+    let painel = app.get("/entregas").with_cookies_from(&vendedor).await.assert_inertia();
+    let venda = painel.prop("entregas.0.id").and_then(Value::as_i64).unwrap();
+    painel.has_count("a_receber", 0);
+    let mudar = async |dados: Value| {
+        app.put(&format!("/entregas/{venda}"))
+            .with_cookies_from(&vendedor)
+            .header("referer", "/entregas")
+            .json(&dados)
+            .await
+            .assert_redirect();
+    };
+    mudar(json!({ "entregador_id": entregador })).await;
+    for _ in 0..3 {
+        mudar(json!({ "avancar": true })).await;
+    }
+    app.get("/entregas")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .has_count("a_receber", 1)
+        .equals("a_receber.0.entregador", "Carlos Moto");
+    let acerto = format!("/entregas/{venda}/acerto");
+    receber(acerto.clone(), json!({ "aparelho": "A1B2", "forma": "cartao" }))
+        .await
+        .assert_invalid(&["forma"]);
+    receber(
+        acerto,
+        json!({ "aparelho": "A1B2", "forma": "cartao", "cartao_tipo": "debito", "bandeira": "Visa" }),
+    )
+    .await
+    .assert_redirect();
+    assert_eq!(situacao(venda).await?, ("paga".into(), "entregue".into()));
+
+    app.get("/relatorios/entregadores")
+        .with_cookies_from(&dono)
+        .await
+        .assert_inertia()
+        .component("Relatorios/Entregadores")
+        .has_count("entregadores", 1)
+        .equals("entregadores.0.entregador", "Carlos Moto")
+        .equals("entregadores.0.entregas", 1)
+        .equals("entregadores.0.a_receber_centavos", 0);
+    Ok(())
+}

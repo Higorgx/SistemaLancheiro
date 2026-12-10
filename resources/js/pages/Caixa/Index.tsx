@@ -2,6 +2,7 @@ import { Head, router, usePage, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useEffect, useState } from 'react';
 
+import { previsto, ReceberPedido, type PedidoAReceber } from '@/components/receber-pedido';
 import { avisar, Confirmacao } from '@/components/retorno';
 import { Aviso, Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro } from '@/components/ui';
 import { useOnline } from '@/conexao';
@@ -350,17 +351,58 @@ function Fechar({ caixa, registrado, pendentes }: { caixa: number; registrado: R
     );
 }
 
+/** Retiradas que ainda não saíram do balcão (D-125): recebe o que falta e marca "Retirado". */
+function Retiradas({ retiradas }: { retiradas: PedidoAReceber[] }) {
+    const erro = (usePage().props.errors as Record<string, string>).forma;
+    return (
+        <section aria-labelledby="retiradas" className="flex max-w-xl flex-col gap-3">
+            <h2 id="retiradas" className="text-produto font-bold">
+                Retiradas
+            </h2>
+            {erro && <Aviso tom="erro">{erro}</Aviso>}
+            {retiradas.length === 0 ? (
+                <p className="text-chapa-suave">Nenhuma retirada esperando o cliente.</p>
+            ) : (
+                <ul aria-label="Retiradas" className="flex flex-col gap-3">
+                    {retiradas.map((retirada) => (
+                        <li key={retirada.id} className="flex flex-col gap-2 rounded-ui bg-papel p-4">
+                            <p className="flex flex-wrap items-baseline justify-between gap-2">
+                                <span className="text-produto font-bold">
+                                    Pedido {retirada.numero}
+                                    {retirada.nome && ` · ${retirada.nome}`}
+                                </span>
+                                <span className={retirada.pronto ? 'font-semibold text-alface' : 'text-chapa-suave'}>
+                                    {retirada.pronto ? 'Pronto' : 'Em preparo'}
+                                </span>
+                            </p>
+                            {previsto(retirada) && <p className="text-chapa-suave">{previsto(retirada)}</p>}
+                            <ReceberPedido
+                                acao={`/retiradas/${retirada.id}`}
+                                pedido={retirada}
+                                rotulo={retirada.falta_centavos > 0 ? 'Receber e marcar retirado' : 'Marcar retirado'}
+                            />
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </section>
+    );
+}
+
 export default function Caixa({
     caixas,
     movimentos,
     registrados,
     opera_qualquer_caixa,
+    retiradas,
 }: {
     caixas: CaixaAberto[];
     movimentos: Movimento[];
     registrados: Registrado[];
     /** Proprietário e Gerente operam qualquer caixa; os outros, só o que abriram (H40). */
     opera_qualquer_caixa: boolean;
+    /** Retiradas do PDV e do cardápio que o cliente ainda não levou (D-125). */
+    retiradas: PedidoAReceber[];
 }) {
     const { props } = usePage();
     const [aparelho] = useState(prefixoDoAparelho);
@@ -376,7 +418,7 @@ export default function Caixa({
 
     // O movimento subiu pela fila: a lista vem de novo do servidor.
     useEffect(() => {
-        if (online) router.reload({ only: ['movimentos', 'registrados'] });
+        if (online) router.reload({ only: ['movimentos', 'registrados', 'retiradas'] });
     }, [pendentes, online]);
 
     const abrir = (evento: FormEvent) => {
@@ -432,6 +474,7 @@ export default function Caixa({
                                 </ul>
                             </section>
                         )}
+                        {podeOperar && <Retiradas retiradas={retiradas} />}
                         {registrado && podeOperar && (
                             <PixAConfirmarNoCaixa aparelho={aparelho} vendas={registrado.pix_chave.a_confirmar} />
                         )}
