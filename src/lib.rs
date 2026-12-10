@@ -8,6 +8,7 @@ pub mod catalogo;
 pub mod clientes;
 pub mod config;
 mod console;
+pub mod conta_do_cardapio;
 pub mod convites;
 pub mod correcoes;
 pub mod demonstracao;

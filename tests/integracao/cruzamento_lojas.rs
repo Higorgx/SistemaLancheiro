@@ -172,6 +172,12 @@ const TABELAS: &[TabelaDeLoja] = &[
                   VALUES ($1, (SELECT max(id) FROM clientes), 'Rua do Cruzamento', '10', 'Centro', 'Porto Alegre', now(), now())",
     },
     TabelaDeLoja {
+        nome: "acessos_do_cardapio",
+        inserir: "INSERT INTO acessos_do_cardapio (tenant_id, telefone, codigo, cliente_id, pelo, valido_ate)
+                  VALUES ($1, '11987654321', '123456', (SELECT max(id) FROM clientes), 'whatsapp',
+                          now() + interval '10 minutes')",
+    },
+    TabelaDeLoja {
         nome: "codigos_de_pareamento",
         inserir: "INSERT INTO codigos_de_pareamento (tenant_id, nome, codigo_hash, criado_por, expira_em, created_at, updated_at)
                   VALUES ($1, 'Caixa 1', md5(random()::text) || md5(random()::text), $2,

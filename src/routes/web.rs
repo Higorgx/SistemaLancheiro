@@ -3,27 +3,27 @@ use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    abertura_da_loja, aberturas_de_mesa, aberturas_manuais, acertos_de_entrega, agentes, ajustes_de_estoque,
-    assinatura_da_loja, auditoria_da_plataforma, baixas_de_conta, cadastro, caixas, cancelamentos_de_conta, cardapio,
-    cardapio_digital, categorias, chamados_da_mesa, chave_pix, clientes, codigos_de_login, codigos_de_pareamento,
-    codigos_por_email, comandas, compras, comunicados_da_plataforma, conclusoes_de_inventario, conexoes_do_whatsapp,
-    conferencias_de_estoque, configuracao_de_entrega, configuracao_do_whatsapp, configuracoes, contas, convites,
-    convites_aceitos, correcoes_de_venda, cotacoes_de_entrega, cozinha, descartes_de_impressao, despesas,
-    documentos_ativos, enderecos_da_loja, enderecos_de_cliente, entregadores, entregas, entregas_do_entregador,
-    entregas_na_mesa, equipe_da_plataforma, estacoes, estacoes_das_categorias, eventos_de_cobranca, excecoes_da_loja,
-    exportacoes_de_cliente, exportacoes_do_periodo, extensoes_de_teste, faixas_de_distancia, fechamentos_de_caixa,
-    fichas_tecnicas, fluxos_de_caixa, fornecedores, fotos_de_produto, grupos_de_opcoes, horarios_do_cardapio,
-    imagens_da_loja, impressoes, impressoes_pix, impressoras, insumos, inventarios, itens_do_combo, lancamentos,
-    liberacoes_de_margem, liberacoes_de_mesa, limites_do_cardapio, lojas, lojas_ativas, lojas_da_plataforma,
-    mensagens_do_whatsapp, mesas, modelos_aplicados, novas_tentativas_de_impressao, ordem_das_categorias,
-    pagamentos_da_mesa, pagamentos_por_fora, painel, pausas_do_cardapio, pdv, pedidos_de_ajuda, pedidos_do_cardapio,
-    pedidos_do_whatsapp, pedidos_prontos, perdas, perfis, planos_da_loja, planos_da_plataforma, pontos_de_impressao,
-    pre_contas, produtos, reativacoes_da_loja, recusas_da_taxa, reenvios_de_convite, regra_de_estoque, reimpressoes,
-    relatorio_de_caixa, relatorio_de_entregadores, relatorio_de_vendas, respostas_do_whatsapp, retiradas,
-    segundo_fator_da_plataforma, seguranca, senhas, senhas_esquecidas, senhas_pelo_segundo_fator, senhas_redefinidas,
-    separacao_por_estacao, sessions, sessoes_de_suporte, suspensoes_da_loja, sync_catalogo, sync_eventos,
-    taxa_de_servico, taxas_por_bairro, telefones_do_cliente, tempos_de_entrega, tendencias, testes_bluetooth, usuarios,
-    vendas, visao_geral_da_plataforma,
+    abertura_da_loja, aberturas_de_mesa, aberturas_manuais, acertos_de_entrega, acessos_do_cardapio, agentes,
+    ajustes_de_estoque, assinatura_da_loja, auditoria_da_plataforma, baixas_de_conta, cadastro, caixas,
+    cancelamentos_de_conta, cardapio, cardapio_digital, categorias, chamados_da_mesa, chave_pix, clientes,
+    codigos_de_login, codigos_de_pareamento, codigos_por_email, comandas, compras, comunicados_da_plataforma,
+    conclusoes_de_inventario, conexoes_do_whatsapp, conferencias_de_estoque, configuracao_de_entrega,
+    configuracao_do_whatsapp, configuracoes, contas, convites, convites_aceitos, correcoes_de_venda,
+    cotacoes_de_entrega, cozinha, descartes_de_impressao, despesas, documentos_ativos, enderecos_da_loja,
+    enderecos_de_cliente, entregadores, entregas, entregas_do_entregador, entregas_na_mesa, equipe_da_plataforma,
+    estacoes, estacoes_das_categorias, eventos_de_cobranca, excecoes_da_loja, exportacoes_de_cliente,
+    exportacoes_do_periodo, extensoes_de_teste, faixas_de_distancia, fechamentos_de_caixa, fichas_tecnicas,
+    fluxos_de_caixa, fornecedores, fotos_de_produto, grupos_de_opcoes, horarios_do_cardapio, imagens_da_loja,
+    impressoes, impressoes_pix, impressoras, insumos, inventarios, itens_do_combo, lancamentos, liberacoes_de_margem,
+    liberacoes_de_mesa, limites_do_cardapio, lojas, lojas_ativas, lojas_da_plataforma, mensagens_do_whatsapp, mesas,
+    modelos_aplicados, novas_tentativas_de_impressao, ordem_das_categorias, pagamentos_da_mesa, pagamentos_por_fora,
+    painel, pausas_do_cardapio, pdv, pedidos_de_ajuda, pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos,
+    perdas, perfis, planos_da_loja, planos_da_plataforma, pontos_de_impressao, pre_contas, produtos,
+    reativacoes_da_loja, recusas_da_taxa, reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa,
+    relatorio_de_entregadores, relatorio_de_vendas, respostas_do_whatsapp, retiradas, segundo_fator_da_plataforma,
+    seguranca, senhas, senhas_esquecidas, senhas_pelo_segundo_fator, senhas_redefinidas, separacao_por_estacao,
+    sessions, sessoes_de_suporte, suspensoes_da_loja, sync_catalogo, sync_eventos, taxa_de_servico, taxas_por_bairro,
+    telefones_do_cliente, tempos_de_entrega, tendencias, testes_bluetooth, usuarios, vendas, visao_geral_da_plataforma,
 };
 use crate::http::middleware::{exigir_loja, exigir_plataforma, limitar_webhook_por_loja};
 
@@ -60,6 +60,15 @@ pub fn routes(route: &mut Router) {
         .middleware(Throttle::per_minute(pedidos_do_cardapio::TETO_POR_IP_POR_MINUTO).bucket("cardapio"));
     route.get("/cardapio/{loja}/pedidos/{pedido}", pedidos_do_cardapio::show);
     route.get("/cardapio/{loja}/taxa", cotacoes_de_entrega::show);
+    // Conta do cliente (D-124): pedir o código, acompanhar a confirmação, conferir o do e-mail, sair.
+    route
+        .post("/cardapio/{loja}/acesso", acessos_do_cardapio::store)
+        .middleware(Throttle::per_minute(10).bucket("acesso-cardapio"));
+    route.get("/cardapio/{loja}/acesso", acessos_do_cardapio::show);
+    route
+        .put("/cardapio/{loja}/acesso", acessos_do_cardapio::update)
+        .middleware(Throttle::per_minute(10).bucket("codigo-cardapio"));
+    route.delete("/cardapio/{loja}/acesso", acessos_do_cardapio::destroy);
     route
         .post("/cardapio/{loja}/chamados", chamados_da_mesa::store)
         .middleware(Throttle::per_minute(10).bucket("chamado-da-mesa"));

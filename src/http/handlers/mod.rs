@@ -2,6 +2,7 @@ pub mod abertura_da_loja;
 pub mod aberturas_de_mesa;
 pub mod aberturas_manuais;
 pub mod acertos_de_entrega;
+pub mod acessos_do_cardapio;
 pub mod agente;
 pub mod agentes;
 pub mod ajustes_de_estoque;

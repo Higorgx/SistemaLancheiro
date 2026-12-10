@@ -50,6 +50,9 @@ pub struct Pedido {
     /// Na retirada, o nome para o painel de senhas.
     #[validate(max_length(80).message("Use até 80 caracteres no nome."))]
     nome: Option<String>,
+    /// Cliente com conta: guarda o endereço da entrega (D-124).
+    #[serde(default)]
+    salvar_endereco: bool,
 }
 
 // Cliente sem login: qualquer um pede; o limite de pedidos segura o abuso (H66 CA3).
@@ -89,7 +92,11 @@ pub struct ItemDoPedido {
     opcoes: Vec<i64>,
 }
 
-pub async fn store(Params(loja): Params<String>, entrada: ValidRequest<Pedido>) -> laravel::Result<Redirect> {
+pub async fn store(
+    Params(loja): Params<String>,
+    session: Session,
+    entrada: ValidRequest<Pedido>,
+) -> laravel::Result<Redirect> {
     let (pedido, request) = entrada.into_parts();
     let public_id = loja;
     let loja = loja_publicada(&public_id).await?.ok_or_else(|| laravel::abort(404))?;
@@ -165,6 +172,8 @@ pub async fn store(Params(loja): Params<String>, entrada: ValidRequest<Pedido>) 
         levar_na_mesa: pedido.levar_na_mesa,
         no_local: pedido.no_local,
         nome: pedido.nome,
+        cliente: session.get::<i64>(&crate::conta_do_cardapio::chave_do_cliente(loja.id)),
+        salvar_endereco: pedido.salvar_endereco,
     };
     let pela_mesa = pedido.tipo_de_entrega == "mesa" || pedido.levar_na_mesa.is_some();
     if pela_mesa && !crate::acesso::modulos(loja.id).await?.mesa {

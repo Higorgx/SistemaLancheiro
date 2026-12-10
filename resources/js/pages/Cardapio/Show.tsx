@@ -2,6 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
 import { chaveDoUltimoPedido, type Catalogo, type Produto } from '@/catalogo';
+import { ContaDoCardapio, type ClienteDoCardapio } from '@/components/conta-do-cardapio';
 import {
     EntregaDoPedido,
     OPCAO,
@@ -26,6 +27,8 @@ interface Props {
     imagens: { logo: string | null; banner: string | null };
     /** Horário e pausa (H120); a mesa não passa por eles. */
     funcionamento: { aberto: boolean; texto: string };
+    /** Cliente que entrou na conta neste aparelho (D-124). */
+    cliente: ClienteDoCardapio | null;
 }
 
 type Pagamento = 'pix_chave' | 'dinheiro' | 'cartao';
@@ -131,6 +134,7 @@ export default function Cardapio({
     mesas_para_levar: mesasParaLevar,
     imagens,
     funcionamento,
+    cliente: clienteInicial,
 }: Props) {
     const { categorias, produtos } = catalogo;
     const endereco = new URL(usePage().url, window.location.origin);
@@ -146,8 +150,17 @@ export default function Cardapio({
     const [escolha, setEscolha] = useState<EscolhaDeEntrega | null>(null);
     const [pagamento, setPagamento] = useState<Pagamento | null>(null);
     const [trocoPara, setTrocoPara] = useState('');
-    const [celular, setCelular] = useState('');
-    const [nome, setNome] = useState('');
+    const [celular, setCelular] = useState(clienteInicial?.telefone ?? '');
+    const [nome, setNome] = useState(clienteInicial?.nome.split(' ')[0] ?? '');
+    const [cliente, setCliente] = useState(clienteInicial);
+    const [salvarEndereco, setSalvarEndereco] = useState(true);
+    const entrou = (novo: ClienteDoCardapio | null) => {
+        setCliente(novo);
+        if (novo) {
+            setNome((atual) => atual || novo.nome.split(' ')[0]);
+            setCelular((atual) => atual || novo.telefone);
+        }
+    };
     const noLocal = endereco.searchParams.has('no_local');
     const taxa = escolha?.taxa_centavos ?? 0;
     const quantidade = itens.reduce((soma, item) => soma + item.quantidade, 0);
@@ -254,6 +267,7 @@ export default function Cardapio({
                 celular: retirada && celular.trim() ? celular : null,
                 levar_na_mesa: retirada ? escolha?.levar_na_mesa || null : null,
                 no_local: noLocal,
+                salvar_endereco: Boolean(cliente) && escolha?.tipo_de_entrega === 'entrega' && salvarEndereco,
                 nome: retirada ? nome.trim() : null,
                 origem: new URLSearchParams(window.location.search).get('origem'),
             },
@@ -358,13 +372,26 @@ export default function Cardapio({
                         </p>
                     </div>
                 ) : (
-                    <div className="rounded-ui bg-papel p-4">
+                    <div className="flex flex-col gap-4 rounded-ui bg-papel p-4">
+                        <ContaDoCardapio cliente={cliente} aoMudar={entrou} />
                         <EntregaDoPedido
                             regra={entrega}
                             mesas={mesasParaLevar}
                             soRetirada={noLocal}
+                            cliente={cliente}
                             aoMudar={setEscolha}
                         />
+                        {cliente && escolha?.tipo_de_entrega === 'entrega' && (
+                            <label className="flex min-h-11 items-center gap-3">
+                                <input
+                                    type="checkbox"
+                                    className="size-5 accent-chapa"
+                                    checked={salvarEndereco}
+                                    onChange={(evento) => setSalvarEndereco(evento.target.checked)}
+                                />
+                                Salvar este endereço na minha conta
+                            </label>
+                        )}
                         {retirada && (
                             <div className="mt-3 flex flex-col gap-3">
                                 <Campo

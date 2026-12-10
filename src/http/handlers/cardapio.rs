@@ -18,10 +18,15 @@ pub struct NaMesa {
     no_local: Option<String>,
 }
 
-pub async fn show(Params(loja): Params<String>, Query(na): Query<NaMesa>) -> laravel::Result<Page> {
+pub async fn show(Params(loja): Params<String>, Query(na): Query<NaMesa>, session: Session) -> laravel::Result<Page> {
     let loja = loja_publicada(&loja).await?.ok_or_else(|| laravel::abort(404))?;
     let catalogo = catalogo_publico(loja.id).await?;
     let tem_mesas = crate::acesso::modulos(loja.id).await?.mesa;
+    // Cliente que entrou na conta (D-124): nome, celular e endereços salvos.
+    let cliente = match session.get::<i64>(&crate::conta_do_cardapio::chave_do_cliente(loja.id)) {
+        Some(cliente) => em_loja(loja.id, async |tx| crate::conta_do_cardapio::dados(tx, cliente).await).await?,
+        None => None,
+    };
     let mesas_para_levar = if tem_mesas && na.no_local.is_some() && na.mesa.is_none() {
         em_loja(loja.id, async |tx| {
             db::query!(tx, "SELECT nome FROM mesas ORDER BY length(nome), lower(nome)")
@@ -106,6 +111,7 @@ pub async fn show(Params(loja): Params<String>, Query(na): Query<NaMesa>) -> lar
             "mesa": mesa,
             // Só pelo QR do balcão: na retirada, o cliente pode pedir para a loja levar na mesa.
             "mesas_para_levar": mesas_para_levar,
+            "cliente": cliente,
             // A mesa é aberta pelo garçom: o horário e a pausa não valem para ela (H120).
             "funcionamento": funcionamento,
             "imagens": imagens,

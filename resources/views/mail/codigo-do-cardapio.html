@@ -1,0 +1,9 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Seu código do cardápio</h1>
+    <p>Use este código para entrar no cardápio de {{ loja }}:</p>
+    <p style="font-size: 32px; font-weight: 700; letter-spacing: 6px;">{{ codigo }}</p>
+    <p>Ele vale por 10 minutos. Se não foi você, ignore este e-mail.</p>
+{% endblock %}

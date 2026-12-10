@@ -128,6 +128,12 @@ async fn registrar(loja: i64, link_do_cardapio: &str, mensagem: MensagemRecebida
         if inserida == 0 {
             return Ok(());
         }
+        // Código de acesso ao cardápio (D-124): o cliente confirmou o celular mandando o código.
+        if crate::conta_do_cardapio::confirmar_pelo_whatsapp(tx, &telefone, &texto).await? {
+            let texto = "Celular confirmado. Pode voltar ao cardápio.";
+            enfileirar(tx, &telefone, texto, "resposta", None).await?;
+            return Ok(());
+        }
         let resposta = db::query!(
             tx,
             "SELECT coalesce(whatsapp_resposta_texto, 'Olá! Faça seu pedido pelo nosso cardápio:')

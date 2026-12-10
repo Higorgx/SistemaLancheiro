@@ -90,6 +90,10 @@ pub struct PedidoDoCliente {
     pub no_local: bool,
     /// Na retirada, o nome para o painel de senhas chamar.
     pub nome: Option<String>,
+    /// Cliente que entrou na conta do cardápio (D-124).
+    pub cliente: Option<i64>,
+    /// Guarda o endereço da entrega na conta.
+    pub salvar_endereco: bool,
 }
 
 /// Mesa do QR Code com o código lido: (id, nome).
@@ -316,8 +320,9 @@ pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Re
                 }
             },
         };
-        // Cliente cadastrado com este telefone: a venda liga a ele (nome no painel e no histórico).
+        // Cliente da conta ou cadastrado com este telefone: a venda liga a ele (nome no painel e no histórico).
         let cliente = match &celular {
+            _ if pedido.cliente.is_some() => pedido.cliente,
             Some(celular) => {
                 db::query!(
                     tx,
@@ -349,6 +354,11 @@ pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Re
         // A mesa sai na comanda e na ficha, como o pedido do garçom.
         if let Some(mesa) = &levar_na_mesa {
             dados["mesa_ou_comanda"] = json!(mesa);
+        }
+        if let (Some(cliente), Some(endereco), true, "entrega") =
+            (pedido.cliente, &pedido.endereco, pedido.salvar_endereco, tipo)
+        {
+            crate::conta_do_cardapio::guardar_endereco(tx, cliente, endereco).await?;
         }
         // Pedido que veio do link mandado no WhatsApp entra com canal WhatsApp (H74 CA3).
         let (canal, prefixo) = if pedido.pelo_whatsapp && crate::whatsapp::modo(tx).await? != "desligado" {

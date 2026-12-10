@@ -22,6 +22,7 @@ mod comum;
 mod comunicados;
 mod configuracoes;
 mod conflitos_de_sincronizacao;
+mod conta_do_cardapio;
 mod contador;
 mod contas;
 mod convites;

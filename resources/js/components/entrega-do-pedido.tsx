@@ -4,6 +4,7 @@
 import { useEffect, useId, useState } from 'react';
 
 import { enderecoDoPonto, MapaComPino, useCep, type EnderecoAchado, type Local } from '@/components/endereco-da-loja';
+import type { ClienteDoCardapio, EnderecoSalvo } from '@/components/conta-do-cardapio';
 import { Aviso, Botao, Campo } from '@/components/ui';
 import { reais } from '@/formatos';
 
@@ -53,6 +54,15 @@ const VAZIO: Endereco = {
     referencia: '',
 };
 
+const doSalvo = (salvo: EnderecoSalvo) => ({
+    cep: salvo.cep ?? '',
+    logradouro: salvo.logradouro,
+    numero: salvo.numero,
+    bairro: salvo.bairro,
+    cidade: salvo.cidade,
+    referencia: salvo.referencia ?? '',
+});
+
 /** Sem acento e sem caixa, para casar o bairro do mapa com a lista da loja. */
 const comparavel = (texto: string) =>
     texto
@@ -65,6 +75,7 @@ export function EntregaDoPedido({
     regra,
     mesas,
     soRetirada = false,
+    cliente = null,
     aoMudar,
 }: {
     regra: RegraDeEntrega;
@@ -72,6 +83,8 @@ export function EntregaDoPedido({
     mesas: string[];
     /** QR do balcão: quem está na loja não pede entrega. */
     soRetirada?: boolean;
+    /** Cliente que entrou na conta (D-124): nome, celular e endereço já vêm preenchidos. */
+    cliente?: ClienteDoCardapio | null;
     aoMudar: (escolha: EscolhaDeEntrega) => void;
 }) {
     const entrega = regra.regra !== null && !soRetirada;
@@ -88,6 +101,17 @@ export function EntregaDoPedido({
     const [motivo, setMotivo] = useState<string | null>(null);
     const [buscandoLocal, setBuscandoLocal] = useState(false);
     const nomeDoGrupo = useId();
+
+    useEffect(() => {
+        if (!cliente) return;
+        setPinoDoCliente(false);
+        setEndereco((atual) => ({
+            ...atual,
+            nome: atual.nome || cliente.nome,
+            telefone: atual.telefone || cliente.telefone,
+            ...(cliente.enderecos[0] ? doSalvo(cliente.enderecos[0]) : {}),
+        }));
+    }, [cliente]);
 
     // Pergunta a taxa ao servidor quando muda o que ela depende (bairro ou localização).
     useEffect(() => {
@@ -296,6 +320,28 @@ export function EntregaDoPedido({
                         ajuda="Se você já falou com a loja pelo WhatsApp, avisamos por lá quando sair."
                         {...campo('telefone')}
                     />
+                    {cliente && cliente.enderecos.length > 1 && (
+                        <label className="flex flex-col gap-1">
+                            <span className="font-semibold">Endereço salvo</span>
+                            <select
+                                className="min-h-12 rounded-ui border-2 border-chapa-suave bg-papel px-3"
+                                onChange={(evento) => {
+                                    const salvo = cliente.enderecos.find(
+                                        (outro) => String(outro.id) === evento.target.value,
+                                    );
+                                    if (!salvo) return;
+                                    setPinoDoCliente(false);
+                                    setEndereco((atual) => ({ ...atual, ...doSalvo(salvo) }));
+                                }}
+                            >
+                                {cliente.enderecos.map((salvo) => (
+                                    <option key={salvo.id} value={salvo.id}>
+                                        {salvo.logradouro}, {salvo.numero} – {salvo.bairro}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    )}
                     <Botao onClick={usarLocalizacao} disabled={buscandoLocal} className="self-start">
                         {buscandoLocal
                             ? 'Lendo a localização…'
