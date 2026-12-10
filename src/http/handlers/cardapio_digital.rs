@@ -70,6 +70,8 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
         json!({
             "publicado": publicado,
             "link": link,
+            // QR do balcão (?no_local=1): na retirada, o cliente escolhe a mesa para a loja levar.
+            "tem_mesas": crate::acesso::modulos(loja).await?.mesa,
             "horarios": horarios,
             "funcionamento": funcionamento,
             "pausado": pausado,

@@ -28,6 +28,8 @@ pub struct Endereco {
     pub cidade: String,
     #[serde(default)]
     pub referencia: Option<String>,
+    #[serde(default)]
+    pub cep: Option<String>,
 }
 
 impl Endereco {
@@ -366,6 +368,7 @@ mod tests {
             bairro: "Centro".into(),
             cidade: "São Paulo".into(),
             referencia: None,
+            cep: None,
         };
         assert!(endereco.faltando().is_empty());
         endereco.numero = " ".into();

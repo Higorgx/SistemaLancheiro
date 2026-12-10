@@ -18,7 +18,7 @@ pub async fn update(usuario: Authenticated<User>, Params(id): Params<i64>) -> la
             tx,
             "UPDATE vendas SET pronta_em = now(), updated_at = now()
              WHERE id = {id} AND tenant_id = {loja} AND pronta_em IS NULL
-             RETURNING tipo_de_entrega IS NOT DISTINCT FROM 'retirada'"
+             RETURNING tipo_de_entrega IS NOT DISTINCT FROM 'retirada' AND levar_na_mesa IS NULL"
         )
         .scalar::<bool>()
         .await?;

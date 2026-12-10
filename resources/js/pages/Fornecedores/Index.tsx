@@ -32,7 +32,7 @@ function CamposDoFornecedor({
             <Campo
                 rotulo="CPF ou CNPJ"
                 name="documento"
-                inputMode="numeric"
+                mascara="documento"
                 autoComplete="off"
                 defaultValue={fornecedor?.documento ?? undefined}
                 ajuda="Opcional."

@@ -22,6 +22,8 @@ interface Props {
     pix: string | null;
     /** Pedido feito pelo QR Code da mesa. */
     mesa: string | null;
+    /** Retirada que a loja leva até a mesa (pedido pelo QR do balcão). */
+    levar_na_mesa: string | null;
     criado_em: string;
 }
 
@@ -88,6 +90,13 @@ export default function PedidoDoCardapio(props: Props) {
                     Pedido <strong className="numeros">{props.numero}</strong> recebido pela loja.
                 </p>
             </Aviso>
+            {props.levar_na_mesa && (
+                <Aviso tom="informacao">
+                    <p className="font-semibold">
+                        Vamos levar na mesa {props.levar_na_mesa}. Você precisa estar na loja.
+                    </p>
+                </Aviso>
+            )}
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
                 <dt className="font-semibold">Situação</dt>
                 <dd aria-live="polite">{props.status ? STATUS[props.status] : 'Recebido pela loja'}</dd>
@@ -95,9 +104,11 @@ export default function PedidoDoCardapio(props: Props) {
                 <dd>
                     {props.mesa
                         ? `Na mesa ${props.mesa}`
-                        : props.tipo_de_entrega === 'entrega'
-                          ? 'Entrega'
-                          : 'Retirada no balcão'}
+                        : props.levar_na_mesa
+                          ? `Levamos na mesa ${props.levar_na_mesa}`
+                          : props.tipo_de_entrega === 'entrega'
+                            ? 'Entrega'
+                            : 'Retirada no balcão'}
                 </dd>
                 {previsto && !terminou && (
                     <>

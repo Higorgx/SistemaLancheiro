@@ -6,12 +6,13 @@ import {
     useId,
     useRef,
     type ButtonHTMLAttributes,
+    type ChangeEventHandler,
     type InputHTMLAttributes,
     type ReactNode,
     type Ref,
 } from 'react';
 
-import { reais } from '@/formatos';
+import { mascarar, reais, type Mascara } from '@/formatos';
 import { duracao } from '@/tema';
 
 type Variante = 'principal' | 'secundario' | 'destrutivo' | 'confirmar-destrutivo';
@@ -56,6 +57,8 @@ interface CampoProps extends InputHTMLAttributes<HTMLInputElement> {
     rotulo: string;
     ajuda?: string;
     erro?: string;
+    /** Formato enquanto digita; o servidor guarda só os números. */
+    mascara?: Mascara;
 }
 
 /** Leva o foco ao primeiro campo com erro quando chegam erros novos (docs/design.md, 14). */
@@ -66,9 +69,47 @@ export function FocoNoPrimeiroErro({ erros }: { erros: Record<string, string> })
     return null;
 }
 
-export function Campo({ rotulo, ajuda, erro, className = '', ...resto }: CampoProps) {
+const DA_MASCARA: Record<Mascara, InputHTMLAttributes<HTMLInputElement>> = {
+    telefone: { type: 'tel', inputMode: 'tel', maxLength: 15, placeholder: '(11) 98765-4321' },
+    cep: { inputMode: 'numeric', maxLength: 9, placeholder: '00000-000' },
+    documento: { inputMode: 'numeric', maxLength: 18 },
+};
+
+/** Aplica a máscara no próprio campo e devolve o cursor para depois do mesmo dígito. */
+function aoDigitar(
+    mascara: Mascara,
+    onChange?: ChangeEventHandler<HTMLInputElement>,
+): ChangeEventHandler<HTMLInputElement> {
+    return (evento) => {
+        const campo = evento.target;
+        const antes = campo.value;
+        const novo = mascarar(mascara, antes);
+        if (novo !== antes) {
+            const digitos = antes.slice(0, campo.selectionStart ?? antes.length).replace(/\D/g, '').length;
+            let cursor = 0;
+            for (let vistos = 0; cursor < novo.length && vistos < digitos; cursor++) {
+                if (/\d/.test(novo[cursor])) vistos++;
+            }
+            campo.value = novo;
+            campo.setSelectionRange(cursor, cursor);
+        }
+        onChange?.(evento);
+    };
+}
+
+export function Campo({ rotulo, ajuda, erro, mascara, className = '', ...resto }: CampoProps) {
     const id = useId();
     const descricao = erro || ajuda ? `${id}-descricao` : undefined;
+    if (mascara) {
+        const { value, defaultValue, onChange } = resto;
+        resto = {
+            ...DA_MASCARA[mascara],
+            ...resto,
+            value: typeof value === 'string' ? mascarar(mascara, value) : value,
+            defaultValue: typeof defaultValue === 'string' ? mascarar(mascara, defaultValue) : defaultValue,
+            onChange: aoDigitar(mascara, onChange),
+        };
+    }
 
     return (
         <div className={`flex flex-col gap-1 ${className}`}>

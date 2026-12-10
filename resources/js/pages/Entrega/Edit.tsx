@@ -300,7 +300,7 @@ export default function Entrega({
                         {({ errors, processing }) => (
                             <>
                                 <Campo rotulo="Nome do entregador" name="nome" erro={errors.nome} />
-                                <Campo rotulo="Telefone" name="telefone" type="tel" erro={errors.telefone} />
+                                <Campo rotulo="Telefone" name="telefone" mascara="telefone" erro={errors.telefone} />
                                 <Botao type="submit" disabled={processing}>
                                     Incluir entregador
                                 </Botao>

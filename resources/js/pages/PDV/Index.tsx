@@ -325,8 +325,7 @@ function NovoCliente({
             <Campo
                 rotulo="Telefone do cliente"
                 required
-                inputMode="tel"
-                placeholder="(11) 98765-4321"
+                mascara="telefone"
                 erro={erros.telefone}
                 {...campo('telefone')}
             />

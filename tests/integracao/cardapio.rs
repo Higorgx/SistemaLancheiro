@@ -875,3 +875,65 @@ async fn link_do_cardapio_tem_previa_com_nome_e_imagem(app: Application) -> lara
         .assert_see(r#"property="og:image" content="http://localhost:8000/storage/lojas/ze/banner.jpg""#);
     Ok(())
 }
+
+// Retirada levada na mesa (pedido do usuário, 2026-12-10): só pelo QR do balcão (`?no_local=1`),
+// com a mesa escolhida numa lista. O link do delivery não mostra a opção e o servidor recusa sem ela.
+#[laravel::test]
+async fn levar_na_mesa_so_pelo_qr_do_balcao(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id, versao) = ze_publicado(&app).await?;
+    let (produto, preco, ponto) = x_salada(ze).await?;
+    mesa_com_qr(ze, true).await?;
+    let rota = format!("/cardapio/{public_id}/pedidos");
+
+    app.get(&format!("/cardapio/{public_id}"))
+        .await
+        .assert_inertia()
+        .equals("mesas_para_levar", json!([]));
+    app.get(&format!("/cardapio/{public_id}?origem=whatsapp"))
+        .await
+        .assert_inertia()
+        .equals("mesas_para_levar", json!([]));
+    app.get(&format!("/cardapio/{public_id}?no_local=1"))
+        .await
+        .assert_inertia()
+        .equals("mesas_para_levar", json!(["7"]));
+
+    let mut corpo = pedido(versao, produto, preco, &[ponto]);
+    corpo["levar_na_mesa"] = json!("7");
+    app.post(&rota).json(&corpo).await.assert_invalid(&["itens"]);
+    corpo["no_local"] = json!(true);
+    corpo["levar_na_mesa"] = json!("99");
+    app.post(&rota).json(&corpo).await.assert_invalid(&["itens"]);
+    assert_eq!(vendas_do_cardapio(ze).await?, 0);
+
+    corpo["levar_na_mesa"] = json!("7");
+    let resposta = app.post(&rota).json(&corpo).await;
+    let destino = resposta.header("location").expect("redireciona").to_string();
+    app.get(&destino)
+        .await
+        .assert_inertia()
+        .equals("levar_na_mesa", "7")
+        .equals("mesa", Value::Null);
+    let guardada = em_loja(ze, async |tx| {
+        db::query!(tx, "SELECT levar_na_mesa FROM vendas WHERE canal = 'cardapio'")
+            .scalar::<String>()
+            .await
+    })
+    .await?;
+    assert_eq!(guardada.as_deref(), Some("7"));
+    Ok(())
+}
+
+// Sem o módulo mesa, nem o QR do balcão mostra a opção.
+#[laravel::test]
+async fn sem_modulo_mesa_o_qr_do_balcao_nao_leva_na_mesa(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id, _) = ze_publicado(&app).await?;
+    mesa_com_qr(ze, false).await?;
+    app.get(&format!("/cardapio/{public_id}?no_local=1"))
+        .await
+        .assert_inertia()
+        .equals("mesas_para_levar", json!([]));
+    Ok(())
+}

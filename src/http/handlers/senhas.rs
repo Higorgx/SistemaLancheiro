@@ -31,7 +31,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
             "SELECT v.numero, split_part(coalesce(v.entrega ->> 'nome', cl.nome), ' ', 1) AS nome
              FROM vendas v LEFT JOIN clientes cl ON cl.id = v.cliente_id
              WHERE v.pronta_em IS NULL AND v.comanda_id IS NULL
-               AND v.tipo_de_entrega IS DISTINCT FROM 'entrega'
+               AND v.tipo_de_entrega IS DISTINCT FROM 'entrega' AND v.levar_na_mesa IS NULL
                AND v.situacao NOT IN ('cancelada', 'estornada')
              ORDER BY v.criada_no_aparelho_em, v.id"
         )
@@ -42,7 +42,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
             "SELECT v.numero, split_part(coalesce(v.entrega ->> 'nome', cl.nome), ' ', 1) AS nome
              FROM vendas v LEFT JOIN clientes cl ON cl.id = v.cliente_id
              WHERE v.pronta_em > now() - make_interval(mins => {minutos}::int) AND v.comanda_id IS NULL
-               AND v.tipo_de_entrega IS DISTINCT FROM 'entrega'
+               AND v.tipo_de_entrega IS DISTINCT FROM 'entrega' AND v.levar_na_mesa IS NULL
                AND v.situacao NOT IN ('cancelada', 'estornada')
              ORDER BY v.pronta_em DESC, v.id DESC"
         )

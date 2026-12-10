@@ -84,6 +84,10 @@ pub struct PedidoDoCliente {
     pub troco_para_centavos: Option<i64>,
     /// Celular com DDD para o status pelo WhatsApp (H149); na entrega, vale o telefone do endereço.
     pub celular: Option<String>,
+    /// Na retirada, a mesa onde a loja leva o pedido; sem ela, o cliente retira no balcão.
+    pub levar_na_mesa: Option<String>,
+    /// Aberto pelo QR do balcão: só assim vale `levar_na_mesa` (quem pede de casa não marca sem querer).
+    pub no_local: bool,
 }
 
 /// Mesa do QR Code com o código lido: (id, nome).
@@ -288,6 +292,25 @@ pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Re
         {
             return Ok(Err("Informe o celular com DDD, como (51) 99999-0000.".to_string()));
         }
+        let levar_na_mesa = match pedido.levar_na_mesa.as_deref().map(str::trim) {
+            None | Some("") => None,
+            Some(_) if !pedido.no_local || tipo != "retirada" => {
+                return Ok(Err(
+                    "Levar na mesa só vale para quem pede dentro da loja, pelo QR do balcão.".to_string(),
+                ));
+            }
+            Some(nome) => match db::query!(tx, "SELECT nome FROM mesas WHERE lower(btrim(nome)) = lower({nome})")
+                .scalar::<String>()
+                .await?
+            {
+                Some(mesa) => Some(mesa),
+                None => {
+                    return Ok(Err(
+                        "Esta mesa não existe na loja. Escolha uma mesa da lista.".to_string()
+                    ));
+                }
+            },
+        };
         let dados = json!({
             "catalogo_versao": pedido.catalogo_versao,
             "total_centavos": pedido.total_centavos,
@@ -310,6 +333,7 @@ pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Re
         db::query!(
             tx,
             "UPDATE vendas SET tipo_de_entrega = {tipo}, entrega = {endereco}::jsonb, celular_do_cliente = {celular},
+                    levar_na_mesa = {levar_na_mesa},
                     taxa_entrega_centavos = {taxa}, status_entrega = 'recebido',
                     pagamento_previsto = {pagamento}, troco_para_centavos = {troco},
                     estimativa_minutos = {estimativa}

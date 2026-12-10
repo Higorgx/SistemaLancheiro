@@ -520,23 +520,29 @@ pub async fn imprimir_retirada(
     venda_id: i64,
     usuario_id: i64,
 ) -> laravel::Result<()> {
-    let Some((numero, total, itens)) = db::query!(
+    let Some((numero, total, itens, mesa)) = db::query!(
         tx,
         "SELECT v.numero, v.total_centavos,
-                string_agg(i.quantidade || 'x ' || i.nome, E'\\n' ORDER BY i.ordem)
+                string_agg(i.quantidade || 'x ' || i.nome, E'\\n' ORDER BY i.ordem), v.levar_na_mesa
          FROM vendas v JOIN itens_da_venda i ON i.venda_id = v.id
          WHERE v.id = {venda_id} GROUP BY v.id"
     )
-    .select_as::<(String, i64, String)>()
+    .select_as::<(String, i64, String, Option<String>)>()
     .await?
     .into_iter()
     .next() else {
         return Ok(());
     };
-    let documento = format!(
-        "RETIRADA - Pedido {numero}\n{itens}\nTotal: {}\nApresente este número no balcão.",
-        reais(total)
-    );
+    let documento = match mesa {
+        Some(mesa) => format!(
+            "LEVAR NA MESA {mesa} - Pedido {numero}\n{itens}\nTotal: {}",
+            reais(total)
+        ),
+        None => format!(
+            "RETIRADA - Pedido {numero}\n{itens}\nTotal: {}\nApresente este número no balcão.",
+            reais(total)
+        ),
+    };
     crate::impressao::gerar_se_ativo(tx, loja, "retirada", &documento, usuario_id).await?;
     Ok(())
 }

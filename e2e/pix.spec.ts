@@ -50,7 +50,7 @@ test('o proprietário cadastra a chave Pix com a senha de novo', async ({ page }
     await page.getByRole('button', { name: 'Salvar Pix' }).click();
     await expect(page.getByText('Pix da loja salvo.', { exact: true })).toBeVisible();
     await page.reload();
-    await expect(page.getByLabel('Chave Pix')).toHaveValue('52998224725');
+    await expect(page.getByLabel('Chave Pix')).toHaveValue('529.982.247-25');
     await expect(page.getByLabel('Sua senha')).toHaveValue('');
 });
 

@@ -152,6 +152,7 @@ export default function PixDaLoja({ pix, pode_alterar }: Props) {
                             autoComplete="off"
                             spellCheck={false}
                             maxLength={77}
+                            mascara={['cpf', 'cnpj'].includes(formulario.data.tipo) ? 'documento' : undefined}
                             ajuda={formulario.data.tipo === 'telefone' ? 'Com +55 e o DDD.' : undefined}
                             value={formulario.data.chave}
                             onChange={(evento) => formulario.setData('chave', evento.target.value)}

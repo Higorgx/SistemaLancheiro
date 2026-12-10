@@ -36,6 +36,8 @@ struct Entrega {
     troco_para_centavos: Option<i64>,
     /// Endereço completo do link do entregador (H142), quando já tem entregador.
     link_do_entregador: Option<String>,
+    /// Retirada que a loja leva até a mesa do cliente.
+    levar_na_mesa: Option<String>,
 }
 
 #[derive(Debug, Serialize, db::FromRow)]
@@ -70,7 +72,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
             tx,
             "SELECT id, numero, canal, tipo_de_entrega, status_entrega, entrega, total_centavos::int8 AS total_centavos,
                     taxa_entrega_centavos, estimativa_minutos, entregador_id, criada_no_aparelho_em,
-                    situacao, pagamento_previsto, troco_para_centavos,
+                    situacao, pagamento_previsto, troco_para_centavos, levar_na_mesa,
                     {inicio_do_link} || link_do_entregador::text AS link_do_entregador
              FROM vendas
              WHERE tipo_de_entrega IS NOT NULL

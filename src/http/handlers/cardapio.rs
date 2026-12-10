@@ -14,13 +14,27 @@ use crate::tenant::em_loja;
 pub struct NaMesa {
     /// Código do QR Code da mesa: o pedido vai para a comanda dela.
     mesa: Option<String>,
+    /// QR do balcão: quem pede dentro da loja pode receber na mesa. O link do delivery não traz.
+    no_local: Option<String>,
 }
 
 pub async fn show(Params(loja): Params<String>, Query(na): Query<NaMesa>) -> laravel::Result<Page> {
     let loja = loja_publicada(&loja).await?.ok_or_else(|| laravel::abort(404))?;
     let catalogo = catalogo_publico(loja.id).await?;
+    let tem_mesas = crate::acesso::modulos(loja.id).await?.mesa;
+    let mesas_para_levar = if tem_mesas && na.no_local.is_some() && na.mesa.is_none() {
+        em_loja(loja.id, async |tx| {
+            db::query!(tx, "SELECT nome FROM mesas ORDER BY length(nome), lower(nome)")
+                .select_as::<(String,)>()
+                .await
+                .map(|linhas| linhas.into_iter().map(|(nome,)| nome).collect::<Vec<_>>())
+        })
+        .await?
+    } else {
+        Vec::new()
+    };
     let mesa = match na.mesa {
-        Some(codigo) if crate::acesso::modulos(loja.id).await?.mesa => {
+        Some(codigo) if tem_mesas => {
             em_loja(loja.id, async |tx| {
                 let Some((id, nome)) = mesa_pelo_codigo(tx, &codigo).await? else {
                     return Ok(None);
@@ -90,6 +104,8 @@ pub async fn show(Params(loja): Params<String>, Query(na): Query<NaMesa>) -> lar
             // A loja recebe Pix pela chave: o cliente pode escolher e vê o QR Code depois de confirmar.
             "recebe_pix": pix,
             "mesa": mesa,
+            // Só pelo QR do balcão: na retirada, o cliente pode pedir para a loja levar na mesa.
+            "mesas_para_levar": mesas_para_levar,
             // A mesa é aberta pelo garçom: o horário e a pausa não valem para ela (H120).
             "funcionamento": funcionamento,
             "imagens": imagens,

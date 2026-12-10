@@ -65,3 +65,30 @@ export function centavos(texto: string): number | null {
     if (!/^\d+(\.\d{1,2})?$/.test(limpo)) return null;
     return Math.round(Number(limpo) * 100);
 }
+
+export type Mascara = 'telefone' | 'cep' | 'documento';
+
+/** Encaixa os dígitos no molde ("#" é dígito) e para no último dígito, sem separador sobrando no fim. */
+function encaixar(digitos: string, molde: string): string {
+    let saida = '';
+    let usados = 0;
+    for (const letra of molde) {
+        if (usados === digitos.length) break;
+        saida += letra === '#' ? digitos[usados++] : letra;
+    }
+    return saida;
+}
+
+/** Formato do campo enquanto se digita: telefone com DDD, CEP e CPF ou CNPJ. */
+export function mascarar(mascara: Mascara, texto: string): string {
+    let digitos = texto.replace(/\D/g, '');
+    if (mascara === 'telefone') {
+        // Colado do WhatsApp, vem com o código do país: 55 + DDD + número.
+        if (digitos.length > 11 && digitos.startsWith('55')) digitos = digitos.slice(2);
+        digitos = digitos.slice(0, 11);
+        return encaixar(digitos, digitos.length === 11 ? '(##) #####-####' : '(##) ####-####');
+    }
+    if (mascara === 'cep') return encaixar(digitos.slice(0, 8), '#####-###');
+    digitos = digitos.slice(0, 14);
+    return encaixar(digitos, digitos.length <= 11 ? '###.###.###-##' : '##.###.###/####-##');
+}

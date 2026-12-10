@@ -24,8 +24,8 @@ export interface Local {
 // Centro do Brasil, para quando a loja ainda não tem ponto no mapa.
 const BRASIL: [number, number] = [-14.235, -51.925];
 
-/** Mapa do OpenStreetMap com o pino da loja; tocar no mapa ou arrastar o pino muda o ponto. */
-function MapaDaLoja({ local, aoMarcar }: { local: Local | null; aoMarcar: (local: Local) => void }) {
+/** Mapa do OpenStreetMap com um pino; tocar no mapa ou arrastar o pino muda o ponto. */
+export function MapaComPino({ local, aoMarcar }: { local: Local | null; aoMarcar: (local: Local) => void }) {
     const caixa = useRef<HTMLDivElement>(null);
     const mapa = useRef<MapaLeaflet | null>(null);
     const pino = useRef<Marker | null>(null);
@@ -79,6 +79,62 @@ function MapaDaLoja({ local, aoMarcar }: { local: Local | null; aoMarcar: (local
     return <div ref={caixa} className="isolate h-72 rounded-ui border border-chapa-suave/30" />;
 }
 
+export interface EnderecoAchado {
+    cep: string;
+    logradouro: string;
+    bairro: string;
+    cidade: string;
+    uf: string;
+}
+
+/** Com o CEP completo, busca rua, bairro e cidade no ViaCEP. */
+export function useCep(cep: string, aoAchar: (achado: EnderecoAchado) => void) {
+    const digitos = cep.replace(/\D/g, '');
+    const achar = useRef(aoAchar);
+    achar.current = aoAchar;
+    useEffect(() => {
+        if (digitos.length !== 8) return;
+        const controle = new AbortController();
+        fetch(`https://viacep.com.br/ws/${digitos}/json/`, { signal: controle.signal })
+            .then((resposta) => resposta.json())
+            .then((achado) => {
+                if (achado.erro) return;
+                achar.current({
+                    cep: achado.cep ?? '',
+                    logradouro: achado.logradouro ?? '',
+                    bairro: achado.bairro ?? '',
+                    cidade: achado.localidade ?? '',
+                    uf: achado.uf ?? '',
+                });
+            })
+            .catch(() => {});
+        return () => controle.abort();
+    }, [digitos]);
+}
+
+/** Endereço do ponto no mapa (Nominatim), sem o número: a numeração do mapa costuma errar. */
+export async function enderecoDoPonto(local: Local, signal?: AbortSignal): Promise<EnderecoAchado | null> {
+    const consulta = new URLSearchParams({
+        format: 'json',
+        addressdetails: '1',
+        lat: String(local.latitude),
+        lon: String(local.longitude),
+    });
+    const resposta = await fetch(`https://nominatim.openstreetmap.org/reverse?${consulta}`, {
+        signal,
+        headers: { Accept: 'application/json' },
+    });
+    const { address: achado } = await resposta.json();
+    if (!achado) return null;
+    return {
+        cep: achado.postcode ?? '',
+        logradouro: achado.road ?? achado.pedestrian ?? '',
+        bairro: achado.suburb ?? achado.neighbourhood ?? achado.quarter ?? '',
+        cidade: achado.city ?? achado.town ?? achado.village ?? achado.municipality ?? '',
+        uf: (achado['ISO3166-2-lvl4'] ?? '').replace('BR-', ''),
+    };
+}
+
 /** Endereço com o CEP preenchendo o resto (ViaCEP) e a localização pelo mapa (OpenStreetMap). */
 export function EnderecoDaLoja({
     inicial,
@@ -92,26 +148,16 @@ export function EnderecoDaLoja({
     const [endereco, setEndereco] = useState<EnderecoDaLoja>({ ...VAZIO, ...inicial });
     const [local, setLocal] = useState<Local | null>(localInicial);
     const [mapa, setMapa] = useState<Mapa>(null);
-    const cep = endereco.cep.replace(/\D/g, '');
 
-    useEffect(() => {
-        if (cep.length !== 8) return;
-        const controle = new AbortController();
-        fetch(`https://viacep.com.br/ws/${cep}/json/`, { signal: controle.signal })
-            .then((resposta) => resposta.json())
-            .then((achado) => {
-                if (achado.erro) return;
-                setEndereco((atual) => ({
-                    ...atual,
-                    logradouro: achado.logradouro || atual.logradouro,
-                    bairro: achado.bairro || atual.bairro,
-                    cidade: achado.localidade || atual.cidade,
-                    uf: achado.uf || atual.uf,
-                }));
-            })
-            .catch(() => {});
-        return () => controle.abort();
-    }, [cep]);
+    useCep(endereco.cep, (achado) =>
+        setEndereco((atual) => ({
+            ...atual,
+            logradouro: achado.logradouro || atual.logradouro,
+            bairro: achado.bairro || atual.bairro,
+            cidade: achado.cidade || atual.cidade,
+            uf: achado.uf || atual.uf,
+        })),
+    );
 
     const { logradouro, numero, cidade, uf } = endereco;
     // Ao abrir com o ponto já guardado, não procura de novo: o pino pode ter sido acertado à mão.
@@ -167,7 +213,7 @@ export function EnderecoDaLoja({
         <fieldset className="flex flex-col gap-4">
             <legend className="mb-2 font-semibold">Endereço da loja</legend>
             <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
-                <Campo rotulo="CEP" inputMode="numeric" autoComplete="postal-code" required {...campo('cep')} />
+                <Campo rotulo="CEP" mascara="cep" autoComplete="postal-code" required {...campo('cep')} />
                 <Campo rotulo="Rua" autoComplete="address-line1" required {...campo('logradouro')} />
             </div>
             <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
@@ -178,7 +224,7 @@ export function EnderecoDaLoja({
                 <Campo rotulo="Cidade" autoComplete="address-level2" required {...campo('cidade')} />
                 <Campo rotulo="UF" maxLength={2} autoComplete="address-level1" required {...campo('uf')} />
             </div>
-            <MapaDaLoja
+            <MapaComPino
                 local={local}
                 aoMarcar={(marcado) => {
                     setLocal(marcado);

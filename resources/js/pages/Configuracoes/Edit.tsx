@@ -244,7 +244,7 @@ export default function Configuracoes({
                 <Campo
                     rotulo="Telefone"
                     name="telefone"
-                    type="tel"
+                    mascara="telefone"
                     autoComplete="tel"
                     maxLength={20}
                     value={formulario.data.telefone}

@@ -115,8 +115,7 @@ export default function ClienteComEnderecos({
                                             <Campo
                                                 rotulo={`Telefone ${indice + 1}`}
                                                 name={campo}
-                                                type="tel"
-                                                inputMode="tel"
+                                                mascara="telefone"
                                                 autoComplete="off"
                                                 defaultValue={numeros[indice] ? telefone(numeros[indice]) : ''}
                                                 required={indice === 0}

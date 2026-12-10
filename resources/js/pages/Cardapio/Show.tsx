@@ -21,6 +21,8 @@ interface Props {
     recebe_pix: boolean;
     /** Aberto pelo QR Code da mesa: o pedido vai para a comanda dela. */
     mesa: { codigo: string; nome: string; chamado: 'garcom' | 'conta' | null } | null;
+    /** Só pelo QR do balcão: mesas para onde a loja leva a retirada; vazio no link do delivery. */
+    mesas_para_levar: string[];
     imagens: { logo: string | null; banner: string | null };
     /** Horário e pausa (H120); a mesa não passa por eles. */
     funcionamento: { aberto: boolean; texto: string };
@@ -126,6 +128,7 @@ export default function Cardapio({
     entrega,
     recebe_pix: recebePix,
     mesa,
+    mesas_para_levar: mesasParaLevar,
     imagens,
     funcionamento,
 }: Props) {
@@ -168,6 +171,7 @@ export default function Cardapio({
           itens.length > 0 &&
           escolha !== null &&
           escolha.taxa_centavos !== null &&
+          escolha.levar_na_mesa?.trim() !== '' &&
           pagamento !== null &&
           erroDoTroco === null &&
           erroDoCelular === null;
@@ -245,6 +249,8 @@ export default function Cardapio({
                 pagamento,
                 troco_para_centavos: troco,
                 celular: retirada && celular.trim() ? celular : null,
+                levar_na_mesa: retirada ? escolha?.levar_na_mesa || null : null,
+                no_local: endereco.searchParams.has('no_local'),
                 origem: new URLSearchParams(window.location.search).get('origem'),
             },
             {
@@ -349,12 +355,12 @@ export default function Cardapio({
                     </div>
                 ) : (
                     <div className="rounded-ui bg-papel p-4">
-                        <EntregaDoPedido regra={entrega} aoMudar={setEscolha} />
+                        <EntregaDoPedido regra={entrega} mesas={mesasParaLevar} aoMudar={setEscolha} />
                         {retirada && (
                             <div className="mt-3">
                                 <Campo
                                     rotulo="Celular com DDD (opcional)"
-                                    type="tel"
+                                    mascara="telefone"
                                     autoComplete="tel"
                                     value={celular}
                                     onChange={(evento) => setCelular(evento.target.value)}

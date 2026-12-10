@@ -41,6 +41,12 @@ pub struct Pedido {
     /// Celular com DDD para o status pelo WhatsApp (H149).
     #[validate(max_length(20))]
     celular: Option<String>,
+    /// Na retirada, a mesa onde a loja leva o pedido.
+    #[validate(max_length(20).message("Escolha uma mesa da lista."))]
+    levar_na_mesa: Option<String>,
+    /// Cardápio aberto pelo QR do balcão (`?no_local=1`): só ele pode pedir para levar na mesa.
+    #[serde(default)]
+    no_local: bool,
 }
 
 // Cliente sem login: qualquer um pede; o limite de pedidos segura o abuso (H66 CA3).
@@ -66,6 +72,8 @@ pub struct EnderecoDoPedido {
     cidade: Option<String>,
     #[validate(max_length(160))]
     referencia: Option<String>,
+    #[validate(max_length(9))]
+    cep: Option<String>,
 }
 
 #[laravel::input]
@@ -135,6 +143,10 @@ pub async fn store(Params(loja): Params<String>, entrada: ValidRequest<Pedido>) 
             bairro: endereco.bairro.unwrap_or_default().trim().to_string(),
             cidade: endereco.cidade.unwrap_or_default().trim().to_string(),
             referencia: endereco.referencia,
+            cep: endereco
+                .cep
+                .map(|cep| cep.chars().filter(char::is_ascii_digit).collect::<String>())
+                .filter(|cep| !cep.is_empty()),
         }),
         destino: Destino {
             bairro: None,
@@ -147,8 +159,11 @@ pub async fn store(Params(loja): Params<String>, entrada: ValidRequest<Pedido>) 
         troco_para_centavos: pedido.troco_para_centavos,
         mesa: pedido.mesa,
         celular: pedido.celular,
+        levar_na_mesa: pedido.levar_na_mesa,
+        no_local: pedido.no_local,
     };
-    if pedido.tipo_de_entrega == "mesa" && !crate::acesso::modulos(loja.id).await?.mesa {
+    let pela_mesa = pedido.tipo_de_entrega == "mesa" || pedido.levar_na_mesa.is_some();
+    if pela_mesa && !crate::acesso::modulos(loja.id).await?.mesa {
         invalid!(itens => "Esta loja não recebe pedidos pela mesa.");
     }
     match confirmar(loja.id, pedido).await? {
@@ -170,6 +185,7 @@ struct Acompanhamento {
     pagamento_previsto: Option<String>,
     troco_para_centavos: Option<i64>,
     mesa: Option<String>,
+    levar_na_mesa: Option<String>,
     created_at: laravel::time::Timestamp,
 }
 
@@ -184,7 +200,8 @@ pub async fn show(Params((loja, pedido)): Params<(String, String)>) -> laravel::
             "SELECT uuid, numero, situacao, tipo_de_entrega, status_entrega, estimativa_minutos,
                     (total_centavos + taxa_entrega_centavos + taxa_servico_centavos)::int8 AS total, pagamento_previsto,
                     troco_para_centavos, created_at,
-                    (SELECT m.nome FROM comandas c JOIN mesas m ON m.id = c.mesa_id WHERE c.id = comanda_id) AS mesa
+                    (SELECT m.nome FROM comandas c JOIN mesas m ON m.id = c.mesa_id WHERE c.id = comanda_id) AS mesa,
+                    levar_na_mesa
              FROM vendas WHERE uuid::text = {pedido} AND canal IN ('cardapio', 'whatsapp', 'mesa')"
         )
         .select_as::<Acompanhamento>()
@@ -213,6 +230,7 @@ pub async fn show(Params((loja, pedido)): Params<(String, String)>) -> laravel::
             "pago": venda.situacao == "paga",
             "pix": pix,
             "mesa": venda.mesa,
+            "levar_na_mesa": venda.levar_na_mesa,
             "criado_em": venda.created_at,
         }),
     ))

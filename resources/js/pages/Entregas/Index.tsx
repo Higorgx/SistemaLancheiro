@@ -2,7 +2,7 @@ import { Head, router, usePoll } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { Botao, CabecalhoPagina, Comanda, Vazio } from '@/components/ui';
-import { hora, reais } from '@/formatos';
+import { hora, mascarar, reais } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 import { BotaoDoSom, usePedidoNovo } from '@/pedido-novo';
 
@@ -14,6 +14,7 @@ export interface Endereco {
     bairro: string;
     cidade: string;
     referencia: string | null;
+    cep?: string | null;
 }
 
 interface Entrega {
@@ -34,6 +35,8 @@ interface Entrega {
     troco_para_centavos: number | null;
     /** Link do entregador (H142), quando já tem entregador. */
     link_do_entregador: string | null;
+    /** Retirada que a loja leva até a mesa do cliente. */
+    levar_na_mesa: string | null;
 }
 
 /** "Paga" ou como o cliente vai pagar, com o troco que a loja precisa levar. */
@@ -194,8 +197,12 @@ export default function Entregas({ entregas, entregadores, acerto }: Props) {
                                     numero={`Pedido ${entrega.numero}`}
                                     cabecalho={
                                         <p className="text-chapa-suave">
-                                            {entrega.tipo_de_entrega === 'entrega' ? 'Entrega' : 'Retirada'} ·{' '}
-                                            <strong>{STATUS[entrega.status_entrega]}</strong>
+                                            {entrega.tipo_de_entrega === 'entrega'
+                                                ? 'Entrega'
+                                                : entrega.levar_na_mesa
+                                                  ? `Levar na mesa ${entrega.levar_na_mesa}`
+                                                  : 'Retirada'}{' '}
+                                            · <strong>{STATUS[entrega.status_entrega]}</strong>
                                             {previsao && ` · previsão ${previsao}`}
                                         </p>
                                     }
@@ -230,6 +237,8 @@ export default function Entregas({ entregas, entregadores, acerto }: Props) {
                                                 >
                                                     {entrega.entrega.logradouro}, {entrega.entrega.numero} —{' '}
                                                     {entrega.entrega.bairro}, {entrega.entrega.cidade}
+                                                    {entrega.entrega.cep &&
+                                                        ` — CEP ${mascarar('cep', entrega.entrega.cep)}`}
                                                 </a>
                                             )}
                                             {entrega.entrega.referencia && <span>{entrega.entrega.referencia}</span>}

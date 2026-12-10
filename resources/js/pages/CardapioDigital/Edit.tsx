@@ -9,6 +9,8 @@ import { naRetaguarda } from '@/layouts/Retaguarda';
 interface Props {
     publicado: boolean;
     link: string;
+    /** Módulo mesa ligado: mostra o QR do balcão. */
+    tem_mesas: boolean;
     funcionamento: { aberto: boolean; texto: string };
     pausado: boolean;
     /** Só para quem mexe na configuração da loja (H147). */
@@ -90,7 +92,14 @@ function LimitesDePedido({ limites }: { limites: NonNullable<Props['limites']> }
     );
 }
 
-export default function CardapioDigital({ publicado, link, funcionamento, pausado, limites }: Props) {
+export default function CardapioDigital({
+    publicado,
+    link,
+    tem_mesas: temMesas,
+    funcionamento,
+    pausado,
+    limites,
+}: Props) {
     const [enviando, setEnviando] = useState(false);
     const alternar = () =>
         router.put(
@@ -129,6 +138,16 @@ export default function CardapioDigital({ publicado, link, funcionamento, pausad
                             </a>
                         </p>
                         <QrCode texto={link} rotulo="QR Code do cardápio digital" />
+                        {temMesas && (
+                            <div className="flex flex-col gap-2">
+                                <h2 className="text-produto font-bold">QR do balcão</h2>
+                                <p className="text-chapa-suave">
+                                    Para imprimir e pôr no balcão ou na parede. Quem pede por ele, na retirada, pode
+                                    escolher a mesa para a loja levar. O link do delivery não mostra essa opção.
+                                </p>
+                                <QrCode texto={`${link}?no_local=1`} rotulo="QR do balcão" />
+                            </div>
+                        )}
                         <Botao onClick={alternar} disabled={enviando}>
                             Tirar do ar
                         </Botao>

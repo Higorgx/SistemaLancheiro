@@ -106,8 +106,7 @@ export default function Clientes({ clientes }: { clientes: Cliente[] }) {
                                 <Campo
                                     rotulo="Telefone"
                                     name="telefone"
-                                    type="tel"
-                                    inputMode="tel"
+                                    mascara="telefone"
                                     autoComplete="off"
                                     placeholder="(11) 98765-4321"
                                     required
@@ -117,7 +116,7 @@ export default function Clientes({ clientes }: { clientes: Cliente[] }) {
                                 <Campo
                                     rotulo="CPF ou CNPJ"
                                     name="documento"
-                                    inputMode="numeric"
+                                    mascara="documento"
                                     autoComplete="off"
                                     maxLength={18}
                                     ajuda="Opcional."

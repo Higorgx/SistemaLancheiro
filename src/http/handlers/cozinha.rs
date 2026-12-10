@@ -46,11 +46,11 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         let pedidos = db::query!(
             tx,
             "SELECT v.id, v.numero, v.situacao, v.criada_no_aparelho_em,
-                    CASE WHEN v.comanda_id IS NOT NULL THEN 'mesa'
+                    CASE WHEN v.comanda_id IS NOT NULL OR v.levar_na_mesa IS NOT NULL THEN 'mesa'
                          ELSE coalesce(v.tipo_de_entrega, 'balcao') END AS saida,
                     coalesce((SELECT m.nome FROM comandas c JOIN mesas m ON m.id = c.mesa_id
                               WHERE c.id = v.comanda_id),
-                             v.entrega ->> 'nome', cl.nome) AS para,
+                             v.levar_na_mesa, v.entrega ->> 'nome', cl.nome) AS para,
                     coalesce((SELECT jsonb_agg(jsonb_build_object('nome', i.nome, 'quantidade', i.quantidade,
                                                'observacao', i.observacao, 'opcoes', i.opcoes, 'inclui', i.inclui,
                                                'ingredientes', (SELECT p.ingredientes FROM produtos p
