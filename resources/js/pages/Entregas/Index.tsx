@@ -3,6 +3,7 @@ import { Head, router, usePoll } from '@inertiajs/react';
 import { Botao, CabecalhoPagina, Comanda, Vazio } from '@/components/ui';
 import { hora, reais } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
+import { BotaoDoSom, usePedidoNovo } from '@/pedido-novo';
 
 interface Endereco {
     nome: string;
@@ -69,6 +70,18 @@ const PROXIMO: Record<string, Record<string, string>> = {
     retirada: { recebido: 'Começar preparo', em_preparo: 'Marcar retirado' },
 };
 
+/** Endereço no mapa, para o entregador abrir no celular (H108). */
+function noMapa(endereco: Endereco): string {
+    const texto = `${endereco.logradouro}, ${endereco.numero} - ${endereco.bairro}, ${endereco.cidade}`;
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(texto)}`;
+}
+
+/** Conversa no WhatsApp com o cliente: o número leva o 55 do Brasil. */
+function noWhatsApp(telefone: string): string {
+    const digitos = telefone.replace(/\D/g, '');
+    return `https://wa.me/${digitos.length <= 11 ? `55${digitos}` : digitos}`;
+}
+
 function mudar(venda: number, dados: { entregador_id?: number; avancar?: boolean }) {
     router.put(`/entregas/${venda}`, dados, { preserveScroll: true });
 }
@@ -76,10 +89,15 @@ function mudar(venda: number, dados: { entregador_id?: number; avancar?: boolean
 /** Entregas e retiradas (H68, UC-07): endereço, estimativa, entregador e status. Atualiza a cada 20 s. */
 export default function Entregas({ entregas, entregadores }: Props) {
     usePoll(20_000);
+    const { novos, som, alternarSom } = usePedidoNovo(entregas.map((entrega) => entrega.id));
     return (
         <>
             <Head title="Entregas" />
-            <CabecalhoPagina titulo="Entregas" apoio="Pedidos para entregar ou retirar, do mais novo ao mais antigo." />
+            <CabecalhoPagina
+                titulo="Entregas"
+                apoio="Pedidos para entregar ou retirar, do mais novo ao mais antigo."
+                acao={<BotaoDoSom som={som} aoAlternar={alternarSom} />}
+            />
             {entregas.length === 0 ? (
                 <Vazio titulo="Nenhuma entrega agora." />
             ) : (
@@ -96,7 +114,11 @@ export default function Entregas({ entregas, entregadores }: Props) {
                                   )
                                 : null;
                         return (
-                            <li key={entrega.id}>
+                            <li
+                                key={entrega.id}
+                                data-novo={novos.has(entrega.id) || undefined}
+                                className="rounded-ui data-novo:animate-pulso data-novo:ring-4 data-novo:ring-mostarda"
+                            >
                                 <Comanda
                                     numero={`Pedido ${entrega.numero}`}
                                     cabecalho={
@@ -114,17 +136,32 @@ export default function Entregas({ entregas, entregadores }: Props) {
                                     }
                                 >
                                     {entrega.entrega && (
-                                        <address className="not-italic">
-                                            {entrega.entrega.nome} · {entrega.entrega.telefone}
-                                            <br />
-                                            {entrega.entrega.logradouro}, {entrega.entrega.numero} —{' '}
-                                            {entrega.entrega.bairro}, {entrega.entrega.cidade}
-                                            {entrega.entrega.referencia && (
-                                                <>
-                                                    <br />
-                                                    {entrega.entrega.referencia}
-                                                </>
+                                        <address className="flex flex-col gap-1 not-italic">
+                                            <span>
+                                                {entrega.entrega.nome} ·{' '}
+                                                <a
+                                                    href={noWhatsApp(entrega.entrega.telefone)}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="font-semibold underline"
+                                                    aria-label={`WhatsApp de ${entrega.entrega.nome}: ${entrega.entrega.telefone}`}
+                                                >
+                                                    {entrega.entrega.telefone}
+                                                </a>
+                                            </span>
+                                            {entrega.tipo_de_entrega === 'entrega' && (
+                                                <a
+                                                    href={noMapa(entrega.entrega)}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="underline"
+                                                    aria-label={`Abrir no mapa: ${entrega.entrega.logradouro}, ${entrega.entrega.numero}`}
+                                                >
+                                                    {entrega.entrega.logradouro}, {entrega.entrega.numero} —{' '}
+                                                    {entrega.entrega.bairro}, {entrega.entrega.cidade}
+                                                </a>
                                             )}
+                                            {entrega.entrega.referencia && <span>{entrega.entrega.referencia}</span>}
                                         </address>
                                     )}
                                     {entrega.taxa_entrega_centavos > 0 && (

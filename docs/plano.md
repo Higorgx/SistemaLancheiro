@@ -1239,7 +1239,8 @@ Estado: feita.
 Origem: relatório, Parte 1, item 6.
 Critérios de aceite:
   CA1. O endereço da entrega abre no mapa e o telefone abre a conversa no WhatsApp.
-Estado: pendente.
+Testes automáticos: navegador (`e2e/delivery-pdv.spec.ts`, H108).
+Estado: feita (commit junto com a H109, que também mexe na tela Entregas).
 
 #### H109 Cozinha que avisa e mostra o atraso
 Origem: relatório, Parte 2, itens 4 a 6, 17 e 18.
@@ -1248,7 +1249,8 @@ Critérios de aceite:
   CA2. A espera aparece grande e muda de cor depois de 10 e de 20 minutos.
   CA3. A comanda mostra se é balcão, entrega, retirada ou mesa.
   CA4. "Pronto" fica desativado durante o envio; a fila quebra linha em vez de rolar para o lado.
-Estado: pendente.
+Testes automáticos: integração (`cozinha.rs`, saída do pedido) e navegador (`e2e/pdv.spec.ts`, H109: destaque, som ligado, saída e espera).
+Estado: feita. Fora: desfazer o "Pronto" (relatório, Parte 2, item 17), que pede rota nova; fica para depois.
 
 #### H110 Painel com os últimos pedidos
 Origem: relatório, Parte 2, itens 9 e 20.

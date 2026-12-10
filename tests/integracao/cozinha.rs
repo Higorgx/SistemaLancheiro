@@ -187,6 +187,8 @@ async fn fila_da_cozinha_do_mais_antigo_e_pronto_tira_da_fila(app: Application) 
         .has_count("pedidos", 2)
         .equals("pedidos.0.numero", "A1B2-0001")
         .equals("pedidos.1.numero", "A1B2-0002")
+        // H109 CA3: a comanda diz como o pedido sai.
+        .equals("pedidos.0.saida", "balcao")
         .equals("pedidos.0.itens.0.nome", "X-Salada")
         .equals("pedidos.0.itens.0.quantidade", 2)
         .equals("pedidos.0.itens.0.observacao", "sem tomate")

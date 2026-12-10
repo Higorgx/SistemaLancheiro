@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { Botao, Comanda, Vazio } from '@/components/ui';
 import { naOperacao } from '@/layouts/Operacao';
+import { BotaoDoSom, usePedidoNovo } from '@/pedido-novo';
 import { tempoRealLigado, useCozinha } from '@/tempo-real';
 
 interface ItemNaCozinha {
@@ -20,8 +21,21 @@ interface PedidoNaCozinha {
     numero: string;
     situacao: string;
     criada_no_aparelho_em: string;
+    saida: 'balcao' | 'entrega' | 'retirada' | 'mesa';
+    para: string | null;
     itens: ItemNaCozinha[];
 }
+
+const SAIDA: Record<PedidoNaCozinha['saida'], string> = {
+    balcao: 'Balcão',
+    entrega: 'Entrega',
+    retirada: 'Retirada',
+    mesa: 'Mesa',
+};
+
+/** Espera que pede atenção (mostarda) e que já é atraso (ketchup), em minutos. */
+const ATENCAO_MIN = 10;
+const ATRASO_MIN = 20;
 
 const recarregar = () => router.reload({ only: ['pedidos'] });
 
@@ -31,14 +45,25 @@ function OuvirCozinha({ loja }: { loja: number }) {
     return null;
 }
 
-function espera(desde: string, agora: number): string {
-    const minutos = Math.max(0, Math.floor((agora - new Date(desde).getTime()) / 60_000));
-    return minutos === 0 ? 'agora' : `há ${minutos} min`;
+function minutosDesde(desde: string, agora: number): number {
+    return Math.max(0, Math.floor((agora - new Date(desde).getTime()) / 60_000));
+}
+
+function Espera({ minutos }: { minutos: number }) {
+    const cor = minutos >= ATRASO_MIN ? 'text-ketchup' : minutos >= ATENCAO_MIN ? 'text-mostarda-escura' : 'text-chapa';
+    return (
+        <p className={`numeros text-placa font-bold ${cor}`}>
+            {minutos === 0 ? 'agora' : `${minutos} min`}
+            {minutos >= ATRASO_MIN && <span className="text-produto"> · atrasado</span>}
+        </p>
+    );
 }
 
 export default function Cozinha({ pedidos }: { pedidos: PedidoNaCozinha[] }) {
     const { props } = usePage();
     const [agora, setAgora] = useState(() => Date.now());
+    const { novos, som, alternarSom } = usePedidoNovo(pedidos.map((pedido) => pedido.id));
+    const [enviando, setEnviando] = useState<number | null>(null);
 
     useEffect(() => {
         // ponytail: sem tempo real ligado, a fila é relida a cada 15 s; com ele, também, por garantia.
@@ -58,14 +83,20 @@ export default function Cozinha({ pedidos }: { pedidos: PedidoNaCozinha[] }) {
             <div data-tema="escuro" className="flex flex-1 flex-col gap-4 bg-balcao p-4 text-chapa md:p-6">
                 <header className="flex flex-wrap items-baseline justify-between gap-2">
                     <h1 className="placa text-placa">Cozinha</h1>
-                    <p className="text-produto font-semibold" role="status">
-                        {pedidos.length === 1 ? '1 pedido na fila' : `${pedidos.length} pedidos na fila`}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <p className="text-produto font-semibold" role="status">
+                            {pedidos.length === 1 ? '1 pedido na fila' : `${pedidos.length} pedidos na fila`}
+                        </p>
+                        <BotaoDoSom som={som} aoAlternar={alternarSom} />
+                    </div>
                 </header>
                 {pedidos.length === 0 ? (
                     <Vazio titulo="Nenhum pedido na fila.">Os pedidos confirmados no PDV aparecem aqui.</Vazio>
                 ) : (
-                    <ol aria-label="Fila da cozinha" className="flex gap-4 overflow-x-auto pb-2">
+                    <ol
+                        aria-label="Fila da cozinha"
+                        className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4"
+                    >
                         {pedidos.map((pedido) => {
                             // Cancelada ou estornada depois de chegar: fica na fila, riscada, até a cozinha tirar (D-58).
                             const desfeita =
@@ -75,15 +106,21 @@ export default function Cozinha({ pedidos }: { pedidos: PedidoNaCozinha[] }) {
                                       ? 'Estornada'
                                       : null;
                             return (
-                                <li key={pedido.id} className="flex w-72 shrink-0 *:w-full">
+                                <li
+                                    key={pedido.id}
+                                    data-novo={novos.has(pedido.id) || undefined}
+                                    className="flex rounded-ui *:w-full data-novo:animate-pulso data-novo:ring-4 data-novo:ring-mostarda"
+                                >
                                     <Comanda
                                         numero={pedido.numero}
                                         rotulo={`Pedido ${pedido.numero}`}
                                         cabecalho={
                                             <>
-                                                <p className="text-chapa-suave">
-                                                    {espera(pedido.criada_no_aparelho_em, agora)}
+                                                <p className="text-produto font-bold">
+                                                    {SAIDA[pedido.saida]}
+                                                    {pedido.para && `: ${pedido.para}`}
                                                 </p>
+                                                <Espera minutos={minutosDesde(pedido.criada_no_aparelho_em, agora)} />
                                                 {desfeita && (
                                                     <p className="text-produto font-bold text-ketchup">
                                                         {desfeita}: não preparar
@@ -94,15 +131,21 @@ export default function Cozinha({ pedidos }: { pedidos: PedidoNaCozinha[] }) {
                                         rodape={
                                             <Botao
                                                 className="min-h-14 w-full"
-                                                onClick={() =>
+                                                disabled={enviando === pedido.id}
+                                                onClick={() => {
+                                                    setEnviando(pedido.id);
                                                     router.put(
                                                         `/cozinha/${pedido.id}/pronto`,
                                                         {},
-                                                        { preserveScroll: true },
-                                                    )
-                                                }
+                                                        { preserveScroll: true, onFinish: () => setEnviando(null) },
+                                                    );
+                                                }}
                                             >
-                                                {desfeita ? 'Tirar da fila' : 'Pronto'}
+                                                {enviando === pedido.id
+                                                    ? 'Enviando…'
+                                                    : desfeita
+                                                      ? 'Tirar da fila'
+                                                      : 'Pronto'}
                                             </Botao>
                                         }
                                     >

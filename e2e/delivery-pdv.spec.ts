@@ -60,6 +60,17 @@ test('H69 e C-014: entrega no PDV pede cliente e endereço e cobra a taxa; retir
     await page.goto('/entregas');
     const entregas = page.getByRole('list', { name: 'Entregas' }).getByRole('listitem');
     await expect(entregas).toHaveCount(2);
-    await expect(entregas.filter({ hasText: 'Rua das Flores, 120' })).toContainText('Elisa Rocha');
+    const daElisa = entregas.filter({ hasText: 'Rua das Flores, 120' });
+    await expect(daElisa).toContainText('Elisa Rocha');
     await expect(entregas.filter({ hasText: 'Retirada' })).toHaveCount(1);
+
+    // H108: o endereço abre no mapa e o telefone abre a conversa no WhatsApp.
+    await expect(daElisa.getByRole('link', { name: /^Abrir no mapa: Rua das Flores, 120/ })).toHaveAttribute(
+        'href',
+        /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Rua%20das%20Flores%2C%20120/,
+    );
+    await expect(daElisa.getByRole('link', { name: /^WhatsApp de Elisa Rocha/ })).toHaveAttribute(
+        'href',
+        'https://wa.me/5551987654321',
+    );
 });

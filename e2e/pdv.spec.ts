@@ -366,3 +366,35 @@ test('H104: busca com Enter, quantidade, F9 no cartão, troco ao vivo, Esc e des
     await pedido.getByRole('button', { name: 'Desfazer o cancelamento' }).click();
     await expect(pedido.getByRole('listitem').filter({ hasText: 'Pudim' })).toContainText('R$ 10,00');
 });
+
+test('H109: pedido novo chega destacado na cozinha, com o som ligado, a saída e a espera', async ({
+    page,
+    context,
+}) => {
+    await entrar(page, USUARIOS.gerenteZe);
+    await abrirCaixa(page);
+    const cozinha = await context.newPage();
+    await cozinha.goto('/cozinha');
+    const som = cozinha.getByRole('button', { name: 'Ligar o som de pedido novo' });
+    await som.click();
+    await expect(cozinha.getByRole('button', { name: 'Som de pedido novo ligado' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+    );
+
+    await page.goto('/pdv');
+    await page.getByLabel('Buscar produto').fill('pudim');
+    await page.getByLabel('Buscar produto').press('Enter');
+    await receberEmDinheiro(page);
+    const aviso = page.getByText(/^Pedido [0-9A-F]{4}-\d{4} recebido\.$/);
+    const numero = (await aviso.textContent())!.match(/[0-9A-F]{4}-\d{4}/)![0];
+
+    const fila = cozinha.getByRole('list', { name: 'Fila da cozinha' });
+    const pedido = fila
+        .getByRole('listitem')
+        .filter({ has: cozinha.getByRole('region', { name: `Pedido ${numero}` }) });
+    await expect(pedido).toHaveAttribute('data-novo', 'true', { timeout: 20_000 });
+    await expect(pedido).toContainText('Balcão');
+    await expect(pedido).toContainText('agora');
+    await expect(pedido).not.toHaveAttribute('data-novo', { timeout: 12_000 });
+});
