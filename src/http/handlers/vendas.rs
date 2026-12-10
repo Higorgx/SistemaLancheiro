@@ -30,7 +30,8 @@ pub struct VendaDaLista {
     pub cliente: Option<String>,
 }
 
-/// Busca na lista (H106): número, nome ou telefone do cliente, e o dia (`AAAA-MM-DD`).
+/// Busca na lista (H106): número, nome ou telefone do cliente (do cadastro ou o que veio no pedido do
+/// cardápio), e o dia (`AAAA-MM-DD`).
 #[laravel::query]
 pub struct Busca {
     pub busca: Option<String>,
@@ -124,7 +125,8 @@ async fn pagina(usuario: Authenticated<User>, busca: Busca, escolhida: Option<i6
         let vendas = db::query!(
             tx,
             "SELECT v.id, v.numero, v.total_centavos, v.situacao, u.name AS vendedor, v.criada_no_aparelho_em,
-                    v.revisao, v.canal, c.id AS cliente_id, c.nome AS cliente
+                    v.revisao, v.canal, c.id AS cliente_id,
+                    coalesce(c.nome, v.nome_do_cliente, v.entrega ->> 'nome') AS cliente
              FROM vendas v JOIN users u ON u.id = v.usuario_id
              LEFT JOIN clientes c ON c.id = v.cliente_id
              WHERE (NOT {so_proprias} OR v.usuario_id = {usuario_id})
@@ -132,9 +134,10 @@ async fn pagina(usuario: Authenticated<User>, busca: Busca, escolhida: Option<i6
                     OR (v.criada_no_aparelho_em AT TIME ZONE 'America/Sao_Paulo')::date = {dia}::date)
                AND ({termo}::text IS NULL
                     OR v.numero ILIKE '%' || {termo} || '%'
-                    OR c.nome ILIKE '%' || {termo} || '%'
+                    OR coalesce(c.nome, v.nome_do_cliente, v.entrega ->> 'nome') ILIKE '%' || {termo} || '%'
                     OR ({digitos}::text IS NOT NULL
-                        AND array_to_string(c.telefone || c.telefones_extras, ' ') LIKE '%' || {digitos} || '%'))
+                        AND concat_ws(' ', array_to_string(c.telefone || c.telefones_extras, ' '),
+                                      v.celular_do_cliente, v.entrega ->> 'telefone') LIKE '%' || {digitos} || '%'))
              ORDER BY v.criada_no_aparelho_em DESC, v.id DESC LIMIT {limite}"
         )
         .select_as::<VendaDaLista>()
@@ -145,7 +148,8 @@ async fn pagina(usuario: Authenticated<User>, busca: Busca, escolhida: Option<i6
         let venda = db::query!(
             tx,
             "SELECT v.id, v.numero, v.total_centavos, v.situacao, u.name AS vendedor, v.criada_no_aparelho_em,
-                    v.revisao, v.canal, c.id AS cliente_id, c.nome AS cliente
+                    v.revisao, v.canal, c.id AS cliente_id,
+                    coalesce(c.nome, v.nome_do_cliente, v.entrega ->> 'nome') AS cliente
              FROM vendas v JOIN users u ON u.id = v.usuario_id
              LEFT JOIN clientes c ON c.id = v.cliente_id
              WHERE v.id = {id} AND (NOT {so_proprias} OR v.usuario_id = {usuario_id})"

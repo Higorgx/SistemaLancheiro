@@ -1004,6 +1004,21 @@ async fn retirada_vai_para_o_painel_de_senhas_com_o_nome(app: Application) -> la
         .assert_inertia()
         .equals("entregas", json!([]));
 
+    // A lista de vendas acha o pedido pelo nome e pelo celular que vieram nele, sem cadastro.
+    let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
+    app.get("/vendas?busca=Marina")
+        .with_cookies_from(&gerente)
+        .await
+        .assert_inertia()
+        .has_count("vendas", 1)
+        .equals("vendas.0.cliente", "Marina Souza");
+    app.get("/vendas?busca=98888-7777")
+        .with_cookies_from(&gerente)
+        .await
+        .assert_inertia()
+        .has_count("vendas", 1)
+        .equals("vendas.0.cliente", "Bruno Teixeira");
+
     let mut entrega_no_balcao = pedido(versao, produto, preco, &[ponto]);
     entrega_no_balcao["tipo_de_entrega"] = json!("entrega");
     entrega_no_balcao["no_local"] = json!(true);
