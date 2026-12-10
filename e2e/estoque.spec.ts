@@ -85,6 +85,7 @@ test('H54: a dona confirma a entrada de uma compra e o custo médio muda', async
     await expect(page.getByText('Cadastre um fornecedor.')).toBeVisible();
 
     await page.goto('/fornecedores');
+    await expect(page.getByText('Nenhum fornecedor ainda.')).toBeVisible();
     const fornecedor = page.getByRole('region', { name: 'Novo fornecedor' });
     await fornecedor.getByLabel('Nome').fill('Açougue do Bairro');
     await fornecedor.getByLabel('Contato').fill('Seu Antônio');
@@ -328,4 +329,44 @@ test('H58: mínimo avisa na retaguarda e a loja escolhe bloquear ou avisar a ven
     await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('0 vendas a sincronizar');
     await page.goto('/insumos');
     await expect(page.getByRole('region', { name: 'Insumos da loja' })).toContainText('Saldo-2 un');
+});
+
+test('H114: o aviso de estoque baixo leva à compra com o que falta já na lista', async ({ page }) => {
+    await lojaPropria(page);
+    await page.goto('/fornecedores');
+    await expect(page.getByText('Nenhum fornecedor ainda.')).toBeVisible();
+    const fornecedor = page.getByRole('region', { name: 'Novo fornecedor' });
+    await fornecedor.getByLabel('Nome').fill('Distribuidora Sul');
+    await fornecedor.getByLabel('Contato').fill('(51) 3333-4444');
+    await fornecedor.getByRole('button', { name: 'Cadastrar fornecedor' }).click();
+    await expect(page.getByText('Fornecedor cadastrado.', { exact: true })).toBeVisible();
+    await page.goto('/insumos');
+    const novo = page.getByRole('region', { name: 'Novo insumo' });
+    await novo.getByLabel('Nome').fill('Lata');
+    await novo.getByLabel('Unidade').selectOption('un');
+    await novo.getByLabel('Estoque mínimo').fill('5');
+    await novo.getByRole('button', { name: 'Cadastrar insumo' }).click();
+    await expect(
+        page
+            .getByRole('status')
+            .filter({ hasText: 'Abaixo do mínimo' })
+            .getByRole('link', { name: 'Comprar o que falta' }),
+    ).toHaveAttribute('href', '/compras?repor=1');
+
+    // CA1: do Painel para a compra, com o insumo abaixo do mínimo na lista.
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Comprar o que falta' }).click();
+    await expect(page).toHaveURL(/\/compras\?repor=1$/);
+    const compra = page.getByRole('form', { name: 'Nova compra' });
+    await expect(compra.getByLabel('Insumo 1').locator('option:checked')).toHaveText('Lata');
+    // CA2: sugere o que falta para o mínimo; o usuário muda antes de salvar.
+    await expect(compra.getByLabel('Quantidade do item 1 (un)')).toHaveValue('5');
+    await compra.getByLabel('Quantidade do item 1 (un)').fill('6');
+    await compra.getByLabel('Custo por un do item 1 (R$)').fill('3,00');
+    await compra.getByRole('button', { name: 'Confirmar entrada' }).click();
+    await expect(page.getByText('Entrada confirmada: saldo e custo médio atualizados.', { exact: true })).toBeVisible();
+
+    await page.goto('/insumos');
+    await expect(page.getByRole('status').filter({ hasText: 'Abaixo do mínimo' })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Insumos da loja' })).toContainText('Saldo6 un');
 });

@@ -47,6 +47,10 @@ pub struct InsumoDaCompra {
     pub id: i64,
     pub nome: String,
     pub unidade: String,
+    /// O que falta para chegar ao mínimo, em milésimos; zero se não está abaixo (H114 CA2).
+    pub falta_milesimos: i64,
+    /// Custo médio atual, arredondado: a sugestão de custo da compra preenchida.
+    pub custo_centavos: i64,
 }
 
 #[laravel::input]
@@ -95,9 +99,15 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         let fornecedores = db::query!(tx, "SELECT id, nome FROM fornecedores ORDER BY lower(nome), id")
             .select_as::<Opcao>()
             .await?;
-        let insumos = db::query!(tx, "SELECT id, nome, unidade FROM insumos ORDER BY lower(nome), id")
-            .select_as::<InsumoDaCompra>()
-            .await?;
+        let insumos = db::query!(
+            tx,
+            "SELECT id, nome, unidade,
+                    (greatest(minimo - saldo, 0) * 1000)::int8 AS falta_milesimos,
+                    round(custo_medio_centavos)::int8 AS custo_centavos
+             FROM insumos ORDER BY lower(nome), id"
+        )
+        .select_as::<InsumoDaCompra>()
+        .await?;
         Ok((compras, fornecedores, insumos))
     })
     .await?;

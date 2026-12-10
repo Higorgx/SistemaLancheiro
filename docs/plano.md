@@ -49,7 +49,7 @@ Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de
 | F14 | Financeiro e relatórios | H84–H90 | Contas, fluxo e relatórios por perfil | Feita (tag fase-14, relatório em docs/relatorios/fase-14.md) |
 | F15 | Administração SaaS e assinatura | H91–H94 | Planos, teste grátis, suspensão e suporte | Adiada (Q-05) |
 | F16 | Polimento e ligações entre telas (pedido do usuário, 2026-12-09) | H104–H111 | PDV mais rápido, conversas do WhatsApp com cadastro rápido, busca, cozinha com som e atraso | Feita |
-| F17 | Números que ajudam a decidir e operação do dia (pedido do usuário, 2026-12-09) | H112–H114 | Painel comparado, acerto do entregador, compra preenchida pelo estoque baixo | Em andamento |
+| F17 | Números que ajudam a decidir e operação do dia (pedido do usuário, 2026-12-09) | H112–H114 | Painel comparado, acerto do entregador, compra preenchida pelo estoque baixo | Feita |
 
 Ordem de execução combinada com o usuário: F0 a F11, depois F14. F12, F13 e F15 ficam planejadas e adiadas; a interface dos adaptadores e os provedores falsos entram na H13.
 
@@ -1293,7 +1293,8 @@ Origem: relatório, Parte 1, item 7.
 Critérios de aceite:
   CA1. O aviso de estoque baixo do Painel e a lista de insumos levam à Compra com os insumos abaixo do mínimo já na lista.
   CA2. A quantidade sugerida é o que falta para chegar ao mínimo; o usuário muda antes de salvar.
-Estado: pendente.
+Testes automáticos: integração (`estoque_minimo.rs`, o que falta por insumo) e navegador (`e2e/estoque.spec.ts`, H114: do Painel à compra preenchida, quantidade mudada e saldo acima do mínimo).
+Estado: feita. O custo sugerido é o custo médio atual; o fornecedor é o primeiro da lista.
 
 ## Trilhas transversais
 - Integrações externas: adaptadores com provedor falso (H13, H74); provedores reais dependem de PU-002, PU-003, PU-004.

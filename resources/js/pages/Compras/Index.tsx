@@ -1,9 +1,9 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import { Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Vazio } from '@/components/ui';
-import { data, hora, quantidade, reais } from '@/formatos';
+import { data, hora, quantidade, quantidadeNoCampo, reais } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 import { centavos } from '@/pages/Produtos/Index';
 
@@ -30,6 +30,8 @@ interface Opcao {
 
 interface Insumo extends Opcao {
     unidade: string;
+    falta_milesimos: number;
+    custo_centavos: number;
 }
 
 const CLASSE_SELECT =
@@ -43,7 +45,22 @@ function milesimos(texto: string): number {
 
 function NovaCompra({ fornecedores, insumos }: { fornecedores: Opcao[]; insumos: Insumo[] }) {
     const linhaNova = () => ({ insumo_id: insumos[0]?.id ?? 0, quantidade: '', custo: '' });
-    const formulario = useForm({ fornecedor_id: fornecedores[0]?.id ?? 0, itens: [linhaNova()] });
+    // Vindo do aviso de estoque baixo (?repor=1): os insumos abaixo do mínimo já na lista, com o que
+    // falta e o custo médio de sugestão (H114).
+    const repor = new URL(usePage().url, window.location.origin).searchParams.has('repor');
+    const baixos = repor ? insumos.filter((insumo) => insumo.falta_milesimos > 0) : [];
+    const formulario = useForm({
+        fornecedor_id: fornecedores[0]?.id ?? 0,
+        itens:
+            baixos.length > 0
+                ? baixos.map((insumo) => ({
+                      insumo_id: insumo.id,
+                      quantidade: quantidadeNoCampo(insumo.falta_milesimos),
+                      custo:
+                          insumo.custo_centavos > 0 ? (insumo.custo_centavos / 100).toFixed(2).replace('.', ',') : '',
+                  }))
+                : [linhaNova()],
+    });
     const erros = formulario.errors as Record<string, string>;
     const lista = formulario.data.itens;
     const unidade = (id: number) => insumos.find((insumo) => insumo.id === id)?.unidade ?? '';

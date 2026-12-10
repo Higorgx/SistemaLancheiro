@@ -43,6 +43,7 @@ async fn insumos(loja: i64) -> laravel::Result<Vec<i64>> {
 }
 
 // CA1: saldo abaixo do mínimo aparece na tela Insumos e no Painel de quem vê o estoque.
+// H114: a compra traz o que falta de cada insumo.
 #[laravel::test]
 async fn saldo_abaixo_do_minimo_gera_alerta_na_retaguarda(app: Application) -> laravel::Result<()> {
     app.seed(app::seeders::database).await;
@@ -66,6 +67,20 @@ async fn saldo_abaixo_do_minimo_gera_alerta_na_retaguarda(app: Application) -> l
         .load_deferred_props()
         .await
         .equals("situacao.estoque_baixo", 2);
+
+    // H114 CA2: a compra sugere o que falta para chegar ao mínimo; quem está acima não pede nada.
+    let compras = app.get("/compras").with_cookies_from(&gerente).await.assert_inertia();
+    let falta = |nome: &str| {
+        compras
+            .prop("insumos")
+            .and_then(Value::as_array)
+            .and_then(|lista| lista.iter().find(|insumo| insumo["nome"] == nome))
+            .and_then(|insumo| insumo["falta_milesimos"].as_i64())
+    };
+    assert_eq!(
+        (falta("Pão"), falta("Carne"), falta("Lata")),
+        (Some(5000), Some(0), Some(1000))
+    );
 
     // O saldo que chega ao mínimo tira o alerta.
     em_loja(ze, async |tx| {

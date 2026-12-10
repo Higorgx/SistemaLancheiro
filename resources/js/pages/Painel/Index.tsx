@@ -167,6 +167,7 @@ function PrimeirosPassos({
 
 function Avisos({ situacao }: { situacao: Situacao }) {
     const pendentes = usePendentes();
+    const compra = usePodeAbrir('/compras');
     const avisos: ReactNode[] = [];
     if (situacao.falhas_de_impressao > 0) {
         avisos.push(
@@ -191,10 +192,18 @@ function Avisos({ situacao }: { situacao: Situacao }) {
                         : `${situacao.estoque_baixo} insumos abaixo do mínimo.`}
                 </p>
                 <p>
-                    <Link href="/insumos" className="font-semibold underline">
-                        Ver os insumos
-                    </Link>{' '}
-                    e registrar a compra.
+                    {compra ? (
+                        <Link href="/compras?repor=1" className="font-semibold underline">
+                            Comprar o que falta
+                        </Link>
+                    ) : (
+                        <>
+                            <Link href="/insumos" className="font-semibold underline">
+                                Ver os insumos
+                            </Link>{' '}
+                            e avisar quem compra.
+                        </>
+                    )}
                 </p>
             </Aviso>,
         );
