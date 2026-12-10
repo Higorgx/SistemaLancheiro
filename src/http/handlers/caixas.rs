@@ -11,6 +11,7 @@ use laravel::validation::{ValidatesRequest, invalid};
 use serde::Serialize;
 
 use crate::acesso::{autorizar, exigir, loja_ativa, perfil_na_loja};
+use crate::http::handlers::pdv;
 use crate::models::User;
 use crate::permissoes::Permissao;
 use crate::tenant::em_loja;
@@ -58,6 +59,9 @@ pub struct Abertura {
         min_value(0).message("O valor inicial não pode ser negativo.")
     )]
     valor_inicial_centavos: i64,
+    /// Aberto do PDV (H115): volta para ele, com o pedido montado na tela.
+    #[serde(default)]
+    do_pdv: bool,
 }
 
 impl ValidatesRequest for Abertura {
@@ -135,6 +139,9 @@ pub async fn store(usuario: Authenticated<User>, Valid(abertura): Valid<Abertura
     };
 
     inertia::flash("aviso", "Caixa aberto.")?;
+    if abertura.do_pdv {
+        return Ok(redirect!(pdv::index));
+    }
     Ok(redirect!(index))
 }
 

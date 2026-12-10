@@ -59,7 +59,9 @@ test('H37: sangria sem internet fica no aparelho e sobe quando a conexão volta;
     await expect(formulario.getByText('Informe o motivo.')).toBeVisible();
 });
 
-test('H38: recebe pelo teclado em cartão e dinheiro, mostra o troco; sem caixa aberto não recebe', async ({ page }) => {
+test('H38 e H115: recebe pelo teclado em cartão e dinheiro, mostra o troco; sem caixa aberto não recebe e abre ali mesmo', async ({
+    page,
+}) => {
     await entrar(page, USUARIOS.gerenteZe);
     await page.goto('/pdv');
     const produtos = page.getByRole('list', { name: 'Produtos' });
@@ -67,12 +69,16 @@ test('H38: recebe pelo teclado em cartão e dinheiro, mostra o troco; sem caixa 
 
     // Sem caixa aberto neste aparelho, o pedido não é recebido.
     await produtos.getByRole('button', { name: /^Refrigerante lata/ }).click();
-    await expect(pedido.getByRole('alert')).toHaveText('Abra o caixa deste aparelho para receber. Abrir caixa');
+    await expect(pedido.getByRole('alert')).toHaveText('Abra o caixa deste aparelho para receber.');
     await expect(page.getByRole('button', { name: /^F9 Receber/ })).toBeDisabled();
 
-    await abrirCaixa(page);
-    await page.goto('/pdv');
-    await produtos.getByRole('button', { name: /^Refrigerante lata/ }).click();
+    // H115: o caixa abre ali mesmo e o pedido montado continua.
+    const abrirAqui = page.getByRole('form', { name: 'Abrir o caixa' });
+    await abrirAqui.getByLabel('Valor inicial (R$)').fill('0');
+    await abrirAqui.getByRole('button', { name: 'Abrir caixa' }).click();
+    await expect(abrirAqui).toHaveCount(0);
+    await expect(page).toHaveURL(/\/pdv$/);
+    await expect(pedido.getByRole('listitem').filter({ hasText: 'Refrigerante lata' })).toBeVisible();
     await produtos.getByRole('button', { name: /^Pudim/ }).click();
     await expect(page.getByRole('button', { name: 'F9 Receber R$ 17,00' })).toBeEnabled();
 

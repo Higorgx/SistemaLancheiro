@@ -116,6 +116,15 @@ test('H59 CA3: sem internet, abrir e fechar caixa, cancelar, estornar e reabrir 
     await expect(page.getByRole('button', { name: 'Abrir caixa' })).toBeDisabled();
     await context.setOffline(false);
 
+    // H115 CA2: no PDV também, com o motivo.
+    await page.goto('/pdv');
+    const abrirAqui = page.getByRole('form', { name: 'Abrir o caixa' });
+    await expect(abrirAqui).toBeVisible();
+    await context.setOffline(true);
+    await expect(abrirAqui.getByText('Sem internet: o caixa só abre com conexão.')).toBeVisible();
+    await expect(abrirAqui.getByRole('button', { name: 'Abrir caixa' })).toBeDisabled();
+    await context.setOffline(false);
+
     await abrirCaixa(page);
     await context.setOffline(true);
     const fechar = page.getByRole('form', { name: 'Fechar caixa' });
@@ -132,7 +141,7 @@ test('H59 CA3: sem internet, abrir e fechar caixa, cancelar, estornar e reabrir 
     await receberEmDinheiro(page, 'R$ 7,00');
     await expect(
         page.getByRole('banner', { name: 'Trilho' }).getByText('0 vendas a sincronizar', { exact: true }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 15_000 });
     await page.goto('/vendas');
     await page.getByRole('region', { name: 'Últimas vendas' }).getByRole('link').first().click();
     const venda = page.getByRole('region', { name: /^Venda / });

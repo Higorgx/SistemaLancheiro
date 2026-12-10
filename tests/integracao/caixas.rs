@@ -144,6 +144,14 @@ async fn caixa_aberto_no_aparelho_recusa_segunda_abertura(app: Application) -> l
     assert_eq!(caixas(centro).await?.len(), 1);
     assert_eq!(caixas(ze).await?.len(), 2);
 
+    // H115: aberto do PDV, volta para o PDV.
+    app.post("/caixas")
+        .with_cookies_from(&vendedor)
+        .json(&json!({ "aparelho": "E5F6", "valor_inicial_centavos": 0, "do_pdv": true }))
+        .await
+        .assert_redirect_to("/pdv");
+    assert_eq!(caixas(ze).await?.len(), 3);
+
     Ok(())
 }
 

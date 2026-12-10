@@ -1,5 +1,6 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { MessageSquare, Minus, Plus, Search, X } from 'lucide-react';
+import type { FormEvent } from 'react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { semAcento, useCatalogo, type Catalogo, type Produto } from '@/catalogo';
@@ -16,6 +17,7 @@ import {
 } from '@/components/painel-de-pagamento';
 import { FalhasDeImpressao, type DocumentoComFalha } from '@/components/falhas-de-impressao';
 import { avisar } from '@/components/retorno';
+import { useOnline } from '@/conexao';
 import { Botao, Carregando, Comanda, NumeroAnimado, Selo, Vazio } from '@/components/ui';
 import { comandaDaCozinha, imprimirNoAgente, servidorResponde } from '@/impressao-local';
 import { prefixoDoAparelho, proximaSequencia, registrarEvento, tokenCsrf, useLimiteSemInternet } from '@/fila';
@@ -235,6 +237,52 @@ interface Props {
     /** Loja com WhatsApp ligado: o operador marca o pedido que veio da conversa (H74 CA2). */
     whatsapp: boolean;
     entrega: RegraDaEntrega;
+}
+
+/**
+ * Caixa fechado: abre ali mesmo, com o valor inicial, e volta ao PDV com o pedido montado (H115).
+ * Abrir o caixa pede internet; sem ela, o botão diz por quê.
+ */
+function AbrirCaixaAqui({ aparelho, temItens }: { aparelho: string; temItens: boolean }) {
+    const online = useOnline();
+    const formulario = useForm({ valor: '' });
+    const erros = formulario.errors as Record<string, string>;
+    const abrir = (evento: FormEvent) => {
+        evento.preventDefault();
+        formulario.transform((dados) => ({ aparelho, valor_inicial_centavos: centavos(dados.valor), do_pdv: true }));
+        formulario.post('/caixas', { preserveScroll: true, preserveState: true });
+    };
+    return (
+        <form onSubmit={abrir} aria-label="Abrir o caixa" className="flex flex-col gap-2 rounded-ui bg-balcao p-3">
+            <p role={temItens ? 'alert' : 'status'} className="font-semibold text-ketchup">
+                Abra o caixa deste aparelho para receber.
+            </p>
+            <div className="flex flex-wrap items-end gap-2">
+                <label className="flex flex-col gap-1">
+                    <span className="text-apoio font-semibold">Valor inicial (R$)</span>
+                    <input
+                        value={formulario.data.valor}
+                        onChange={(evento) => formulario.setData('valor', evento.target.value)}
+                        inputMode="decimal"
+                        autoComplete="off"
+                        placeholder="0,00"
+                        required
+                        aria-invalid={erros.valor_inicial_centavos ? true : undefined}
+                        className="min-h-11 w-32 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3"
+                    />
+                </label>
+                <Botao type="submit" disabled={!online || formulario.processing} className="min-h-11">
+                    {formulario.processing ? 'Abrindo…' : 'Abrir caixa'}
+                </Botao>
+            </div>
+            {!online && <p className="text-apoio">Sem internet: o caixa só abre com conexão.</p>}
+            {(erros.valor_inicial_centavos ?? erros.aparelho) && (
+                <p role="alert" className="text-apoio text-ketchup">
+                    {erros.valor_inicial_centavos ?? erros.aparelho}
+                </p>
+            )}
+        </form>
+    );
 }
 
 export default function PDV({
@@ -935,14 +983,7 @@ export default function PDV({
                             Tire os itens indisponíveis para receber.
                         </p>
                     )}
-                    {!caixaAberto && (
-                        <p role={itens.length > 0 ? 'alert' : 'status'} className="font-semibold text-ketchup">
-                            Abra o caixa deste aparelho para receber.{' '}
-                            <Link href="/caixa" className="underline">
-                                Abrir caixa
-                            </Link>
-                        </p>
-                    )}
+                    {!caixaAberto && <AbrirCaixaAqui aparelho={aparelho} temItens={itens.length > 0} />}
                 </Comanda>
             </div>
             <footer className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-linha bg-papel px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6">

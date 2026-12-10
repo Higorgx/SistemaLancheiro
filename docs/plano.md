@@ -50,6 +50,7 @@ Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de
 | F15 | Administração SaaS e assinatura | H91–H94 | Planos, teste grátis, suspensão e suporte | Adiada (Q-05) |
 | F16 | Polimento e ligações entre telas (pedido do usuário, 2026-12-09) | H104–H111 | PDV mais rápido, conversas do WhatsApp com cadastro rápido, busca, cozinha com som e atraso | Feita |
 | F17 | Números que ajudam a decidir e operação do dia (pedido do usuário, 2026-12-09) | H112–H114 | Painel comparado, acerto do entregador, compra preenchida pelo estoque baixo | Feita |
+| F18 | Sem sair da tela: PDV, compras e WhatsApp (pedido do usuário, 2026-12-09) | H115–H119 | Caixa e cliente abertos no PDV, compra a prazo, fornecedor com histórico, pedido do WhatsApp no PDV | Em andamento |
 
 Ordem de execução combinada com o usuário: F0 a F11, depois F14. F12, F13 e F15 ficam planejadas e adiadas; a interface dos adaptadores e os provedores falsos entram na H13.
 
@@ -1295,6 +1296,45 @@ Critérios de aceite:
   CA2. A quantidade sugerida é o que falta para chegar ao mínimo; o usuário muda antes de salvar.
 Testes automáticos: integração (`estoque_minimo.rs`, o que falta por insumo) e navegador (`e2e/estoque.spec.ts`, H114: do Painel à compra preenchida, quantidade mudada e saldo acima do mínimo).
 Estado: feita. O custo sugerido é o custo médio atual; o fornecedor é o primeiro da lista.
+
+## Fase F18 — Sem sair da tela: PDV, compras e WhatsApp (pedido do usuário, 2026-12-09)
+Origem: docs/relatorios/ideias-e-polimento.md, Parte 1 (itens 4, 8, 9 e 11) e Parte 2 (item 2).
+
+#### H115 Abrir o caixa sem sair do PDV
+Origem: relatório, Parte 2, item 2.
+Critérios de aceite:
+  CA1. Com o caixa fechado, o PDV mostra o valor inicial e "Abrir caixa" ali mesmo; o pedido montado continua na tela.
+  CA2. Sem internet, abrir fica desativado com o motivo.
+Testes automáticos: integração (`caixas.rs`, aberto do PDV volta ao PDV) e navegador (`e2e/caixa.spec.ts`, H38 e H115: abre no PDV com o pedido montado; `operacao-sem-internet.spec.ts`, H59 CA3: desativado sem internet).
+Estado: feita.
+
+#### H116 Cliente novo sem sair do PDV
+Origem: relatório, Parte 1, item 4.
+Critérios de aceite:
+  CA1. No PDV, "Novo cliente" abre um painel com nome, telefone e endereço; ao salvar, o cliente fica escolhido no pedido.
+  CA2. O pedido montado continua; sem internet, o painel fica desativado com o motivo.
+Estado: pendente.
+
+#### H117 Compra a prazo gera a conta a pagar
+Origem: relatório, Parte 1, item 9.
+Critérios de aceite:
+  CA1. A compra escolhe "pago agora" ou "a prazo" com vencimento; a prazo cria a conta a pagar do fornecedor na mesma transação.
+  CA2. A compra mostra a conta, e a conta mostra a compra.
+Estado: pendente.
+
+#### H118 Fornecedor com histórico de compras e custo por insumo
+Origem: relatório, Parte 1, item 11.
+Critérios de aceite:
+  CA1. A página do fornecedor lista as compras dele, da mais nova para a mais antiga.
+  CA2. Mostra o último custo pago por insumo e a variação contra a compra anterior.
+Estado: pendente.
+
+#### H119 Pedido do WhatsApp lançado no PDV
+Origem: relatório, Parte 1, item 8.
+Critérios de aceite:
+  CA1. "Lançar no PDV" no pedido pendente abre o PDV com os itens casados pelo nome no catálogo, para conferir item a item; o que não casar aparece para escolher.
+  CA2. A venda marca o pendente como lançado, uma vez só, mesmo com dois aparelhos.
+Estado: pendente.
 
 ## Trilhas transversais
 - Integrações externas: adaptadores com provedor falso (H13, H74); provedores reais dependem de PU-002, PU-003, PU-004.
