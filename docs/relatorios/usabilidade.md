@@ -68,3 +68,43 @@ O axe não achou nenhuma violação de WCAG 2.2 AA, nem de contraste, nos dois t
 - **Controle (3) e prevenção de erro (5):** as ações destrutivas pedem confirmação com o foco no botão seguro. Exceção: "Cancelar pedido" fica perto do pagamento (tabela acima).
 - **Reconhecimento (6):** os primeiros passos no Painel guiam a loja nova. O menu marca a tela atual.
 - **Minimalismo (8):** as telas têm uma coluna de leitura e um botão principal por tela, depois das correções.
+
+## Revisão de sentido (o que não faz sentido para o dono)
+
+Leitura das capturas e do código, tela a tela, depois do teste automático. A nota vai de 1 a 4, como na tabela de gravidade.
+
+### Nota 3
+
+- **Cozinha e Entregas não conversam.** O "Pronto" da cozinha grava `pronta_em`, e Entregas tem o próprio "Começar preparo / Em preparo". O pedido pronto continua "Recebido" em Entregas.
+- **Compra "Pago agora" não sai do Fluxo de caixa.** Só a compra a prazo vira conta. A paga na hora não vira saída, e o saldo aparece maior do que o dinheiro que sobrou.
+- **O selo "Aberta" da barra não diz o quê.** Na tela Caixa, aparece "Aberta" ao lado de um caixa fechado. No Cardápio digital, aparece "Aberto agora" com o cardápio fora do ar.
+- **Convidar pessoa começa com o perfil "Proprietário".** Um convite sem atenção dá acesso total.
+- **Impressoras fala de técnico.** A tela cita "agente", "/dev/usb/lp0", "COM3" e "LANCHEIRO_SEGREDO_LOCAL". O pareamento, que é o primeiro passo, vem depois do formulário.
+
+### Nota 2
+
+- **PDV:** as formas de pagamento aparecem duas vezes: nas abas do pagamento e no rodapé. A faixa "Teste grátis" e "Escolher plano" aparece dentro do PDV. No celular, a barra da operação ocupa três linhas.
+- **WhatsApp:** o texto de "API oficial" diz "cria o pedido sozinha", mas desde a D-127 a API responde com o link. "Pedidos pendentes" já não recebe nada. A conexão por QR Code aparece mesmo com o modo "Desligado".
+- **Dois interruptores para a mesma coisa:** o módulo Entrega está ligado e a tela Entrega diz "Não faço entrega". O módulo Cardápio digital está ligado e o cardápio está fora do ar.
+- **Módulos sem explicação:** "Pedido por link" se chama "Link de pagamento" no painel da plataforma.
+- **Perfis:** com o módulo desligado, o formulário inteiro aparece ativo e só o botão fica travado. Não dá para ver o que cada perfil padrão pode fazer.
+- **Entrega:** marcar "Por bairro" ou "Por distância" só mostra a tabela depois de salvar. Há duas tabelas de faixa de distância, uma para a taxa e outra para o tempo. O texto chama de "medido" o tempo que o dono digitou.
+- **Configurações:** a página tem seis formulários com seis botões. "Modelo da loja", no fim, desfaz os módulos do topo. O placeholder "(11) 98765-4321" parece telefone já cadastrado (também em Clientes).
+- **"Marcar retirado"** existe no Caixa e em Entregas.
+- **Entregas:** a lista vem do mais novo ao mais antigo, e cada cartão tem um botão mostarda.
+- **Menu:** "Entrega" e "Entregas" diferem por uma letra. "Painel" e "Painel de senha" também se confundem.
+- **Fluxo de caixa:** despesa lançada não pode ser corrigida nem excluída.
+- **Inventário:** "Começar inventário" funciona com zero insumos e cria um inventário vazio, sem saída.
+- **Insumos:** o cadastro não pede a quantidade que existe hoje.
+- **Categorias:** só na confirmação o dono descobre que a categoria com produtos não pode ser excluída.
+- **Compras:** os pré-requisitos (fornecedor, depois insumo) aparecem um de cada vez. Não existe compra avulsa.
+- **Impressões:** documento "Na fila" não tem ação nem motivo.
+- **Cardápio digital:** o QR Code não tem "Imprimir" nem "Baixar", e o link mostra o identificador inteiro.
+- **Documentos impressos:** a tela diz "Chega na Fase 13", jargão do projeto.
+- **Relatório de vendas:** a opção "O Gerente também vê CMV e margem" fica no meio do relatório.
+
+### Nota 1
+
+- **Produto:** a trilha termina com "/" sobrando ("Produtos / X-Salada /").
+- **Cozinha:** a tela vazia diz que só chegam pedidos do PDV, mas chegam também os do cardápio e das mesas.
+- **Mesas:** a tela vazia não explica como o garçom entra.
