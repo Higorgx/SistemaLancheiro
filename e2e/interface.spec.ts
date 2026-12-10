@@ -104,7 +104,7 @@ test.describe('base visual', () => {
 
         await expect(page.locator('#menu-lateral')).toHaveCount(0);
         await expect(page.getByRole('navigation', { name: 'Menu principal' })).toHaveCount(0);
-        await expect(page.getByLabel('Buscar produto ou código')).toBeFocused();
+        await expect(page.getByLabel('Buscar produto')).toBeFocused();
 
         const abrir = page.getByRole('banner', { name: 'Trilho' }).getByRole('button', { name: 'Menu' });
         await abrir.click();
@@ -152,7 +152,7 @@ test.describe('base visual', () => {
         await entrar(page, USUARIOS.vendedorZe);
         await page.goto('/pdv');
 
-        await expect(page.getByLabel('Buscar produto ou código')).toBeVisible();
+        await expect(page.getByLabel('Buscar produto')).toBeVisible();
         const pedido = page.getByRole('region', { name: 'Pedido em aberto' });
         await expect(pedido).toHaveClass(/comanda/);
         await expect(pedido.getByText('Nenhum item no pedido.')).toBeVisible();

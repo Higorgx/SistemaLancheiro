@@ -20,12 +20,12 @@ test('H31: busca e categorias filtram o catálogo guardado no aparelho; produto 
     await context.setOffline(true);
 
     // CA1: a busca por nome procura em todas as categorias, sem acento e sem maiúscula.
-    await page.getByLabel('Buscar produto ou código').fill('pudim');
+    await page.getByLabel('Buscar produto').fill('pudim');
     await expect(produtos.getByRole('button')).toHaveCount(1);
     await expect(produtos.getByRole('button', { name: /^Pudim/ })).toBeVisible();
-    await page.getByLabel('Buscar produto ou código').fill('xyz');
+    await page.getByLabel('Buscar produto').fill('xyz');
     await expect(page.getByText('Nenhum produto encontrado.')).toBeVisible();
-    await page.getByLabel('Buscar produto ou código').fill('');
+    await page.getByLabel('Buscar produto').fill('');
 
     // CA1: a categoria filtra a grade.
     const categorias = page.getByRole('group', { name: 'Categorias' });
@@ -316,4 +316,53 @@ test('H35 CA2: venda simples em menos de 10 s e venda típica em menos de 20 s',
 
     test.info().annotations.push({ type: 'tempo', description: `simples ${simples} ms, típica ${tipica} ms` });
     console.log(`H35 CA2: venda simples ${simples} ms, venda típica ${tipica} ms`);
+});
+
+test('H104: busca com Enter, quantidade, F9 no cartão, troco ao vivo, Esc e desfazer o cancelamento', async ({
+    page,
+}) => {
+    await entrar(page, USUARIOS.gerenteZe);
+    await abrirCaixa(page);
+    await page.goto('/pdv');
+    const busca = page.getByLabel('Buscar produto');
+    const pedido = page.getByRole('region', { name: 'Pedido em aberto' });
+    const refri = pedido.getByRole('listitem').filter({ hasText: 'Refrigerante lata' });
+
+    // CA1: Enter na busca coloca o primeiro produto e limpa a busca.
+    await busca.fill('refri');
+    await busca.press('Enter');
+    await expect(refri).toContainText('R$ 7,00');
+    await expect(busca).toHaveValue('');
+
+    // CA2: quantidade pelos botões de mais e menos, sem tirar a linha.
+    await pedido.getByRole('button', { name: 'Uma unidade a mais de Refrigerante lata' }).click();
+    await expect(refri).toContainText('R$ 14,00');
+    await expect(pedido.getByRole('button', { name: 'Uma unidade a menos de Refrigerante lata' })).toBeEnabled();
+    await pedido.getByRole('button', { name: 'Uma unidade a menos de Refrigerante lata' }).click();
+    await expect(refri).toContainText('R$ 7,00');
+    await expect(pedido.getByRole('button', { name: 'Uma unidade a menos de Refrigerante lata' })).toBeDisabled();
+
+    // CA3: no cartão, o F9 lança o valor do campo e conclui; o número do pedido fica na comanda.
+    await page.keyboard.press('F3');
+    await expect(page.getByLabel('Valor no cartão (R$)')).toHaveValue('7,00');
+    await page.keyboard.press('F9');
+    await expect(page.getByText(/^Pedido .* recebido\.$/)).toBeVisible();
+    await expect(pedido.getByRole('status').filter({ hasText: /^Pedido [0-9A-F]{4}-\d{4}$/ })).toBeVisible();
+
+    // CA4: o troco aparece enquanto o operador digita; Esc volta aos produtos com o foco na busca.
+    await busca.fill('pudim');
+    await busca.press('Enter');
+    await page.keyboard.press('F2');
+    const recebido = page.getByLabel('Valor recebido em dinheiro (R$)');
+    await recebido.fill('50');
+    await expect(page.getByRole('region', { name: 'Pagamento' })).toContainText('Troco: R$ 40,00');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('region', { name: 'Pagamento' })).toHaveCount(0);
+    await expect(busca).toBeFocused();
+
+    // CA5: cancelar limpa o pedido e pode ser desfeito.
+    await page.getByRole('button', { name: 'Cancelar pedido' }).click();
+    await expect(pedido.getByText('Nenhum item no pedido.')).toBeVisible();
+    await pedido.getByRole('button', { name: 'Desfazer o cancelamento' }).click();
+    await expect(pedido.getByRole('listitem').filter({ hasText: 'Pudim' })).toContainText('R$ 10,00');
 });

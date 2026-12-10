@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { MessageSquare, Search, X } from 'lucide-react';
+import { MessageSquare, Minus, Plus, Search, X } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { semAcento, useCatalogo, type Catalogo, type Produto } from '@/catalogo';
@@ -7,9 +7,9 @@ import { useTelaLarga } from '@/components/navegacao';
 import { gruposDe, itensFixos, PainelDeOpcoes, type Escolha, type ItemMontado } from '@/components/painel-de-opcoes';
 import {
     PainelDePagamento,
-    parteEmDinheiro,
     somaDasPartes,
     trocoDasPartes,
+    type AcoesDoPagamento,
     type DadosPix,
     type Forma,
     type Parte,
@@ -66,42 +66,65 @@ function conferirNoCatalogo(item: ItemDoPedido, catalogo: Catalogo): ItemConferi
     };
 }
 
+const BOTAO_DA_LINHA =
+    'pressiona inline-flex size-11 shrink-0 items-center justify-center rounded-ui text-chapa-suave hover:bg-balcao hover:text-chapa disabled:opacity-40';
+
 function LinhaDoPedido({
     item,
     aoMudarObservacao,
+    aoMudarQuantidade,
     aoTirar,
 }: {
     item: ItemConferido;
     aoMudarObservacao: (observacao: string) => void;
+    aoMudarQuantidade: (quantidade: number) => void;
     aoTirar: () => void;
 }) {
     const [anotando, setAnotando] = useState(false);
     return (
         <li className="flex flex-col gap-1">
-            <div className="flex items-baseline gap-2">
-                <span className="numeros w-6 font-semibold">{item.quantidade}</span>
+            <div className="flex items-center gap-1">
                 <span className="min-w-0 flex-1 font-semibold">{item.nome}</span>
                 {item.indisponivel && <Selo estado="bloqueada">Indisponível</Selo>}
                 <span className="numeros">{reais(item.preco_centavos * item.quantidade)}</span>
+            </div>
+            <div className="flex items-center gap-1">
+                <button
+                    type="button"
+                    aria-label={`Uma unidade a menos de ${item.nome}`}
+                    disabled={item.quantidade <= 1}
+                    onClick={() => aoMudarQuantidade(item.quantidade - 1)}
+                    className={BOTAO_DA_LINHA}
+                >
+                    <Minus aria-hidden className="size-4" />
+                </button>
+                <span className="numeros w-8 text-center font-semibold" aria-label={`Quantidade de ${item.nome}`}>
+                    {item.quantidade}
+                </span>
+                <button
+                    type="button"
+                    aria-label={`Uma unidade a mais de ${item.nome}`}
+                    disabled={item.quantidade >= 99}
+                    onClick={() => aoMudarQuantidade(item.quantidade + 1)}
+                    className={BOTAO_DA_LINHA}
+                >
+                    <Plus aria-hidden className="size-4" />
+                </button>
+                <span className="flex-1" />
                 <button
                     type="button"
                     aria-label={`Observação de ${item.nome}`}
                     aria-expanded={anotando}
                     onClick={() => setAnotando((aberto) => !aberto)}
-                    className="self-center rounded-ui p-1 text-chapa-suave hover:text-chapa"
+                    className={BOTAO_DA_LINHA}
                 >
                     <MessageSquare aria-hidden className="size-4" />
                 </button>
-                <button
-                    type="button"
-                    aria-label={`Tirar ${item.nome}`}
-                    onClick={aoTirar}
-                    className="self-center rounded-ui p-1 text-chapa-suave hover:text-chapa"
-                >
+                <button type="button" aria-label={`Tirar ${item.nome}`} onClick={aoTirar} className={BOTAO_DA_LINHA}>
                     <X aria-hidden className="size-4" />
                 </button>
             </div>
-            <ul className="flex flex-col pl-8 text-chapa-suave">
+            <ul className="flex flex-col pl-2 text-chapa-suave">
                 {item.inclui.length > 0 && <li>Inclui {item.inclui.join(', ')}</li>}
                 {item.escolhas.map((escolha) => (
                     <li key={escolha.opcao_id} className="flex justify-between gap-2">
@@ -127,7 +150,7 @@ function LinhaDoPedido({
                     onKeyDown={(evento) => evento.key === 'Enter' && setAnotando(false)}
                     onBlur={() => setAnotando(false)}
                     placeholder="Ex.: sem cebola"
-                    className="ml-8 min-h-11 rounded-ui border-2 border-chapa-suave bg-papel px-3 focus-visible:border-azulejo"
+                    className="min-h-11 rounded-ui border-2 border-chapa-suave bg-papel px-3 focus-visible:border-azulejo"
                 />
             )}
         </li>
@@ -266,6 +289,15 @@ export default function PDV({
     );
 
     const [montando, setMontando] = useState<Produto | null>(null);
+    const campoDeBusca = useRef<HTMLInputElement>(null);
+    const painel = useRef<AcoesDoPagamento>(null);
+    // Troco da última venda fica à vista até o próximo item: o aviso rápido some em 5 s.
+    const [ultimaVenda, setUltimaVenda] = useState<{ numero: string; troco: number } | null>(null);
+    // Pedido cancelado guardado para desfazer o toque errado.
+    const [desfeito, setDesfeito] = useState<ItemDoPedido[] | null>(null);
+    const voltarABusca = () => {
+        if (larga) campoDeBusca.current?.focus();
+    };
 
     // Pagamento (H38): partes lançadas no painel; o pedido fica pendente até cobrir o total ou ser
     // cancelado (RF-10 CA4). Mudou o pedido, o pagamento recomeça.
@@ -288,6 +320,8 @@ export default function PDV({
             avisar(`${montado.produto.nome} ficou indisponível e não entrou no pedido.`, 'erro');
             return;
         }
+        setUltimaVenda(null);
+        setDesfeito(null);
         setItens((atuais) => {
             // Mesmo produto sem opções nem observação soma na linha que já existe.
             const igual =
@@ -404,12 +438,16 @@ export default function PDV({
         if (forma === 'dinheiro') setRecebido(dinheiro(falta));
     }
 
-    /** F9: lança o dinheiro digitado e conclui quando o pagamento cobre o total. */
+    /**
+     * F9: lança o valor do formulário aberto (dinheiro ou cartão) e conclui quando o pagamento cobre o
+     * total. No Pix, é o "Confirmar recebimento".
+     */
     function receber() {
         if (!podeReceber) return;
         if (pagando === null) return void abrirPagamento('dinheiro');
-        const valor = pagando === 'dinheiro' && falta > 0 ? centavos(recebido) : null;
-        const finais = valor ? [...partes, parteEmDinheiro(valor, falta)] : partes;
+        if (pagando === 'pix') return pagarPix(true);
+        const finais = falta > 0 ? painel.current?.lancar() : partes;
+        if (!finais) return;
         if (somaDasPartes(finais) < aPagar) {
             setPartes(finais);
             setRecebido(dinheiro(aPagar - somaDasPartes(finais)));
@@ -424,8 +462,16 @@ export default function PDV({
         void confirmar([...partes, { forma: 'pix_chave', valor_centavos: falta, confirmado }]);
     }
 
-    const atalhos = useRef({ abrirPagamento, receber });
-    atalhos.current = { abrirPagamento, receber };
+    /** Esc volta um passo: do pagamento ou das opções para os produtos, e o foco volta à busca. */
+    function voltar() {
+        if (pagando === null && montando === null) return;
+        setPagando(null);
+        setMontando(null);
+        voltarABusca();
+    }
+
+    const atalhos = useRef({ abrirPagamento, receber, voltar });
+    atalhos.current = { abrirPagamento, receber, voltar };
     useEffect(() => {
         const teclar = (evento: KeyboardEvent) => {
             const acao = {
@@ -433,6 +479,7 @@ export default function PDV({
                 F3: () => atalhos.current.abrirPagamento('cartao'),
                 F4: () => atalhos.current.abrirPagamento('pix'),
                 F9: () => atalhos.current.receber(),
+                Escape: () => atalhos.current.voltar(),
             }[evento.key];
             if (!acao) return;
             evento.preventDefault();
@@ -512,13 +559,9 @@ export default function PDV({
                       })
                     : null;
             setVenda(crypto.randomUUID());
-            setItens([]);
-            setCliente('');
-            setComoRecebe('balcao');
-            setPeloWhatsapp(false);
-            setEndereco('');
-            setPartes([]);
-            setPagando(null);
+            limpar();
+            setUltimaVenda({ numero, troco });
+            voltarABusca();
             const aConfirmar = pagas.some((parte) => parte.forma === 'pix_chave' && !parte.confirmado);
             avisar(
                 aConfirmar
@@ -540,6 +583,25 @@ export default function PDV({
         }
     }
 
+    /** Pedido novo: sem itens, sem cliente, sem entrega e sem pagamento. */
+    function limpar() {
+        setItens([]);
+        setCliente('');
+        setComoRecebe('balcao');
+        setPeloWhatsapp(false);
+        setEndereco('');
+        setTaxaDigitada('');
+        setPartes([]);
+        setPagando(null);
+        setMontando(null);
+    }
+
+    function cancelarPedido() {
+        setDesfeito(itens);
+        limpar();
+        voltarABusca();
+    }
+
     function tocar(produto: Produto) {
         if (!catalogo || !produto.disponivel) return;
         if (gruposDe(catalogo, produto).length > 0) {
@@ -550,6 +612,14 @@ export default function PDV({
         colocar({ produto, escolhas: [], observacao: '', inclui, preco_centavos: produto.preco_centavos });
     }
 
+    /** Enter na busca coloca o primeiro produto da lista e limpa a busca para o próximo. */
+    function colocarDaBusca() {
+        const primeiro = produtos.find((produto) => produto.disponivel);
+        if (!termo.trim() || !primeiro) return;
+        tocar(primeiro);
+        setTermo('');
+    }
+
     return (
         <>
             <Head title="PDV" />
@@ -558,7 +628,7 @@ export default function PDV({
                     <FalhasDeImpressao falhas={impressoes_com_falha} />
                     <div className="flex flex-col gap-1">
                         <label htmlFor={busca} className="font-semibold">
-                            Buscar produto ou código
+                            Buscar produto
                         </label>
                         <div className="relative">
                             <Search
@@ -566,24 +636,31 @@ export default function PDV({
                                 className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-chapa-suave"
                             />
                             <input
+                                ref={campoDeBusca}
                                 id={busca}
                                 type="search"
                                 name="busca"
                                 autoComplete="off"
                                 spellCheck={false}
-                                // No caixa (tela larga, com teclado) o operador digita o código assim que a
+                                // No caixa (tela larga, com teclado) o operador digita o nome assim que a
                                 // tela abre. No celular, não: o teclado virtual cobriria a tela.
                                 // eslint-disable-next-line jsx-a11y/no-autofocus
                                 autoFocus={larga}
-                                placeholder="Nome ou código…"
+                                placeholder="Nome do produto; Enter coloca o primeiro"
                                 value={termo}
                                 onChange={(evento) => setTermo(evento.target.value)}
+                                onKeyDown={(evento) => {
+                                    if (evento.key !== 'Enter') return;
+                                    evento.preventDefault();
+                                    colocarDaBusca();
+                                }}
                                 className="min-h-14 w-full rounded-ui border-2 border-chapa-suave bg-papel pr-3 pl-11 text-produto text-chapa transition-[border-color] duration-(--duracao-toque) ease-toque placeholder:text-chapa-suave hover:border-chapa focus-visible:border-azulejo"
                             />
                         </div>
                     </div>
                     {pagando !== null ? (
                         <PainelDePagamento
+                            ref={painel}
                             total={aPagar}
                             pix={pix}
                             venda={venda}
@@ -597,23 +674,31 @@ export default function PDV({
                                 setPartes(novas);
                                 setRecebido(dinheiro(aPagar - somaDasPartes(novas)));
                             }}
-                            aoVoltar={() => setPagando(null)}
+                            aoVoltar={voltar}
                         />
                     ) : catalogo !== null && montando !== null ? (
                         <PainelDeOpcoes
                             key={montando.id}
                             catalogo={catalogo}
                             produto={montando}
-                            aoVoltar={() => setMontando(null)}
+                            aoVoltar={voltar}
                             aoAdicionar={(montado) => {
                                 colocar(montado);
                                 setMontando(null);
+                                voltarABusca();
                             }}
                         />
                     ) : catalogo === null ? (
                         <Carregando texto="Carregando o cardápio" />
                     ) : catalogo.produtos.length === 0 ? (
-                        <Vazio titulo="Nenhum produto cadastrado.">
+                        <Vazio
+                            titulo="Nenhum produto cadastrado."
+                            acao={
+                                <Link href="/produtos" className="font-semibold underline">
+                                    Cadastrar produtos
+                                </Link>
+                            }
+                        >
                             Os produtos aparecem aqui em botões grandes, separados por categoria, assim que forem
                             cadastrados.
                         </Vazio>
@@ -664,7 +749,32 @@ export default function PDV({
                     }
                 >
                     {itens.length === 0 ? (
-                        <p className="text-chapa-suave">Nenhum item no pedido.</p>
+                        <div className="flex flex-col gap-2">
+                            {ultimaVenda && (
+                                <p role="status" className="placa text-preco">
+                                    Pedido {ultimaVenda.numero}
+                                    {ultimaVenda.troco > 0 && (
+                                        <>
+                                            {' '}
+                                            · Troco{' '}
+                                            <span className="numeros text-placa">{reais(ultimaVenda.troco)}</span>
+                                        </>
+                                    )}
+                                </p>
+                            )}
+                            <p className="text-chapa-suave">Nenhum item no pedido.</p>
+                            {desfeito && (
+                                <Botao
+                                    className="self-start"
+                                    onClick={() => {
+                                        setItens(desfeito);
+                                        setDesfeito(null);
+                                    }}
+                                >
+                                    Desfazer o cancelamento
+                                </Botao>
+                            )}
+                        </div>
                     ) : (
                         <ul aria-label="Itens do pedido" className="flex flex-col gap-3">
                             {conferidos.map((item) => (
@@ -675,6 +785,13 @@ export default function PDV({
                                         setItens((atuais) =>
                                             atuais.map((outro) =>
                                                 outro.chave === item.chave ? { ...outro, observacao } : outro,
+                                            ),
+                                        )
+                                    }
+                                    aoMudarQuantidade={(quantidade) =>
+                                        setItens((atuais) =>
+                                            atuais.map((outro) =>
+                                                outro.chave === item.chave ? { ...outro, quantidade } : outro,
                                             ),
                                         )
                                     }
@@ -797,8 +914,8 @@ export default function PDV({
                             Tire os itens indisponíveis para receber.
                         </p>
                     )}
-                    {!caixaAberto && itens.length > 0 && (
-                        <p role="alert" className="font-semibold text-ketchup">
+                    {!caixaAberto && (
+                        <p role={itens.length > 0 ? 'alert' : 'status'} className="font-semibold text-ketchup">
                             Abra o caixa deste aparelho para receber.{' '}
                             <Link href="/caixa" className="underline">
                                 Abrir caixa
@@ -847,11 +964,7 @@ export default function PDV({
                     variante="destrutivo"
                     className="min-h-14"
                     disabled={itens.length === 0}
-                    onClick={() => {
-                        setItens([]);
-                        setPartes([]);
-                        setPagando(null);
-                    }}
+                    onClick={cancelarPedido}
                 >
                     Cancelar pedido
                 </Botao>
@@ -862,7 +975,7 @@ export default function PDV({
                     disabled={!podeReceber}
                     onClick={receber}
                 >
-                    Receber {reais(aPagar)}
+                    {pagando === 'pix' ? `Confirmar Pix ${reais(falta)}` : `Receber ${reais(aPagar)}`}
                 </Botao>
             </footer>
         </>

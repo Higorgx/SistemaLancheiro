@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
-import type { FormEvent } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import type { FormEvent, Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 
 import { QrCode } from '@/components/qr-code';
 import { avisar } from '@/components/retorno';
@@ -162,6 +162,13 @@ interface PainelProps {
     aoTrocarForma: (forma: Forma) => void;
     aoMudarPartes: (partes: Parte[]) => void;
     aoVoltar: () => void;
+    ref?: Ref<AcoesDoPagamento>;
+}
+
+/** O que o F9 do PDV pede ao painel: lançar o valor do formulário aberto. */
+export interface AcoesDoPagamento {
+    /** Partes com o valor digitado lançado; `null` quando o valor não serve (o erro aparece no campo). */
+    lancar: () => Parte[] | null;
 }
 
 /** Painel de pagamento ao lado da comanda, no lugar da grade (docs/design.md, 6.1; H38). */
@@ -177,6 +184,7 @@ export function PainelDePagamento({
     aoTrocarForma,
     aoMudarPartes,
     aoVoltar,
+    ref,
 }: PainelProps) {
     const pago = somaDasPartes(partes);
     const falta = total - pago;
@@ -194,20 +202,26 @@ export function PainelDePagamento({
         campo.current?.select();
     }, [forma, falta]);
 
-    const lancarDinheiro = (evento: FormEvent) => {
-        evento.preventDefault();
-        const valor = centavos(recebido);
-        if (!valor) return setErro('Informe quanto o cliente entregou.');
-        aoMudarPartes([...partes, parteEmDinheiro(valor, falta)]);
-    };
-
-    const lancarCartao = (evento: FormEvent) => {
-        evento.preventDefault();
+    function lancar(): Parte[] | null {
+        if (forma === 'dinheiro') {
+            const valor = centavos(recebido);
+            if (!valor) return (setErro('Informe quanto o cliente entregou.'), null);
+            return [...partes, parteEmDinheiro(valor, falta)];
+        }
         const valor = centavos(valorNoCartao);
-        if (!valor) return setErro('Informe o valor no cartão.');
-        if (valor > falta) return setErro(`No cartão, no máximo ${reais(falta)}.`);
-        aoMudarPartes([...partes, { forma: 'cartao', valor_centavos: valor, cartao_tipo: tipo, bandeira }]);
+        if (!valor) return (setErro('Informe o valor no cartão.'), null);
+        if (valor > falta) return (setErro(`No cartão, no máximo ${reais(falta)}.`), null);
+        return [...partes, { forma: 'cartao', valor_centavos: valor, cartao_tipo: tipo, bandeira }];
+    }
+    useImperativeHandle(ref, () => ({ lancar }));
+
+    const enviar = (evento: FormEvent) => {
+        evento.preventDefault();
+        const novas = lancar();
+        if (novas) aoMudarPartes(novas);
     };
+    // Troco enquanto o operador digita, antes de lançar (o cliente espera ouvindo o valor).
+    const trocoAoVivo = forma === 'dinheiro' ? (centavos(recebido) ?? 0) - falta : 0;
 
     return (
         <section aria-label="Pagamento" className="flex flex-col gap-4 rounded-ui bg-papel p-4">
@@ -241,23 +255,28 @@ export function PainelDePagamento({
                 (forma === 'pix' ? (
                     pix && <CobrancaPix pix={pix} venda={venda} valor={falta} aoPagar={aoPagarPix} />
                 ) : forma === 'dinheiro' ? (
-                    <form onSubmit={lancarDinheiro} aria-label="Pagar em dinheiro" className="flex flex-col gap-3">
+                    <form onSubmit={enviar} aria-label="Pagar em dinheiro" className="flex flex-col gap-3">
                         <Campo
                             ref={campo}
                             rotulo="Valor recebido em dinheiro (R$)"
-                            ajuda="Se o cliente der mais que o que falta, o troco aparece abaixo."
+                            ajuda="O troco aparece enquanto você digita. F9 lança e conclui."
                             value={recebido}
                             onChange={(evento) => aoMudarRecebido(evento.target.value)}
                             inputMode="decimal"
                             autoComplete="off"
                             erro={erro || undefined}
                         />
+                        {trocoAoVivo > 0 && (
+                            <p className="placa text-placa" aria-live="polite">
+                                Troco: <span className="numeros">{reais(trocoAoVivo)}</span>
+                            </p>
+                        )}
                         <Botao type="submit" className="min-h-14 self-start">
                             Lançar dinheiro
                         </Botao>
                     </form>
                 ) : (
-                    <form onSubmit={lancarCartao} aria-label="Pagar no cartão" className="flex flex-col gap-3">
+                    <form onSubmit={enviar} aria-label="Pagar no cartão" className="flex flex-col gap-3">
                         <fieldset className="flex gap-2">
                             <legend className="mb-1 font-semibold">Tipo do cartão</legend>
                             {(

@@ -48,6 +48,7 @@ Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de
 | F13 | NFC-e em sandbox | H78–H83 | Emissão, cancelamento, contingência e inutilização | Adiada (Q-03, Q-08) |
 | F14 | Financeiro e relatórios | H84–H90 | Contas, fluxo e relatórios por perfil | Feita (tag fase-14, relatório em docs/relatorios/fase-14.md) |
 | F15 | Administração SaaS e assinatura | H91–H94 | Planos, teste grátis, suspensão e suporte | Adiada (Q-05) |
+| F16 | Polimento e ligações entre telas (pedido do usuário, 2026-12-09) | H104–H111 | PDV mais rápido, conversas do WhatsApp com cadastro rápido, busca, cozinha com som e atraso | Em andamento |
 
 Ordem de execução combinada com o usuário: F0 a F11, depois F14. F12, F13 e F15 ficam planejadas e adiadas; a interface dos adaptadores e os provedores falsos entram na H13.
 
@@ -1189,6 +1190,77 @@ Testes automáticos: integração. Feito quando: commit `H93: suspensão e reati
 Requisitos: RF-22 (CA5). Depende de: H91.
 Critérios de aceite: CA1. Acesso de suporte a uma loja é explícito, define o tenant e fica em auditoria.
 Testes automáticos: integração. Feito quando: commit `H94: suporte auditado (RF-22)`.
+
+## Fase F16 — Polimento e ligações entre telas
+
+Origem: `docs/relatorios/ideias-e-polimento.md`, pedido do usuário em 2026-12-09 ("implementa e pesquisa mais"). Primeira leva sugerida no relatório.
+
+#### H104 PDV mais rápido para o operador
+Origem: relatório, Parte 2, itens 1, 3, 8, 10 a 14.
+Como operador de caixa, quero fechar a venda pelo teclado e corrigir o pedido sem refazer.
+Critérios de aceite:
+  CA1. Enter na busca coloca o primeiro produto disponível da lista e limpa a busca; o rótulo não promete código.
+  CA2. Cada linha do pedido tem mais e menos (de 1 a 99), com botões de 44 px.
+  CA3. F9 lança o valor do formulário aberto (dinheiro ou cartão) e conclui quando cobre o total; no Pix, o botão vira "Confirmar Pix" e o F9 confirma. O número e o troco da última venda ficam na comanda até o próximo item.
+  CA4. O troco aparece enquanto o operador digita o valor em dinheiro. Esc volta do pagamento ou das opções aos produtos, com o foco na busca; Enter na observação adiciona o item.
+  CA5. Cancelar o pedido limpa itens, cliente, entrega e pagamento, e pode ser desfeito até o próximo item. O aviso de caixa fechado aparece antes do primeiro item.
+Testes automáticos: navegador (`e2e/pdv.spec.ts`, H104).
+Feito quando: definição de feito + commit `H104: PDV mais rápido para o operador`.
+Estado: feita.
+
+#### H105 Conversas do WhatsApp por número e cadastro rápido do cliente
+Origem: pedido do usuário; relatório, Parte 1, item 1.
+Como operador, quero ver as mensagens de cada cliente juntas e salvar o número desconhecido como cliente.
+Critérios de aceite:
+  CA1. A mensagem recebida guarda o nome do perfil do WhatsApp, quando vem.
+  CA2. A tela de mensagens agrupa por número: a conversa com a mensagem mais recente no topo, com o nome (do cliente ou do perfil), o trecho da última e a quantidade.
+  CA3. Número sem cliente tem "Salvar cliente", com nome (do perfil, editável) e telefone preenchidos. Ao salvar, as mensagens antigas daquele número passam a apontar para o cliente; cliente anonimizado não é religado.
+  CA4. A loja B não vê as conversas da loja A.
+Testes automáticos: integração (agrupamento, cadastro que liga as antigas, cruzamento de lojas) e navegador.
+Estado: pendente.
+
+#### H106 Busca em Vendas e Clientes
+Origem: relatório, Parte 1, item 2.
+Critérios de aceite:
+  CA1. Vendas busca por número, cliente ou telefone e filtra pelo dia; deixa de mostrar só as 50 mais recentes sem saída. O Vendedor continua vendo só as próprias.
+  CA2. Clientes busca por nome ou telefone. O cliente no PDV é escolhido por busca, que funciona sem internet.
+Estado: pendente.
+
+#### H107 Cliente, venda e PDV ligados
+Origem: relatório, Parte 1, item 3.
+Critérios de aceite:
+  CA1. Cada pedido na ficha do cliente leva à venda; a venda mostra cliente (com link) e canal.
+  CA2. "Nova venda" na ficha do cliente abre o PDV com o cliente escolhido; "Conversa" leva à conversa do WhatsApp do número.
+Estado: pendente.
+
+#### H108 Entregas com mapa e WhatsApp
+Origem: relatório, Parte 1, item 6.
+Critérios de aceite:
+  CA1. O endereço da entrega abre no mapa e o telefone abre a conversa no WhatsApp.
+Estado: pendente.
+
+#### H109 Cozinha que avisa e mostra o atraso
+Origem: relatório, Parte 2, itens 4 a 6, 17 e 18.
+Critérios de aceite:
+  CA1. Pedido novo toca um bipe curto (com botão para ligar o som) e fica destacado por alguns segundos; o mesmo vale para pedido novo em Entregas.
+  CA2. A espera aparece grande e muda de cor depois de 10 e de 20 minutos.
+  CA3. A comanda mostra se é balcão, entrega, retirada ou mesa.
+  CA4. "Pronto" fica desativado durante o envio; a fila quebra linha em vez de rolar para o lado.
+Estado: pendente.
+
+#### H110 Painel com os últimos pedidos
+Origem: relatório, Parte 2, itens 9 e 20.
+Critérios de aceite:
+  CA1. "Últimos pedidos" lista os pedidos do dia, do mais novo para o mais antigo, com link; sem pedidos, o vazio.
+  CA2. "Primeiros passos" só aparece enquanto a loja nunca vendeu; o passo do caixa usa o caixa aberto e cada passo tem link.
+Estado: pendente.
+
+#### H111 Fechamento do caixa sem susto
+Origem: relatório, Parte 2, item 19.
+Critérios de aceite:
+  CA1. Fechar o caixa pede confirmação com o resumo do conferido e da diferença.
+  CA2. Falta aparece em vermelho e sobra em amarelo; a justificativa só aparece com diferença.
+Estado: pendente.
 
 ## Trilhas transversais
 - Integrações externas: adaptadores com provedor falso (H13, H74); provedores reais dependem de PU-002, PU-003, PU-004.

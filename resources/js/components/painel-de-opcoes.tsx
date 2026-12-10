@@ -132,6 +132,8 @@ export function PainelDeOpcoes({
     );
     const faltando = grupos.filter((grupo) => (marcadas[grupo.id] ?? []).length < grupo.minimo);
     const preco = produto.preco_centavos + escolhas.reduce((soma, escolha) => soma + escolha.preco_centavos, 0);
+    const adicionar = () =>
+        aoAdicionar({ produto, escolhas, observacao: observacao.trim(), inclui, preco_centavos: preco });
 
     return (
         <section aria-label={`Montar ${produto.nome}`} className="flex flex-col gap-5 bg-papel p-5">
@@ -158,7 +160,12 @@ export function PainelDeOpcoes({
                     maxLength={140}
                     autoComplete="off"
                     onChange={(evento) => setObservacao(evento.target.value)}
-                    placeholder="Ex.: sem cebola"
+                    onKeyDown={(evento) => {
+                        if (evento.key !== 'Enter' || faltando.length > 0) return;
+                        evento.preventDefault();
+                        adicionar();
+                    }}
+                    placeholder="Ex.: sem cebola; Enter adiciona"
                     className="min-h-12 rounded-ui border-2 border-chapa-suave bg-papel px-3 focus-visible:border-azulejo"
                 />
             </div>
@@ -167,13 +174,7 @@ export function PainelDeOpcoes({
             )}
             <div className="flex flex-wrap gap-3">
                 <Botao onClick={aoVoltar}>Voltar</Botao>
-                <Botao
-                    className="flex-1"
-                    disabled={faltando.length > 0}
-                    onClick={() =>
-                        aoAdicionar({ produto, escolhas, observacao: observacao.trim(), inclui, preco_centavos: preco })
-                    }
-                >
+                <Botao variante="principal" className="flex-1" disabled={faltando.length > 0} onClick={adicionar}>
                     Adicionar {reais(preco)}
                 </Botao>
             </div>
