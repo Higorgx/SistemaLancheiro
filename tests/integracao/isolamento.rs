@@ -229,3 +229,55 @@ async fn o_papel_de_loja_so_altera_colunas_de_autenticacao_dos_usuarios(_app: Ap
 
     Ok(())
 }
+
+// H145 CA1: com loja ativa, o papel de loja só enxerga quem tem vínculo nela (nem o hash de senha
+// de outra loja). CA2: sessão e cache ficam fora do papel de loja.
+#[laravel::test]
+async fn a_loja_so_enxerga_as_pessoas_dela_e_nao_le_sessao_nem_cache(_app: Application) -> laravel::Result<()> {
+    let zé = criar_usuario().await?;
+    let centro = criar_usuario().await?;
+    let mut lojas = Vec::new();
+    for (nome, usuario) in [
+        ("Lancheria do Zé", zé.id as i64),
+        ("Hamburgueria Centro", centro.id as i64),
+    ] {
+        let loja = criar_loja(nome).await?;
+        let perfil = criar_perfil(loja.id, "Caixa").await?;
+        em_loja(loja.id, async |_| {
+            create!(Vinculo {
+                tenant_id: loja.id,
+                usuario_id: usuario,
+                perfil_id: perfil.id,
+            })
+            .await
+        })
+        .await?;
+        lojas.push(loja.id);
+    }
+
+    let (do_ze, de_fora) = (zé.id as i64, centro.id as i64);
+    let vistos = em_loja(lojas[0], async |tx| {
+        let proprio = db::query!(tx, "SELECT count(*) FROM users WHERE id = {do_ze}")
+            .scalar::<i64>()
+            .await?;
+        let senha_de_fora = db::query!(tx, "SELECT password FROM users WHERE id = {de_fora}")
+            .select_as::<(String,)>()
+            .await?;
+        Ok((proprio, senha_de_fora.len()))
+    })
+    .await?;
+    assert_eq!(vistos, (Some(1), 0));
+
+    for tabela in ["sessions", "cache", "cache_locks"] {
+        let sql = format!("SELECT * FROM {tabela}");
+        let erro = em_loja(lojas[0], async |tx| {
+            tx.query(AssertSqlSafe(sql)).select().await?;
+            Ok(())
+        })
+        .await
+        .expect_err("o papel de loja não lê sessão nem cache");
+        assert!(erro.to_string().contains("permission denied"), "{tabela}: {erro}");
+    }
+
+    Ok(())
+}

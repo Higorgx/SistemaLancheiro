@@ -391,7 +391,7 @@ Alternativas:
 
 Afeta comportamento visível? Não.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
-Aprovada pelo usuário em 2026-12-10, com mudança: fechar agora, antes do resto: RLS em `users` e sessão e cache isolados (H145).
+Aprovada pelo usuário em 2026-12-10, com mudança: fechar agora, antes do resto. Feito na H145: RLS em `users` (com loja ativa, só quem tem vínculo nela) e sessão e cache na conexão de plataforma, sem permissão para o papel de loja. O guard de sessão do framework, sem loja ativa, continua lendo `users` pelo e-mail.
 
 ## D-26 [D] Cadastro de loja roda com o papel de plataforma, que insere sem ler
 

@@ -2,6 +2,13 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-10 — H145: isolamento também no login (D-25)
+
+- Migração 000072: RLS em `users` para o papel de loja. Com loja ativa, só aparece quem tem vínculo nela (inclusive o hash da senha); sem loja ativa (guard de sessão do framework) aparecem todos, porque o login procura pelo e-mail. A política chama `lancheiro_pessoa_visivel(id)` em plpgsql: com `CASE` em SQL o planejador avaliava a política dos vínculos sem loja ativa e falhava.
+- Sessão e cache saíram do papel de loja (`REVOKE` em `sessions`, `cache` e `cache_locks`). Em produção e no desenvolvimento ficam na conexão de plataforma: `SESSION_CONNECTION`, `DB_CACHE_CONNECTION` e `DB_CACHE_LOCK_CONNECTION` = `plataforma` (no `.env.example`). Nos testes, sem conexão de plataforma, seguem na conexão padrão.
+- Ordem para não derrubar o sistema no ar: primeiro o `.env` (o servidor reinicia com sessão na plataforma), depois a migração.
+- Teste: `isolamento::a_loja_so_enxerga_as_pessoas_dela_e_nao_le_sessao_nem_cache`.
+
 ## 2026-12-09 — Menu aninhado, dados de demonstração e Tendências
 
 - Menu lateral em sete grupos (Operação, Pedidos, Cardápio, Estoque, Financeiro, Relatórios, Configurações), recolhidos; abre sozinho só Operação e o grupo da tela atual, e o que a pessoa abre ou fecha fica guardado no aparelho. `e2e/pix.spec.ts` e `e2e/configuracoes.spec.ts` abrem o grupo Configurações antes do link.

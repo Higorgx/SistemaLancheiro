@@ -9,7 +9,7 @@ Documentação do produto em [`docs/`](docs/) (comece por [`docs/status.md`](doc
 
 1. Copie `.env.example` para `.env` e preencha as URLs, as senhas e `APP_KEY` (`laravel key:generate`).
 2. `scripts/preparar-banco.sh` cria os bancos `lancheiro_*` e os papéis da aplicação com o papel de `MIGRATION_DATABASE_URL`.
-3. Crie `.env.testing` com `DATABASE_URL` igual a `TEST_DATABASE_URL` e `PLATFORM_DATABASE_URL` vazio.
+3. Crie `.env.testing` com `DATABASE_URL` igual a `TEST_DATABASE_URL` e `PLATFORM_DATABASE_URL` vazio (e `SESSION_CONNECTION`, `DB_CACHE_CONNECTION` e `DB_CACHE_LOCK_CONNECTION` vazios). No `.env`, os três ficam `plataforma`: o papel de loja não lê sessão nem cache (H145).
 4. `npm install` e `cargo build`.
 5. Migrations e dados de demonstração: `DATABASE_URL="$MIGRATION_DATABASE_URL" laravel migrate --force --seed`.
 
