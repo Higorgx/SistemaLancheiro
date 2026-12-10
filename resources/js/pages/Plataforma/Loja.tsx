@@ -1,3 +1,4 @@
+import type { FormDataConvertible } from '@inertiajs/core';
 import { Form, Head, usePage } from '@inertiajs/react';
 import { type ReactNode, useState } from 'react';
 
@@ -11,7 +12,7 @@ import {
     TabelaDeAuditoria,
 } from '@/components/plataforma';
 import { Botao, CabecalhoPagina, Campo, Selo, Vazio } from '@/components/ui';
-import { reais } from '@/formatos';
+import { centavos, reais } from '@/formatos';
 import { naPlataforma } from '@/layouts/Plataforma';
 
 interface DiaDeUso {
@@ -44,6 +45,8 @@ interface Ficha {
         estado: string;
         teste_ate: string | null;
         vencimento: string | null;
+        dias_estendidos: number;
+        cobrancas_abertas: { id: number; vencimento: string; valor_centavos: number; estado: string }[];
     } | null;
     excecoes: {
         id: number;
@@ -281,6 +284,139 @@ function TrocarPlano({ loja, atual, planos }: { loja: number; atual?: string; pl
     );
 }
 
+/** Formulário de uma ação controlada (H156): sempre com motivo, aberto só quando a pessoa pede. */
+function Acao({
+    titulo,
+    rota,
+    botao,
+    children,
+    transform,
+}: {
+    titulo: string;
+    rota: string;
+    botao: string;
+    children?: (errors: Record<string, string>) => ReactNode;
+    transform?: (dados: Record<string, unknown>) => Record<string, FormDataConvertible>;
+}) {
+    return (
+        <details>
+            <summary className="min-h-11 cursor-pointer content-center font-semibold">{titulo}</summary>
+            <Form
+                action={rota}
+                method="post"
+                resetOnSuccess
+                transform={transform}
+                options={{ preserveScroll: true }}
+                className="flex flex-col gap-3 rounded-ui bg-papel p-4"
+            >
+                {({ errors, processing }) => (
+                    <>
+                        {children?.(errors)}
+                        <Campo rotulo="Motivo" name="motivo" required maxLength={300} erro={errors.motivo} />
+                        <Botao type="submit" disabled={processing} className="self-start">
+                            {botao}
+                        </Botao>
+                    </>
+                )}
+            </Form>
+        </details>
+    );
+}
+
+/** Ações controladas sobre a assinatura (H156 CA1), cada uma só para o papel que pode. */
+function AcoesNaAssinatura({
+    loja,
+    assinatura,
+    papel,
+}: {
+    loja: number;
+    assinatura: NonNullable<Ficha['assinatura']>;
+    papel: string | null;
+}) {
+    const cobra = papel === 'dono' || papel === 'financeiro';
+    const parada = ['em_atraso', 'restrita', 'suspensa', 'cancelada'].includes(assinatura.estado);
+    return (
+        <>
+            {cobra && (
+                <Acao
+                    titulo="Estender teste"
+                    rota={`/plataforma/lojas/${loja}/extensoes-de-teste`}
+                    botao="Estender teste"
+                >
+                    {(errors) => (
+                        <Campo
+                            rotulo="Dias a mais"
+                            name="dias"
+                            type="number"
+                            min={1}
+                            max={30 - assinatura.dias_estendidos}
+                            required
+                            ajuda={`Já estendido: ${assinatura.dias_estendidos} de 30 dias.`}
+                            erro={errors.dias}
+                        />
+                    )}
+                </Acao>
+            )}
+            {cobra && (
+                <Acao
+                    titulo="Registrar pagamento por fora"
+                    rota={`/plataforma/lojas/${loja}/pagamentos-por-fora`}
+                    botao="Registrar pagamento"
+                    transform={(dados) => ({
+                        ...(dados as Record<string, FormDataConvertible>),
+                        cobranca_id: dados.cobranca_id ? Number(dados.cobranca_id) : null,
+                        valor_centavos: centavos(typeof dados.valor === 'string' ? dados.valor : '') ?? 0,
+                    })}
+                >
+                    {(errors) => (
+                        <>
+                            <label className="flex flex-col gap-1">
+                                <span className="font-semibold">Cobrança</span>
+                                <select name="cobranca_id" className={CAMPO_ESCOLHA} defaultValue="">
+                                    <option value="">Mensalidade nova, paga hoje</option>
+                                    {assinatura.cobrancas_abertas.map((cobranca) => (
+                                        <option key={cobranca.id} value={cobranca.id}>
+                                            Vence {cobranca.vencimento}, {reais(cobranca.valor_centavos)}
+                                            {cobranca.estado === 'vencida' ? ' (vencida)' : ''}
+                                        </option>
+                                    ))}
+                                </select>
+                                {errors.cobranca_id && (
+                                    <span className="text-apoio text-ketchup">{errors.cobranca_id}</span>
+                                )}
+                            </label>
+                            <Campo
+                                rotulo="Valor recebido (R$)"
+                                name="valor"
+                                inputMode="decimal"
+                                required
+                                erro={errors.valor_centavos}
+                            />
+                        </>
+                    )}
+                </Acao>
+            )}
+            {cobra && parada && (
+                <Acao titulo="Reativar" rota={`/plataforma/lojas/${loja}/reativacao`} botao="Reativar loja" />
+            )}
+            {papel === 'dono' && !['suspensa', 'cancelada'].includes(assinatura.estado) && (
+                <Acao titulo="Suspender" rota={`/plataforma/lojas/${loja}/suspensao`} botao="Suspender loja">
+                    {(errors) => (
+                        <Campo
+                            rotulo="Nome da loja, para confirmar"
+                            name="nome"
+                            required
+                            autoComplete="off"
+                            ajuda="A loja só abre a tela de assinatura até ser reativada. Nada é apagado."
+                            erro={errors.nome}
+                        />
+                    )}
+                </Acao>
+            )}
+        </>
+    );
+}
+
 /** Sessão de suporte (H155 CA1): só leitura, 30 minutos, com motivo; o dono da loja vê o registro. */
 function AbrirSuporte({ loja }: { loja: number }) {
     return (
@@ -433,6 +569,7 @@ export default function Loja({
                                 <TrocarPlano loja={loja.id} atual={assinatura?.plano} planos={planos} />
                             </details>
                         )}
+                        {assinatura && <AcoesNaAssinatura loja={loja.id} assinatura={assinatura} papel={papel} />}
                     </Secao>
                     {(papel === 'dono' || papel === 'suporte') && (
                         <Secao id="suporte" titulo="Suporte">

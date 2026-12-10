@@ -5,9 +5,9 @@ use laravel::db;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use super::auditar;
+use super::{auditar, avisar_a_loja};
 use crate::acesso::LojaResumo;
-use crate::tenant::{em_loja, na_plataforma};
+use crate::tenant::na_plataforma;
 
 /// Chave da sessão HTTP com o id da sessão de suporte.
 pub const SESSAO_SUPORTE: &str = "suporte_id";
@@ -59,16 +59,7 @@ pub async fn abrir(autor: u64, loja: i64, motivo: &str, chamado: Option<&str>) -
     })
     .await?;
     let para_o_dono = format!("Suporte do Lancheiro acessou a loja para ler: {motivo}");
-    em_loja(loja, async |tx| {
-        db::query!(
-            tx,
-            "INSERT INTO auditorias (tenant_id, acao, usuario_id, autorizador_id, motivo, created_at, updated_at)
-             VALUES ({loja}, 'suporte_acesso', {usuario}, {usuario}, {para_o_dono}, now(), now())"
-        )
-        .statement()
-        .await
-    })
-    .await?;
+    avisar_a_loja(loja, autor, "suporte_acesso", &para_o_dono).await?;
     Ok(id)
 }
 

@@ -183,7 +183,8 @@ async fn aplicar_cobranca(id: &str) -> laravel::Result<()> {
                  estado = EXCLUDED.estado,
                  pago_em = CASE WHEN EXCLUDED.estado = 'paga'
                                 THEN coalesce(cobrancas_da_assinatura.pago_em, now()) END,
-                 updated_at = now()"
+                 updated_at = now()
+             WHERE NOT cobrancas_da_assinatura.manual"
         )
         .statement()
         .await?;

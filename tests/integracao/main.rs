@@ -1,6 +1,7 @@
 //! Testes de integração num binário só: um link em vez de um por arquivo (docs/relatorios/tempo-da-suite.md).
 mod abertura;
 mod acesso;
+mod acoes_controladas;
 mod adaptadores;
 mod agente_impressao;
 mod assinaturas;

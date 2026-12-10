@@ -8,6 +8,7 @@ use serde_json::Value;
 
 use crate::tenant::na_plataforma;
 
+pub mod acoes;
 pub mod assinaturas;
 pub mod funcionalidades;
 pub mod planos;
@@ -101,6 +102,22 @@ pub async fn auditar(
          VALUES ({usuario_id}, {acao}, {loja}, {motivo}, {detalhes}::jsonb)"
     )
     .statement()
+    .await?;
+    Ok(())
+}
+
+/// Registro na auditoria da loja do que a plataforma fez nela, para o dono ver no histórico.
+pub async fn avisar_a_loja(loja: i64, usuario_id: u64, acao: &str, texto: &str) -> laravel::Result<()> {
+    let usuario_id = usuario_id as i64;
+    crate::tenant::em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO auditorias (tenant_id, acao, usuario_id, autorizador_id, motivo, created_at, updated_at)
+             VALUES ({loja}, {acao}, {usuario_id}, {usuario_id}, {texto}, now(), now())"
+        )
+        .statement()
+        .await
+    })
     .await?;
     Ok(())
 }
@@ -218,6 +235,18 @@ pub struct AssinaturaDaLoja {
     pub estado: String,
     pub teste_ate: Option<String>,
     pub vencimento: Option<String>,
+    pub dias_estendidos: i64,
+    /// Cobranças a vencer ou vencidas, para registrar pagamento por fora (H156).
+    #[db(json)]
+    pub cobrancas_abertas: Vec<CobrancaAberta>,
+}
+
+#[derive(Debug, Serialize, serde::Deserialize)]
+pub struct CobrancaAberta {
+    pub id: i64,
+    pub vencimento: String,
+    pub valor_centavos: i64,
+    pub estado: String,
 }
 
 /// Ficha da loja (H151 CA3): dados, plano, pessoas, uso dos 30 dias, integrações e histórico.
@@ -272,7 +301,12 @@ pub async fn ficha(loja: i64) -> laravel::Result<Ficha> {
             tx,
             "SELECT p.nome AS plano, p.preco_centavos::bigint, a.estado,
                     to_char(a.teste_ate AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY') AS teste_ate,
-                    to_char(a.vencimento, 'DD/MM/YYYY') AS vencimento
+                    to_char(a.vencimento, 'DD/MM/YYYY') AS vencimento, a.dias_estendidos::bigint,
+                    (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                         'id', c.id, 'vencimento', to_char(c.vencimento, 'DD/MM/YYYY'),
+                         'valor_centavos', c.valor_centavos, 'estado', c.estado) ORDER BY c.vencimento), jsonb_build_array())
+                     FROM cobrancas_da_assinatura c
+                     WHERE c.loja_id = a.loja_id AND c.estado IN ('pendente', 'vencida')) AS cobrancas_abertas
              FROM assinaturas a JOIN planos p ON p.id = a.plano_id WHERE a.loja_id = {loja}"
         )
         .select_as::<AssinaturaDaLoja>()
