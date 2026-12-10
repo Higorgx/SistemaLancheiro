@@ -2,6 +2,12 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-10 — H124: pedir de novo no cardápio
+
+- Ao confirmar (fora da mesa), o cardápio guarda os itens no aparelho (`lancheiro:ultimo-pedido:/cardapio/{loja}`). O acompanhamento mostra "Pedir de novo", que abre o cardápio com `?de_novo=1`.
+- O cardápio refaz os itens com o catálogo de agora: preço atual do produto e das opções. Sai o item cujo produto, opção ou produto da escolha de combo não está disponível, ou que ficou sem grupo obrigatório completo; o aviso diz quais saíram.
+- Teste: `e2e/cardapio.spec.ts` (H124). Sem teste de integração: tudo acontece no navegador, e o servidor confere o pedido como sempre.
+
 ## 2026-12-10 — H123: prévia do link do cardápio
 
 - `/cardapio/{loja}` chama `head::merge`: título "Cardápio — loja", `og:title` com o nome da loja, descrição com a situação agora ("Aberto agora", "Fechado. Abre…") e `og:image` com o banner, senão o logo, senão a primeira foto de produto. O framework torna a imagem absoluta com `APP_URL`; sem imagem nenhuma, a prévia sai só com texto (o ícone SVG não serve ao WhatsApp).

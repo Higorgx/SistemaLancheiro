@@ -2,6 +2,7 @@ import { Head, Link, usePoll } from '@inertiajs/react';
 
 import { useState } from 'react';
 
+import { chaveDoUltimoPedido } from '@/catalogo';
 import { QrCode } from '@/components/qr-code';
 import { Aviso, Botao, classesDeBotao } from '@/components/ui';
 import { hora, reais } from '@/formatos';
@@ -116,6 +117,11 @@ export default function PedidoDoCardapio(props: Props) {
                 )}
             </dl>
             {props.pix && <PixDoPedido codigo={props.pix} valor={props.total_centavos} />}
+            {!props.mesa && localStorage.getItem(chaveDoUltimoPedido(props.link)) && (
+                <Link href={`${props.link}?de_novo=1`} className={classesDeBotao('principal')}>
+                    Pedir de novo
+                </Link>
+            )}
             <Link href={props.link} className={classesDeBotao()}>
                 Voltar ao cardápio
             </Link>

@@ -113,3 +113,6 @@ export function semAcento(texto: string): string {
         .replace(/\p{Diacritic}/gu, '')
         .toLowerCase();
 }
+
+/** Último pedido do cardápio confirmado neste aparelho, por loja: o "Pedir de novo" (H124). */
+export const chaveDoUltimoPedido = (link: string) => `lancheiro:ultimo-pedido:${link}`;

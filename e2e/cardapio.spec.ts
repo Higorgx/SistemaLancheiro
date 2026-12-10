@@ -125,3 +125,36 @@ test('H121: entrega abaixo do pedido mínimo mostra quanto falta e não confirma
     await expect(cliente.getByText(/^Pedido mínimo para entrega/)).toHaveCount(0);
     await cliente.close();
 });
+
+test('H124: pedir de novo refaz o último pedido e tira o que ficou indisponível', async ({ page, browser }) => {
+    await lojaPropria(page);
+    await page.goto('/cardapio-digital');
+    await page.getByRole('button', { name: 'Publicar cardápio' }).click();
+    const link = new URL((await page.getByRole('link', { name: /\/cardapio\// }).textContent())!).pathname;
+
+    const cliente = await browser.newPage();
+    await cliente.goto(link);
+    await cliente.getByRole('button', { name: 'Adicionar Refrigerante lata' }).click();
+    await cliente.getByRole('button', { name: 'Ver pedido' }).click();
+    await cliente.getByRole('button', { name: 'Mais um Refrigerante lata' }).click();
+    await cliente.getByText('Retirar no balcão').click();
+    await cliente.getByLabel(/Cartão de crédito ou débito/).check();
+    await cliente.getByRole('button', { name: /^Confirmar pedido R\$/ }).click();
+
+    await cliente.getByRole('link', { name: 'Pedir de novo' }).click();
+    await expect(cliente.getByText(/^2 itens ·/)).toBeVisible();
+
+    await page.goto('/produtos');
+    await page
+        .getByRole('link', { name: /^Refrigerante lata/ })
+        .first()
+        .click();
+    await page.getByLabel('Disponível para venda').uncheck();
+    await page.getByRole('button', { name: 'Salvar produto' }).click();
+    await expect(page.getByRole('button', { name: 'Salvar produto' })).toBeDisabled();
+
+    await cliente.goto(`${link}?de_novo=1`);
+    await expect(cliente.getByText('Não estão disponíveis agora e saíram do pedido: Refrigerante lata.')).toBeVisible();
+    await expect(cliente.getByText(/^\d+ ite(m|ns) ·/)).toHaveCount(0);
+    await cliente.close();
+});

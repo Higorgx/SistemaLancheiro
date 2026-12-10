@@ -1,7 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
-import type { Catalogo, Produto } from '@/catalogo';
+import { chaveDoUltimoPedido, type Catalogo, type Produto } from '@/catalogo';
 import {
     EntregaDoPedido,
     OPCAO,
@@ -40,6 +40,48 @@ interface ItemDoPedido {
 }
 
 let proximaChave = 1;
+
+/** Refaz o último pedido com o cardápio de agora: preço atual, e sai o que não está disponível. */
+function pedirDeNovo(catalogo: Catalogo, link: string): { itens: ItemDoPedido[]; sairam: string[] } {
+    let anteriores: ItemDoPedido[] = [];
+    try {
+        anteriores = JSON.parse(localStorage.getItem(chaveDoUltimoPedido(link)) ?? '[]') as ItemDoPedido[];
+    } catch {
+        return { itens: [], sairam: [] };
+    }
+    const itens: ItemDoPedido[] = [];
+    const sairam: string[] = [];
+    for (const item of anteriores) {
+        const produto = catalogo.produtos.find((outro) => outro.id === item.produto_id);
+        const grupos = produto ? gruposDe(catalogo, produto) : [];
+        const escolhas = item.escolhas.map((escolha) => {
+            const opcao = grupos
+                .find((grupo) => grupo.id === escolha.grupo_id)
+                ?.opcoes.find((outra) => outra.id === escolha.opcao_id);
+            const disponivel =
+                opcao &&
+                (opcao.produto_id === null || catalogo.produtos.some((outro) => outro.id === opcao.produto_id));
+            return disponivel ? { ...escolha, nome: opcao.nome, preco_centavos: opcao.preco_centavos } : null;
+        });
+        const completo = grupos.every(
+            (grupo) => escolhas.filter((escolha) => escolha?.grupo_id === grupo.id).length >= grupo.minimo,
+        );
+        if (!produto || escolhas.includes(null) || !completo) {
+            sairam.push(item.nome);
+            continue;
+        }
+        const validas = escolhas.filter((escolha) => escolha !== null);
+        itens.push({
+            ...item,
+            chave: proximaChave++,
+            nome: produto.nome,
+            escolhas: validas,
+            preco_centavos:
+                produto.preco_centavos + validas.reduce((soma, escolha) => soma + escolha.preco_centavos, 0),
+        });
+    }
+    return { itens, sairam };
+}
 
 /** Chamar o garçom e pedir a conta pelo QR da mesa (H122): um chamado aberto por vez. */
 function ChamarNaMesa({ mesa }: { mesa: NonNullable<Props['mesa']> }) {
@@ -81,7 +123,12 @@ export default function Cardapio({
     funcionamento,
 }: Props) {
     const { categorias, produtos } = catalogo;
-    const [itens, setItens] = useState<ItemDoPedido[]>([]);
+    const endereco = new URL(usePage().url, window.location.origin);
+    const link = endereco.pathname;
+    const [deNovo] = useState(() =>
+        !mesa && endereco.searchParams.has('de_novo') ? pedirDeNovo(catalogo, link) : { itens: [], sairam: [] },
+    );
+    const [itens, setItens] = useState<ItemDoPedido[]>(deNovo.itens);
     const [montando, setMontando] = useState<Produto | null>(null);
     const [vendoPedido, setVendoPedido] = useState(false);
     const [enviando, setEnviando] = useState(false);
@@ -190,6 +237,9 @@ export default function Cardapio({
                     setErro(null);
                 },
                 onFinish: () => setEnviando(false),
+                onSuccess: () => {
+                    if (!mesa) localStorage.setItem(chaveDoUltimoPedido(link), JSON.stringify(itens));
+                },
                 onError: (erros) => {
                     setErro(Object.values(erros)[0] ?? 'Não foi possível enviar o pedido.');
                     router.reload({ only: ['catalogo'] });
@@ -436,6 +486,13 @@ export default function Cardapio({
             </header>
             {categorias.length > 0 && <NavDeCategorias categorias={categorias} />}
             <main id="conteudo" className="flex flex-1 flex-col px-4 pb-28">
+                {deNovo.sairam.length > 0 && (
+                    <div className="mt-4">
+                        <Aviso tom="atencao">
+                            <p>Não estão disponíveis agora e saíram do pedido: {deNovo.sairam.join(', ')}.</p>
+                        </Aviso>
+                    </div>
+                )}
                 {categorias.length === 0 && <Vazio titulo="Nenhum produto disponível agora." />}
                 {categorias.map((categoria) => (
                     <section
