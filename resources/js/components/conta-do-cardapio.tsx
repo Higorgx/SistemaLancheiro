@@ -17,10 +17,27 @@ export interface EnderecoSalvo {
     referencia: string | null;
 }
 
+export interface PedidoDaConta {
+    numero: string;
+    quando: string;
+    total_centavos: number;
+    itens: {
+        produto_id: number;
+        nome: string;
+        quantidade: number;
+        preco_centavos: number;
+        observacao: string;
+        inclui: string[];
+        escolhas: { opcao_id: number; nome: string }[];
+    }[];
+}
+
 export interface ClienteDoCardapio {
     nome: string;
     telefone: string;
     enderecos: EnderecoSalvo[];
+    /** Últimos pedidos do cardápio e do WhatsApp, para pedir de novo em qualquer aparelho. */
+    pedidos: PedidoDaConta[];
 }
 
 type Etapa = 'fechada' | 'celular' | 'whatsapp' | 'email';

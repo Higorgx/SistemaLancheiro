@@ -221,7 +221,8 @@ async fn com_o_whatsapp_fora_o_codigo_vai_por_email(app: Application) -> laravel
     Ok(())
 }
 
-// O pedido de quem entrou fica com o cliente da conta e guarda o endereço da entrega, uma vez só.
+// O pedido de quem entrou fica com o cliente da conta, guarda o endereço da entrega uma vez só e
+// aparece em "Seus pedidos" para pedir de novo em qualquer aparelho.
 #[laravel::test]
 async fn pedido_com_conta_liga_o_cliente_e_salva_o_endereco(app: Application) -> laravel::Result<()> {
     app.seed(app::seeders::database).await;
@@ -309,6 +310,9 @@ async fn pedido_com_conta_liga_o_cliente_e_salva_o_endereco(app: Application) ->
         .with_cookies_from(&sessao)
         .await
         .assert_inertia()
-        .equals("cliente.enderecos.0.logradouro", "Rua A");
+        .equals("cliente.enderecos.0.logradouro", "Rua A")
+        .has_count("cliente.pedidos", 2)
+        .equals("cliente.pedidos.0.itens.0.produto_id", produto)
+        .equals("cliente.pedidos.0.itens.0.quantidade", 1);
     Ok(())
 }

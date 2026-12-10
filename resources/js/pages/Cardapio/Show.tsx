@@ -46,27 +46,34 @@ interface ItemDoPedido {
 
 let proximaChave = 1;
 
-/** Refaz o último pedido com o cardápio de agora: preço atual, e sai o que não está disponível. */
-function pedirDeNovo(catalogo: Catalogo, link: string): { itens: ItemDoPedido[]; sairam: string[] } {
-    let anteriores: ItemDoPedido[] = [];
-    try {
-        anteriores = JSON.parse(localStorage.getItem(chaveDoUltimoPedido(link)) ?? '[]') as ItemDoPedido[];
-    } catch {
-        return { itens: [], sairam: [] };
-    }
+/** Item de um pedido anterior: o guardado no aparelho ou o que veio da conta do cliente. */
+type ItemAnterior = Omit<ItemDoPedido, 'chave' | 'escolhas'> & {
+    escolhas: { opcao_id: number; nome: string }[];
+};
+
+/** Refaz um pedido com o cardápio de agora: preço atual, e sai o que não está disponível. */
+function refazer(catalogo: Catalogo, anteriores: ItemAnterior[]): { itens: ItemDoPedido[]; sairam: string[] } {
     const itens: ItemDoPedido[] = [];
     const sairam: string[] = [];
     for (const item of anteriores) {
         const produto = catalogo.produtos.find((outro) => outro.id === item.produto_id);
         const grupos = produto ? gruposDe(catalogo, produto) : [];
-        const escolhas = item.escolhas.map((escolha) => {
-            const opcao = grupos
-                .find((grupo) => grupo.id === escolha.grupo_id)
-                ?.opcoes.find((outra) => outra.id === escolha.opcao_id);
-            const disponivel =
-                opcao &&
-                (opcao.produto_id === null || catalogo.produtos.some((outro) => outro.id === opcao.produto_id));
-            return disponivel ? { ...escolha, nome: opcao.nome, preco_centavos: opcao.preco_centavos } : null;
+        const escolhas = item.escolhas.map((escolha): Escolha | null => {
+            for (const grupo of grupos) {
+                const opcao = grupo.opcoes.find((outra) => outra.id === escolha.opcao_id);
+                const disponivel =
+                    opcao &&
+                    (opcao.produto_id === null || catalogo.produtos.some((outro) => outro.id === opcao.produto_id));
+                if (disponivel)
+                    return {
+                        grupo_id: grupo.id,
+                        grupo: grupo.nome,
+                        opcao_id: opcao.id,
+                        nome: opcao.nome,
+                        preco_centavos: opcao.preco_centavos,
+                    };
+            }
+            return null;
         });
         const completo = grupos.every(
             (grupo) => escolhas.filter((escolha) => escolha?.grupo_id === grupo.id).length >= grupo.minimo,
@@ -86,6 +93,15 @@ function pedirDeNovo(catalogo: Catalogo, link: string): { itens: ItemDoPedido[];
         });
     }
     return { itens, sairam };
+}
+
+/** O último pedido feito neste aparelho. */
+function ultimoDoAparelho(link: string): ItemAnterior[] {
+    try {
+        return JSON.parse(localStorage.getItem(chaveDoUltimoPedido(link)) ?? '[]') as ItemAnterior[];
+    } catch {
+        return [];
+    }
 }
 
 /** Chamar o garçom e pedir a conta pelo QR da mesa (H122): um chamado aberto por vez. */
@@ -139,8 +155,10 @@ export default function Cardapio({
     const { categorias, produtos } = catalogo;
     const endereco = new URL(usePage().url, window.location.origin);
     const link = endereco.pathname;
-    const [deNovo] = useState(() =>
-        !mesa && endereco.searchParams.has('de_novo') ? pedirDeNovo(catalogo, link) : { itens: [], sairam: [] },
+    const [deNovo, setDeNovo] = useState(() =>
+        !mesa && endereco.searchParams.has('de_novo')
+            ? refazer(catalogo, ultimoDoAparelho(link))
+            : { itens: [], sairam: [] },
     );
     const [itens, setItens] = useState<ItemDoPedido[]>(deNovo.itens);
     const [montando, setMontando] = useState<Produto | null>(null);
@@ -574,6 +592,17 @@ export default function Cardapio({
                         </Aviso>
                     </div>
                 )}
+                {!mesa && cliente && cliente.pedidos.length > 0 && (
+                    <SeusPedidos
+                        pedidos={cliente.pedidos}
+                        aoRepetir={(anteriores) => {
+                            const refeito = refazer(catalogo, anteriores);
+                            setDeNovo(refeito);
+                            setItens(refeito.itens);
+                            if (refeito.itens.length > 0) setVendoPedido(true);
+                        }}
+                    />
+                )}
                 {categorias.length === 0 && <Vazio titulo="Nenhum produto disponível agora." />}
                 {categorias.map((categoria) => (
                     <section
@@ -716,5 +745,41 @@ function NavDeCategorias({ categorias }: { categorias: { id: number; nome: strin
                 </a>
             ))}
         </nav>
+    );
+}
+
+/** Últimos pedidos da conta do cliente (D-124), em qualquer aparelho. */
+function SeusPedidos({
+    pedidos,
+    aoRepetir,
+}: {
+    pedidos: ClienteDoCardapio['pedidos'];
+    aoRepetir: (itens: ItemAnterior[]) => void;
+}) {
+    return (
+        <section aria-labelledby="seus-pedidos" className="pt-6">
+            <h2 id="seus-pedidos" className="placa text-secao">
+                Seus pedidos
+            </h2>
+            <ul className="mt-2">
+                {pedidos.map((pedido) => (
+                    <li
+                        key={pedido.numero}
+                        className="flex items-center gap-3 border-b border-linha py-3 last:border-b-0"
+                    >
+                        <div className="flex min-w-0 flex-1 flex-col">
+                            <p className="font-semibold">
+                                {pedido.itens.map((item) => `${item.quantidade} ${item.nome}`).join(', ')}
+                            </p>
+                            <p className="numeros text-apoio text-chapa-suave">
+                                {new Date(pedido.quando).toLocaleDateString('pt-BR')} ·{' '}
+                                {dinheiro(pedido.total_centavos)}
+                            </p>
+                        </div>
+                        <Botao onClick={() => aoRepetir(pedido.itens)}>Pedir de novo</Botao>
+                    </li>
+                ))}
+            </ul>
+        </section>
     );
 }

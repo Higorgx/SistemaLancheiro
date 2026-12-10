@@ -202,7 +202,7 @@ pub async fn concluir(tx: &mut AnyTransaction<'_>, token: &str) -> laravel::Resu
     Ok(Some(Ok(id)))
 }
 
-/// O que o cardápio mostra do cliente que entrou: nome, celular e endereços salvos.
+/// O que o cardápio mostra do cliente que entrou: nome, celular, endereços salvos e os últimos pedidos.
 pub async fn dados(tx: &mut AnyTransaction<'_>, cliente: i64) -> laravel::Result<Option<serde_json::Value>> {
     db::query!(
         tx,
@@ -212,7 +212,26 @@ pub async fn dados(tx: &mut AnyTransaction<'_>, cliente: i64) -> laravel::Result
                                      'id', e.id, 'cep', e.cep, 'logradouro', e.logradouro, 'numero', e.numero,
                                      'bairro', e.bairro, 'cidade', e.cidade, 'referencia', e.referencia)
                                      ORDER BY e.updated_at DESC)
-                                 FROM enderecos_de_cliente e WHERE e.cliente_id = c.id), '[]'))
+                                 FROM enderecos_de_cliente e WHERE e.cliente_id = c.id), '[]'),
+                    'pedidos', coalesce((SELECT jsonb_agg(jsonb_build_object(
+                                    'numero', v.numero, 'quando', v.criada_no_aparelho_em,
+                                    'total_centavos', v.total_centavos,
+                                    'itens', (SELECT jsonb_agg(jsonb_build_object(
+                                                  'produto_id', i.produto_id, 'nome', i.nome,
+                                                  'quantidade', i.quantidade, 'preco_centavos', i.preco_centavos,
+                                                  'observacao', coalesce(i.observacao, ''), 'inclui', i.inclui,
+                                                  'escolhas', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                                                                   'opcao_id', o -> 'id', 'grupo', o -> 'grupo',
+                                                                   'nome', o -> 'nome',
+                                                                   'preco_centavos', o -> 'preco_centavos')), '[]')
+                                                               FROM jsonb_array_elements(i.opcoes) o))
+                                                  ORDER BY i.ordem, i.id)
+                                              FROM itens_da_venda i WHERE i.venda_id = v.id))
+                                    ORDER BY v.criada_no_aparelho_em DESC)
+                                 FROM (SELECT * FROM vendas
+                                       WHERE cliente_id = c.id AND canal IN ('cardapio', 'whatsapp')
+                                         AND situacao NOT IN ('cancelada', 'estornada')
+                                       ORDER BY criada_no_aparelho_em DESC LIMIT 5) v), '[]'))
          FROM clientes c WHERE c.id = {cliente} AND c.anonimizado_em IS NULL"
     )
     .scalar::<serde_json::Value>()
