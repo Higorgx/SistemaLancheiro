@@ -447,6 +447,9 @@ export default function PDV({
     const faltaEntrega = comoRecebe === 'entrega' && (!cliente || !endereco || taxa === null);
     const busca = useId();
     const larga = useTelaLarga();
+    // No celular (H143), o rodapé é uma linha só até o operador ir receber.
+    const [rodapeAberto, setRodapeAberto] = useState(false);
+    const comanda = useRef<HTMLDivElement>(null);
     const { props } = usePage();
     const catalogo = useCatalogo(props.auth.loja?.id);
     const [termo, setTermo] = useState('');
@@ -460,6 +463,7 @@ export default function PDV({
     const total = conferidos.reduce((soma, item) => soma + item.preco_centavos * item.quantidade, 0);
     // O pagamento cobre os itens e a taxa da entrega (C-014).
     const aPagar = total + (taxa ?? 0);
+    const quantos = itens.reduce((soma, item) => soma + item.quantidade, 0);
 
     const produtos = useMemo(() => (catalogo ? vitrine(catalogo, categoria, termo) : []), [catalogo, categoria, termo]);
     const categoriasComProduto = useMemo(
@@ -796,6 +800,7 @@ export default function PDV({
 
     /** Pedido novo: sem itens, sem cliente, sem entrega e sem pagamento. */
     function limpar() {
+        setRodapeAberto(false);
         setDoWhatsApp(null);
         setAConferir([]);
         setItens([]);
@@ -951,301 +956,320 @@ export default function PDV({
                         </>
                     )}
                 </section>
-                <Comanda
-                    numero="Pedido"
-                    rotulo="Pedido em aberto"
-                    rodape={
-                        <p className="placa flex items-baseline justify-between text-preco">
-                            <span>Total</span>
-                            <span className="text-placa">
-                                <NumeroAnimado valor={aPagar} formato="dinheiro" />
-                            </span>
-                        </p>
-                    }
-                >
-                    {doWhatsApp && (
-                        <div role="status" className="flex flex-col gap-2 rounded-ui bg-balcao p-3">
-                            <p className="font-semibold">
-                                Pedido do WhatsApp de {telefone(doWhatsApp.telefone)}: confira os itens antes de
-                                receber.
+                <div ref={comanda} className="flex scroll-mt-4 flex-col *:flex-1">
+                    <Comanda
+                        numero="Pedido"
+                        rotulo="Pedido em aberto"
+                        rodape={
+                            <p className="placa flex items-baseline justify-between text-preco">
+                                <span>Total</span>
+                                <span className="text-placa">
+                                    <NumeroAnimado valor={aPagar} formato="dinheiro" />
+                                </span>
                             </p>
-                            {aConferir.map((item) =>
-                                item.produto ? (
+                        }
+                    >
+                        {doWhatsApp && (
+                            <div role="status" className="flex flex-col gap-2 rounded-ui bg-balcao p-3">
+                                <p className="font-semibold">
+                                    Pedido do WhatsApp de {telefone(doWhatsApp.telefone)}: confira os itens antes de
+                                    receber.
+                                </p>
+                                {aConferir.map((item) =>
+                                    item.produto ? (
+                                        <Botao
+                                            key={item.produto_id}
+                                            onClick={() => {
+                                                tocar(item.produto!);
+                                                setAConferir((antes) => antes.filter((outro) => outro !== item));
+                                            }}
+                                        >
+                                            Escolher as opções: {item.quantidade}× {item.produto.nome}
+                                        </Botao>
+                                    ) : (
+                                        <p key={item.produto_id} className="text-ketchup">
+                                            {item.quantidade}× produto {item.produto_id}: fora do catálogo ou
+                                            indisponível.
+                                        </p>
+                                    ),
+                                )}
+                            </div>
+                        )}
+                        {pedidoWhatsApp?.estado === 'lancado' && (
+                            <p role="status" className="font-semibold">
+                                Este pedido do WhatsApp já foi lançado no pedido {pedidoWhatsApp.venda}.
+                            </p>
+                        )}
+                        {itens.length === 0 ? (
+                            <div className="flex flex-col gap-2">
+                                {ultimaVenda && (
+                                    <p role="status" className="placa text-preco">
+                                        Pedido {ultimaVenda.numero}
+                                        {ultimaVenda.troco > 0 && (
+                                            <>
+                                                {' '}
+                                                · Troco{' '}
+                                                <span className="numeros text-placa">{reais(ultimaVenda.troco)}</span>
+                                            </>
+                                        )}
+                                    </p>
+                                )}
+                                <p className="text-chapa-suave">Nenhum item no pedido.</p>
+                                {desfeito && (
                                     <Botao
-                                        key={item.produto_id}
+                                        className="self-start"
                                         onClick={() => {
-                                            tocar(item.produto!);
-                                            setAConferir((antes) => antes.filter((outro) => outro !== item));
+                                            setItens(desfeito);
+                                            setDesfeito(null);
                                         }}
                                     >
-                                        Escolher as opções: {item.quantidade}× {item.produto.nome}
+                                        Desfazer o cancelamento
                                     </Botao>
-                                ) : (
-                                    <p key={item.produto_id} className="text-ketchup">
-                                        {item.quantidade}× produto {item.produto_id}: fora do catálogo ou indisponível.
-                                    </p>
-                                ),
-                            )}
-                        </div>
-                    )}
-                    {pedidoWhatsApp?.estado === 'lancado' && (
-                        <p role="status" className="font-semibold">
-                            Este pedido do WhatsApp já foi lançado no pedido {pedidoWhatsApp.venda}.
-                        </p>
-                    )}
-                    {itens.length === 0 ? (
-                        <div className="flex flex-col gap-2">
-                            {ultimaVenda && (
-                                <p role="status" className="placa text-preco">
-                                    Pedido {ultimaVenda.numero}
-                                    {ultimaVenda.troco > 0 && (
-                                        <>
-                                            {' '}
-                                            · Troco{' '}
-                                            <span className="numeros text-placa">{reais(ultimaVenda.troco)}</span>
-                                        </>
-                                    )}
-                                </p>
-                            )}
-                            <p className="text-chapa-suave">Nenhum item no pedido.</p>
-                            {desfeito && (
-                                <Botao
-                                    className="self-start"
-                                    onClick={() => {
-                                        setItens(desfeito);
-                                        setDesfeito(null);
-                                    }}
-                                >
-                                    Desfazer o cancelamento
-                                </Botao>
-                            )}
-                        </div>
-                    ) : (
-                        <ul aria-label="Itens do pedido" className="flex flex-col gap-3">
-                            {conferidos.map((item) => (
-                                <LinhaDoPedido
-                                    key={item.chave}
-                                    item={item}
-                                    aoMudarObservacao={(observacao) =>
-                                        setItens((atuais) =>
-                                            atuais.map((outro) =>
-                                                outro.chave === item.chave ? { ...outro, observacao } : outro,
-                                            ),
-                                        )
-                                    }
-                                    aoMudarQuantidade={(quantidade) =>
-                                        setItens((atuais) =>
-                                            atuais.map((outro) =>
-                                                outro.chave === item.chave ? { ...outro, quantidade } : outro,
-                                            ),
-                                        )
-                                    }
-                                    aoTirar={() =>
-                                        setItens((atuais) => atuais.filter((outro) => outro.chave !== item.chave))
-                                    }
-                                />
-                            ))}
-                        </ul>
-                    )}
-                    <fieldset className="flex flex-wrap gap-x-4 gap-y-1">
-                        <legend className="text-apoio font-semibold">Como recebe</legend>
-                        {COMO_RECEBE.map((opcao) => (
-                            <label key={opcao.valor} className="flex min-h-11 items-center gap-2">
-                                <input
-                                    type="radio"
-                                    name="como-recebe"
-                                    checked={comoRecebe === opcao.valor}
-                                    onChange={() => setComoRecebe(opcao.valor)}
-                                />
-                                {opcao.nome}
-                            </label>
-                        ))}
-                    </fieldset>
-                    {whatsapp && (
-                        <label className="flex min-h-11 items-center gap-2">
-                            <input
-                                type="checkbox"
-                                checked={peloWhatsapp}
-                                onChange={(evento) => setPeloWhatsapp(evento.target.checked)}
-                            />
-                            Pedido do WhatsApp
-                        </label>
-                    )}
-                    {cadastrando ? (
-                        <NovoCliente
-                            entrega={comoRecebe === 'entrega'}
-                            aoFechar={() => setCadastrando(false)}
-                            aoSalvar={(novo) => {
-                                setCliente(String(novo.id));
-                                setEndereco(novo.enderecos.length > 0 ? String(novo.enderecos.at(-1)!.id) : '');
-                                setBuscaDoCliente('');
-                                setCadastrando(false);
-                            }}
-                        />
-                    ) : (
-                        <div className="flex flex-col gap-1">
-                            <div className="flex items-baseline justify-between gap-2">
-                                <label htmlFor={campoDoCliente} className="text-apoio font-semibold">
-                                    Cliente
-                                </label>
-                                <button
-                                    type="button"
-                                    onClick={() => setCadastrando(true)}
-                                    className="min-h-11 text-apoio font-semibold underline"
-                                >
-                                    Novo cliente
-                                </button>
+                                )}
                             </div>
-                            {clientes.length > 0 && (
+                        ) : (
+                            <ul aria-label="Itens do pedido" className="flex flex-col gap-3">
+                                {conferidos.map((item) => (
+                                    <LinhaDoPedido
+                                        key={item.chave}
+                                        item={item}
+                                        aoMudarObservacao={(observacao) =>
+                                            setItens((atuais) =>
+                                                atuais.map((outro) =>
+                                                    outro.chave === item.chave ? { ...outro, observacao } : outro,
+                                                ),
+                                            )
+                                        }
+                                        aoMudarQuantidade={(quantidade) =>
+                                            setItens((atuais) =>
+                                                atuais.map((outro) =>
+                                                    outro.chave === item.chave ? { ...outro, quantidade } : outro,
+                                                ),
+                                            )
+                                        }
+                                        aoTirar={() =>
+                                            setItens((atuais) => atuais.filter((outro) => outro.chave !== item.chave))
+                                        }
+                                    />
+                                ))}
+                            </ul>
+                        )}
+                        <fieldset className="flex flex-wrap gap-x-4 gap-y-1">
+                            <legend className="text-apoio font-semibold">Como recebe</legend>
+                            {COMO_RECEBE.map((opcao) => (
+                                <label key={opcao.valor} className="flex min-h-11 items-center gap-2">
+                                    <input
+                                        type="radio"
+                                        name="como-recebe"
+                                        checked={comoRecebe === opcao.valor}
+                                        onChange={() => setComoRecebe(opcao.valor)}
+                                    />
+                                    {opcao.nome}
+                                </label>
+                            ))}
+                        </fieldset>
+                        {whatsapp && (
+                            <label className="flex min-h-11 items-center gap-2">
                                 <input
-                                    type="search"
-                                    aria-label="Buscar cliente"
-                                    value={buscaDoCliente}
-                                    onChange={(evento) => setBuscaDoCliente(evento.target.value)}
-                                    placeholder="Buscar por nome ou telefone"
-                                    autoComplete="off"
+                                    type="checkbox"
+                                    checked={peloWhatsapp}
+                                    onChange={(evento) => setPeloWhatsapp(evento.target.checked)}
+                                />
+                                Pedido do WhatsApp
+                            </label>
+                        )}
+                        {cadastrando ? (
+                            <NovoCliente
+                                entrega={comoRecebe === 'entrega'}
+                                aoFechar={() => setCadastrando(false)}
+                                aoSalvar={(novo) => {
+                                    setCliente(String(novo.id));
+                                    setEndereco(novo.enderecos.length > 0 ? String(novo.enderecos.at(-1)!.id) : '');
+                                    setBuscaDoCliente('');
+                                    setCadastrando(false);
+                                }}
+                            />
+                        ) : (
+                            <div className="flex flex-col gap-1">
+                                <div className="flex items-baseline justify-between gap-2">
+                                    <label htmlFor={campoDoCliente} className="text-apoio font-semibold">
+                                        Cliente
+                                    </label>
+                                    <button
+                                        type="button"
+                                        onClick={() => setCadastrando(true)}
+                                        className="min-h-11 text-apoio font-semibold underline"
+                                    >
+                                        Novo cliente
+                                    </button>
+                                </div>
+                                {clientes.length > 0 && (
+                                    <input
+                                        type="search"
+                                        aria-label="Buscar cliente"
+                                        value={buscaDoCliente}
+                                        onChange={(evento) => setBuscaDoCliente(evento.target.value)}
+                                        placeholder="Buscar por nome ou telefone"
+                                        autoComplete="off"
+                                        className="min-h-12 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa hover:border-chapa focus-visible:border-azulejo"
+                                    />
+                                )}
+                                <select
+                                    id={campoDoCliente}
+                                    value={cliente}
+                                    onChange={(evento) => {
+                                        setCliente(evento.target.value);
+                                        setEndereco('');
+                                    }}
+                                    className="min-h-12 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa transition-[border-color] duration-(--duracao-toque) ease-toque hover:border-chapa focus-visible:border-azulejo"
+                                >
+                                    <option value="">Sem cliente</option>
+                                    {clientesAchados.map((outro) => (
+                                        <option key={outro.id} value={outro.id}>
+                                            {outro.nome}, {telefone(outro.telefone)}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
+                        {comoRecebe === 'entrega' && cliente && (
+                            <div className="flex flex-col gap-1">
+                                <label htmlFor={campoDoEndereco} className="text-apoio font-semibold">
+                                    Endereço da entrega
+                                </label>
+                                <select
+                                    id={campoDoEndereco}
+                                    value={endereco}
+                                    onChange={(evento) => setEndereco(evento.target.value)}
+                                    className="min-h-12 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa hover:border-chapa focus-visible:border-azulejo"
+                                >
+                                    <option value="">Escolha o endereço</option>
+                                    {enderecosDoCliente.map((outro) => (
+                                        <option key={outro.id} value={outro.id}>
+                                            {outro.resumo}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
+                        {comoRecebe === 'entrega' && endereco && taxaCalculada === null && (
+                            <label className="flex flex-col gap-1">
+                                <span className="text-apoio font-semibold">Taxa de entrega (R$)</span>
+                                <input
+                                    inputMode="decimal"
+                                    value={taxaDigitada}
+                                    onChange={(evento) => setTaxaDigitada(evento.target.value)}
                                     className="min-h-12 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa hover:border-chapa focus-visible:border-azulejo"
                                 />
-                            )}
-                            <select
-                                id={campoDoCliente}
-                                value={cliente}
-                                onChange={(evento) => {
-                                    setCliente(evento.target.value);
-                                    setEndereco('');
-                                }}
-                                className="min-h-12 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa transition-[border-color] duration-(--duracao-toque) ease-toque hover:border-chapa focus-visible:border-azulejo"
-                            >
-                                <option value="">Sem cliente</option>
-                                {clientesAchados.map((outro) => (
-                                    <option key={outro.id} value={outro.id}>
-                                        {outro.nome}, {telefone(outro.telefone)}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-                    {comoRecebe === 'entrega' && cliente && (
-                        <div className="flex flex-col gap-1">
-                            <label htmlFor={campoDoEndereco} className="text-apoio font-semibold">
-                                Endereço da entrega
                             </label>
-                            <select
-                                id={campoDoEndereco}
-                                value={endereco}
-                                onChange={(evento) => setEndereco(evento.target.value)}
-                                className="min-h-12 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa hover:border-chapa focus-visible:border-azulejo"
+                        )}
+                        {comoRecebe === 'entrega' && taxa !== null && taxa > 0 && (
+                            <p className="numeros">Taxa de entrega: {reais(taxa)}</p>
+                        )}
+                        {faltaEntrega && conferidos.length > 0 && (
+                            <p role="status" className="font-semibold text-chapa">
+                                {clientes.length === 0
+                                    ? 'Entrega: cadastre o cliente em "Novo cliente".'
+                                    : !cliente
+                                      ? 'Entrega: escolha o cliente.'
+                                      : enderecosDoCliente.length === 0
+                                        ? 'Entrega: o cliente não tem endereço. Cadastre na tela Clientes.'
+                                        : !endereco
+                                          ? 'Entrega: escolha o endereço.'
+                                          : 'Entrega: informe a taxa.'}
+                            </p>
+                        )}
+                        {conferindo && (
+                            <p role="status" className="font-semibold text-chapa">
+                                Conferindo o estoque…
+                            </p>
+                        )}
+                        {faltaEstoque && (
+                            <p
+                                role={faltaEstoque.bloqueia ? 'alert' : 'status'}
+                                className={`font-semibold ${faltaEstoque.bloqueia ? 'text-ketchup' : 'text-chapa'}`}
                             >
-                                <option value="">Escolha o endereço</option>
-                                {enderecosDoCliente.map((outro) => (
-                                    <option key={outro.id} value={outro.id}>
-                                        {outro.resumo}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-                    {comoRecebe === 'entrega' && endereco && taxaCalculada === null && (
-                        <label className="flex flex-col gap-1">
-                            <span className="text-apoio font-semibold">Taxa de entrega (R$)</span>
-                            <input
-                                inputMode="decimal"
-                                value={taxaDigitada}
-                                onChange={(evento) => setTaxaDigitada(evento.target.value)}
-                                className="min-h-12 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa hover:border-chapa focus-visible:border-azulejo"
-                            />
-                        </label>
-                    )}
-                    {comoRecebe === 'entrega' && taxa !== null && taxa > 0 && (
-                        <p className="numeros">Taxa de entrega: {reais(taxa)}</p>
-                    )}
-                    {faltaEntrega && conferidos.length > 0 && (
-                        <p role="status" className="font-semibold text-chapa">
-                            {clientes.length === 0
-                                ? 'Entrega: cadastre o cliente em "Novo cliente".'
-                                : !cliente
-                                  ? 'Entrega: escolha o cliente.'
-                                  : enderecosDoCliente.length === 0
-                                    ? 'Entrega: o cliente não tem endereço. Cadastre na tela Clientes.'
-                                    : !endereco
-                                      ? 'Entrega: escolha o endereço.'
-                                      : 'Entrega: informe a taxa.'}
-                        </p>
-                    )}
-                    {conferindo && (
-                        <p role="status" className="font-semibold text-chapa">
-                            Conferindo o estoque…
-                        </p>
-                    )}
-                    {faltaEstoque && (
-                        <p
-                            role={faltaEstoque.bloqueia ? 'alert' : 'status'}
-                            className={`font-semibold ${faltaEstoque.bloqueia ? 'text-ketchup' : 'text-chapa'}`}
-                        >
-                            {faltaEstoque.texto}
-                        </p>
-                    )}
-                    {temIndisponivel && (
-                        <p role="alert" className="font-semibold text-ketchup">
-                            Tire os itens indisponíveis para receber.
-                        </p>
-                    )}
-                    {!caixaAberto && <AbrirCaixaAqui aparelho={aparelho} temItens={itens.length > 0} />}
-                </Comanda>
+                                {faltaEstoque.texto}
+                            </p>
+                        )}
+                        {temIndisponivel && (
+                            <p role="alert" className="font-semibold text-ketchup">
+                                Tire os itens indisponíveis para receber.
+                            </p>
+                        )}
+                        {!caixaAberto && <AbrirCaixaAqui aparelho={aparelho} temItens={itens.length > 0} />}
+                    </Comanda>
+                </div>
             </div>
             <footer className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-linha bg-papel px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6">
-                <Botao
-                    atalho="F2"
-                    className="min-h-14"
-                    disabled={!podeReceber}
-                    onClick={() => abrirPagamento('dinheiro')}
-                >
-                    Dinheiro
-                </Botao>
-                <Botao
-                    atalho="F3"
-                    className="min-h-14"
-                    disabled={!podeReceber}
-                    onClick={() => abrirPagamento('cartao')}
-                >
-                    Cartão
-                </Botao>
-                <Botao
-                    atalho="F4"
-                    className="min-h-14"
-                    disabled={!podeReceber || !pix}
-                    aria-describedby={pix ? undefined : 'pix-sem-chave'}
-                    onClick={() => abrirPagamento('pix')}
-                >
-                    Pix
-                </Botao>
-                {!pix && (
-                    <p id="pix-sem-chave" className="text-apoio text-chapa-suave">
-                        Pix: a loja ainda não cadastrou a chave.{' '}
-                        {pode_cadastrar_pix && (
-                            <Link href="/pix" className="font-semibold text-chapa underline">
-                                Cadastrar chave Pix
-                            </Link>
+                {!larga && !rodapeAberto ? (
+                    <Botao
+                        variante="principal"
+                        className="min-h-14 w-full"
+                        disabled={itens.length === 0}
+                        onClick={() => {
+                            setRodapeAberto(true);
+                            comanda.current?.scrollIntoView({ behavior: 'smooth' });
+                        }}
+                    >
+                        {quantos === 1 ? '1 item' : `${quantos} itens`} · Receber {reais(aPagar)}
+                    </Botao>
+                ) : (
+                    <>
+                        <Botao
+                            atalho="F2"
+                            className="min-h-14"
+                            disabled={!podeReceber}
+                            onClick={() => abrirPagamento('dinheiro')}
+                        >
+                            Dinheiro
+                        </Botao>
+                        <Botao
+                            atalho="F3"
+                            className="min-h-14"
+                            disabled={!podeReceber}
+                            onClick={() => abrirPagamento('cartao')}
+                        >
+                            Cartão
+                        </Botao>
+                        <Botao
+                            atalho="F4"
+                            className="min-h-14"
+                            disabled={!podeReceber || !pix}
+                            aria-describedby={pix ? undefined : 'pix-sem-chave'}
+                            onClick={() => abrirPagamento('pix')}
+                        >
+                            Pix
+                        </Botao>
+                        {!pix && (
+                            <p id="pix-sem-chave" className="text-apoio text-chapa-suave">
+                                Pix: a loja ainda não cadastrou a chave.{' '}
+                                {pode_cadastrar_pix && (
+                                    <Link href="/pix" className="font-semibold text-chapa underline">
+                                        Cadastrar chave Pix
+                                    </Link>
+                                )}
+                            </p>
                         )}
-                    </p>
+                        <Botao
+                            variante="destrutivo"
+                            className="min-h-14"
+                            disabled={itens.length === 0}
+                            onClick={cancelarPedido}
+                        >
+                            Cancelar pedido
+                        </Botao>
+                        <Botao
+                            variante="principal"
+                            atalho="F9"
+                            className="min-h-14 md:ml-auto"
+                            disabled={!podeReceber}
+                            onClick={receber}
+                        >
+                            {pagando === 'pix' ? `Confirmar Pix ${reais(falta)}` : `Receber ${reais(aPagar)}`}
+                        </Botao>
+                    </>
                 )}
-                <Botao
-                    variante="destrutivo"
-                    className="min-h-14"
-                    disabled={itens.length === 0}
-                    onClick={cancelarPedido}
-                >
-                    Cancelar pedido
-                </Botao>
-                <Botao
-                    variante="principal"
-                    atalho="F9"
-                    className="min-h-14 md:ml-auto"
-                    disabled={!podeReceber}
-                    onClick={receber}
-                >
-                    {pagando === 'pix' ? `Confirmar Pix ${reais(falta)}` : `Receber ${reais(aPagar)}`}
-                </Botao>
             </footer>
         </>
     );

@@ -1373,7 +1373,8 @@ Origem: relatório, Parte 2, item 7.
 Critérios de aceite:
   CA1. No celular, o rodapé vira uma linha "N itens · Receber R$ X" que abre a comanda e o pagamento.
   CA2. No computador, nada muda.
-Estado: pendente.
+Testes automáticos: navegador (`e2e/pdv.spec.ts`, H143: em 390×844 a linha mostra itens e total, abre a comanda e os botões, volta a ser linha depois de receber; em 1280 os botões de sempre).
+Estado: feita. "Celular" é a tela abaixo de 64rem, a mesma em que a comanda desce para baixo dos produtos. Sem a linha aberta, os atalhos de teclado do rodapé não valem; tela estreita com teclado é rara.
 
 #### H144 Quanto dura o estoque e lista de compras
 Origem: relatório, Parte 3, item 8.

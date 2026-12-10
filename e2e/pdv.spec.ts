@@ -413,3 +413,36 @@ test('H109: pedido novo chega destacado na cozinha, com o som ligado, a saída e
     await expect(pedido).toContainText('agora');
     await expect(pedido).not.toHaveAttribute('data-novo', { timeout: 12_000 });
 });
+
+test('H143: no celular o rodapé do PDV é uma linha que abre a comanda e o pagamento; no computador nada muda', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await entrar(page, USUARIOS.vendedorZe);
+    await abrirCaixa(page);
+    await page.goto('/pdv');
+    const rodape = page.locator('footer');
+    const resumo = rodape.getByRole('button', { name: /itens? · Receber/ });
+    await expect(resumo).toHaveText('0 itens · Receber R$ 0,00');
+    await expect(resumo).toBeDisabled();
+    await expect(rodape.getByRole('button', { name: /Dinheiro/ })).toHaveCount(0);
+
+    const produtos = page.getByRole('list', { name: 'Produtos' });
+    await produtos.getByRole('button', { name: /^Pudim/ }).click();
+    await produtos.getByRole('button', { name: /^Pudim/ }).click();
+    await expect(resumo).toHaveText(/^2 itens · Receber R\$ \d+,\d{2}$/);
+    const rodapeFechado = (await rodape.boundingBox())!.height;
+    expect(rodapeFechado).toBeLessThan(120);
+
+    await resumo.click();
+    await expect(page.getByRole('region', { name: 'Pedido em aberto' })).toBeInViewport();
+    await expect(rodape.getByRole('button', { name: /Dinheiro/ })).toBeVisible();
+    await receberEmDinheiro(page);
+    await expect(page.getByText(/^Pedido .* recebido\./)).toBeVisible();
+    await expect(resumo).toHaveText('0 itens · Receber R$ 0,00');
+
+    // No computador, os botões de sempre.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(resumo).toHaveCount(0);
+    await expect(rodape.getByRole('button', { name: 'F2 Dinheiro' })).toBeVisible();
+});
