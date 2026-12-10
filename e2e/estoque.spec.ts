@@ -331,7 +331,9 @@ test('H58: mínimo avisa na retaguarda e a loja escolhe bloquear ou avisar a ven
     await expect(page.getByRole('region', { name: 'Insumos da loja' })).toContainText('Saldo-2 un');
 });
 
-test('H114: o aviso de estoque baixo leva à compra com o que falta já na lista', async ({ page }) => {
+test('H114 e H117: o aviso de estoque baixo leva à compra com o que falta já na lista; a prazo vira conta a pagar', async ({
+    page,
+}) => {
     await lojaPropria(page);
     await page.goto('/fornecedores');
     await expect(page.getByText('Nenhum fornecedor ainda.')).toBeVisible();
@@ -363,8 +365,19 @@ test('H114: o aviso de estoque baixo leva à compra com o que falta já na lista
     await expect(compra.getByLabel('Quantidade do item 1 (un)')).toHaveValue('5');
     await compra.getByLabel('Quantidade do item 1 (un)').fill('6');
     await compra.getByLabel('Custo por un do item 1 (R$)').fill('3,00');
+    // H117: a prazo vira conta a pagar, e uma leva à outra.
+    await compra.getByLabel('A prazo').check();
+    await compra.getByLabel('Vencimento').fill('2027-01-10');
     await compra.getByRole('button', { name: 'Confirmar entrada' }).click();
-    await expect(page.getByText('Entrada confirmada: saldo e custo médio atualizados.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Entrada confirmada e conta a pagar lançada.', { exact: true })).toBeVisible();
+    const recebida = page.getByRole('region', { name: 'Compras recebidas' }).getByRole('listitem').first();
+    await expect(recebida).toContainText('A prazo, vence 10/01/2027.');
+    await recebida.getByRole('link', { name: 'Ver a conta a pagar' }).click();
+    await expect(page).toHaveURL(/\/contas#conta-\d+$/);
+    const conta = page.getByRole('list', { name: 'Contas por vencimento' }).getByRole('listitem').first();
+    await expect(conta).toContainText('R$ 18,00');
+    await conta.getByRole('link', { name: 'Compra de Distribuidora Sul' }).click();
+    await expect(page).toHaveURL(/\/compras#compra-\d+$/);
 
     await page.goto('/insumos');
     await expect(page.getByRole('status').filter({ hasText: 'Abaixo do mínimo' })).toHaveCount(0);

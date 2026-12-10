@@ -8,10 +8,11 @@ use laravel::http::Request;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
+use laravel::time::civil::Date;
 use laravel::validation::{ValidatesRequest, invalid};
 use serde::{Deserialize, Serialize};
 
-use crate::acesso::{autorizar, exigir, loja_ativa};
+use crate::acesso::{autorizar, exigir, loja_ativa, perfil_na_loja};
 use crate::estoque::{ESCALA_DO_CUSTO, custo_medio, milesimos};
 use crate::models::User;
 use crate::permissoes::Permissao;
@@ -26,6 +27,9 @@ pub struct Compra {
     pub recebida_em: Timestamp,
     #[db(json)]
     pub itens: Vec<ItemDaLista>,
+    /// Conta a pagar da compra a prazo (H117): id e vencimento; nula se paga na hora.
+    pub conta_id: Option<i64>,
+    pub vencimento: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -59,6 +63,9 @@ pub struct NovaCompra {
     fornecedor_id: i64,
     #[validate(max_items(100).message("Use no máximo 100 itens."))]
     itens: Option<Vec<ItemDaCompra>>,
+    /// A prazo (H117): vira conta a pagar do fornecedor com este vencimento. Sem data, paga na hora.
+    #[validate(date.message("Informe uma data válida."))]
+    vencimento: Option<Date>,
 }
 
 #[laravel::input]
@@ -90,8 +97,10 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
                                 'quantidade_milesimos', (i.quantidade * 1000)::bigint,
                                 'custo_unitario_centavos', i.custo_unitario_centavos) ORDER BY i.id)
                      FROM itens_da_compra i JOIN insumos s ON s.id = i.insumo_id
-                     WHERE i.compra_id = c.id) AS itens
+                     WHERE i.compra_id = c.id) AS itens,
+                    k.id AS conta_id, k.vencimento::text AS vencimento
              FROM compras c JOIN fornecedores f ON f.id = c.fornecedor_id JOIN users u ON u.id = c.usuario_id
+             LEFT JOIN contas k ON k.compra_id = c.id
              ORDER BY c.created_at DESC, c.id DESC LIMIT 50"
         )
         .select_as::<Compra>()
@@ -151,6 +160,15 @@ pub async fn store(usuario: Authenticated<User>, Valid(dados): Valid<NovaCompra>
         Err(erro) => invalid!(itens => erro),
     };
     let (loja, fornecedor, usuario) = (loja_ativa()?, dados.fornecedor_id, usuario.id as i64);
+    let vencimento = dados.vencimento.map(|dia| dia.to_string());
+    // A conta a pagar é do financeiro: a prazo só para quem lança contas.
+    if vencimento.is_some()
+        && !perfil_na_loja(loja, usuario)
+            .await?
+            .is_some_and(|perfil| perfil.permissoes().contains(&Permissao::FinanceiroLancar))
+    {
+        invalid!(vencimento => "Compra a prazo pede permissão para lançar contas. Peça a quem cuida do financeiro.");
+    }
     let resultado = em_loja(loja, async |tx| {
         let existe = db::query!(tx, "SELECT EXISTS (SELECT 1 FROM fornecedores WHERE id = {fornecedor})")
             .scalar::<bool>()
@@ -202,6 +220,20 @@ pub async fn store(usuario: Authenticated<User>, Valid(dados): Valid<NovaCompra>
             .update()
             .await?;
         }
+        if let Some(vencimento) = &vencimento {
+            db::query!(
+                tx,
+                "INSERT INTO contas (tenant_id, tipo, origem, valor_centavos, vencimento, grupo, parcela, parcelas,
+                                     usuario_id, compra_id, created_at, updated_at)
+                 SELECT {loja}, 'pagar', left('Compra de ' || f.nome, 120),
+                        (SELECT round(sum(quantidade * custo_unitario_centavos))::int8
+                         FROM itens_da_compra WHERE compra_id = {compra}),
+                        {vencimento}::date, gen_random_uuid(), 1, 1, {usuario}, {compra}, now(), now()
+                 FROM fornecedores f WHERE f.id = {fornecedor}"
+            )
+            .insert()
+            .await?;
+        }
         Ok(Ok(()))
     })
     .await?;
@@ -210,6 +242,13 @@ pub async fn store(usuario: Authenticated<User>, Valid(dados): Valid<NovaCompra>
         Err(Recusa::Fornecedor) => invalid!(fornecedor_id => "Escolha um fornecedor desta loja."),
         Err(Recusa::Insumo) => invalid!(itens => "Escolha insumos desta loja."),
     }
-    inertia::flash("aviso", "Entrada confirmada: saldo e custo médio atualizados.")?;
+    inertia::flash(
+        "aviso",
+        if vencimento.is_some() {
+            "Entrada confirmada e conta a pagar lançada."
+        } else {
+            "Entrada confirmada: saldo e custo médio atualizados."
+        },
+    )?;
     Ok(redirect!(index))
 }

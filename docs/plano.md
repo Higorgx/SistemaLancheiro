@@ -1321,7 +1321,8 @@ Origem: relatório, Parte 1, item 9.
 Critérios de aceite:
   CA1. A compra escolhe "pago agora" ou "a prazo" com vencimento; a prazo cria a conta a pagar do fornecedor na mesma transação.
   CA2. A compra mostra a conta, e a conta mostra a compra.
-Estado: pendente.
+Testes automáticos: integração (`compras.rs`, a prazo lança a conta com o total; paga na hora não lança; data inválida recusa) e navegador (`e2e/estoque.spec.ts`, H114 e H117: compra a prazo, ida e volta entre compra e conta).
+Estado: feita. Migração 000065 (`contas.compra_id`, uma conta por compra). A prazo pede a permissão de lançar contas. Parcelar a compra fica para depois.
 
 #### H118 Fornecedor com histórico de compras e custo por insumo
 Origem: relatório, Parte 1, item 11.

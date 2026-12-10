@@ -3,7 +3,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import { Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Vazio } from '@/components/ui';
-import { data, hora, quantidade, quantidadeNoCampo, reais } from '@/formatos';
+import { data, dia, hora, quantidade, quantidadeNoCampo, reais } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 import { centavos } from '@/pages/Produtos/Index';
 
@@ -21,6 +21,8 @@ interface Compra {
     total_centavos: number;
     recebida_em: string;
     itens: ItemDaCompra[];
+    conta_id: number | null;
+    vencimento: string | null;
 }
 
 interface Opcao {
@@ -51,6 +53,8 @@ function NovaCompra({ fornecedores, insumos }: { fornecedores: Opcao[]; insumos:
     const baixos = repor ? insumos.filter((insumo) => insumo.falta_milesimos > 0) : [];
     const formulario = useForm({
         fornecedor_id: fornecedores[0]?.id ?? 0,
+        a_prazo: false,
+        vencimento: '',
         itens:
             baixos.length > 0
                 ? baixos.map((insumo) => ({
@@ -77,6 +81,7 @@ function NovaCompra({ fornecedores, insumos }: { fornecedores: Opcao[]; insumos:
         evento.preventDefault();
         formulario.transform((dados) => ({
             fornecedor_id: dados.fornecedor_id,
+            vencimento: dados.a_prazo ? dados.vencimento : null,
             itens: dados.itens.map((item) => ({
                 insumo_id: item.insumo_id,
                 quantidade: item.quantidade,
@@ -85,7 +90,8 @@ function NovaCompra({ fornecedores, insumos }: { fornecedores: Opcao[]; insumos:
         }));
         formulario.post('/compras', {
             preserveScroll: true,
-            onSuccess: () => formulario.setData('itens', [linhaNova()]),
+            onSuccess: () =>
+                formulario.setData({ ...formulario.data, itens: [linhaNova()], a_prazo: false, vencimento: '' }),
         });
     };
 
@@ -176,6 +182,41 @@ function NovaCompra({ fornecedores, insumos }: { fornecedores: Opcao[]; insumos:
                     {erros.itens}
                 </p>
             )}
+            <fieldset className="flex flex-col gap-2">
+                <legend className="mb-1 font-semibold">Pagamento</legend>
+                <div className="flex flex-wrap gap-x-6 gap-y-2">
+                    <label className="flex min-h-11 items-center gap-2">
+                        <input
+                            type="radio"
+                            name="pagamento-da-compra"
+                            checked={!formulario.data.a_prazo}
+                            onChange={() => formulario.setData('a_prazo', false)}
+                        />
+                        Pago agora
+                    </label>
+                    <label className="flex min-h-11 items-center gap-2">
+                        <input
+                            type="radio"
+                            name="pagamento-da-compra"
+                            checked={formulario.data.a_prazo}
+                            onChange={() => formulario.setData('a_prazo', true)}
+                        />
+                        A prazo
+                    </label>
+                </div>
+                {formulario.data.a_prazo && (
+                    <Campo
+                        rotulo="Vencimento"
+                        type="date"
+                        className="w-48"
+                        required
+                        value={formulario.data.vencimento}
+                        onChange={(evento) => formulario.setData('vencimento', evento.target.value)}
+                        ajuda="Vira uma conta a pagar do fornecedor."
+                        erro={erros.vencimento}
+                    />
+                )}
+            </fieldset>
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <Botao onClick={() => formulario.setData('itens', [...lista, linhaNova()])}>
                     <Plus aria-hidden className="size-5" />
@@ -222,6 +263,7 @@ export default function Compras({
                             {compras.map((compra) => (
                                 <li
                                     key={compra.id}
+                                    id={`compra-${compra.id}`}
                                     className="flex flex-col gap-2 border-b border-linha px-4 py-3 last:border-b-0"
                                 >
                                     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -231,6 +273,17 @@ export default function Compras({
                                     <p className="text-apoio text-chapa-suave">
                                         {`${data(compra.recebida_em)} às ${hora(compra.recebida_em)}, por ${compra.usuario}`}
                                     </p>
+                                    {compra.conta_id && compra.vencimento && (
+                                        <p className="text-apoio">
+                                            A prazo, vence <span className="numeros">{dia(compra.vencimento)}</span>.{' '}
+                                            <Link
+                                                href={`/contas#conta-${compra.conta_id}`}
+                                                className="font-semibold underline"
+                                            >
+                                                Ver a conta a pagar
+                                            </Link>
+                                        </p>
+                                    )}
                                     <ul className="flex flex-col gap-1 text-apoio">
                                         {compra.itens.map((item, indice) => (
                                             <li key={indice} className="flex flex-wrap justify-between gap-x-4">

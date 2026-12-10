@@ -304,3 +304,62 @@ async fn quantidade_ou_custo_invalido_impede_confirmar(app: Application) -> lara
     assert_eq!(estoque(ze, carne).await?, ("0.000".into(), "0.0000".into()));
     Ok(())
 }
+
+// H117: a compra a prazo vira conta a pagar do fornecedor, com o total da compra, na mesma
+// transação; a compra mostra a conta e a conta mostra a compra. Paga na hora, não lança conta.
+#[laravel::test]
+async fn compra_a_prazo_lanca_a_conta_a_pagar(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let ze = loja("Lancheria do Zé").await?;
+    let (fornecedor, carne) = (criar(ze, "fornecedor").await?, criar(ze, "carne").await?);
+    let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
+    let item = json!([{ "insumo_id": carne, "quantidade": "2,5", "custo_unitario_centavos": 3000 }]);
+
+    comprar(&app, &gerente, json!({ "fornecedor_id": fornecedor, "itens": item }))
+        .await
+        .assert_redirect_to("/compras");
+    comprar(
+        &app,
+        &gerente,
+        json!({ "fornecedor_id": fornecedor, "itens": item, "vencimento": "2027-01-10" }),
+    )
+    .await
+    .assert_redirect_to("/compras");
+
+    let contas = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "SELECT origem, valor_centavos, vencimento::text, status, compra_id FROM contas WHERE tipo = 'pagar'"
+        )
+        .select_as::<(String, i64, String, String, Option<i64>)>()
+        .await
+    })
+    .await?;
+    assert_eq!(contas.len(), 1, "só a compra a prazo lança conta");
+    let (origem, valor, vencimento, status, compra) = contas[0].clone();
+    assert_eq!(
+        (origem.as_str(), valor, vencimento.as_str(), status.as_str()),
+        ("Compra de Açougue do Bairro", 7500, "2027-01-10", "aberta")
+    );
+
+    let lista = app.get("/compras").with_cookies_from(&gerente).await.assert_inertia();
+    lista
+        .equals("compras.0.id", compra.expect("compra"))
+        .equals("compras.0.vencimento", "2027-01-10")
+        .equals("compras.1.conta_id", Value::Null);
+    let proprietario = entrar(&app, "proprietario@lancheriadoze.test").await;
+    app.get("/contas")
+        .with_cookies_from(&proprietario)
+        .await
+        .assert_inertia()
+        .equals("contas.0.compra_id", compra.expect("compra"));
+
+    comprar(
+        &app,
+        &gerente,
+        json!({ "fornecedor_id": fornecedor, "itens": item, "vencimento": "10/01/2027" }),
+    )
+    .await
+    .assert_invalid(&["vencimento"]);
+    Ok(())
+}

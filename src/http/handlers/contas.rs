@@ -29,6 +29,8 @@ pub struct Conta {
     pub parcelas: i16,
     pub pago_centavos: i64,
     pub motivo_do_cancelamento: Option<String>,
+    /// Compra a prazo que lançou a conta (H117).
+    pub compra_id: Option<i64>,
     /// Histórico de baixas, da primeira para a última (H85).
     #[db(json)]
     pub baixas: Vec<BaixaDaConta>,
@@ -81,7 +83,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         db::query!(
             tx,
             "SELECT c.id, c.tipo, c.origem, c.valor_centavos, c.vencimento::text AS vencimento, c.status, c.parcela,
-                    c.parcelas, c.pago_centavos, c.motivo_do_cancelamento,
+                    c.parcelas, c.pago_centavos, c.motivo_do_cancelamento, c.compra_id,
                     coalesce((SELECT json_agg(json_build_object(
                                   'valor_centavos', b.valor_centavos,
                                   'saldo_restante_centavos', b.saldo_restante_centavos,

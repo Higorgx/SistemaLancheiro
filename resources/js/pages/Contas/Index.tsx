@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Vazio } from '@/components/ui';
@@ -17,6 +17,8 @@ export interface Conta {
     parcelas: number;
     pago_centavos: number;
     motivo_do_cancelamento: string | null;
+    /** Conta lançada por uma compra a prazo (H117). */
+    compra_id: number | null;
     baixas: { valor_centavos: number; saldo_restante_centavos: number; pago_em: string }[];
 }
 
@@ -229,11 +231,23 @@ export default function Contas({ contas, pode_lancar }: Props) {
                             {contas.map((conta) => (
                                 <li
                                     key={conta.id}
+                                    id={`conta-${conta.id}`}
                                     className="flex flex-col gap-2 border-b border-linha px-4 py-3 last:border-b-0"
                                 >
                                     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                                         <span className="flex min-w-0 flex-col">
-                                            <span className="font-semibold break-words">{conta.origem}</span>
+                                            <span className="font-semibold break-words">
+                                                {conta.compra_id ? (
+                                                    <Link
+                                                        href={`/compras#compra-${conta.compra_id}`}
+                                                        className="underline"
+                                                    >
+                                                        {conta.origem}
+                                                    </Link>
+                                                ) : (
+                                                    conta.origem
+                                                )}
+                                            </span>
                                             <span className="text-apoio text-chapa-suave">
                                                 {TIPOS[conta.tipo]}
                                                 {conta.parcelas > 1 &&
