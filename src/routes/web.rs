@@ -7,11 +7,11 @@ use crate::http::handlers::{
     cardapio, cardapio_digital, categorias, chave_pix, clientes, codigos_de_login, codigos_de_pareamento, comandas,
     compras, conclusoes_de_inventario, conexoes_do_whatsapp, conferencias_de_estoque, configuracao_de_entrega,
     configuracao_do_whatsapp, configuracoes, contas, convites, convites_aceitos, correcoes_de_venda,
-    cotacoes_de_entrega, cozinha, descartes_de_impressao, despesas, documentos_ativos, enderecos_de_cliente,
-    entregadores, entregas, estacoes, estacoes_das_categorias, exportacoes_de_cliente, exportacoes_do_periodo,
-    faixas_de_distancia, fechamentos_de_caixa, fichas_tecnicas, fluxos_de_caixa, fornecedores, fotos_de_produto,
-    grupos_de_opcoes, imagens_da_loja, impressoes, impressoes_pix, impressoras, insumos, inventarios, itens_do_combo,
-    lancamentos, liberacoes_de_margem, liberacoes_de_mesa, lojas, lojas_ativas, lojas_da_plataforma,
+    cotacoes_de_entrega, cozinha, descartes_de_impressao, despesas, documentos_ativos, enderecos_da_loja,
+    enderecos_de_cliente, entregadores, entregas, estacoes, estacoes_das_categorias, exportacoes_de_cliente,
+    exportacoes_do_periodo, faixas_de_distancia, fechamentos_de_caixa, fichas_tecnicas, fluxos_de_caixa, fornecedores,
+    fotos_de_produto, grupos_de_opcoes, imagens_da_loja, impressoes, impressoes_pix, impressoras, insumos, inventarios,
+    itens_do_combo, lancamentos, liberacoes_de_margem, liberacoes_de_mesa, lojas, lojas_ativas, lojas_da_plataforma,
     mensagens_do_whatsapp, mesas, modelos_aplicados, novas_tentativas_de_impressao, ordem_das_categorias,
     pagamentos_da_mesa, painel, pdv, pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos, perdas, perfis,
     pontos_de_impressao, pre_contas, produtos, reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa,
@@ -89,6 +89,7 @@ pub fn routes(route: &mut Router) {
             route.put("/separacao-por-estacao", separacao_por_estacao::update);
             route.put("/categorias/{categoria}/estacao", estacoes_das_categorias::update);
             route.post("/configuracoes/modelo", modelos_aplicados::store);
+            route.put("/configuracoes/endereco", enderecos_da_loja::update);
             route.post("/configuracoes/imagens/{imagem}", imagens_da_loja::store);
             route.delete("/configuracoes/imagens/{imagem}", imagens_da_loja::destroy);
             route.post("/sync/eventos", sync_eventos::store);

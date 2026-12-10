@@ -48,13 +48,21 @@ pub async fn imagens(loja: i64) -> laravel::Result<serde_json::Value> {
 pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
     exigir(usuario.id, Permissao::Configuracao).await?;
     let loja = loja_ativa()?;
-    let (nome, configuracao) = em_loja(loja, async |_| {
+    let (nome, configuracao, endereco) = em_loja(loja, async |tx| {
         let nome = Loja::find(loja).await?.ok_or_else(|| laravel::abort(404))?.nome;
         let configuracao = ConfiguracaoLoja::query()
             .first()
             .await?
             .ok_or_else(|| laravel::abort(404))?;
-        Ok((nome, configuracao))
+        let endereco = db::query!(
+            tx,
+            "SELECT endereco::text, latitude IS NOT NULL AND longitude IS NOT NULL FROM configuracoes_loja"
+        )
+        .select_as::<(Option<String>, bool)>()
+        .await?
+        .pop()
+        .unwrap_or((None, false));
+        Ok((nome, configuracao, endereco))
     })
     .await?;
 
@@ -66,6 +74,8 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
             "modelo": configuracao.modelo,
             "modulos": configuracao.modulos,
             "imagens": imagens(loja).await?,
+            "endereco": endereco.0.map(|texto| serde_json::from_str::<serde_json::Value>(&texto)).transpose()?,
+            "localizada": endereco.1,
         }),
     ))
 }

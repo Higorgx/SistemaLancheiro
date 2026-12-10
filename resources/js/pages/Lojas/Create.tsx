@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 
+import { EnderecoDaLoja } from '@/components/endereco-da-loja';
 import { Botao, Campo, FocoNoPrimeiroErro } from '@/components/ui';
 import { EscolhaDoModelo } from '@/pages/Cadastro/Create';
 
@@ -24,6 +25,7 @@ export default function NovaLoja() {
                             required
                             erro={errors.loja}
                         />
+                        <EnderecoDaLoja erros={errors} />
                         <EscolhaDoModelo erro={errors.modelo} />
                         <Botao type="submit" variante="principal" className="min-h-14 self-start" disabled={processing}>
                             {processing ? 'Criando a loja…' : 'Criar loja'}

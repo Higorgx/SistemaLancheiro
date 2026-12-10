@@ -7,13 +7,21 @@ use laravel::db;
 use laravel::hash::Password;
 use laravel::testing::prelude::*;
 
-fn formulario<'a>(email: &'a str, loja: &'a str, modelo: &'a str) -> [(&'static str, &'a str); 5] {
-    [
+fn formulario<'a>(email: &'a str, loja: &'a str, modelo: &'a str) -> Vec<(&'static str, &'a str)> {
+    vec![
         ("nome", "José Almeida"),
         ("email", email),
         ("password", "senha-da-loja"),
         ("loja", loja),
         ("modelo", modelo),
+        ("endereco[cep]", "90010-000"),
+        ("endereco[logradouro]", "Rua dos Andradas"),
+        ("endereco[numero]", "1000"),
+        ("endereco[bairro]", "Centro Histórico"),
+        ("endereco[cidade]", "Porto Alegre"),
+        ("endereco[uf]", "RS"),
+        ("endereco[latitude]", "-30.0277"),
+        ("endereco[longitude]", "-51.2287"),
     ]
 }
 
@@ -288,5 +296,54 @@ async fn loja_nova_nao_enxerga_dados_de_outra_loja(_app: Application) -> laravel
         assert!(configuracoes.iter().all(|configuracao| configuracao.tenant_id == loja));
     }
 
+    Ok(())
+}
+
+// Endereço da loja obrigatório no cadastro; a localização que o navegador achou vai junto.
+#[laravel::test]
+async fn cadastro_exige_o_endereco_da_loja(app: Application) -> laravel::Result<()> {
+    let sem_endereco: Vec<_> = formulario("sem@endereco.test", "Loja Sem Rua", "so_delivery")
+        .into_iter()
+        .filter(|(campo, _)| !campo.starts_with("endereco"))
+        .collect();
+    app.post("/cadastro")
+        .form(sem_endereco)
+        .await
+        .assert_invalid(&["endereco"]);
+    let mut em_branco = formulario("branco@endereco.test", "Loja Em Branco", "so_delivery");
+    for campo in &mut em_branco[5..11] {
+        campo.1 = "";
+    }
+    app.post("/cadastro").form(em_branco).await.assert_invalid(&[
+        "endereco.cep",
+        "endereco.logradouro",
+        "endereco.numero",
+    ]);
+
+    let mut cep_errado = formulario("cep@errado.test", "Loja CEP", "so_delivery");
+    cep_errado[5].1 = "123";
+    app.post("/cadastro")
+        .form(cep_errado)
+        .await
+        .assert_invalid(&["endereco.cep"]);
+    assert_eq!(totais().await?, (0, 0));
+
+    app.post("/cadastro")
+        .form(formulario("com@endereco.test", "Loja Com Rua", "so_delivery"))
+        .await
+        .assert_redirect_to("/");
+    let loja = loja_chamada("Loja Com Rua").await?;
+    let (cidade, cep, latitude) = em_loja(loja.id, async |tx| {
+        Ok(db::query!(
+            tx,
+            "SELECT endereco ->> 'cidade', endereco ->> 'cep', latitude::float8 FROM configuracoes_loja"
+        )
+        .select_as::<(String, String, f64)>()
+        .await?
+        .remove(0))
+    })
+    .await?;
+    assert_eq!((cidade.as_str(), cep.as_str()), ("Porto Alegre", "90010000"));
+    assert!((latitude + 30.0277).abs() < 1e-6);
     Ok(())
 }

@@ -6,6 +6,7 @@ use laravel::rate_limit::{self, Limit};
 use laravel::validation::{ValidRequest, invalid};
 
 use crate::acesso::SESSAO_LOJA;
+use crate::http::handlers::enderecos_da_loja::{self, EnderecoDaLoja};
 use crate::http::handlers::painel;
 use crate::lojas::{self, Cadastro, NovaLoja};
 use crate::models::{Modelo, User};
@@ -31,6 +32,7 @@ pub struct NovoCadastro {
     #[validate(required.message("Informe o nome da loja."), max_length(120).message("Use no máximo 120 caracteres."))]
     loja: String,
     modelo: Modelo,
+    endereco: EnderecoDaLoja,
 }
 
 pub async fn create() -> Page {
@@ -44,6 +46,9 @@ pub async fn store(auth: Auth<User>, session: Session, novo: ValidRequest<NovoCa
     let chave = format!("cadastro:{}", novo.request().ip());
     rate_limit::check(&chave, limite).await??;
     rate_limit::hit(&chave, limite).await?;
+    if let Some((campo, mensagem)) = novo.endereco.conferir() {
+        invalid!(format!("endereco.{campo}") => mensagem);
+    }
 
     let cadastro = lojas::criar(NovaLoja {
         nome_pessoa: &novo.nome,
@@ -58,6 +63,7 @@ pub async fn store(auth: Auth<User>, session: Session, novo: ValidRequest<NovoCa
         invalid!(email => "Este e-mail já tem conta. Entre com ele ou use outro.");
     };
 
+    enderecos_da_loja::guardar(loja.id, &novo.endereco).await?;
     auth.login(&usuario).await?;
     session.put(SESSAO_LOJA, loja.id);
 

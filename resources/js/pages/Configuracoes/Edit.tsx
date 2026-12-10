@@ -1,6 +1,7 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Form, Head, router, useForm } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent } from 'react';
 
+import { EnderecoDaLoja, type EnderecoDaLoja as Endereco } from '@/components/endereco-da-loja';
 import { Confirmacao } from '@/components/retorno';
 import { Aviso, Botao, CabecalhoPagina, Campo, classesDeBotao, FocoNoPrimeiroErro } from '@/components/ui';
 import { reduzir } from '@/imagem';
@@ -29,6 +30,8 @@ interface Props {
     modelo: string;
     modulos: Modulos;
     imagens: { logo: string | null; banner: string | null };
+    endereco: Endereco | null;
+    localizada: boolean;
 }
 
 /** Logo ou banner: mostra o atual e troca ou remove (o cardápio digital abre com eles). */
@@ -117,7 +120,7 @@ function ImagemDaLoja({
     );
 }
 
-export default function Configuracoes({ nome, telefone, modelo, modulos, imagens }: Props) {
+export default function Configuracoes({ nome, telefone, modelo, modulos, imagens, endereco, localizada }: Props) {
     const formulario = useForm({ nome, telefone: telefone ?? '', modulos });
     const [novoModelo, setNovoModelo] = useState(modelo);
     const [confirmando, setConfirmando] = useState(false);
@@ -228,6 +231,22 @@ export default function Configuracoes({ nome, telefone, modelo, modulos, imagens
                     {formulario.processing ? 'Salvando…' : 'Salvar configurações'}
                 </Botao>
             </form>
+
+            <Form
+                action="/configuracoes/endereco"
+                method="put"
+                options={{ preserveScroll: true }}
+                className="mt-8 flex max-w-xl flex-col gap-5"
+            >
+                {({ errors, processing }) => (
+                    <>
+                        <EnderecoDaLoja inicial={endereco} erros={errors} localizada={localizada} />
+                        <Botao type="submit" className="self-start" disabled={processing}>
+                            {processing ? 'Salvando…' : 'Salvar endereço'}
+                        </Botao>
+                    </>
+                )}
+            </Form>
 
             <section aria-labelledby="cara-da-loja" className="mt-8 flex max-w-xl flex-col gap-5">
                 <h2 id="cara-da-loja" className="text-produto font-bold">

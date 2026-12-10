@@ -16,6 +16,19 @@ async fn entrar(app: &Application, email: &str) -> TestResponse {
 
 // A pessoa vira proprietária da loja nova, com os quatro perfis e o modelo escolhido, e a loja
 // antiga continua com ela.
+fn com_endereco<'a>(campos: &[(&'static str, &'a str)]) -> Vec<(&'static str, &'a str)> {
+    let mut todos = campos.to_vec();
+    todos.extend([
+        ("endereco[cep]", "01310-100"),
+        ("endereco[logradouro]", "Avenida Paulista"),
+        ("endereco[numero]", "1000"),
+        ("endereco[bairro]", "Bela Vista"),
+        ("endereco[cidade]", "São Paulo"),
+        ("endereco[uf]", "SP"),
+    ]);
+    todos
+}
+
 #[laravel::test]
 async fn quem_tem_conta_cria_outra_loja_e_vira_proprietario(app: Application) -> laravel::Result<()> {
     let ze = comum::criar_usuario_com_senha("José Almeida", "ze@lancheria.test").await?;
@@ -39,7 +52,7 @@ async fn quem_tem_conta_cria_outra_loja_e_vira_proprietario(app: Application) ->
     let resposta = app
         .post("/lojas")
         .with_cookies_from(&sessao)
-        .form([("loja", "  Zé Delivery  "), ("modelo", "so_delivery")])
+        .form(com_endereco(&[("loja", "  Zé Delivery  "), ("modelo", "so_delivery")]))
         .await;
     resposta.assert_redirect_to("/");
 
@@ -90,12 +103,12 @@ async fn loja_nova_exige_nome_modelo_e_conta(app: Application) -> laravel::Resul
 
     app.post("/lojas")
         .with_cookies_from(&sessao)
-        .form([("loja", ""), ("modelo", "nao_existe")])
+        .form(com_endereco(&[("loja", ""), ("modelo", "nao_existe")]))
         .await
         .assert_invalid(&["loja", "modelo"]);
 
     app.post("/lojas")
-        .form([("loja", "Loja Fantasma"), ("modelo", "so_delivery")])
+        .form(com_endereco(&[("loja", "Loja Fantasma"), ("modelo", "so_delivery")]))
         .await
         .assert_redirect_to("/login");
     app.get("/lojas/nova").await.assert_redirect_to("/login");

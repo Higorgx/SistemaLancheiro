@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 
+import { EnderecoDaLoja } from '@/components/endereco-da-loja';
 import { Botao, Campo, FocoNoPrimeiroErro } from '@/components/ui';
 import { Placa } from '@/pages/Auth/Login';
 
@@ -100,6 +101,7 @@ export default function Cadastro() {
                                 required
                                 erro={errors.loja}
                             />
+                            <EnderecoDaLoja erros={errors} />
                             <EscolhaDoModelo erro={errors.modelo} />
                             <Botao
                                 type="submit"

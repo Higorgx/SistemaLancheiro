@@ -129,6 +129,26 @@ export async function receberEmDinheiro(page: Page, total: string | RegExp = /^F
  * Envia um formulário como o navegador da página (mesma sessão e o token anti-CSRF do cookie), sem
  * desenhar a tela. Falha se o servidor recusar.
  */
+export const ENDERECO = {
+    cep: '90010000',
+    logradouro: 'Rua dos Andradas',
+    numero: '100',
+    bairro: 'Centro Histórico',
+    cidade: 'Porto Alegre',
+    uf: 'RS',
+};
+
+/** Preenche o endereço da loja no cadastro. CEP e mapa ficam fora: o teste não depende de serviço externo. */
+export async function preencherEndereco(page: Page) {
+    await page.route(/viacep\.com\.br|nominatim\.openstreetmap\.org/, (rota) => rota.abort());
+    await page.getByLabel('CEP').fill(ENDERECO.cep);
+    await page.getByLabel('Rua').fill(ENDERECO.logradouro);
+    await page.getByLabel('Número').fill(ENDERECO.numero);
+    await page.getByLabel('Bairro').fill(ENDERECO.bairro);
+    await page.getByLabel('Cidade').fill(ENDERECO.cidade);
+    await page.getByLabel('UF').fill(ENDERECO.uf);
+}
+
 async function enviarFormulario(page: Page, url: string, dados: Record<string, unknown>) {
     const xsrf = (await page.context().cookies()).find((cookie) => cookie.name === 'XSRF-TOKEN')?.value ?? '';
     const resposta = await page.request.post(url, {
@@ -157,6 +177,7 @@ export async function lojaPropria(page: Page, produto = { nome: 'Refrigerante la
         password: 'senha-da-loja',
         loja: `Loja ${marca}`,
         modelo: 'balcao_mesas',
+        endereco: ENDERECO,
     });
     await enviarFormulario(page, '/categorias', { nome: 'Bebidas' });
     const html = await (await page.request.get('/produtos')).text();

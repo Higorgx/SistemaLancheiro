@@ -30,6 +30,7 @@ pub mod cozinha;
 pub mod descartes_de_impressao;
 pub mod despesas;
 pub mod documentos_ativos;
+pub mod enderecos_da_loja;
 pub mod enderecos_de_cliente;
 pub mod entregadores;
 pub mod entregas;

@@ -2,7 +2,7 @@
 
 import { expect, test } from './base';
 
-import { entrar, USUARIOS } from './ajuda';
+import { entrar, preencherEndereco, USUARIOS } from './ajuda';
 
 test('o proprietário altera telefone e módulos e reaplica o modelo da loja', async ({ page }) => {
     // Loja própria do teste, para não mexer nas lojas de demonstração que outros testes usam.
@@ -11,6 +11,7 @@ test('o proprietário altera telefone e módulos e reaplica o modelo da loja', a
     await page.getByLabel('E-mail').fill(`dona-${Date.now()}@configura.test`);
     await page.getByLabel('Senha').fill('senha-da-loja');
     await page.getByLabel('Nome da loja').fill('Lanches da Paula');
+    await preencherEndereco(page);
     await page.getByRole('radio', { name: /Balcão \+ mesas/ }).check();
     await page.getByRole('button', { name: 'Criar loja' }).click();
     await expect(page).toHaveURL(/\/$/);
