@@ -13,9 +13,9 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "09/12/2026 às 22:55",
+  "atualizado_em": "09/12/2026 às 23:02",
   "agora": {
-    "titulo": "Fase 19 feita: desfazer o \"Pronto\", painel de senha na TV, link do entregador, PDV no celular e quanto dura o estoque (H140 a H144). Próximo: lote do cardápio digital.",
+    "titulo": "Fase 20 em andamento (cardápio digital): H120 feita, horário de funcionamento e pausa de pedidos. Próximas: pedido mínimo, chamar o garçom, prévia do link, pedir de novo.",
     "resumo": "Fases 16, 17 e 18 do relatório de ideias prontas (H104 a H119). A outra sessão faz tendências, endereço da loja e tempo de entrega, e a leva do cardápio e das mesas. Suíte completa não rodou inteira hoje: a máquina ficou sem memória; cada história rodou os próprios testes de integração e de navegador."
   },
   "etapas": [
@@ -647,6 +647,31 @@
         "nome": "H144 Quanto dura o estoque",
         "estado": "feita",
         "detalhe": "Consumo de 14 dias, dias que o saldo dura e compra sugerida para 7 dias."
+      },
+      {
+        "nome": "H120 Horário e pausa do cardápio",
+        "estado": "feita",
+        "detalhe": "Fora do horário ou em pausa, o cardápio diz por quê e não confirma; a mesa segue pedindo."
+      },
+      {
+        "nome": "H121 Pedido mínimo na entrega",
+        "estado": "pendente",
+        "detalhe": "Mínimo na configuração de entrega; o cardápio mostra quanto falta."
+      },
+      {
+        "nome": "H122 Chamar o garçom pelo QR",
+        "estado": "pendente",
+        "detalhe": "Chamar garçom e pedir a conta; selo na tela Mesas na hora."
+      },
+      {
+        "nome": "H123 Prévia do link",
+        "estado": "pendente",
+        "detalhe": "Nome, descrição e foto da loja quando o link é mandado no WhatsApp."
+      },
+      {
+        "nome": "H124 Pedir de novo",
+        "estado": "pendente",
+        "detalhe": "Repete o pedido, tirando o que saiu do cardápio."
       }
     ]
   },
@@ -799,6 +824,13 @@
       "cobre": "Relatório de ideias (Partes 2, 3 e 4)",
       "estado": "feita",
       "detalhe": "H140 a H144. Commits e4453e1 a 495e45a. Migrações 000070 e 000071."
+    },
+    {
+      "numero": 20,
+      "nome": "Cardápio digital: funcionamento e mesa",
+      "cobre": "Lote do cardápio (pedido do usuário)",
+      "estado": "andamento",
+      "detalhe": "H120 a H124. H120 em bb7f4ab (migração 000060)."
     }
   ],
   "requisitos": [
@@ -1506,7 +1538,7 @@
   "fila": [
     {
       "pedido": "Cardápio digital: horário e pausa, pedido mínimo, chamar o garçom, prévia do link e pedir de novo",
-      "estado": "pendente",
+      "estado": "andamento",
       "trava": "Fora do horário ou em pausa o cardápio não recebe pedido; entrega com mínimo; mesa chama o garçom e pede a conta pelo QR; link com foto e nome no WhatsApp; repetir um pedido.",
       "como": "Nada do usuário; é o próximo lote desta sessão (H120 em diante, migrações 000060 a 000064). A taxa de serviço da mesa espera a sua resposta."
     },
@@ -1559,10 +1591,10 @@
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos.",
   "progresso": {
-    "feitas": 106,
-    "total": 119,
-    "feitas_sem_adiadas": 106,
-    "total_sem_adiadas": 106
+    "feitas": 107,
+    "total": 124,
+    "feitas_sem_adiadas": 107,
+    "total_sem_adiadas": 111
   }
 }
 </script>
