@@ -17,3 +17,16 @@ test('mandar o link mostra o retorno e segura o botão até poder mandar de novo
     const deNovo = page.getByRole('button', { name: /Mandar de novo em \d+ s/ });
     await expect(deNovo).toBeDisabled();
 });
+
+// A região dos avisos fica dentro da placa: fora dela, virava a primeira coluna da grade e empurrava
+// a placa para a direita e o formulário para baixo da tela.
+test('telas de entrada: placa à esquerda e formulário à direita, no topo da tela', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    for (const tela of ['/login', '/cadastro', '/esqueci-a-senha']) {
+        await page.goto(tela);
+        const placa = (await page.getByText('Lancheiro', { exact: true }).first().boundingBox())!;
+        const formulario = (await page.locator('main').boundingBox())!;
+        expect(placa.x, tela).toBeLessThan(formulario.x);
+        expect(formulario.y, tela).toBe(0);
+    }
+});
