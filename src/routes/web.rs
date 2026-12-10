@@ -16,7 +16,7 @@ use crate::http::handlers::{
     pagamentos_da_mesa, painel, pdv, pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos, perdas, perfis,
     pontos_de_impressao, pre_contas, produtos, reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa,
     relatorio_de_vendas, respostas_do_whatsapp, seguranca, separacao_por_estacao, sessions, sync_catalogo,
-    sync_eventos, taxas_por_bairro, testes_bluetooth, usuarios, vendas,
+    sync_eventos, taxas_por_bairro, tendencias, testes_bluetooth, usuarios, vendas,
 };
 use crate::http::middleware::{exigir_loja, limitar_webhook_por_loja};
 
@@ -172,6 +172,7 @@ pub fn routes(route: &mut Router) {
             route.post("/compras", compras::store);
             route.get("/contas", contas::index);
             route.get("/fluxo-de-caixa", fluxos_de_caixa::index);
+            route.get("/relatorios/tendencias", tendencias::index);
             route.get("/relatorios/vendas", relatorio_de_vendas::index);
             route.get("/relatorios/caixa", relatorio_de_caixa::index);
             route.put("/relatorios/margem-do-gerente", liberacoes_de_margem::update);

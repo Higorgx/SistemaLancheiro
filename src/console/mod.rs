@@ -1,4 +1,5 @@
 mod administradores;
+mod demonstracao;
 mod email;
 mod inspire;
 

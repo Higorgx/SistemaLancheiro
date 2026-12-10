@@ -28,7 +28,9 @@ test('o proprietário cadastra a chave Pix com a senha de novo', async ({ page }
     await page.getByRole('button', { name: 'Criar loja' }).click();
     await expect(page).toHaveURL(/\/$/);
 
-    await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Pix' }).click();
+    const menu = page.getByRole('navigation', { name: 'Menu principal' });
+    await menu.getByRole('button', { name: 'Configurações' }).click();
+    await menu.getByRole('link', { name: 'Pix' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Pix da loja' })).toBeVisible();
     await expect(page.getByRole('radio', { name: /Pix pela chave/ })).toBeChecked();
 

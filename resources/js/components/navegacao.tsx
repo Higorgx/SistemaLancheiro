@@ -34,6 +34,7 @@ import {
     ShoppingBasket,
     Sun,
     Tags,
+    TrendingUp,
     Truck,
     Users,
     Wallet,
@@ -43,7 +44,7 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
 
 import { Confirmacao } from '@/components/retorno';
 import { useMudouDeConexao, useOnline } from '@/conexao';
@@ -52,7 +53,7 @@ import { esquecerPaginasGuardadas } from '@/pwa';
 import { useTema, type Tema } from '@/tema';
 import type { Permissao } from '@/types/inertia';
 
-type Grupo = 'Operação' | 'Catálogo' | 'Estoque' | 'Clientes' | 'Financeiro' | 'Relatórios' | 'Configurações';
+type Grupo = 'Operação' | 'Pedidos' | 'Cardápio' | 'Estoque' | 'Financeiro' | 'Relatórios' | 'Configurações';
 
 interface Item {
     href: string;
@@ -65,7 +66,7 @@ interface Item {
     modulo?: string;
 }
 
-const GRUPOS: Grupo[] = ['Operação', 'Catálogo', 'Estoque', 'Clientes', 'Financeiro', 'Relatórios', 'Configurações'];
+const GRUPOS: Grupo[] = ['Operação', 'Pedidos', 'Cardápio', 'Estoque', 'Financeiro', 'Relatórios', 'Configurações'];
 
 // Só telas que existem (sem link morto). Cada tela nova entra aqui, no grupo dela.
 const ITENS: Item[] = [
@@ -95,14 +96,14 @@ const ITENS: Item[] = [
         href: '/cozinha',
         rotulo: 'Cozinha',
         icone: ChefHat,
-        grupo: 'Operação',
+        grupo: 'Pedidos',
         permissao: 'vendas_criar',
     },
     {
         href: '/whatsapp/mensagens',
         rotulo: 'Mensagens',
         icone: Inbox,
-        grupo: 'Operação',
+        grupo: 'Pedidos',
         permissao: 'vendas_criar',
         modulo: 'whatsapp',
     },
@@ -118,28 +119,28 @@ const ITENS: Item[] = [
         href: '/entregas',
         rotulo: 'Entregas',
         icone: Truck,
-        grupo: 'Operação',
+        grupo: 'Pedidos',
         permissao: 'vendas_criar',
     },
     {
         href: '/impressoes',
         rotulo: 'Impressões',
         icone: ReceiptText,
-        grupo: 'Operação',
+        grupo: 'Pedidos',
         permissao: 'reimprimir',
     },
     {
         href: '/clientes',
         rotulo: 'Clientes',
         icone: Contact,
-        grupo: 'Clientes',
+        grupo: 'Operação',
         permissao: 'vendas_criar',
     },
     {
         href: '/produtos',
         rotulo: 'Produtos',
         icone: Package,
-        grupo: 'Catálogo',
+        grupo: 'Cardápio',
         permissao: 'produtos_ver',
     },
     {
@@ -161,14 +162,14 @@ const ITENS: Item[] = [
         href: '/cardapio-digital',
         rotulo: 'Cardápio digital',
         icone: QrCode,
-        grupo: 'Catálogo',
+        grupo: 'Cardápio',
         permissao: 'produtos_editar',
     },
     {
         href: '/categorias',
         rotulo: 'Categorias',
         icone: Tags,
-        grupo: 'Catálogo',
+        grupo: 'Cardápio',
         permissao: 'produtos_ver',
     },
     {
@@ -212,6 +213,13 @@ const ITENS: Item[] = [
         icone: ChartLine,
         grupo: 'Financeiro',
         permissao: 'financeiro_ver',
+    },
+    {
+        href: '/relatorios/tendencias',
+        rotulo: 'Tendências',
+        icone: TrendingUp,
+        grupo: 'Relatórios',
+        permissao: 'relatorios_ver',
     },
     {
         href: '/relatorios/vendas',
@@ -350,9 +358,43 @@ function LinkDoMenu({
     );
 }
 
-function GrupoDoMenu({ grupo, local, children }: { grupo: Grupo; local: string; children: ReactNode }) {
-    const [aberto, setAberto] = useState(true);
+const GRUPOS_GUARDADOS = 'lancheiro:menu-aberto';
+
+// Só o grupo da tela atual (e Operação, o mais usado) abre sozinho; o que a pessoa abriu ou fechou
+// fica guardado no aparelho.
+function grupoAbertoGuardado(grupo: Grupo): boolean | undefined {
+    if (typeof localStorage === 'undefined') return undefined;
+    const guardados = JSON.parse(localStorage.getItem(GRUPOS_GUARDADOS) ?? '{}') as Record<string, boolean>;
+    return guardados[grupo];
+}
+
+function guardarGrupoAberto(grupo: Grupo, aberto: boolean) {
+    const guardados = JSON.parse(localStorage.getItem(GRUPOS_GUARDADOS) ?? '{}') as Record<string, boolean>;
+    localStorage.setItem(GRUPOS_GUARDADOS, JSON.stringify({ ...guardados, [grupo]: aberto }));
+}
+
+function GrupoDoMenu({
+    grupo,
+    local,
+    temAtual,
+    children,
+}: {
+    grupo: Grupo;
+    local: string;
+    temAtual: boolean;
+    children: ReactNode;
+}) {
+    const [aberto, setAberto] = useState(() => temAtual || (grupoAbertoGuardado(grupo) ?? grupo === 'Operação'));
     const id = `grupo-${local}-${semAcento(grupo)}`;
+
+    useEffect(() => {
+        if (temAtual) setAberto(true);
+    }, [temAtual]);
+
+    const alternar = () => {
+        guardarGrupoAberto(grupo, !aberto);
+        setAberto(!aberto);
+    };
 
     return (
         <li className="flex flex-col">
@@ -360,7 +402,7 @@ function GrupoDoMenu({ grupo, local, children }: { grupo: Grupo; local: string; 
                 type="button"
                 aria-expanded={aberto}
                 aria-controls={id}
-                onClick={() => setAberto(!aberto)}
+                onClick={alternar}
                 className="flex min-h-11 items-center justify-between rounded-ui px-3 text-apoio font-bold text-chapa-suave hover:text-chapa"
             >
                 {grupo}
@@ -413,7 +455,12 @@ export function Navegacao({ recolhido = false, local }: { recolhido?: boolean; l
                             );
                         }
                         return (
-                            <GrupoDoMenu key={grupo} grupo={grupo} local={local}>
+                            <GrupoDoMenu
+                                key={grupo}
+                                grupo={grupo}
+                                local={local}
+                                temAtual={doGrupo.some((item) => item.href === atual)}
+                            >
                                 {doGrupo.map(linha)}
                             </GrupoDoMenu>
                         );

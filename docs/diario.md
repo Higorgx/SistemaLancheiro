@@ -2,6 +2,13 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-09 — Menu aninhado, dados de demonstração e Tendências
+
+- Menu lateral em sete grupos (Operação, Pedidos, Cardápio, Estoque, Financeiro, Relatórios, Configurações), recolhidos; abre sozinho só Operação e o grupo da tela atual, e o que a pessoa abre ou fecha fica guardado no aparelho. `e2e/pix.spec.ts` e `e2e/configuracoes.spec.ts` abrem o grupo Configurações antes do link.
+- `demo:popular "<loja>" [--dias 365] [--apagar]` (`src/demonstracao.rs`): um ano de vendas com pico no fim de semana e no jantar, crescimento no ano, cardápio e Pix ganhando espaço, produto em alta e em queda, clientes frequentes que somem. Tudo com aparelho `demonstracao` e clientes `51900…`; `--apagar` tira só isso; recusa em produção. O di'kebrada recebeu 15.715 vendas.
+- `/relatorios/tendencias` (Relatórios → Tendências): sacadas em frase com número e ação, faturamento mês a mês, mapa dia × hora, produtos contra os 30 dias antes, canais e formas contra seis meses atrás, clientes frequentes que sumiram com link para o WhatsApp. Teste: `tendencias::tendencias_mostram_sacadas_e_o_demo_sai_inteiro`.
+- Skill `ideia-ao-codigo` (fora do repositório) ganhou `produto-profissional.md`, `integracoes.md` e `design-de-interface.md`, com o que este projeto ensinou.
+
 ## 2026-12-09 — Pedidos do usuário: administrador, cardápio, pagamento, mesa, foto
 
 - Administrador da plataforma (início da F15): tabela `administradores_da_plataforma` (000053), só o comando `admin:criar <email> --senha` grava; `/plataforma` lista as lojas para o administrador e dá 403 para os outros; link em `/lojas`. Testes: `tests/integracao/plataforma.rs` (2).

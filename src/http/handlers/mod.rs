@@ -85,6 +85,7 @@ pub mod sessions;
 pub mod sync_catalogo;
 pub mod sync_eventos;
 pub mod taxas_por_bairro;
+pub mod tendencias;
 pub mod testes_bluetooth;
 pub mod usuarios;
 pub mod vendas;

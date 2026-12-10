@@ -10,6 +10,7 @@ pub mod config;
 mod console;
 pub mod convites;
 pub mod correcoes;
+pub mod demonstracao;
 pub mod email;
 pub mod entrega;
 pub mod estoque;

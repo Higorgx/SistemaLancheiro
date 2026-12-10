@@ -158,3 +158,4 @@ Exceções futuras:
 | 2026-12-09 | `/produtos/{produto}/foto` | Foto do produto (POST troca, DELETE remove) e campo "O que vai"; cardápio e cozinha mostram | Pedido do usuário |
 | 2026-12-09 | `/cardapio/{loja}`, `/cardapio/{loja}/pedidos/{pedido}` | Forma de pagamento no pedido (Pix pela chave, cartão, dinheiro com troco) e QR Code do Pix no acompanhamento | Pedido do usuário |
 | 2026-12-09 | `/mesas`, `/cardapio/{loja}?mesa=<código>` | QR Code por mesa; o pedido feito sentado entra na comanda da mesa | Pedido do usuário |
+| 2026-12-09 | `GET /relatorios/tendencias` | Tendências para o dono: sacadas em frase, faturamento mês a mês, mapa dia × hora, produtos contra os 30 dias antes, canais e formas contra seis meses atrás, clientes frequentes que sumiram; exige `relatorios_ver` e `vendas_ver_todas` | Pedido do usuário |

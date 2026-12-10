@@ -15,7 +15,9 @@ test('o proprietário altera telefone e módulos e reaplica o modelo da loja', a
     await page.getByRole('button', { name: 'Criar loja' }).click();
     await expect(page).toHaveURL(/\/$/);
 
-    await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Configurações' }).click();
+    const menu = page.getByRole('navigation', { name: 'Menu principal' });
+    await menu.getByRole('button', { name: 'Configurações' }).click();
+    await menu.getByRole('link', { name: 'Configurações' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Configurações' })).toBeVisible();
     await expect(page.getByRole('checkbox', { name: 'Mesas' })).toBeChecked();
 
@@ -40,7 +42,6 @@ test('o proprietário altera telefone e módulos e reaplica o modelo da loja', a
 
     // Sair com alteração não salva pede confirmação; recusar mantém a pessoa na tela.
     await page.getByLabel('Telefone').fill('(11) 95555-4444');
-    const menu = page.getByRole('navigation', { name: 'Menu principal' });
     page.once('dialog', (dialogo) => void dialogo.dismiss());
     await menu.getByRole('link', { name: 'Painel' }).click();
     await expect(page).toHaveURL(/\/configuracoes$/);
