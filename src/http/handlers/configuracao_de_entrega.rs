@@ -11,6 +11,7 @@ use serde::Serialize;
 use serde_json::json;
 
 use crate::acesso::{autorizar, exigir, loja_ativa};
+use crate::entrega::{FaixaDeTempo, PERFIS_DE_TRANSITO, perfil_das_faixas, preparo_medio};
 use crate::models::User;
 use crate::permissoes::Permissao;
 use crate::tenant::em_loja;
@@ -82,6 +83,30 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
         Ok((configuracao, bairros, faixas, entregadores))
     })
     .await?;
+    let tempos = em_loja(loja, async |tx| {
+        let (faixas, alem_do_raio, minutos_por_km_extra) = db::query!(
+            tx,
+            "SELECT tempos_de_deslocamento::text, alem_do_raio, minutos_por_km_extra FROM configuracoes_loja"
+        )
+        .select_as::<(String, String, i32)>()
+        .await?
+        .into_iter()
+        .next()
+        .ok_or_else(|| laravel::abort(404))?;
+        let faixas: Vec<FaixaDeTempo> = serde_json::from_str(&faixas)?;
+        Ok(json!({
+            "perfil": perfil_das_faixas(&faixas),
+            "faixas": faixas,
+            "alem_do_raio": alem_do_raio,
+            "minutos_por_km_extra": minutos_por_km_extra,
+            "preparo_medio": preparo_medio(tx).await?,
+        }))
+    })
+    .await?;
+    let perfis: Vec<_> = PERFIS_DE_TRANSITO
+        .iter()
+        .map(|(chave, nome, faixas)| json!({ "chave": chave, "nome": nome, "faixas": faixas }))
+        .collect();
     let pode_mudar_regra = exigir(usuario.id, Permissao::Configuracao).await.is_ok();
     Ok(inertia::render(
         "Entrega/Edit",
@@ -90,6 +115,8 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
             "bairros": bairros,
             "faixas": faixas,
             "entregadores": entregadores,
+            "tempos": tempos,
+            "perfis_de_transito": perfis,
             "pode_mudar_regra": pode_mudar_regra,
         }),
     ))
@@ -102,7 +129,7 @@ pub struct Regra {
     taxa_fixa_centavos: i32,
     latitude: Option<f64>,
     longitude: Option<f64>,
-    #[validate(min_value(1).message("Use de 1 a 300 minutos."), max_value(300).message("Use de 1 a 300 minutos."))]
+    #[validate(min_value(1).message("Use de 1 a 120 minutos."), max_value(120).message("Use de 1 a 120 minutos."))]
     tempo_estimado_minutos: i32,
 }
 

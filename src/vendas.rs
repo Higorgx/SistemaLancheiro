@@ -365,11 +365,15 @@ pub async fn criar(
     .ok_or_else(|| laravel::Error::msg("venda sem id"))?;
     if let Some(tipo) = tipo_de_entrega {
         let endereco = venda.endereco_id.filter(|_| tipo == "entrega");
+        // O endereço do cliente não tem coordenadas: vale a faixa do meio e nunca bloqueia.
+        let estimativa = crate::entrega::estimativa(tx, tipo, None)
+            .await?
+            .map_or(None, |(_, maximo)| Some(maximo));
         db::query!(
             tx,
             "UPDATE vendas SET tipo_de_entrega = {tipo}, status_entrega = 'recebido', taxa_entrega_centavos = {taxa},
                     canal = CASE WHEN {tipo} = 'entrega' THEN 'delivery' ELSE canal END,
-                    estimativa_minutos = (SELECT tempo_estimado_minutos FROM configuracoes_loja),
+                    estimativa_minutos = {estimativa},
                     entrega = (SELECT jsonb_build_object('nome', c.nome, 'telefone', c.telefone,
                                    'logradouro', e.logradouro, 'numero', e.numero, 'bairro', e.bairro,
                                    'cidade', e.cidade, 'referencia', e.referencia)

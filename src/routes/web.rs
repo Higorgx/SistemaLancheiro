@@ -16,7 +16,7 @@ use crate::http::handlers::{
     pagamentos_da_mesa, painel, pdv, pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos, perdas, perfis,
     pontos_de_impressao, pre_contas, produtos, reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa,
     relatorio_de_vendas, respostas_do_whatsapp, seguranca, separacao_por_estacao, sessions, sync_catalogo,
-    sync_eventos, taxas_por_bairro, tendencias, testes_bluetooth, usuarios, vendas,
+    sync_eventos, taxas_por_bairro, tempos_de_entrega, tendencias, testes_bluetooth, usuarios, vendas,
 };
 use crate::http::middleware::{exigir_loja, limitar_webhook_por_loja};
 
@@ -117,6 +117,7 @@ pub fn routes(route: &mut Router) {
             route.delete("/categorias/{categoria}", categorias::destroy);
             route.get("/entrega", configuracao_de_entrega::edit);
             route.put("/entrega", configuracao_de_entrega::update);
+            route.put("/entrega/tempos", tempos_de_entrega::update);
             route.post("/taxas-por-bairro", taxas_por_bairro::store);
             route.delete("/taxas-por-bairro/{taxa}", taxas_por_bairro::destroy);
             route.post("/faixas-de-distancia", faixas_de_distancia::store);

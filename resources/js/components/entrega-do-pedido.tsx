@@ -9,7 +9,8 @@ import { reais } from '@/formatos';
 export interface RegraDeEntrega {
     regra: 'fixa' | 'bairro' | 'distancia' | null;
     bairros: string[];
-    tempo_estimado_minutos: number;
+    /** Retirada é o preparo médio; entrega, preparo mais a faixa do meio até saber o endereço. */
+    minutos: { retirada: number | null; entrega: [number, number] | null };
 }
 
 export type Endereco = {
@@ -49,6 +50,7 @@ export function EntregaDoPedido({
     const [endereco, setEndereco] = useState<Endereco>(VAZIO);
     const [local, setLocal] = useState<{ latitude: number; longitude: number } | null>(null);
     const [taxa, setTaxa] = useState<number | null>(null);
+    const [minutos, setMinutos] = useState<[number, number] | null>(null);
     const [motivo, setMotivo] = useState<string | null>(null);
     const [buscandoLocal, setBuscandoLocal] = useState(false);
     const nomeDoGrupo = useId();
@@ -73,9 +75,11 @@ export function EntregaDoPedido({
                 const corpo = await resposta.json();
                 if (resposta.ok) {
                     setTaxa(corpo.taxa_centavos);
+                    setMinutos(corpo.minutos ?? null);
                     setMotivo(null);
                 } else {
                     setTaxa(null);
+                    setMinutos(null);
                     setMotivo(corpo.motivo ?? 'Não foi possível calcular a taxa.');
                 }
             })
@@ -143,7 +147,7 @@ export function EntregaDoPedido({
                     Retirar no balcão
                 </label>
             </fieldset>
-            <p className="text-apoio text-chapa-suave">Tempo estimado: {regra.tempo_estimado_minutos} min.</p>
+            <TempoEstimado minutos={tipo === 'entrega' ? (minutos ?? regra.minutos.entrega) : regra.minutos.retirada} />
             {tipo === 'entrega' && (
                 <div className="flex flex-col gap-3">
                     <Campo rotulo="Seu nome" autoComplete="name" required {...campo('nome')} />
@@ -188,4 +192,16 @@ export function EntregaDoPedido({
             )}
         </section>
     );
+}
+
+export function textoDosMinutos(minutos: number | [number, number] | null): string | null {
+    if (minutos === null) return null;
+    const [minimo, maximo] = Array.isArray(minutos) ? minutos : [minutos, minutos];
+    return minimo === maximo ? `${minimo} min` : `${minimo} a ${maximo} min`;
+}
+
+function TempoEstimado({ minutos }: { minutos: number | [number, number] | null }) {
+    const texto = textoDosMinutos(minutos);
+    if (!texto) return null;
+    return <p className="text-apoio text-chapa-suave">Tempo estimado: {texto}.</p>;
 }

@@ -126,7 +126,8 @@ async fn loja_escolhe_a_regra_e_o_cliente_ve_a_taxa(app: Application) -> laravel
         .await
         .assert_inertia()
         .equals("entrega.regra", "fixa")
-        .equals("entrega.tempo_estimado_minutos", 35);
+        .equals("entrega.minutos.retirada", 35)
+        .equals("entrega.minutos.entrega", json!([50, 55]));
 
     regra(
         &app,
@@ -168,6 +169,88 @@ async fn loja_escolhe_a_regra_e_o_cliente_ve_a_taxa(app: Application) -> laravel
         cotar(&app, &public_id, "latitude=-23.5510&longitude=-46.6340").await,
         Ok(400)
     );
+    Ok(())
+}
+
+// Tempo de entrega = preparo + deslocamento da faixa; a tabela fecha sem buraco e, além da última
+// faixa, bloqueia ou soma minutos por km.
+#[laravel::test]
+async fn tempo_de_entrega_soma_preparo_e_faixa(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (_, public_id) = ze().await?;
+    let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    regra(
+        &app,
+        &dono,
+        json!({ "regra_de_entrega": "distancia", "taxa_fixa_centavos": 0, "tempo_estimado_minutos": 35,
+                "latitude": -23.550520, "longitude": -46.633309 }),
+    )
+    .await
+    .assert_redirect();
+    app.post("/faixas-de-distancia")
+        .with_cookies_from(&dono)
+        .header("referer", "/entrega")
+        .json(&json!({ "ate_metros": 50_000, "valor_centavos": 900 }))
+        .await
+        .assert_redirect();
+    let minutos = async |consulta: &str| app.get(&format!("/cardapio/{public_id}/taxa?{consulta}")).await.json();
+    let paulista = "latitude=-23.561414&longitude=-46.655881";
+    // Uns 11 km ao sul da Sé.
+    let longe = "latitude=-23.650000&longitude=-46.633309";
+
+    // Padrão "cidade média": 2,6 km cai em 2 a 4 km (10 a 15 min), mais 35 de preparo.
+    assert_eq!(minutos(paulista).await["minutos"], json!([45, 50]));
+    // 11,1 km: dois km além dos 10, a 3 min cada, sobre 25 a 35.
+    assert_eq!(minutos(longe).await["minutos"], json!([66, 76]));
+
+    let tempos = async |dados: Value| {
+        app.put("/entrega/tempos")
+            .with_cookies_from(&dono)
+            .header("referer", "/entrega")
+            .json(&dados)
+            .await
+    };
+    tempos(
+        json!({ "faixas": [{ "de_km": 0, "ate_km": 2, "minimo": 5, "maximo": 8 },
+                               { "de_km": 3, "ate_km": 4, "minimo": 8, "maximo": 12 }],
+                   "alem_do_raio": "bloquear", "minutos_por_km_extra": 3 }),
+    )
+    .await
+    .assert_invalid(&["faixas"]);
+    tempos(
+        json!({ "faixas": [{ "de_km": 0, "ate_km": 2, "minimo": 5, "maximo": 8 },
+                               { "de_km": 2, "ate_km": 4, "minimo": 8, "maximo": 12 },
+                               { "de_km": 4, "ate_km": 6, "minimo": 12, "maximo": 16 },
+                               { "de_km": 6, "ate_km": 8, "minimo": 16, "maximo": 20 },
+                               { "de_km": 8, "ate_km": 10, "minimo": 20, "maximo": 26 }],
+                   "alem_do_raio": "bloquear", "minutos_por_km_extra": 3 }),
+    )
+    .await
+    .assert_redirect();
+    app.get("/entrega")
+        .with_cookies_from(&dono)
+        .await
+        .assert_inertia()
+        .equals("tempos.perfil", "interior")
+        .equals("tempos.alem_do_raio", "bloquear");
+    assert_eq!(minutos(paulista).await["minutos"], json!([43, 47]));
+    assert!(
+        minutos(longe).await["motivo"]
+            .as_str()
+            .unwrap()
+            .contains("fora da área de entrega")
+    );
+
+    let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
+    app.put("/entrega/tempos")
+        .with_cookies_from(&gerente)
+        .header("referer", "/entrega")
+        .json(
+            &json!({ "faixas": [{ "de_km": 0, "ate_km": 2, "minimo": 5, "maximo": 8 }],
+                       "alem_do_raio": "bloquear", "minutos_por_km_extra": 3 }),
+        )
+        .await
+        .assert_forbidden();
     Ok(())
 }
 
@@ -326,13 +409,14 @@ async fn entrega_anda_do_recebido_ao_entregue(app: Application) -> laravel::Resu
         .await
         .assert_inertia()
         .equals("status", "recebido")
-        .equals("estimativa_minutos", 35);
+        // Sem a localização do cliente: 35 de preparo mais o máximo da faixa do meio (15 a 20 min).
+        .equals("estimativa_minutos", 55);
 
     let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
     let painel = app.get("/entregas").with_cookies_from(&vendedor).await.assert_inertia();
     painel
         .component("Entregas/Index")
-        .equals("entregas.0.estimativa_minutos", 35)
+        .equals("entregas.0.estimativa_minutos", 55)
         .equals("entregas.0.taxa_entrega_centavos", 500)
         .equals("entregas.0.entrega.bairro", "Centro");
     let venda = painel.prop("entregas.0.id").and_then(Value::as_i64).unwrap();

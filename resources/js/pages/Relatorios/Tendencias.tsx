@@ -218,11 +218,13 @@ function MapaDeHorarios({ horarios }: { horarios: Props['horarios'] }) {
                                         <td
                                             key={hora}
                                             title={`${DIAS_POR_EXTENSO[indice]}, ${hora}h: ${media(vendas)} vendas em média`}
-                                            className="h-9 rounded-sm ring-1 ring-linha/60"
-                                            style={{
-                                                backgroundColor: `color-mix(in oklab, var(--color-mostarda) ${forca}%, transparent)`,
-                                            }}
+                                            className="relative h-9 rounded-sm ring-1 ring-linha/60"
                                         >
+                                            <span
+                                                aria-hidden
+                                                className="absolute inset-0 rounded-sm bg-mostarda"
+                                                style={{ opacity: forca / 100 }}
+                                            />
                                             <span className="sr-only">{media(vendas)} vendas em média</span>
                                         </td>
                                     );

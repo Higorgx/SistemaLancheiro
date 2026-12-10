@@ -135,6 +135,205 @@ pub async fn taxa(tx: &mut AnyTransaction<'_>, destino: &Destino) -> laravel::Re
     })
 }
 
+/// Faixa de distância com o deslocamento de ida, em minutos. O preparo não entra aqui: é somado
+/// só na hora de estimar.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct FaixaDeTempo {
+    pub de_km: f64,
+    pub ate_km: f64,
+    pub minimo: i32,
+    pub maximo: i32,
+}
+
+const fn faixa(de_km: f64, ate_km: f64, minimo: i32, maximo: i32) -> FaixaDeTempo {
+    FaixaDeTempo {
+        de_km,
+        ate_km,
+        minimo,
+        maximo,
+    }
+}
+
+/// Perfis prontos: a chave, o nome na tela e as faixas. "personalizado" é qualquer outra tabela.
+pub const PERFIS_DE_TRANSITO: [(&str, &str, [FaixaDeTempo; 5]); 3] = [
+    (
+        "interior",
+        "Interior / trânsito leve",
+        [
+            faixa(0.0, 2.0, 5, 8),
+            faixa(2.0, 4.0, 8, 12),
+            faixa(4.0, 6.0, 12, 16),
+            faixa(6.0, 8.0, 16, 20),
+            faixa(8.0, 10.0, 20, 26),
+        ],
+    ),
+    (
+        "media",
+        "Cidade média / trânsito moderado",
+        [
+            faixa(0.0, 2.0, 6, 10),
+            faixa(2.0, 4.0, 10, 15),
+            faixa(4.0, 6.0, 15, 20),
+            faixa(6.0, 8.0, 20, 25),
+            faixa(8.0, 10.0, 25, 35),
+        ],
+    ),
+    (
+        "urbano",
+        "Centro urbano / trânsito intenso",
+        [
+            faixa(0.0, 2.0, 10, 15),
+            faixa(2.0, 4.0, 15, 22),
+            faixa(4.0, 6.0, 22, 30),
+            faixa(6.0, 8.0, 30, 40),
+            faixa(8.0, 10.0, 40, 55),
+        ],
+    ),
+];
+
+/// Perfil que a tabela reproduz, ou "personalizado".
+pub fn perfil_das_faixas(faixas: &[FaixaDeTempo]) -> &'static str {
+    PERFIS_DE_TRANSITO
+        .iter()
+        .find(|(_, _, padrao)| padrao.as_slice() == faixas)
+        .map_or("personalizado", |(chave, _, _)| chave)
+}
+
+/// Faixas sem buraco nem sobreposição: a primeira começa em 0 km e cada uma começa onde a anterior
+/// termina; mínimo até o máximo.
+pub fn conferir_faixas(faixas: &[FaixaDeTempo]) -> Result<(), String> {
+    if faixas.is_empty() || faixas.len() > 10 {
+        return Err("Use de 1 a 10 faixas.".to_string());
+    }
+    let mut inicio = 0.0;
+    for (indice, faixa) in faixas.iter().enumerate() {
+        let linha = indice + 1;
+        if (faixa.de_km - inicio).abs() > 1e-9 {
+            return Err(format!(
+                "A faixa {linha} precisa começar em {} km, onde a anterior termina.",
+                km(inicio)
+            ));
+        }
+        if faixa.ate_km <= faixa.de_km || faixa.ate_km > 100.0 {
+            return Err(format!(
+                "A faixa {linha} precisa terminar depois de {} km e até 100 km.",
+                km(faixa.de_km)
+            ));
+        }
+        if faixa.minimo < 1 || faixa.maximo > 180 || faixa.minimo > faixa.maximo {
+            return Err(format!(
+                "Na faixa {linha}, use de 1 a 180 minutos, com o mínimo até o máximo."
+            ));
+        }
+        inicio = faixa.ate_km;
+    }
+    Ok(())
+}
+
+fn km(valor: f64) -> String {
+    format!("{valor}").replace('.', ",")
+}
+
+/// Deslocamento de ida (mínimo, máximo) até `km`. Sem distância conhecida, a faixa do meio. Além da
+/// última faixa: `None` quando a loja bloqueia, ou a última mais `por_km_extra` por km começado.
+pub fn deslocamento(
+    faixas: &[FaixaDeTempo],
+    km: Option<f64>,
+    bloquear_alem: bool,
+    por_km_extra: i32,
+) -> Option<(i32, i32)> {
+    let ultima = faixas.last()?;
+    let Some(km) = km else {
+        let meio = faixas[faixas.len() / 2];
+        return Some((meio.minimo, meio.maximo));
+    };
+    if let Some(faixa) = faixas.iter().find(|faixa| km <= faixa.ate_km) {
+        return Some((faixa.minimo, faixa.maximo));
+    }
+    if bloquear_alem {
+        return None;
+    }
+    let extra = (km - ultima.ate_km).ceil() as i32 * por_km_extra;
+    Some((ultima.minimo + extra, ultima.maximo + extra))
+}
+
+#[derive(db::FromRow)]
+struct TempoDaLoja {
+    preparo_padrao: i32,
+    preparo_medido: Option<f64>,
+    faixas: String,
+    alem_do_raio: String,
+    minutos_por_km_extra: i32,
+    latitude: Option<f64>,
+    longitude: Option<f64>,
+}
+
+/// Preparo médio dos pedidos prontos nos últimos 30 dias (pelo menos 10); antes disso, o preparo
+/// informado pela loja.
+pub async fn preparo_medio(tx: &mut AnyTransaction<'_>) -> laravel::Result<i32> {
+    Ok(ler_tempo(tx).await?.map_or(18, |tempo| preparo(&tempo)))
+}
+
+fn preparo(tempo: &TempoDaLoja) -> i32 {
+    tempo
+        .preparo_medido
+        .map_or(tempo.preparo_padrao, |minutos| (minutos.round() as i32).clamp(1, 120))
+}
+
+async fn ler_tempo(tx: &mut AnyTransaction<'_>) -> laravel::Result<Option<TempoDaLoja>> {
+    Ok(db::query!(
+        tx,
+        "SELECT c.tempo_estimado_minutos AS preparo_padrao,
+                (SELECT avg(extract(epoch FROM v.pronta_em - v.criada_no_aparelho_em) / 60)::float8
+                 FROM vendas v
+                 WHERE v.pronta_em IS NOT NULL AND v.criada_no_aparelho_em >= now() - interval '30 days'
+                   AND v.pronta_em > v.criada_no_aparelho_em
+                 HAVING count(*) >= 10) AS preparo_medido,
+                c.tempos_de_deslocamento::text AS faixas, c.alem_do_raio, c.minutos_por_km_extra,
+                c.latitude::float8 AS latitude, c.longitude::float8 AS longitude
+         FROM configuracoes_loja c"
+    )
+    .select_as::<TempoDaLoja>()
+    .await?
+    .into_iter()
+    .next())
+}
+
+/// Tempo total (mínimo, máximo) que o cliente vê: preparo médio mais o deslocamento até o destino.
+/// Retirada é só o preparo. Erro é o motivo de recusa (fora da área, quando a loja bloqueia).
+pub async fn estimativa(
+    tx: &mut AnyTransaction<'_>,
+    tipo: &str,
+    destino: Option<(f64, f64)>,
+) -> laravel::Result<Result<(i32, i32), String>> {
+    let Some(tempo) = ler_tempo(tx).await? else {
+        return Ok(Ok((18, 18)));
+    };
+    let preparo = preparo(&tempo);
+    if tipo != "entrega" {
+        return Ok(Ok((preparo, preparo)));
+    }
+    let faixas: Vec<FaixaDeTempo> = serde_json::from_str(&tempo.faixas)?;
+    let km = match (destino, tempo.latitude, tempo.longitude) {
+        (Some(destino), Some(lat), Some(lon)) => Some(distancia_em_metros((lat, lon), destino) as f64 / 1000.0),
+        _ => None,
+    };
+    Ok(
+        match deslocamento(
+            &faixas,
+            km,
+            tempo.alem_do_raio == "bloquear",
+            tempo.minutos_por_km_extra,
+        ) {
+            Some((minimo, maximo)) => Ok((preparo + minimo, preparo + maximo)),
+            None => Err(format!(
+                "A {} km, o endereço fica fora da área de entrega.",
+                km.map_or_else(String::new, |km| format!("{km:.1}").replace('.', ","))
+            )),
+        },
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -182,5 +381,42 @@ mod tests {
         assert_eq!(proximo_status("entrega", "entregue"), None);
         assert_eq!(proximo_status("retirada", "em_preparo"), Some("retirado"));
         assert_eq!(proximo_status("retirada", "retirado"), None);
+    }
+
+    #[test]
+    fn perfis_prontos_passam_na_conferencia() {
+        for (chave, _, faixas) in PERFIS_DE_TRANSITO {
+            assert_eq!(conferir_faixas(&faixas), Ok(()));
+            assert_eq!(perfil_das_faixas(&faixas), chave);
+        }
+        let mut mexida = PERFIS_DE_TRANSITO[1].2;
+        mexida[0].maximo = 11;
+        assert_eq!(perfil_das_faixas(&mexida), "personalizado");
+    }
+
+    #[test]
+    fn faixas_sem_buraco_nem_sobreposicao() {
+        let buraco = [faixa(0.0, 2.0, 5, 8), faixa(3.0, 4.0, 8, 12)];
+        assert!(conferir_faixas(&buraco).unwrap_err().contains("começar em 2 km"));
+        let invertida = [faixa(0.0, 2.0, 5, 8), faixa(2.0, 2.0, 8, 12)];
+        assert!(conferir_faixas(&invertida).is_err());
+        let minutos = [faixa(0.0, 2.0, 9, 8)];
+        assert!(conferir_faixas(&minutos).is_err());
+        assert!(conferir_faixas(&[]).is_err());
+        assert!(conferir_faixas(&[faixa(1.0, 2.0, 5, 8)]).is_err());
+    }
+
+    #[test]
+    fn deslocamento_pela_faixa_e_alem_do_raio() {
+        let faixas = PERFIS_DE_TRANSITO[1].2;
+        assert_eq!(deslocamento(&faixas, Some(0.0), false, 3), Some((6, 10)));
+        assert_eq!(deslocamento(&faixas, Some(2.0), false, 3), Some((6, 10)));
+        assert_eq!(deslocamento(&faixas, Some(2.1), false, 3), Some((10, 15)));
+        assert_eq!(deslocamento(&faixas, Some(10.0), false, 3), Some((25, 35)));
+        // 11,2 km: dois km começados além dos 10.
+        assert_eq!(deslocamento(&faixas, Some(11.2), false, 3), Some((31, 41)));
+        assert_eq!(deslocamento(&faixas, Some(11.2), true, 3), None);
+        // Sem a distância, a faixa do meio.
+        assert_eq!(deslocamento(&faixas, None, true, 3), Some((15, 20)));
     }
 }

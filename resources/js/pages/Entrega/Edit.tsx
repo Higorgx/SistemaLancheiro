@@ -1,6 +1,7 @@
 import { Form, Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
+import { TempoDeEntrega, type PerfilDeTransito, type Tempos } from '@/components/tempo-de-entrega';
 import { Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Vazio } from '@/components/ui';
 import { dinheiro, reais } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
@@ -19,6 +20,8 @@ interface Props {
     bairros: { id: number; bairro: string; valor_centavos: number }[];
     faixas: { id: number; ate_metros: number; valor_centavos: number }[];
     entregadores: { id: number; nome: string; telefone: string | null; ativo: boolean }[];
+    tempos: Tempos;
+    perfis_de_transito: PerfilDeTransito[];
     pode_mudar_regra: boolean;
 }
 
@@ -98,10 +101,11 @@ function RegraDaLoja({ configuracao }: { configuracao: Configuracao }) {
                 </div>
             )}
             <Campo
-                rotulo="Tempo estimado (minutos)"
+                rotulo="Preparo enquanto não há pedidos para medir (minutos)"
+                ajuda="Depois de 10 pedidos prontos em 30 dias, vale o preparo médio medido."
                 type="number"
                 min={1}
-                max={300}
+                max={120}
                 value={formulario.data.tempo_estimado_minutos}
                 onChange={(evento) => formulario.setData('tempo_estimado_minutos', evento.target.value)}
                 erro={erros.tempo_estimado_minutos}
@@ -121,7 +125,15 @@ function Remover({ rota, rotulo }: { rota: string; rotulo: string }) {
     );
 }
 
-export default function Entrega({ configuracao, bairros, faixas, entregadores, pode_mudar_regra }: Props) {
+export default function Entrega({
+    configuracao,
+    bairros,
+    faixas,
+    entregadores,
+    tempos,
+    perfis_de_transito,
+    pode_mudar_regra,
+}: Props) {
     return (
         <>
             <Head title="Entrega" />
@@ -130,9 +142,21 @@ export default function Entrega({ configuracao, bairros, faixas, entregadores, p
                 {pode_mudar_regra && (
                     <section aria-labelledby="regra" className="flex flex-col gap-4">
                         <h2 id="regra" className="placa text-secao">
-                            Taxa e tempo
+                            Taxa e preparo
                         </h2>
                         <RegraDaLoja configuracao={configuracao} />
+                    </section>
+                )}
+                {pode_mudar_regra && (
+                    <section aria-labelledby="tempo" className="flex flex-col gap-4">
+                        <h2 id="tempo" className="placa text-secao">
+                            Tempo de entrega
+                        </h2>
+                        <TempoDeEntrega
+                            tempos={tempos}
+                            perfis={perfis_de_transito}
+                            lojaLocalizada={configuracao.latitude !== null && configuracao.longitude !== null}
+                        />
                     </section>
                 )}
                 {pode_mudar_regra && configuracao.regra_de_entrega === 'bairro' && (

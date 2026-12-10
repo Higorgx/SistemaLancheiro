@@ -170,6 +170,11 @@ pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Re
             }
             _ => return Ok(Err("Escolha entrega ou retirada.".to_string())),
         };
+        let coordenadas = pedido.destino.latitude.zip(pedido.destino.longitude);
+        let estimativa = match crate::entrega::estimativa(tx, tipo, coordenadas).await? {
+            Ok((_, maximo)) => maximo,
+            Err(motivo) => return Ok(Err(motivo)),
+        };
         let pagamento = pedido.pagamento.as_deref().unwrap_or_default();
         let troco = match pagamento {
             "pix_chave" => {
@@ -220,7 +225,7 @@ pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Re
             "UPDATE vendas SET tipo_de_entrega = {tipo}, entrega = {endereco}::jsonb,
                     taxa_entrega_centavos = {taxa}, status_entrega = 'recebido',
                     pagamento_previsto = {pagamento}, troco_para_centavos = {troco},
-                    estimativa_minutos = (SELECT tempo_estimado_minutos FROM configuracoes_loja)
+                    estimativa_minutos = {estimativa}
              WHERE uuid = {id}"
         )
         .update()

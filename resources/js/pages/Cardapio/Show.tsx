@@ -2,7 +2,13 @@ import { Head, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
 import type { Catalogo, Produto } from '@/catalogo';
-import { EntregaDoPedido, OPCAO, type EscolhaDeEntrega, type RegraDeEntrega } from '@/components/entrega-do-pedido';
+import {
+    EntregaDoPedido,
+    OPCAO,
+    textoDosMinutos,
+    type EscolhaDeEntrega,
+    type RegraDeEntrega,
+} from '@/components/entrega-do-pedido';
 import { gruposDe, PainelDeOpcoes, type Escolha, type ItemMontado } from '@/components/painel-de-opcoes';
 import { Aviso, Botao, Campo, Comanda, Vazio } from '@/components/ui';
 import { centavos, dinheiro, reais } from '@/formatos';
@@ -357,7 +363,7 @@ export default function Cardapio({ loja, catalogo, entrega, recebe_pix: recebePi
                             ? `Mesa ${mesa.nome}: peça daqui, o pedido vai direto para a cozinha`
                             : entrega.regra === null
                               ? 'Retirada no balcão'
-                              : `Entrega em cerca de ${entrega.tempo_estimado_minutos} min ou retirada no balcão`}
+                              : `Entrega em ${textoDosMinutos(entrega.minutos.entrega) ?? 'pouco tempo'} ou retirada no balcão`}
                     </p>
                 </div>
             </header>
