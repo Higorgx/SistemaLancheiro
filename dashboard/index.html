@@ -13,9 +13,9 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "09/12/2026 às 22:53",
+  "atualizado_em": "09/12/2026 às 22:55",
   "agora": {
-    "titulo": "Fase 19 em andamento: H140 a H143 feitas (desfazer o \"Pronto\", painel de senha, link do entregador, PDV no celular). Falta a H144; depois, o lote do cardápio.",
+    "titulo": "Fase 19 feita: desfazer o \"Pronto\", painel de senha na TV, link do entregador, PDV no celular e quanto dura o estoque (H140 a H144). Próximo: lote do cardápio digital.",
     "resumo": "Fases 16, 17 e 18 do relatório de ideias prontas (H104 a H119). A outra sessão faz tendências, endereço da loja e tempo de entrega, e a leva do cardápio e das mesas. Suíte completa não rodou inteira hoje: a máquina ficou sem memória; cada história rodou os próprios testes de integração e de navegador."
   },
   "etapas": [
@@ -645,8 +645,8 @@
       },
       {
         "nome": "H144 Quanto dura o estoque",
-        "estado": "pendente",
-        "detalhe": "Consumo médio de 14 dias e compra sugerida para 7 dias."
+        "estado": "feita",
+        "detalhe": "Consumo de 14 dias, dias que o saldo dura e compra sugerida para 7 dias."
       }
     ]
   },
@@ -797,8 +797,8 @@
       "numero": 19,
       "nome": "Balcão, cozinha e entrega",
       "cobre": "Relatório de ideias (Partes 2, 3 e 4)",
-      "estado": "andamento",
-      "detalhe": "H140 a H144. H140 e4453e1, H141 6ba601f, H142 e43cbbf (migração 000070), H143 6332346."
+      "estado": "feita",
+      "detalhe": "H140 a H144. Commits e4453e1 a 495e45a. Migrações 000070 e 000071."
     }
   ],
   "requisitos": [
@@ -1505,10 +1505,10 @@
   ],
   "fila": [
     {
-      "pedido": "Estoque: quanto dura e lista de compras (H144)",
-      "estado": "andamento",
-      "trava": "Última história da Fase 19: quantos dias cada insumo dura pelo consumo recente e a lista do que comprar.",
-      "como": "Nada de você. O agente está fazendo."
+      "pedido": "Cardápio digital: horário e pausa, pedido mínimo, chamar o garçom, prévia do link e pedir de novo",
+      "estado": "pendente",
+      "trava": "Fora do horário ou em pausa o cardápio não recebe pedido; entrega com mínimo; mesa chama o garçom e pede a conta pelo QR; link com foto e nome no WhatsApp; repetir um pedido.",
+      "como": "Nada do usuário; é o próximo lote desta sessão (H120 em diante, migrações 000060 a 000064). A taxa de serviço da mesa espera a sua resposta."
     },
     {
       "pedido": "Pix com confirmação automática (Fase 12: H75 a H77)",
@@ -1559,9 +1559,9 @@
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos.",
   "progresso": {
-    "feitas": 105,
+    "feitas": 106,
     "total": 119,
-    "feitas_sem_adiadas": 105,
+    "feitas_sem_adiadas": 106,
     "total_sem_adiadas": 106
   }
 }
