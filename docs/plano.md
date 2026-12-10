@@ -1224,14 +1224,16 @@ Origem: relatório, Parte 1, item 2.
 Critérios de aceite:
   CA1. Vendas busca por número, cliente ou telefone e filtra pelo dia; deixa de mostrar só as 50 mais recentes sem saída. O Vendedor continua vendo só as próprias.
   CA2. Clientes busca por nome ou telefone. O cliente no PDV é escolhido por busca, que funciona sem internet.
-Estado: pendente.
+Testes automáticos: integração (`cliente_na_venda.rs`: `vendas_buscam_por_numero_cliente_telefone_e_dia`) e navegador (`e2e/clientes.spec.ts`, H106 e H107).
+Estado: feita (commit junto com a H107: as duas mexem na mesma lista e na mesma ficha).
 
 #### H107 Cliente, venda e PDV ligados
 Origem: relatório, Parte 1, item 3.
 Critérios de aceite:
   CA1. Cada pedido na ficha do cliente leva à venda; a venda mostra cliente (com link) e canal.
   CA2. "Nova venda" na ficha do cliente abre o PDV com o cliente escolhido; "Conversa" leva à conversa do WhatsApp do número.
-Estado: pendente.
+Testes automáticos: os mesmos da H106.
+Estado: feita.
 
 #### H108 Entregas com mapa e WhatsApp
 Origem: relatório, Parte 1, item 6.

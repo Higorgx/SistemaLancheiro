@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Form, Head, Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { PainelDeAutorizacao, type DadosDaAutorizacao } from '@/components/painel-de-autorizacao';
@@ -6,6 +6,7 @@ import { Aviso, Botao, CabecalhoPagina, Comanda, Vazio } from '@/components/ui';
 import { useOnline } from '@/conexao';
 import { data, hora, reais } from '@/formatos';
 import { naOperacao } from '@/layouts/Operacao';
+import { CANAIS } from '@/pages/Relatorios/Vendas';
 
 type Situacao = 'pendente' | 'paga' | 'cancelada' | 'estornada';
 type Acao = 'cancelamento' | 'estorno' | 'devolucao' | 'reabertura';
@@ -18,6 +19,16 @@ interface VendaDaLista {
     vendedor: string;
     criada_no_aparelho_em: string;
     revisao: string | null;
+    canal: string;
+    cliente_id: number | null;
+    cliente: string | null;
+}
+
+interface Filtro {
+    busca: string | null;
+    dia: string | null;
+    /** Há mais vendas que as da lista: o filtro acha as outras. */
+    mais: boolean;
 }
 
 interface Conflito {
@@ -216,10 +227,20 @@ function Detalhe({ venda, autorizaSozinho }: { venda: VendaEscolhida; autorizaSo
             numero={`Pedido ${venda.numero}`}
             rotulo={`Venda ${venda.numero}`}
             cabecalho={
-                <p className="text-chapa-suave">
-                    {SITUACAO[venda.situacao]} · {venda.vendedor}, {data(venda.criada_no_aparelho_em)}{' '}
-                    {hora(venda.criada_no_aparelho_em)}
-                </p>
+                <div className="flex flex-col gap-1 text-chapa-suave">
+                    <p>
+                        {SITUACAO[venda.situacao]} · {CANAIS[venda.canal] ?? venda.canal} · {venda.vendedor},{' '}
+                        {data(venda.criada_no_aparelho_em)} {hora(venda.criada_no_aparelho_em)}
+                    </p>
+                    {venda.cliente_id !== null && (
+                        <p>
+                            Cliente:{' '}
+                            <Link href={`/clientes/${venda.cliente_id}`} className="font-semibold text-chapa underline">
+                                {venda.cliente}
+                            </Link>
+                        </p>
+                    )}
+                </div>
             }
             rodape={
                 <div className="flex flex-col gap-3">
@@ -301,12 +322,19 @@ export default function Vendas({
     venda,
     autoriza_sozinho: autorizaSozinho,
     conflitos,
+    filtro,
 }: {
     vendas: VendaDaLista[];
     venda: VendaEscolhida | null;
     autoriza_sozinho: boolean;
     conflitos: Conflito[] | null;
+    filtro: Filtro;
 }) {
+    // A venda escolhida mantém a busca no endereço, para a lista continuar filtrada.
+    const consulta = new URLSearchParams(
+        Object.entries({ busca: filtro.busca ?? '', dia: filtro.dia ?? '' }).filter(([, valor]) => valor),
+    ).toString();
+    const filtrada = Boolean(filtro.busca || filtro.dia);
     return (
         <>
             <Head title="Vendas" />
@@ -338,14 +366,52 @@ export default function Vendas({
                 )}
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)]">
                     <section aria-label="Últimas vendas" className="flex flex-col gap-2">
+                        <Form
+                            action="/vendas"
+                            method="get"
+                            role="search"
+                            aria-label="Buscar vendas"
+                            options={{ preserveScroll: true }}
+                            className="flex flex-wrap items-end gap-2"
+                        >
+                            <label className="flex min-w-48 flex-1 flex-col gap-1">
+                                <span className="font-semibold">Número, cliente ou telefone</span>
+                                <input
+                                    type="search"
+                                    name="busca"
+                                    defaultValue={filtro.busca ?? ''}
+                                    autoComplete="off"
+                                    className="min-h-12 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa hover:border-chapa focus-visible:border-azulejo"
+                                />
+                            </label>
+                            <label className="flex flex-col gap-1">
+                                <span className="font-semibold">Dia</span>
+                                <input
+                                    type="date"
+                                    name="dia"
+                                    defaultValue={filtro.dia ?? ''}
+                                    className="min-h-12 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa hover:border-chapa focus-visible:border-azulejo"
+                                />
+                            </label>
+                            <Botao type="submit" className="min-h-12">
+                                Buscar
+                            </Botao>
+                            {filtrada && (
+                                <Link href="/vendas" className="flex min-h-12 items-center font-semibold underline">
+                                    Limpar
+                                </Link>
+                            )}
+                        </Form>
                         {vendas.length === 0 ? (
-                            <Vazio titulo="Nenhuma venda ainda." />
+                            <Vazio titulo={filtrada ? 'Nenhuma venda encontrada.' : 'Nenhuma venda ainda.'}>
+                                {filtrada && 'Confira o número, o nome ou o dia.'}
+                            </Vazio>
                         ) : (
                             <ul className="flex flex-col gap-1">
                                 {vendas.map((item) => (
                                     <li key={item.id}>
                                         <Link
-                                            href={`/vendas/${item.id}`}
+                                            href={`/vendas/${item.id}${consulta ? `?${consulta}` : ''}`}
                                             preserveScroll
                                             aria-current={venda?.id === item.id ? 'true' : undefined}
                                             className="flex min-h-12 items-center justify-between gap-3 rounded-ui bg-papel px-4 ring-1 ring-linha hover:bg-balcao aria-[current]:ring-2 aria-[current]:ring-chapa"
@@ -353,7 +419,9 @@ export default function Vendas({
                                             <span className="flex flex-col">
                                                 <span className="font-semibold">{item.numero}</span>
                                                 <span className="text-apoio text-chapa-suave">
-                                                    {SITUACAO[item.situacao]} · {item.vendedor},{' '}
+                                                    {SITUACAO[item.situacao]} · {CANAIS[item.canal] ?? item.canal}
+                                                    {item.cliente && ` · ${item.cliente}`} · {item.vendedor},{' '}
+                                                    {data(item.criada_no_aparelho_em)}{' '}
                                                     {hora(item.criada_no_aparelho_em)}
                                                     {item.revisao && (
                                                         <span className="font-semibold text-chapa">
@@ -368,6 +436,12 @@ export default function Vendas({
                                     </li>
                                 ))}
                             </ul>
+                        )}
+                        {filtro.mais && (
+                            <p className="text-chapa-suave">
+                                Mostrando as {vendas.length} mais recentes. Busque pelo número, pelo cliente ou pelo dia
+                                para achar as outras.
+                            </p>
                         )}
                     </section>
                     <div className="flex flex-col gap-4">

@@ -22,6 +22,7 @@ import { prefixoDoAparelho, proximaSequencia, registrarEvento, tokenCsrf, useLim
 import { dinheiro, quantidade, reais, telefone } from '@/formatos';
 import { naOperacao } from '@/layouts/Operacao';
 import { marcarVendaAberta } from '@/pwa';
+import { achaCliente } from '@/pages/Clientes/Index';
 import { centavos } from '@/pages/Produtos/Index';
 
 export interface ItemDoPedido {
@@ -249,8 +250,16 @@ export default function PDV({
 }: Props) {
     const campoDoCliente = useId();
     const campoDoEndereco = useId();
-    // Cliente vinculado à venda (H49): opcional; volta a "Sem cliente" a cada pedido novo.
-    const [cliente, setCliente] = useState('');
+    // Cliente vinculado à venda (H49): opcional; volta a "Sem cliente" a cada pedido novo. A ficha do
+    // cliente abre o PDV com ele escolhido (`?cliente=ID`, H107).
+    const [cliente, setCliente] = useState(() => {
+        const pedido = new URLSearchParams(window.location.search).get('cliente') ?? '';
+        return clientes.some((outro) => String(outro.id) === pedido) ? pedido : '';
+    });
+    const [buscaDoCliente, setBuscaDoCliente] = useState('');
+    const clientesAchados = clientes.filter(
+        (outro) => String(outro.id) === cliente || achaCliente(outro, buscaDoCliente),
+    );
     // Entrega pede cliente e endereço antes de receber; retirada não pede (H69, RF-05 CA1).
     const [comoRecebe, setComoRecebe] = useState<ComoRecebe>('balcao');
     const [endereco, setEndereco] = useState('');
@@ -587,6 +596,7 @@ export default function PDV({
     function limpar() {
         setItens([]);
         setCliente('');
+        setBuscaDoCliente('');
         setComoRecebe('balcao');
         setPeloWhatsapp(false);
         setEndereco('');
@@ -831,6 +841,17 @@ export default function PDV({
                             <label htmlFor={campoDoCliente} className="text-apoio font-semibold">
                                 Cliente
                             </label>
+                            {clientes.length > 0 && (
+                                <input
+                                    type="search"
+                                    aria-label="Buscar cliente"
+                                    value={buscaDoCliente}
+                                    onChange={(evento) => setBuscaDoCliente(evento.target.value)}
+                                    placeholder="Buscar por nome ou telefone"
+                                    autoComplete="off"
+                                    className="min-h-12 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa hover:border-chapa focus-visible:border-azulejo"
+                                />
+                            )}
                             <select
                                 id={campoDoCliente}
                                 value={cliente}
@@ -841,7 +862,7 @@ export default function PDV({
                                 className="min-h-12 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa transition-[border-color] duration-(--duracao-toque) ease-toque hover:border-chapa focus-visible:border-azulejo"
                             >
                                 <option value="">Sem cliente</option>
-                                {clientes.map((outro) => (
+                                {clientesAchados.map((outro) => (
                                     <option key={outro.id} value={outro.id}>
                                         {outro.nome}, {telefone(outro.telefone)}
                                     </option>

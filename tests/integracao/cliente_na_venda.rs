@@ -209,3 +209,50 @@ async fn vendedor_ve_so_as_proprias_vendas_no_historico(app: Application) -> lar
     }
     Ok(())
 }
+
+// H106 CA1 e H107 CA1: a lista de vendas busca por número, por nome ou telefone do cliente e pelo
+// dia; cada venda mostra o cliente e o canal. O Vendedor continua vendo só as próprias.
+#[laravel::test]
+async fn vendas_buscam_por_numero_cliente_telefone_e_dia(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let ze = loja("Lancheria do Zé").await?;
+    let ana = criar_cliente(ze, "Ana Paula").await?;
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    for (uuid, numero, cliente) in [
+        ("0195f4a0-0000-7000-8000-0000000006a1", "A1B2-0001", Some(ana)),
+        ("0195f4a0-0000-7000-8000-0000000006a2", "A1B2-0002", None),
+    ] {
+        comum::vender(&app, &vendedor, ze, uuid, numero, cliente).await;
+    }
+    // A venda do gerente não aparece para o vendedor, nem na busca.
+    let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
+    comum::vender(&app, &gerente, ze, "0195f4a0-0000-7000-8000-0000000006a3", "C3D4-0001", Some(ana)).await;
+
+    let buscar = async |sessao: &TestResponse, consulta: &str| {
+        app.get(&format!("/vendas{consulta}")).with_cookies_from(sessao).await.assert_inertia()
+    };
+    buscar(&vendedor, "?busca=ana")
+        .await
+        .has_count("vendas", 1)
+        .equals("vendas.0.numero", "A1B2-0001")
+        .equals("vendas.0.cliente", "Ana Paula")
+        .equals("vendas.0.cliente_id", ana)
+        .equals("vendas.0.canal", "balcao")
+        .equals("filtro.busca", "ana")
+        .equals("filtro.mais", false);
+    buscar(&vendedor, "?busca=8765-43")
+        .await
+        .has_count("vendas", 1)
+        .equals("vendas.0.numero", "A1B2-0001");
+    buscar(&vendedor, "?busca=0002")
+        .await
+        .has_count("vendas", 1)
+        .equals("vendas.0.numero", "A1B2-0002")
+        .equals("vendas.0.cliente", Value::Null);
+    buscar(&vendedor, "?dia=2026-12-08").await.has_count("vendas", 2);
+    buscar(&vendedor, "?dia=2026-12-07").await.has_count("vendas", 0);
+    // Data inválida não filtra nem dá erro.
+    buscar(&vendedor, "?dia=ontem").await.has_count("vendas", 2).equals("filtro.dia", Value::Null);
+    buscar(&gerente, "?busca=ana").await.has_count("vendas", 2);
+    Ok(())
+}

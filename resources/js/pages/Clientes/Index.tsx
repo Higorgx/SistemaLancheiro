@@ -1,4 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { useState } from 'react';
+
+import { semAcento } from '@/catalogo';
 
 import { Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Vazio } from '@/components/ui';
 import { documento, telefone } from '@/formatos';
@@ -11,7 +14,17 @@ export interface Cliente {
     documento: string | null;
 }
 
+/** Busca por nome (sem acento) ou por parte do telefone; usada aqui e no PDV, que busca sem internet. */
+export function achaCliente(cliente: { nome: string; telefone: string }, termo: string): boolean {
+    const texto = semAcento(termo.trim());
+    if (!texto) return true;
+    const digitos = termo.replace(/\D/g, '');
+    return semAcento(cliente.nome).includes(texto) || (digitos.length >= 3 && cliente.telefone.includes(digitos));
+}
+
 export default function Clientes({ clientes }: { clientes: Cliente[] }) {
+    const [termo, setTermo] = useState('');
+    const achados = clientes.filter((cliente) => achaCliente(cliente, termo));
     return (
         <>
             <Head title="Clientes" />
@@ -21,13 +34,28 @@ export default function Clientes({ clientes }: { clientes: Cliente[] }) {
                     <h2 id="clientes-da-loja" className="placa text-secao">
                         Clientes da loja
                     </h2>
+                    {clientes.length > 0 && (
+                        <label className="flex flex-col gap-1">
+                            <span className="font-semibold">Buscar cliente</span>
+                            <input
+                                type="search"
+                                value={termo}
+                                onChange={(evento) => setTermo(evento.target.value)}
+                                placeholder="Nome ou telefone"
+                                autoComplete="off"
+                                className="min-h-12 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa hover:border-chapa focus-visible:border-azulejo"
+                            />
+                        </label>
+                    )}
                     {clientes.length === 0 ? (
                         <Vazio titulo="Nenhum cliente ainda.">
                             Cadastre quem pede com frequência para achar o telefone na hora.
                         </Vazio>
+                    ) : achados.length === 0 ? (
+                        <Vazio titulo="Nenhum cliente encontrado.">Confira o nome ou o telefone.</Vazio>
                     ) : (
-                        <ul className="flex flex-col bg-papel">
-                            {clientes.map((cliente) => (
+                        <ul aria-label="Clientes" className="flex flex-col bg-papel">
+                            {achados.map((cliente) => (
                                 <li
                                     key={cliente.id}
                                     className="flex min-h-12 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-linha px-4 py-2 last:border-b-0"

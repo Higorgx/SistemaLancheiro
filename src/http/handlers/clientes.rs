@@ -10,7 +10,7 @@ use laravel::time::Timestamp;
 use laravel::validation::{ValidatesRequest, invalid};
 use serde::Serialize;
 
-use crate::acesso::{autorizar, exigir, loja_ativa, perfil_na_loja};
+use crate::acesso::{autorizar, exigir, loja_ativa, modulos, perfil_na_loja};
 use crate::clientes::{validar_documento, validar_telefone};
 use crate::http::handlers::reimpressoes;
 use crate::models::User;
@@ -82,6 +82,7 @@ pub async fn show(usuario: Authenticated<User>, Params(id): Params<i64>) -> lara
     let usuario_id = usuario.id as i64;
     let so_proprias = reimpressoes::so_proprios(loja, usuario_id).await?;
     let pode_gerir_dados = e_proprietario(loja, usuario_id).await?;
+    let whatsapp = modulos(loja).await?.whatsapp;
     let encontrado = em_loja(loja, async |tx| {
         let cliente = db::query!(
             tx,
@@ -117,7 +118,7 @@ pub async fn show(usuario: Authenticated<User>, Params(id): Params<i64>) -> lara
     };
     Ok(inertia::render(
         "Clientes/Show",
-        props! { cliente, enderecos, compras, pode_gerir_dados },
+        props! { cliente, enderecos, compras, pode_gerir_dados, whatsapp },
     ))
 }
 

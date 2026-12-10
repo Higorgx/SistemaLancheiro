@@ -37,7 +37,7 @@ test('H69 e C-014: entrega no PDV pede cliente e endereço e cobra a taxa; retir
     await page.getByLabel('Entrega', { exact: true }).check();
     await expect(page.getByText('Entrega: escolha o cliente.')).toBeVisible();
     await expect(receber).toBeDisabled();
-    await page.getByLabel('Cliente').selectOption({ label: 'Elisa Rocha, (51) 98765-4321' });
+    await page.getByLabel('Cliente', { exact: true }).selectOption({ label: 'Elisa Rocha, (51) 98765-4321' });
     await expect(page.getByText('Entrega: escolha o endereço.')).toBeVisible();
     await expect(receber).toBeDisabled();
     await page.getByLabel('Endereço da entrega').selectOption({ label: 'Rua das Flores, 120 - Centro' });

@@ -1,4 +1,4 @@
-import { Form, Head, router } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { Confirmacao } from '@/components/retorno';
@@ -28,11 +28,14 @@ export default function ClienteComEnderecos({
     enderecos,
     compras,
     pode_gerir_dados: podeGerirDados,
+    whatsapp,
 }: {
     cliente: Cliente;
     enderecos: Endereco[];
     compras: Compra[];
     pode_gerir_dados: boolean;
+    /** Loja com o módulo WhatsApp: a ficha leva à conversa do número (H107). */
+    whatsapp: boolean;
 }) {
     const [excluindo, setExcluindo] = useState(false);
     const apoio = [telefone(cliente.telefone), cliente.documento && documento(cliente.documento)]
@@ -46,16 +49,29 @@ export default function ClienteComEnderecos({
                 caminho={[{ rotulo: 'Clientes', href: '/clientes' }, { rotulo: cliente.nome }]}
                 apoio={apoio}
                 acao={
-                    podeGerirDados && (
-                        <div className="flex flex-wrap gap-3">
-                            <a href={`/clientes/${cliente.id}/exportacao`} download className={classesDeBotao()}>
-                                Exportar dados
-                            </a>
-                            <Botao variante="destrutivo" onClick={() => setExcluindo(true)}>
-                                Excluir dados
-                            </Botao>
-                        </div>
-                    )
+                    <div className="flex flex-wrap gap-3">
+                        <Link href={`/pdv?cliente=${cliente.id}`} className={classesDeBotao('principal')}>
+                            Nova venda
+                        </Link>
+                        {whatsapp && (
+                            <Link
+                                href={`/whatsapp/mensagens?telefone=55${cliente.telefone}`}
+                                className={classesDeBotao()}
+                            >
+                                Conversa no WhatsApp
+                            </Link>
+                        )}
+                        {podeGerirDados && (
+                            <>
+                                <a href={`/clientes/${cliente.id}/exportacao`} download className={classesDeBotao()}>
+                                    Exportar dados
+                                </a>
+                                <Botao variante="destrutivo" onClick={() => setExcluindo(true)}>
+                                    Excluir dados
+                                </Botao>
+                            </>
+                        )}
+                    </div>
                 }
             />
             <Confirmacao
@@ -181,7 +197,9 @@ export default function ClienteComEnderecos({
                                     key={compra.id}
                                     className="flex min-h-12 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-linha px-4 py-2 last:border-b-0"
                                 >
-                                    <span className="font-semibold">Pedido {compra.numero}</span>
+                                    <Link href={`/vendas/${compra.id}`} className="font-semibold underline">
+                                        Pedido {compra.numero}
+                                    </Link>
                                     <span className="numeros text-chapa-suave">
                                         {data(compra.criada_no_aparelho_em)}, {hora(compra.criada_no_aparelho_em)}
                                     </span>

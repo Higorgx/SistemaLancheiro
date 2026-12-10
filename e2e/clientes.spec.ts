@@ -92,10 +92,10 @@ test('H49: a venda leva o cliente escolhido no PDV e aparece no histórico dele'
         .getByRole('list', { name: 'Produtos' })
         .getByRole('button', { name: /^Refrigerante lata/ })
         .click();
-    await page.getByLabel('Cliente').selectOption({ label: 'Carla Dias, (51) 98765-4321' });
+    await page.getByLabel('Cliente', { exact: true }).selectOption({ label: 'Carla Dias, (51) 98765-4321' });
     await receberEmDinheiro(page, 'R$ 7,00');
     await expect(page.getByText(/^Pedido .* recebido\./)).toBeVisible();
-    await expect(page.getByLabel('Cliente')).toHaveValue('');
+    await expect(page.getByLabel('Cliente', { exact: true })).toHaveValue('');
     await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('0 vendas a sincronizar');
 
     await page.goto('/clientes');
@@ -135,4 +135,64 @@ test('H50: o proprietário exporta os dados do cliente e depois os exclui', asyn
         page.getByText('Dados do cliente excluídos. As vendas continuam, sem os dados pessoais.', { exact: true }),
     ).toBeVisible();
     await expect(page.getByText('Nenhum cliente ainda.')).toBeVisible();
+});
+
+test('H106 e H107: busca de cliente e de venda; da ficha do cliente para a venda nova e para a venda feita', async ({
+    page,
+}) => {
+    await lojaPropria(page);
+    await page.goto('/clientes');
+    const novo = page.getByRole('region', { name: 'Novo cliente' });
+    for (const [nome, fone] of [
+        ['Carla Dias', '(51) 98765-4321'],
+        ['Bruno Sá', '(11) 91234-5678'],
+    ]) {
+        await novo.getByLabel('Nome').fill(nome);
+        await novo.getByLabel('Telefone').fill(fone);
+        await novo.getByRole('button', { name: 'Cadastrar cliente' }).click();
+        await expect(page.getByRole('link', { name: nome })).toBeVisible();
+    }
+
+    // H106 CA2: a busca acha pelo nome sem acento e por parte do telefone.
+    const lista = page.getByRole('list', { name: 'Clientes' });
+    await page.getByLabel('Buscar cliente').fill('bruno sa');
+    await expect(lista.getByRole('link')).toHaveText(['Bruno Sá']);
+    await page.getByLabel('Buscar cliente').fill('8765');
+    await expect(lista.getByRole('link')).toHaveText(['Carla Dias']);
+
+    // H107 CA2: "Nova venda" abre o PDV com o cliente escolhido.
+    await abrirCaixa(page);
+    await page.goto('/clientes');
+    await page.getByRole('link', { name: 'Carla Dias' }).click();
+    await page.getByRole('link', { name: 'Nova venda' }).click();
+    await expect(page.getByLabel('Cliente', { exact: true })).toHaveValue(/^\d+$/);
+    await expect(page.getByLabel('Cliente', { exact: true }).locator('option:checked')).toHaveText(
+        'Carla Dias, (51) 98765-4321',
+    );
+    await page
+        .getByRole('list', { name: 'Produtos' })
+        .getByRole('button', { name: /^Refrigerante lata/ })
+        .click();
+    await receberEmDinheiro(page, 'R$ 7,00');
+    await expect(page.getByText(/^Pedido .* recebido\./)).toBeVisible();
+    await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('0 vendas a sincronizar');
+
+    // H107 CA1: o pedido na ficha leva à venda, que mostra o cliente e o canal.
+    await page.goto('/clientes');
+    await page.getByRole('link', { name: 'Carla Dias' }).click();
+    await page
+        .getByRole('region', { name: 'Compras' })
+        .getByRole('link', { name: /^Pedido / })
+        .click();
+    await expect(page.getByRole('region', { name: /^Venda / })).toContainText('Balcão');
+    await expect(page.getByRole('region', { name: /^Venda / }).getByRole('link', { name: 'Carla Dias' })).toBeVisible();
+
+    // H106 CA1: a lista de vendas busca pelo cliente.
+    const busca = page.getByRole('search', { name: 'Buscar vendas' });
+    await busca.getByLabel('Número, cliente ou telefone').fill('bruno');
+    await busca.getByRole('button', { name: 'Buscar' }).click();
+    await expect(page.getByText('Nenhuma venda encontrada.')).toBeVisible();
+    await busca.getByLabel('Número, cliente ou telefone').fill('carla');
+    await busca.getByRole('button', { name: 'Buscar' }).click();
+    await expect(page.getByRole('region', { name: 'Últimas vendas' }).getByRole('listitem')).toHaveCount(1);
 });

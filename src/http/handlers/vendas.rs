@@ -25,7 +25,20 @@ pub struct VendaDaLista {
     pub criada_no_aparelho_em: Timestamp,
     /// Catálogo mudou durante a queda: o que conferir (H61).
     pub revisao: Option<String>,
+    pub canal: String,
+    pub cliente_id: Option<i64>,
+    pub cliente: Option<String>,
 }
+
+/// Busca na lista (H106): número, nome ou telefone do cliente, e o dia (`AAAA-MM-DD`).
+#[laravel::query]
+pub struct Busca {
+    pub busca: Option<String>,
+    pub dia: Option<String>,
+}
+
+/// Mais vendas que isso pedem um filtro: a tela diz que há mais.
+const VENDAS_NA_LISTA: i64 = 50;
 
 /// Evento do aparelho recusado por permissão (H61 CA3): só Gerente e Proprietário veem.
 #[derive(Debug, Serialize, db::FromRow)]
@@ -72,15 +85,19 @@ pub struct VendaEscolhida {
     pub saidas: Vec<SaidaDaVenda>,
 }
 
-pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
-    pagina(usuario, None).await
+pub async fn index(usuario: Authenticated<User>, Query(busca): Query<Busca>) -> laravel::Result<Page> {
+    pagina(usuario, busca, None).await
 }
 
-pub async fn show(usuario: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Page> {
-    pagina(usuario, Some(id)).await
+pub async fn show(
+    usuario: Authenticated<User>,
+    Params(id): Params<i64>,
+    Query(busca): Query<Busca>,
+) -> laravel::Result<Page> {
+    pagina(usuario, busca, Some(id)).await
 }
 
-async fn pagina(usuario: Authenticated<User>, escolhida: Option<i64>) -> laravel::Result<Page> {
+async fn pagina(usuario: Authenticated<User>, busca: Busca, escolhida: Option<i64>) -> laravel::Result<Page> {
     exigir(usuario.id, Permissao::VendasCriar).await?;
     let loja = loja_ativa()?;
     let usuario_id = usuario.id as i64;
@@ -89,14 +106,32 @@ async fn pagina(usuario: Authenticated<User>, escolhida: Option<i64>) -> laravel
     let autoriza_sozinho = perfil_na_loja(loja, usuario_id)
         .await?
         .is_some_and(|perfil| perfil.opera_qualquer_caixa());
-    let (vendas, venda) = em_loja(loja, async |tx| {
+    let termo = busca.busca.as_deref().map(str::trim).filter(|termo| !termo.is_empty()).map(|termo| {
+        termo.chars().take(60).collect::<String>()
+    });
+    let digitos = termo
+        .as_deref()
+        .map(|termo| termo.chars().filter(char::is_ascii_digit).collect::<String>())
+        .filter(|digitos| digitos.len() >= 4);
+    let dia = busca
+        .dia
+        .filter(|dia| laravel::time::civil::Date::strptime("%Y-%m-%d", dia).is_ok());
+    let limite = VENDAS_NA_LISTA + 1;
+    let (mut vendas, venda) = em_loja(loja, async |tx| {
         let vendas = db::query!(
             tx,
             "SELECT v.id, v.numero, v.total_centavos, v.situacao, u.name AS vendedor, v.criada_no_aparelho_em,
-                    v.revisao
+                    v.revisao, v.canal, c.id AS cliente_id, c.nome AS cliente
              FROM vendas v JOIN users u ON u.id = v.usuario_id
-             WHERE NOT {so_proprias} OR v.usuario_id = {usuario_id}
-             ORDER BY v.criada_no_aparelho_em DESC, v.id DESC LIMIT 50"
+             LEFT JOIN clientes c ON c.id = v.cliente_id
+             WHERE (NOT {so_proprias} OR v.usuario_id = {usuario_id})
+               AND ({dia}::date IS NULL
+                    OR (v.criada_no_aparelho_em AT TIME ZONE 'America/Sao_Paulo')::date = {dia}::date)
+               AND ({termo}::text IS NULL
+                    OR v.numero ILIKE '%' || {termo} || '%'
+                    OR c.nome ILIKE '%' || {termo} || '%'
+                    OR ({digitos}::text IS NOT NULL AND c.telefone LIKE '%' || {digitos} || '%'))
+             ORDER BY v.criada_no_aparelho_em DESC, v.id DESC LIMIT {limite}"
         )
         .select_as::<VendaDaLista>()
         .await?;
@@ -106,8 +141,9 @@ async fn pagina(usuario: Authenticated<User>, escolhida: Option<i64>) -> laravel
         let venda = db::query!(
             tx,
             "SELECT v.id, v.numero, v.total_centavos, v.situacao, u.name AS vendedor, v.criada_no_aparelho_em,
-                    v.revisao
+                    v.revisao, v.canal, c.id AS cliente_id, c.nome AS cliente
              FROM vendas v JOIN users u ON u.id = v.usuario_id
+             LEFT JOIN clientes c ON c.id = v.cliente_id
              WHERE v.id = {id} AND (NOT {so_proprias} OR v.usuario_id = {usuario_id})"
         )
         .select_as::<VendaDaLista>()
@@ -151,6 +187,9 @@ async fn pagina(usuario: Authenticated<User>, escolhida: Option<i64>) -> laravel
     if escolhida.is_some() && venda.is_none() {
         laravel::abort!(404);
     }
+    let mais = vendas.len() as i64 > VENDAS_NA_LISTA;
+    vendas.truncate(VENDAS_NA_LISTA as usize);
+    let filtro = serde_json::json!({ "busca": termo, "dia": dia, "mais": mais });
     let conflitos = if autoriza_sozinho {
         Some(
             em_loja(loja, async |tx| {
@@ -170,6 +209,6 @@ async fn pagina(usuario: Authenticated<User>, escolhida: Option<i64>) -> laravel
     };
     Ok(inertia::render(
         "Vendas/Index",
-        props! { vendas, venda, autoriza_sozinho, conflitos },
+        props! { vendas, venda, autoriza_sozinho, conflitos, filtro },
     ))
 }
