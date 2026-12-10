@@ -1,21 +1,26 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { useEffect } from 'react';
 
+import { AvisosRapidos } from '@/components/retorno';
 import { Botao, Campo } from '@/components/ui';
 import { esquecerPaginasGuardadas } from '@/pwa';
 
 /** A placa da entrada: a marca em letra de placa de preços, como no balcão (docs/design.md, 1). */
 export function Placa() {
     return (
-        <div className="flex flex-col justify-end gap-6 bg-trilho px-6 pt-16 pb-8 text-trilho-texto lg:sticky lg:top-0 lg:h-dvh lg:p-12">
-            <p translate="no" className="placa text-[clamp(3.5rem,9vw,7.5rem)] leading-[0.9]">
-                Lancheiro
-            </p>
-            <div className="comanda-picote border-trilho-texto/30" />
-            <p className="max-w-[32ch] text-produto">
-                Do balcão à cozinha, o mesmo pedido. Mesmo quando a internet cai.
-            </p>
-        </div>
+        <>
+            {/* Telas de entrada não usam a Moldura: o aviso do servidor (inertia::flash) aparece por aqui. */}
+            <AvisosRapidos />
+            <div className="flex flex-col justify-end gap-6 bg-trilho px-6 pt-16 pb-8 text-trilho-texto lg:sticky lg:top-0 lg:h-dvh lg:p-12">
+                <p translate="no" className="placa text-[clamp(3.5rem,9vw,7.5rem)] leading-[0.9]">
+                    Lancheiro
+                </p>
+                <div className="comanda-picote border-trilho-texto/30" />
+                <p className="max-w-[32ch] text-produto">
+                    Do balcão à cozinha, o mesmo pedido. Mesmo quando a internet cai.
+                </p>
+            </div>
+        </>
     );
 }
 

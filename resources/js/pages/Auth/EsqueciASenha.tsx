@@ -1,7 +1,28 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 
 import { Botao, Campo, FocoNoPrimeiroErro } from '@/components/ui';
 import { Placa } from '@/pages/Auth/Login';
+
+// O servidor só manda outro link para o mesmo e-mail depois de 60 s (passwords do framework);
+// o botão espera o mesmo tempo para o clique nunca cair no vazio.
+const ESPERA_EM_SEGUNDOS = 60;
+
+/** Segundos até poder mandar de novo; zero quando liberado. */
+function useEspera() {
+    const [ate, setAte] = useState(0);
+    const [agora, setAgora] = useState(() => Date.now());
+    useEffect(() => {
+        if (ate <= agora) return;
+        const relogio = setInterval(() => setAgora(Date.now()), 1000);
+        return () => clearInterval(relogio);
+    }, [ate, agora]);
+    const comecar = () => {
+        setAgora(Date.now());
+        setAte(Date.now() + ESPERA_EM_SEGUNDOS * 1000);
+    };
+    return [Math.max(0, Math.ceil((ate - agora) / 1000)), comecar] as const;
+}
 
 const CAIXA = 'min-h-11 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 py-2 hover:border-chapa';
 
@@ -12,6 +33,8 @@ const CAIXA = 'min-h-11 rounded-ui border-[1.5px] border-chapa-suave bg-papel px
 export default function EsqueciASenha() {
     // O link "Peça ajuda ao suporte" do código de login já chega com o pedido aberto.
     const suporte = typeof window !== 'undefined' && window.location.hash === '#suporte';
+    const [espera, comecarEspera] = useEspera();
+    const [enviado, setEnviado] = useState(false);
     return (
         <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
             <Head title="Esqueci minha senha" />
@@ -25,6 +48,10 @@ export default function EsqueciASenha() {
                     action="/esqueci-a-senha"
                     method="post"
                     options={{ preserveScroll: true }}
+                    onSuccess={() => {
+                        setEnviado(true);
+                        comecarEspera();
+                    }}
                     className="flex w-full max-w-md flex-col gap-5"
                 >
                     {({ errors, processing }) => (
@@ -42,10 +69,22 @@ export default function EsqueciASenha() {
                                 type="submit"
                                 variante="principal"
                                 className="min-h-14 self-start"
-                                disabled={processing}
+                                disabled={processing || espera > 0}
                             >
-                                {processing ? 'Mandando…' : 'Mandar link por e-mail'}
+                                {processing
+                                    ? 'Mandando…'
+                                    : espera > 0
+                                      ? `Mandar de novo em ${espera} s`
+                                      : enviado
+                                        ? 'Mandar de novo'
+                                        : 'Mandar link por e-mail'}
                             </Botao>
+                            {enviado && (
+                                <p role="status" className="rounded-ui border-l-[6px] border-alface bg-papel px-4 py-3">
+                                    Pronto. Se o e-mail tiver conta, o link chega em instantes e vale por 60 minutos.
+                                    Confira também a caixa de spam.
+                                </p>
+                            )}
                         </>
                     )}
                 </Form>
