@@ -4,7 +4,6 @@
 
 use laravel::db::{self, AnyTransaction};
 use serde::Deserialize;
-use serde_json::json;
 
 use crate::tenant::em_loja;
 
@@ -47,100 +46,32 @@ pub struct ItemRecebido {
     pub quantidade: i32,
 }
 
-/// Resultado do pedido recebido: número da venda criada, ou o motivo de ficar pendente.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Recebido {
-    Criado(String),
-    Pendente(String),
-}
-
-/// Converte o pedido da integração em venda com canal WhatsApp (H74 CA4), com o preço do catálogo
-/// atual. O que não vira venda fica pendente com o motivo, para o operador lançar no PDV.
-pub async fn receber(loja: i64, pedido: PedidoRecebido) -> laravel::Result<Recebido> {
-    crate::cardapio::garantir_cardapio_online(loja).await?;
-    em_loja(loja, async |tx| {
-        let mensagem = pedido.id.trim().to_string();
-        let anterior = db::query!(
-            tx,
-            "SELECT estado, motivo, (SELECT numero FROM vendas WHERE id = venda_id)
-             FROM pedidos_whatsapp WHERE mensagem_id = {mensagem}"
-        )
-        .select_as::<(String, Option<String>, Option<String>)>()
-        .await?
-        .into_iter()
-        .next();
-        if let Some((estado, motivo, numero)) = anterior {
-            return Ok(match estado.as_str() {
-                "criado" => Recebido::Criado(numero.unwrap_or_default()),
-                _ => Recebido::Pendente(motivo.unwrap_or_default()),
-            });
-        }
-
-        let resultado = criar_venda(tx, loja, &pedido.itens).await?;
-        let (estado, motivo, venda) = match &resultado {
-            Ok((venda, _)) => ("criado", None, Some(*venda)),
-            Err(motivo) => ("pendente", Some(motivo.clone()), None),
-        };
-        let telefone: String = pedido.telefone.chars().filter(char::is_ascii_digit).take(20).collect();
-        let itens = serde_json::to_value(&pedido.itens)?;
+/// Pedido solto pela integração não vira venda (D-127): fica na conversa como mensagem do cliente,
+/// e a resposta é o link do cardápio, onde ele escolhe entrega ou retirada. Responde mesmo com a
+/// resposta automática desligada; o mesmo id não repete, e o número recebe uma por 12 horas.
+pub async fn receber(loja: i64, link_do_cardapio: &str, pedido: PedidoRecebido) -> laravel::Result<()> {
+    let itens = serde_json::to_value(&pedido.itens)?;
+    let resumo = em_loja(loja, async |tx| {
         db::query!(
             tx,
-            "INSERT INTO pedidos_whatsapp (tenant_id, mensagem_id, telefone, itens, estado, motivo, venda_id,
-                                           created_at, updated_at)
-             VALUES ({loja}, {mensagem}, {telefone}, {itens}, {estado}, {motivo}, {venda}, now(), now())"
+            "SELECT string_agg(i.quantidade || '× ' || coalesce(p.nome, 'produto ' || i.produto_id), ', ')
+             FROM jsonb_to_recordset({itens}) AS i (produto_id int8, quantidade int4)
+             LEFT JOIN produtos p ON p.id = i.produto_id"
         )
-        .insert()
-        .await?;
-        if let Ok((venda, _)) = &resultado {
-            avisar_status(tx, *venda, "confirmado").await?;
-        }
-        Ok(match resultado {
-            Ok((_, numero)) => Recebido::Criado(numero),
-            Err(motivo) => Recebido::Pendente(motivo),
-        })
+        .scalar::<String>()
+        .await
     })
-    .await
-}
-
-async fn criar_venda(
-    tx: &mut AnyTransaction<'_>,
-    loja: i64,
-    itens: &[ItemRecebido],
-) -> laravel::Result<Result<(i64, String), String>> {
-    if itens.is_empty() {
-        return Ok(Err("Pedido sem itens.".to_string()));
-    }
-    let Some(responsavel) = crate::cardapio::responsavel(tx).await? else {
-        return Ok(Err("Loja sem responsável para receber pedidos.".to_string()));
+    .await?;
+    let mensagem = MensagemRecebida {
+        id: pedido.id,
+        telefone: pedido.telefone,
+        texto: format!(
+            "Pedido pela conversa: {}",
+            resumo.unwrap_or_else(|| "sem itens".to_string())
+        ),
+        nome: None,
     };
-    let catalogo = crate::catalogo::servir(tx, loja).await?;
-    let mut total = 0;
-    let mut vendidos = Vec::new();
-    for item in itens {
-        // Produto fora do catálogo vai com preço zero: a conferência da venda recusa com o motivo.
-        let preco = catalogo
-            .produtos
-            .iter()
-            .find(|produto| produto.id == item.produto_id)
-            .map_or(0, |produto| produto.preco_centavos);
-        total += preco * i64::from(item.quantidade);
-        vendidos.push(json!({
-            "produto_id": item.produto_id,
-            "quantidade": item.quantidade,
-            "preco_centavos": preco,
-            "opcoes": [],
-        }));
-    }
-    let dados = json!({ "catalogo_versao": catalogo.versao, "total_centavos": total, "itens": vendidos });
-    let (uuid, numero) = match crate::vendas::criar_no_servidor(tx, loja, responsavel, "whatsapp", "W", dados).await? {
-        Ok(criada) => criada,
-        Err(motivo) => return Ok(Err(motivo)),
-    };
-    let id = db::query!(tx, "SELECT id FROM vendas WHERE uuid = {uuid}")
-        .scalar::<i64>()
-        .await?
-        .ok_or_else(|| laravel::Error::msg("venda do WhatsApp sem id"))?;
-    Ok(Ok((id, numero)))
+    registrar(loja, link_do_cardapio, mensagem, true).await
 }
 
 /// Dias que o texto das mensagens recebidas fica guardado (H96 CA5): o bastante para atender o
@@ -161,6 +92,11 @@ pub struct MensagemRecebida {
 /// Guarda a mensagem ligada ao cliente com o mesmo telefone (H96 CA3). Repetida pelo id, ignora.
 /// Mensagem nova pode ganhar a resposta automática com o link do cardápio (H98 CA1).
 pub async fn registrar_mensagem(loja: i64, link_do_cardapio: &str, mensagem: MensagemRecebida) -> laravel::Result<()> {
+    registrar(loja, link_do_cardapio, mensagem, false).await
+}
+
+/// `sempre`: responde com o link mesmo com a resposta automática desligada (pedido solto, D-127).
+async fn registrar(loja: i64, link_do_cardapio: &str, mensagem: MensagemRecebida, sempre: bool) -> laravel::Result<()> {
     let id = mensagem.id.trim().chars().take(120).collect::<String>();
     let telefone: String = mensagem
         .telefone
@@ -196,7 +132,7 @@ pub async fn registrar_mensagem(loja: i64, link_do_cardapio: &str, mensagem: Men
             tx,
             "SELECT coalesce(whatsapp_resposta_texto, 'Olá! Faça seu pedido pelo nosso cardápio:')
              FROM configuracoes_loja c
-             WHERE c.whatsapp_resposta_automatica
+             WHERE (c.whatsapp_resposta_automatica OR {sempre})
                AND NOT EXISTS (SELECT 1 FROM fila_whatsapp f
                                WHERE f.motivo = 'resposta' AND f.telefone = {telefone}
                                  AND f.created_at > now() - make_interval(hours => {RESPOSTA_POR_NUMERO_HORAS}::int))"

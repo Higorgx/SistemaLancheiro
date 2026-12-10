@@ -214,10 +214,10 @@ async fn modo_link_manda_o_cardapio_e_o_pedido_entra_como_whatsapp(app: Applicat
     Ok(())
 }
 
-// CA4: a integração assinada cria o pedido; repetir a mensagem não duplica; assinatura errada é
-// recusada; o pedido que não vira venda fica pendente com o motivo, visível na tela.
+// D-127: o pedido solto da integração não vira venda nem pendente. Fica na conversa e o cliente
+// recebe o link do cardápio, mesmo com a resposta automática desligada; o mesmo id não repete.
 #[laravel::test]
-async fn integracao_cria_pedido_e_falha_fica_pendente(app: Application) -> laravel::Result<()> {
+async fn pedido_pela_integracao_recebe_o_link_do_cardapio(app: Application) -> laravel::Result<()> {
     app.seed(app::seeders::database).await;
     let (ze, public_id, segredo) = ze_no_modo("api").await?;
     let (refri, _) = produto(ze, "Refrigerante lata").await?;
@@ -227,33 +227,41 @@ async fn integracao_cria_pedido_e_falha_fica_pendente(app: Application) -> larav
     webhook(&app, &public_id, &pedido, "segredo-errado")
         .await
         .assert_status(401);
-
     for _ in 0..2 {
         webhook(&app, &public_id, &pedido, &segredo)
             .await
-            .assert_status(201)
-            .assert_json_path("numero", "W1");
+            .assert_status(202)
+            .assert_json_path("estado", "cardapio");
     }
-    assert_eq!(vendas_por_canal(ze, "whatsapp").await?, vec!["W1"]);
+    assert!(vendas_por_canal(ze, "whatsapp").await?.is_empty());
 
-    // X-Salada tem opção obrigatória que a mensagem não trouxe: não vira venda.
-    let (salada, _) = produto(ze, "X-Salada").await?;
-    let incompleto = json!({ "id": "wamid.2", "telefone": "5551987654321",
-                             "itens": [{ "produto_id": salada, "quantidade": 1 }] });
-    webhook(&app, &public_id, &incompleto, &segredo)
-        .await
-        .assert_status(202)
-        .assert_json_path("estado", "pendente");
-    assert_eq!(vendas_por_canal(ze, "whatsapp").await?, vec!["W1"]);
+    let enfileiradas = fila(ze).await?;
+    assert_eq!(enfileiradas.len(), 1);
+    assert_eq!(
+        (enfileiradas[0].0.as_str(), enfileiradas[0].1.as_str()),
+        ("5551987654321", "resposta")
+    );
+    assert!(
+        enfileiradas[0]
+            .2
+            .ends_with(&format!("/cardapio/{public_id}?origem=whatsapp")),
+        "{}",
+        enfileiradas[0].2
+    );
+    let conversa = em_loja(ze, async |tx| {
+        db::query!(tx, "SELECT texto FROM mensagens_whatsapp WHERE mensagem_id = 'wamid.1'")
+            .scalar::<String>()
+            .await
+    })
+    .await?;
+    assert_eq!(conversa.as_deref(), Some("Pedido pela conversa: 2× Refrigerante lata"));
 
     let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
     app.get("/whatsapp")
         .with_cookies_from(&dono)
         .await
         .assert_inertia()
-        .has_count("pendentes", 1)
-        .equals("pendentes.0.telefone", "5551987654321")
-        .equals("pendentes.0.itens.0.nome", "X-Salada");
+        .has_count("pendentes", 0);
     Ok(())
 }
 
@@ -732,18 +740,18 @@ async fn aviso_de_status_so_para_o_cliente_do_pedido(app: Application) -> larave
     let (refri, _) = produto(ze, "Refrigerante lata").await?;
     let pedido = json!({ "id": "wamid.9", "telefone": "5551987654321",
                          "itens": [{ "produto_id": refri, "quantidade": 1 }] });
-    webhook(&app, &public_id, &pedido, &segredo).await.assert_status(201);
-
+    // Quem escreveu recebe a resposta com o link (D-127).
+    webhook(&app, &public_id, &pedido, &segredo).await.assert_status(202);
     let enfileiradas = fila(ze).await?;
     assert_eq!(enfileiradas.len(), 1);
     assert_eq!(
         (enfileiradas[0].0.as_str(), enfileiradas[0].1.as_str()),
-        ("5551987654321", "status")
+        ("5551987654321", "resposta")
     );
-    assert!(enfileiradas[0].2.starts_with("Pedido W1 confirmado"));
+    venda_do_pdv(&app, ze, true).await;
 
     let (estranho, de_outro_pedido) = em_loja(ze, async |tx| {
-        let venda = db::query!(tx, "SELECT id FROM vendas WHERE numero = 'W1'")
+        let venda = db::query!(tx, "SELECT max(id) FROM vendas")
             .scalar::<i64>()
             .await?
             .unwrap();
