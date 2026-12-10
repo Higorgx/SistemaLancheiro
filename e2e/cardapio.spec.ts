@@ -4,7 +4,7 @@
 
 import { expect, test } from './base';
 
-import { USUARIOS, entrar } from './ajuda';
+import { USUARIOS, entrar, lojaPropria } from './ajuda';
 
 test('H65: cliente monta o pedido no cardápio publicado', async ({ page, browser }) => {
     await entrar(page, USUARIOS.proprietarioZe);
@@ -56,5 +56,46 @@ test('H65: cliente monta o pedido no cardápio publicado', async ({ page, browse
     await expect(confirmar).toBeDisabled();
     await cliente.getByLabel(/Cartão de crédito ou débito/).check();
     await expect(confirmar).toBeEnabled();
+    await cliente.close();
+});
+
+test('H120: a loja pausa os pedidos e define o horário; fechado, o cliente monta o pedido mas não confirma', async ({
+    page,
+    browser,
+}) => {
+    await lojaPropria(page);
+    await page.goto('/cardapio-digital');
+    await page.getByRole('button', { name: 'Publicar cardápio' }).click();
+    const link = new URL((await page.getByRole('link', { name: /\/cardapio\// }).textContent())!).pathname;
+    const agora = page.getByRole('region', { name: 'Pedidos agora' });
+    await expect(agora.getByRole('status')).toHaveText('Aberto agora.');
+    await agora.getByRole('button', { name: 'Pausar até eu voltar' }).click();
+    await expect(agora.getByRole('status')).toHaveText('Pedidos pausados.');
+
+    const cliente = await browser.newPage();
+    await cliente.goto(link);
+    await expect(cliente.getByRole('banner').getByRole('status')).toHaveText('Pedidos pausados');
+    await cliente.getByRole('button', { name: 'Adicionar Refrigerante lata' }).click();
+    await cliente.getByRole('button', { name: 'Ver pedido' }).click();
+    await cliente.getByLabel(/Cartão de crédito ou débito/).check();
+    const confirmar = cliente.getByRole('button', { name: /^Confirmar pedido R\$/ });
+    await expect(confirmar).toBeDisabled();
+    await expect(confirmar).toHaveAccessibleDescription(
+        'Pedidos pausados. Dá para montar o pedido, mas não confirmar agora.',
+    );
+
+    await agora.getByRole('button', { name: 'Retomar pedidos' }).click();
+    await expect(agora.getByRole('status')).toHaveText('Aberto agora.');
+
+    // Horário só daqui a três dias: fechado hoje, dizendo quando abre.
+    const hoje = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' })).getDay();
+    const dia = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][(hoje + 3) % 7];
+    const horario = page.getByRole('region', { name: 'Horário de funcionamento' });
+    await horario.getByRole('button', { name: `Incluir horário de ${dia}` }).click();
+    await horario.getByRole('button', { name: 'Salvar horário' }).click();
+    await expect(page.getByText('Horário salvo.', { exact: true })).toBeVisible();
+    await expect(agora.getByRole('status')).toHaveText(`Fechado. Abre ${dia} às 18:00.`);
+    await cliente.reload();
+    await expect(cliente.getByRole('banner').getByRole('status')).toHaveText(`Fechado. Abre ${dia} às 18:00`);
     await cliente.close();
 });

@@ -16,6 +16,7 @@ pub mod entrega;
 pub mod estoque;
 pub mod events;
 pub mod financeiro;
+pub mod funcionamento;
 pub mod http;
 pub mod impressao;
 pub mod listeners;

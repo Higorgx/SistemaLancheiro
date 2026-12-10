@@ -52,6 +52,7 @@ Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de
 | F17 | Números que ajudam a decidir e operação do dia (pedido do usuário, 2026-12-09) | H112–H114 | Painel comparado, acerto do entregador, compra preenchida pelo estoque baixo | Feita |
 | F18 | Sem sair da tela: PDV, compras e WhatsApp (pedido do usuário, 2026-12-09) | H115–H119 | Caixa e cliente abertos no PDV, compra a prazo, fornecedor com histórico, pedido do WhatsApp no PDV | Feita |
 | F19 | Balcão, cozinha e entrega (pedido do usuário, 2026-12-09) | H140–H144 | Desfazer o pronto, painel de senha, link do entregador, PDV no celular, duração do estoque | Feita |
+| F20 | Cardápio digital: funcionamento e mesa (pedido do usuário, 2026-12-09) | H120–H124 | Horário e pausa, pedido mínimo, chamar o garçom, prévia do link, pedir de novo | Em andamento |
 
 Ordem de execução combinada com o usuário: F0 a F11, depois F14. F12, F13 e F15 ficam planejadas e adiadas; a interface dos adaptadores e os provedores falsos entram na H13.
 
@@ -1383,6 +1384,39 @@ Critérios de aceite:
   CA2. Insumo que acaba em até 3 dias entra na compra sugerida, com a quantidade para 7 dias.
 Testes automáticos: integração (`estoque_minimo.rs`, perdas de 14 dias dão 1 kg/dia, antigas e ajuste fora; 3 kg pedem 4 kg na compra, 4 kg não pedem nada) e navegador (`e2e/estoque.spec.ts`, H56 e H144: dura 69 dias, depois 2 dias com aviso e compra para 7 dias).
 Estado: feita. Migração 000071: função `lancheiro_consumo_por_dia` (vendas menos reversões, mais perdas; ajuste e inventário não contam), com o papel de quem chama, então a RLS vale. A compra sugerida pega o maior entre o que falta para o mínimo e o que falta para 7 dias.
+
+## Fase F20 — Cardápio digital: funcionamento e mesa (pedido do usuário, 2026-12-09)
+Origem: lote do cardápio que a sessão 3d passou a esta sessão, com H120 em diante e as migrations 000060 a 000064. A taxa de serviço da mesa (H125) espera a resposta do usuário.
+
+#### H120 Horário de funcionamento e pausa de pedidos
+Critérios de aceite:
+  CA1. A loja define o horário por dia da semana (sem horário, sempre aberta; fechar antes de abrir passa da meia-noite) e pausa os pedidos por 30 min, 1 h ou até retomar.
+  CA2. O cardápio mostra "Aberto até 23:00", "Fechado. Abre hoje às 18:00" ou "Pedidos pausados. Voltam às 20:30"; fechado, deixa navegar e desativa o confirmar com o motivo.
+  CA3. Fora do horário ou em pausa, o servidor recusa o pedido com o motivo; o pedido da mesa não passa por essa regra.
+Testes automáticos: unidade (`src/funcionamento.rs`: dentro e fora, amanhã, outro dia, passa da meia-noite, dia inteiro), integração (`cardapio.rs`, horário inválido, vendedor sem permissão, fechado recusa, mesa pede, pausa com hora e até retomar) e navegador (`e2e/cardapio.spec.ts`, H120).
+Estado: feita. Migração 000060 (`horarios`, `pausado_ate` e `pedido_minimo_centavos`). Dia e minuto vêm do banco no fuso de São Paulo; a pausa vale antes do horário.
+
+#### H121 Pedido mínimo na entrega
+Critérios de aceite:
+  CA1. A configuração de entrega tem o pedido mínimo; o cardápio mostra quanto falta.
+  CA2. Entrega abaixo do mínimo é recusada com "Pedido mínimo para entrega: R$ X."; retirada e mesa não têm mínimo.
+Estado: pendente.
+
+#### H122 Chamar o garçom e pedir a conta pelo QR da mesa
+Critérios de aceite:
+  CA1. O cardápio aberto pelo QR da mesa tem "Chamar garçom" e "Pedir a conta"; um chamado aberto por mesa.
+  CA2. A tela Mesas recebe o chamado na hora, com selo escrito na mesa, e "Atendido" o limpa.
+Estado: pendente.
+
+#### H123 Prévia do link do cardápio
+Critérios de aceite:
+  CA1. /cardapio/{loja} manda no HTML do servidor og:title, og:description e og:image (capa ou logo, endereço absoluto).
+Estado: pendente.
+
+#### H124 Pedir de novo
+Critérios de aceite:
+  CA1. O acompanhamento do pedido tem "Pedir de novo", que põe os mesmos itens no carrinho, tira os indisponíveis e diz quais saíram.
+Estado: pendente.
 
 ## Trilhas transversais
 - Integrações externas: adaptadores com provedor falso (H13, H74); provedores reais dependem de PU-002, PU-003, PU-004.

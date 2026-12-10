@@ -143,6 +143,10 @@ pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Re
         if pedido.tipo_de_entrega == "mesa" {
             return pedido_da_mesa(tx, loja, responsavel, &pedido).await;
         }
+        let funcionamento = crate::funcionamento::agora(tx).await?;
+        if !funcionamento.aberto {
+            return Ok(Err(format!("{}.", funcionamento.texto)));
+        }
         let (tipo, taxa) = match pedido.tipo_de_entrega.as_str() {
             "retirada" => ("retirada", 0),
             "entrega" => {

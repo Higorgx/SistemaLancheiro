@@ -22,6 +22,8 @@ interface Props {
     /** Aberto pelo QR Code da mesa: o pedido vai para a comanda dela. */
     mesa: { codigo: string; nome: string } | null;
     imagens: { logo: string | null; banner: string | null };
+    /** Horário e pausa (H120); a mesa não passa por eles. */
+    funcionamento: { aberto: boolean; texto: string };
 }
 
 type Pagamento = 'pix_chave' | 'dinheiro' | 'cartao';
@@ -40,7 +42,15 @@ interface ItemDoPedido {
 let proximaChave = 1;
 
 /** Cardápio digital no celular do cliente, sem login (H64, H65, docs/design.md 6.4). */
-export default function Cardapio({ loja, catalogo, entrega, recebe_pix: recebePix, mesa, imagens }: Props) {
+export default function Cardapio({
+    loja,
+    catalogo,
+    entrega,
+    recebe_pix: recebePix,
+    mesa,
+    imagens,
+    funcionamento,
+}: Props) {
     const { categorias, produtos } = catalogo;
     const [itens, setItens] = useState<ItemDoPedido[]>([]);
     const [montando, setMontando] = useState<Produto | null>(null);
@@ -58,9 +68,11 @@ export default function Cardapio({ loja, catalogo, entrega, recebe_pix: recebePi
         pagamento === 'dinheiro' && trocoPara.trim() !== '' && (troco === null || troco < total + taxa)
             ? `Informe um valor a partir de ${reais(total + taxa)}.`
             : null;
+    const fechado = !mesa && !funcionamento.aberto;
     const podeConfirmar = mesa
         ? itens.length > 0
-        : itens.length > 0 &&
+        : !fechado &&
+          itens.length > 0 &&
           escolha !== null &&
           escolha.taxa_centavos !== null &&
           pagamento !== null &&
@@ -309,9 +321,15 @@ export default function Cardapio({ loja, catalogo, entrega, recebe_pix: recebePi
                     </Aviso>
                 )}
                 <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl bg-balcao px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                    {fechado && (
+                        <p id="motivo-fechado" className="pb-2 text-center font-semibold">
+                            {funcionamento.texto}. Dá para montar o pedido, mas não confirmar agora.
+                        </p>
+                    )}
                     <Botao
                         variante="principal"
                         className="min-h-14 w-full"
+                        aria-describedby={fechado ? 'motivo-fechado' : undefined}
                         disabled={!podeConfirmar || enviando}
                         onClick={confirmar}
                     >
@@ -358,6 +376,16 @@ export default function Cardapio({ loja, catalogo, entrega, recebe_pix: recebePi
                         />
                     )}
                     <h1 className="placa text-placa-g break-words">{loja}</h1>
+                    {!mesa && (
+                        <p
+                            role="status"
+                            className={`self-start rounded-ui px-2 py-1 font-semibold ${
+                                funcionamento.aberto ? 'bg-trilho-texto/15' : 'bg-ketchup text-sobre-ketchup'
+                            }`}
+                        >
+                            {funcionamento.texto}
+                        </p>
+                    )}
                     <p className="text-apoio opacity-90">
                         {mesa
                             ? `Mesa ${mesa.nome}: peça daqui, o pedido vai direto para a cozinha`

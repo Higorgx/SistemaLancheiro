@@ -29,7 +29,7 @@ pub async fn show(Params(loja): Params<String>, Query(na): Query<NaMesa>) -> lar
         }
         _ => None,
     };
-    let (regra, tempo, bairros, pix) = em_loja(loja.id, async |tx| {
+    let (regra, tempo, bairros, pix, funcionamento) = em_loja(loja.id, async |tx| {
         let regra = db::query!(tx, "SELECT regra_de_entrega FROM configuracoes_loja")
             .select_as::<(Option<String>,)>()
             .await?
@@ -53,7 +53,8 @@ pub async fn show(Params(loja): Params<String>, Query(na): Query<NaMesa>) -> lar
         .scalar::<bool>()
         .await?
         .unwrap_or(false);
-        Ok((regra, tempo, bairros, pix))
+        let funcionamento = crate::funcionamento::agora(tx).await?;
+        Ok((regra, tempo, bairros, pix, funcionamento))
     })
     .await?;
     Ok(inertia::render(
@@ -65,6 +66,8 @@ pub async fn show(Params(loja): Params<String>, Query(na): Query<NaMesa>) -> lar
             // A loja recebe Pix pela chave: o cliente pode escolher e vê o QR Code depois de confirmar.
             "recebe_pix": pix,
             "mesa": mesa,
+            // A mesa é aberta pelo garçom: o horário e a pausa não valem para ela (H120).
+            "funcionamento": funcionamento,
             "imagens": crate::http::handlers::configuracoes::imagens(loja.id).await?,
         }),
     ))

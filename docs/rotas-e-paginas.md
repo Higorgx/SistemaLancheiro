@@ -166,3 +166,4 @@ Exceções futuras:
 | 2026-12-09 | `DELETE /cozinha/{pedido}/pronto` | Desfaz o "Pronto" nos primeiros 5 minutos; a cozinha mostra "Acabaram de sair" | H140 |
 | 2026-12-09 | `GET /senhas` | Painel de senha para a TV: "Preparando" e "Pronto, pode retirar" (15 min), sem mesa e entrega; item no grupo Pedidos | H141 |
 | 2026-12-09 | `GET` e `PUT /entregador/{loja}/{entrega}` | Link do entregador, sem login: endereço, mapa, telefone, valor a cobrar, "Saí" e "Entreguei"; troca quando muda o entregador; terminado, não mostra o pedido. 30 por minuto | H142 |
+| 2026-12-09 | `PUT /cardapio-digital/horarios`, `POST` e `DELETE /cardapio-digital/pausa`, `GET /cardapio/{loja}` | Horário por dia da semana e pausa de pedidos (30 min, 1 h, até retomar), com `produtos_editar`; o cardápio recebe `funcionamento {aberto, texto}` e, fechado, não confirma; a mesa não segue o horário | H120 |

@@ -10,6 +10,7 @@ use laravel::validation::ValidatesRequest;
 use serde_json::json;
 
 use crate::acesso::{autorizar, exigir, loja_ativa};
+use crate::funcionamento::Horario;
 use crate::models::{Loja, User};
 use crate::permissoes::Permissao;
 use crate::tenant::{em_loja, na_plataforma};
@@ -32,20 +33,35 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
         .await?
         .ok_or_else(|| laravel::abort(404))?
         .public_id;
-    let publicado = em_loja(loja, async |tx| {
-        db::query!(tx, "SELECT cardapio_publicado FROM configuracoes_loja")
-            .scalar::<bool>()
-            .await
+    let (publicado, horarios, funcionamento, pausado) = em_loja(loja, async |tx| {
+        let (publicado, horarios, pausado) = db::query!(
+            tx,
+            "SELECT cardapio_publicado, horarios::text, coalesce(pausado_ate > now(), false)
+             FROM configuracoes_loja"
+        )
+        .select_as::<(bool, String, bool)>()
+        .await?
+        .into_iter()
+        .next()
+        .unwrap_or((false, "[]".to_string(), false));
+        let horarios: Vec<Horario> = serde_json::from_str(&horarios)?;
+        let funcionamento = crate::funcionamento::agora(tx).await?;
+        Ok((publicado, horarios, funcionamento, pausado))
     })
-    .await?
-    .unwrap_or(false);
+    .await?;
     let link = format!(
         "{}/cardapio/{public_id}",
         laravel::config().app.url.trim_end_matches('/')
     );
     Ok(inertia::render(
         "CardapioDigital/Edit",
-        json!({ "publicado": publicado, "link": link }),
+        json!({
+            "publicado": publicado,
+            "link": link,
+            "horarios": horarios,
+            "funcionamento": funcionamento,
+            "pausado": pausado,
+        }),
     ))
 }
 

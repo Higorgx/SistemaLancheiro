@@ -567,3 +567,106 @@ async fn pedido_pelo_qr_da_mesa_entra_na_comanda(app: Application) -> laravel::R
         .equals("mesa", Value::Null);
     Ok(())
 }
+
+// H120: fora do horário ou em pausa, o cardápio diz por quê e o servidor recusa o pedido; a mesa,
+// aberta pelo garçom, continua pedindo.
+#[laravel::test]
+async fn horario_e_pausa_fecham_o_cardapio_menos_a_mesa(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id, versao) = ze_publicado(&app).await?;
+    let (produto, preco, ponto) = x_salada(ze).await?;
+    let rota = format!("/cardapio/{public_id}/pedidos");
+    let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
+    let horarios = async |corpo: Value| {
+        app.put("/cardapio-digital/horarios")
+            .with_cookies_from(&gerente)
+            .header("referer", "/cardapio-digital")
+            .json(&corpo)
+            .await
+    };
+    let funcionamento = async || {
+        app.get(&format!("/cardapio/{public_id}"))
+            .await
+            .assert_inertia()
+            .prop("funcionamento")
+            .cloned()
+            .unwrap()
+    };
+    let pedir = async || {
+        app.post(&rota)
+            .header("referer", &format!("/cardapio/{public_id}"))
+            .json(&pedido(versao, produto, preco, &[ponto]))
+            .await
+    };
+
+    horarios(json!({ "horarios": [{ "dia": 1, "abre": "25:00", "fecha": "23:00" }] }))
+        .await
+        .assert_invalid(&["horarios.0.abre"]);
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    app.put("/cardapio-digital/horarios")
+        .with_cookies_from(&vendedor)
+        .json(&json!({ "horarios": [] }))
+        .await
+        .assert_forbidden();
+
+    // Só abre daqui a três dias: hoje está fechado.
+    let hoje = db::query!("SELECT extract(dow FROM now() AT TIME ZONE 'America/Sao_Paulo')::int4")
+        .scalar::<i32>()
+        .await?
+        .unwrap();
+    let dia = (hoje + 3) % 7;
+    horarios(json!({ "horarios": [{ "dia": dia, "abre": "10:00", "fecha": "11:00" }] }))
+        .await
+        .assert_redirect_to("/cardapio-digital");
+    let fechado = funcionamento().await;
+    assert_eq!(fechado["aberto"], false);
+    assert!(fechado["texto"].as_str().unwrap().ends_with("às 10:00"), "{fechado}");
+    pedir().await.assert_invalid(&["itens"]);
+    assert_eq!(vendas_do_cardapio(ze).await?, 0);
+
+    // A mesa não segue o horário.
+    let (mesa, codigo) = mesa_com_qr(ze, true).await?;
+    app.post(&format!("/mesas/{mesa}/abertura"))
+        .with_cookies_from(&vendedor)
+        .header("referer", "/mesas")
+        .await
+        .assert_redirect();
+    app.post(&rota)
+        .json(&pedido_na_mesa(versao, produto, preco, ponto, &codigo))
+        .await
+        .assert_redirect_contains(&format!("/cardapio/{public_id}/pedidos/"));
+
+    // Sem horário: aberto. A pausa fecha de novo, com a hora da volta ou até retomar.
+    horarios(json!({ "horarios": [] })).await.assert_redirect();
+    assert_eq!(funcionamento().await["aberto"], true);
+    let pausar = async |corpo: Value| {
+        app.post("/cardapio-digital/pausa")
+            .with_cookies_from(&gerente)
+            .header("referer", "/cardapio-digital")
+            .json(&corpo)
+            .await
+            .assert_redirect_to("/cardapio-digital");
+    };
+    pausar(json!({ "minutos": 30 })).await;
+    let pausado = funcionamento().await;
+    assert_eq!(pausado["aberto"], false);
+    assert!(
+        pausado["texto"]
+            .as_str()
+            .unwrap()
+            .starts_with("Pedidos pausados. Voltam às ")
+    );
+    pedir().await.assert_invalid(&["itens"]);
+    pausar(json!({})).await;
+    assert_eq!(funcionamento().await["texto"], "Pedidos pausados");
+    app.delete("/cardapio-digital/pausa")
+        .with_cookies_from(&gerente)
+        .header("referer", "/cardapio-digital")
+        .await
+        .assert_redirect_to("/cardapio-digital");
+    pedir()
+        .await
+        .assert_redirect_contains(&format!("/cardapio/{public_id}/pedidos/"));
+    assert_eq!(vendas_do_cardapio(ze).await?, 1);
+    Ok(())
+}

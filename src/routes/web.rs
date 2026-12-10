@@ -10,13 +10,14 @@ use crate::http::handlers::{
     cotacoes_de_entrega, cozinha, descartes_de_impressao, despesas, documentos_ativos, enderecos_da_loja,
     enderecos_de_cliente, entregadores, entregas, entregas_do_entregador, estacoes, estacoes_das_categorias,
     exportacoes_de_cliente, exportacoes_do_periodo, faixas_de_distancia, fechamentos_de_caixa, fichas_tecnicas,
-    fluxos_de_caixa, fornecedores, fotos_de_produto, grupos_de_opcoes, imagens_da_loja, impressoes, impressoes_pix,
-    impressoras, insumos, inventarios, itens_do_combo, lancamentos, liberacoes_de_margem, liberacoes_de_mesa, lojas,
-    lojas_ativas, lojas_da_plataforma, mensagens_do_whatsapp, mesas, modelos_aplicados, novas_tentativas_de_impressao,
-    ordem_das_categorias, pagamentos_da_mesa, painel, pdv, pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos,
-    perdas, perfis, pontos_de_impressao, pre_contas, produtos, reenvios_de_convite, regra_de_estoque, reimpressoes,
-    relatorio_de_caixa, relatorio_de_vendas, respostas_do_whatsapp, seguranca, senhas, separacao_por_estacao, sessions,
-    sync_catalogo, sync_eventos, taxas_por_bairro, tempos_de_entrega, tendencias, testes_bluetooth, usuarios, vendas,
+    fluxos_de_caixa, fornecedores, fotos_de_produto, grupos_de_opcoes, horarios_do_cardapio, imagens_da_loja,
+    impressoes, impressoes_pix, impressoras, insumos, inventarios, itens_do_combo, lancamentos, liberacoes_de_margem,
+    liberacoes_de_mesa, lojas, lojas_ativas, lojas_da_plataforma, mensagens_do_whatsapp, mesas, modelos_aplicados,
+    novas_tentativas_de_impressao, ordem_das_categorias, pagamentos_da_mesa, painel, pausas_do_cardapio, pdv,
+    pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos, perdas, perfis, pontos_de_impressao, pre_contas,
+    produtos, reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa, relatorio_de_vendas,
+    respostas_do_whatsapp, seguranca, senhas, separacao_por_estacao, sessions, sync_catalogo, sync_eventos,
+    taxas_por_bairro, tempos_de_entrega, tendencias, testes_bluetooth, usuarios, vendas,
 };
 use crate::http::middleware::{exigir_loja, limitar_webhook_por_loja};
 
@@ -152,6 +153,9 @@ pub fn routes(route: &mut Router) {
             route.put("/whatsapp", configuracao_do_whatsapp::update);
             route.get("/cardapio-digital", cardapio_digital::edit);
             route.put("/cardapio-digital", cardapio_digital::update);
+            route.put("/cardapio-digital/horarios", horarios_do_cardapio::update);
+            route.post("/cardapio-digital/pausa", pausas_do_cardapio::store);
+            route.delete("/cardapio-digital/pausa", pausas_do_cardapio::destroy);
             route.get("/produtos", produtos::index);
             route.post("/produtos", produtos::store);
             route.get("/produtos/{produto}/editar", produtos::edit);
