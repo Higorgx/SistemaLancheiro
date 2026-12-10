@@ -1528,11 +1528,16 @@ Testes automáticos: integração com a fila do WhatsApp.
 | C-013 | H59 CA3 (parcial) | Sem internet, o PDV ainda não mostra desativados o desconto acima do limite, o link de pagamento, o Pix com confirmação automática e a NFC-e, porque nenhum existe. O Pix pela chave continua funcionando sem internet (D-23). Cada história que criar uma dessas ações desativa a ação sem internet, com o motivo, e ganha o teste de navegador; a H59 só vira feita depois das quatro (D-53) | F12 (link e Pix automático), F13 (NFC-e); desconto sem história (PU-016) |
 | C-014 | H69 | Entrega lançada no PDV não cobra taxa: o total da venda e os pagamentos ainda não levam taxa de entrega. O cardápio digital já mostra e grava a taxa (`vendas.taxa_entrega_centavos`) | Resolvida no fechamento da F10 (D-62): o PDV calcula a taxa pela regra da loja ou o operador digita; o pagamento cobre itens e taxa (`entregas.rs::entrega_do_pdv_cobra_a_taxa`, `e2e/delivery-pdv.spec.ts`) |
 
-## Pedidos avulsos do usuário (H170 a H174)
+## Pedidos avulsos do usuário (H170 a H174, H180)
 
 #### H170 Até 3 telefones por cliente, um deles o principal (pedido do usuário, 2026-12-10)
 Critérios de aceite: CA1. A ficha do cliente guarda até 3 telefones e marca qual é o principal; o principal é o que vai na entrega e no WhatsApp. CA2. Número inválido ou repetido na mesma ficha é recusado no campo, e o principal não pode ficar em branco. CA3. Os outros números também acham o cliente: busca da lista de clientes, do PDV e de vendas, mensagens e pedidos do WhatsApp. CA4. Exportar os dados (LGPD) leva todos os números, e excluir os dados apaga todos.
 Testes automáticos: integração (`tests/integracao/telefones_do_cliente.rs`).
+
+#### H180 Abertura da loja automática ou manual, à vista em toda tela (pedido do usuário, 2026-12-10)
+Contexto: o usuário não achou onde abrir a loja (a pausa e o horário ficavam dentro do Cardápio digital).
+Critérios de aceite: CA1. Em Configurações, a seção "Abertura da loja" escolhe automática (dias da semana e períodos de horas) ou manual. CA2. No modo manual, "Abrir a loja" e "Fechar a loja" abrem e fecham o cardápio na hora. CA3. O topo de toda tela da loja mostra aberta, fechada ou pausada e leva às ações (abrir, fechar, pausar, retomar) e aos horários. CA4. Abrir, fechar, pausar e retomar pedem confirmação ("Tem certeza?") antes de valer. CA5. A pausa continua valendo sobre os dois modos; pedido da mesa não segue a abertura.
+Testes automáticos: integração (`tests/integracao/abertura.rs`).
 
 ## Fase F22 — Painel da plataforma (pedido do usuário, 2026-12-10)
 Objetivo: o administrador da plataforma vê e administra todas as lojas, os planos e as assinaturas, com ações controladas e auditadas (RF-22; desenho em `docs/pesquisa-painel-da-plataforma.md`; escolhas na D-103). Absorve H91 a H94 da F15.
