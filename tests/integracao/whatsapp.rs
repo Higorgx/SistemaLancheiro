@@ -924,3 +924,105 @@ async fn servico_escuta_so_no_endereco_local(_app: Application) -> laravel::Resu
     assert!(escutas[0].contains(".listen(porta, '127.0.0.1'"), "{escutas:?}");
     Ok(())
 }
+
+// H119: o pedido pendente abre no PDV com os itens e o cliente do telefone; a venda que o lança o
+// marca como lançado, ligado a ela, uma vez só: a segunda venda com o mesmo pendente não o muda.
+#[laravel::test]
+async fn pendente_lancado_no_pdv_uma_vez_so(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, _, _) = ze_no_modo("api").await?;
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    let catalogo: Value = app.get("/sync/catalogo").with_cookies_from(&vendedor).await.json();
+    let refri = catalogo["produtos"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|produto| produto["nome"] == "Refrigerante lata")
+        .and_then(|produto| produto["id"].as_i64())
+        .unwrap();
+    let (pendente, ana) = em_loja(ze, async |tx| {
+        let itens = json!([{ "produto_id": refri, "quantidade": 2 }]);
+        let pendente = db::query!(
+            tx,
+            "INSERT INTO pedidos_whatsapp (tenant_id, mensagem_id, telefone, itens, estado, motivo, created_at, updated_at)
+             VALUES ({ze}, 'msg-h119', '5551987654321', {itens}, 'pendente', 'Produto fora do catálogo.', now(), now())
+             RETURNING id"
+        )
+        .scalar::<i64>()
+        .await?;
+        let ana = db::query!(
+            tx,
+            "INSERT INTO clientes (tenant_id, nome, telefone, created_at, updated_at)
+             VALUES ({ze}, 'Ana Paula', '51987654321', now(), now()) RETURNING id"
+        )
+        .scalar::<i64>()
+        .await?;
+        Ok((pendente.unwrap(), ana.unwrap()))
+    })
+    .await?;
+
+    app.get(&format!("/pdv?whatsapp={pendente}"))
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .equals("pedido_whatsapp.estado", "pendente")
+        .equals("pedido_whatsapp.itens.0.produto_id", refri)
+        .equals("pedido_whatsapp.itens.0.quantidade", 2)
+        .equals("pedido_whatsapp.cliente_id", ana);
+
+    let vender = async |uuid: &str, numero: &str| {
+        let evento = json!({
+            "id": uuid, "loja": ze, "tipo": "venda_criada", "aparelho": "A1B2", "sequencia": 1,
+            "criado_em": "2026-12-09T12:00:00-03:00",
+            "dados": {
+                "numero": numero, "catalogo_versao": catalogo["versao"], "total_centavos": 1400,
+                "itens": [{ "produto_id": refri, "quantidade": 2, "preco_centavos": 700 }],
+                "cliente_id": ana, "pedido_whatsapp_id": pendente,
+            },
+        });
+        let resposta = app
+            .post("/sync/eventos")
+            .with_cookies_from(&vendedor)
+            .json(&json!({ "eventos": [evento] }))
+            .await;
+        resposta.assert_ok();
+        resposta.json()[0]["estado"].clone()
+    };
+    assert_eq!(
+        vender("0195f4a0-0000-7000-8000-0000000006a1", "A1B2-0051").await,
+        "confirmado"
+    );
+    assert_eq!(
+        vender("0195f4a0-0000-7000-8000-0000000006a2", "C3D4-0051").await,
+        "confirmado"
+    );
+
+    let (estado, numero, canal) = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "SELECT p.estado, v.numero, v.canal FROM pedidos_whatsapp p JOIN vendas v ON v.id = p.venda_id
+             WHERE p.id = {pendente}"
+        )
+        .select_as::<(String, String, String)>()
+        .await
+    })
+    .await?
+    .remove(0);
+    assert_eq!(
+        (estado.as_str(), numero.as_str(), canal.as_str()),
+        ("lancado", "A1B2-0051", "whatsapp")
+    );
+    app.get(&format!("/pdv?whatsapp={pendente}"))
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .equals("pedido_whatsapp.estado", "lancado")
+        .equals("pedido_whatsapp.venda", "A1B2-0051");
+    let proprietario = entrar(&app, "proprietario@lancheriadoze.test").await;
+    app.get("/whatsapp")
+        .with_cookies_from(&proprietario)
+        .await
+        .assert_inertia()
+        .has_count("pendentes", 0);
+    Ok(())
+}

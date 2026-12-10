@@ -1,6 +1,7 @@
 use laravel::auth::Authenticated;
 use laravel::db;
 use laravel::inertia::{self, Page, props};
+use laravel::prelude::*;
 
 use serde_json::json;
 
@@ -22,7 +23,13 @@ struct ClienteDoPdv {
     enderecos: serde_json::Value,
 }
 
-pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
+/// `?whatsapp=ID`: o pedido pendente do WhatsApp a lançar no PDV (H119).
+#[laravel::query]
+pub struct DoWhatsApp {
+    whatsapp: Option<i64>,
+}
+
+pub async fn index(usuario: Authenticated<User>, Query(consulta): Query<DoWhatsApp>) -> laravel::Result<Page> {
     exigir(usuario.id, Permissao::VendasCriar).await?;
     let loja = loja_ativa()?;
     let usuario_id = usuario.id as i64;
@@ -108,8 +115,30 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         .await
     })
     .await?;
+    // Os itens vão como chegaram (produto e quantidade); o PDV casa com o catálogo e o operador confere.
+    // O cliente vem pelo telefone, com a mesma regra das conversas (H105).
+    let pedido_whatsapp = match consulta.whatsapp {
+        Some(pedido) => {
+            em_loja(loja, async |tx| {
+                db::query!(
+                    tx,
+                    "SELECT jsonb_build_object(
+                     'id', p.id, 'telefone', p.telefone, 'estado', p.estado, 'itens', p.itens,
+                     'venda', (SELECT numero FROM vendas WHERE id = p.venda_id),
+                     'cliente_id', (SELECT c.id FROM clientes c
+                                    WHERE c.anonimizado_em IS NULL AND p.telefone LIKE '%' || c.telefone
+                                    ORDER BY c.id DESC LIMIT 1))
+                 FROM pedidos_whatsapp p WHERE p.id = {pedido} AND p.estado IN ('pendente', 'lancado')"
+                )
+                .scalar::<serde_json::Value>()
+                .await
+            })
+            .await?
+        }
+        None => None,
+    };
     Ok(inertia::render(
         "PDV/Index",
-        props! { caixas_abertos, pix, pode_cadastrar_pix, impressoes_com_falha, clientes, regra_de_estoque, agente_local, whatsapp, entrega },
+        props! { caixas_abertos, pix, pode_cadastrar_pix, impressoes_com_falha, clientes, regra_de_estoque, agente_local, whatsapp, entrega, pedido_whatsapp },
     ))
 }

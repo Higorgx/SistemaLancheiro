@@ -36,6 +36,9 @@ pub struct VendaDoAparelho {
     /// Pedido que chegou pela conversa do WhatsApp e o operador lançou no PDV (H74 CA2).
     #[serde(default)]
     pub pelo_whatsapp: bool,
+    /// Pedido pendente do WhatsApp que o operador conferiu e lançou no PDV (H119).
+    #[serde(default)]
+    pub pedido_whatsapp_id: Option<i64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -384,10 +387,21 @@ pub async fn criar(
         .update()
         .await?;
     }
-    if venda.pelo_whatsapp {
+    if venda.pelo_whatsapp || venda.pedido_whatsapp_id.is_some() {
         db::query!(tx, "UPDATE vendas SET canal = 'whatsapp' WHERE id = {venda_id}")
             .update()
             .await?;
+    }
+    // Lançado uma vez só (H119 CA2): com dois aparelhos, o segundo vende, mas o pendente fica ligado
+    // à primeira venda que chegou.
+    if let Some(pedido) = venda.pedido_whatsapp_id {
+        db::query!(
+            tx,
+            "UPDATE pedidos_whatsapp SET estado = 'lancado', venda_id = {venda_id}, updated_at = now()
+             WHERE id = {pedido} AND estado = 'pendente'"
+        )
+        .update()
+        .await?;
     }
 
     for (ordem, item) in itens.iter().enumerate() {
@@ -704,6 +718,7 @@ mod tests {
             endereco_id: None,
             taxa_entrega_centavos: 0,
             pelo_whatsapp: false,
+            pedido_whatsapp_id: None,
         }
     }
 

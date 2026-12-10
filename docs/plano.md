@@ -50,7 +50,7 @@ Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de
 | F15 | Administração SaaS e assinatura | H91–H94 | Planos, teste grátis, suspensão e suporte | Adiada (Q-05) |
 | F16 | Polimento e ligações entre telas (pedido do usuário, 2026-12-09) | H104–H111 | PDV mais rápido, conversas do WhatsApp com cadastro rápido, busca, cozinha com som e atraso | Feita |
 | F17 | Números que ajudam a decidir e operação do dia (pedido do usuário, 2026-12-09) | H112–H114 | Painel comparado, acerto do entregador, compra preenchida pelo estoque baixo | Feita |
-| F18 | Sem sair da tela: PDV, compras e WhatsApp (pedido do usuário, 2026-12-09) | H115–H119 | Caixa e cliente abertos no PDV, compra a prazo, fornecedor com histórico, pedido do WhatsApp no PDV | Em andamento |
+| F18 | Sem sair da tela: PDV, compras e WhatsApp (pedido do usuário, 2026-12-09) | H115–H119 | Caixa e cliente abertos no PDV, compra a prazo, fornecedor com histórico, pedido do WhatsApp no PDV | Feita |
 
 Ordem de execução combinada com o usuário: F0 a F11, depois F14. F12, F13 e F15 ficam planejadas e adiadas; a interface dos adaptadores e os provedores falsos entram na H13.
 
@@ -1337,7 +1337,8 @@ Origem: relatório, Parte 1, item 8.
 Critérios de aceite:
   CA1. "Lançar no PDV" no pedido pendente abre o PDV com os itens casados pelo nome no catálogo, para conferir item a item; o que não casar aparece para escolher.
   CA2. A venda marca o pendente como lançado, uma vez só, mesmo com dois aparelhos.
-Estado: pendente.
+Testes automáticos: integração (`whatsapp.rs`, pendente no PDV com itens e cliente pelo telefone; duas vendas, o pendente fica com a primeira) e navegador (`e2e/whatsapp.spec.ts`, H119: do pendente ao PDV, item fora do catálogo avisado, venda tira da lista).
+Estado: feita. Migração 000066 (estado `lancado`). A integração manda o produto pelo id, então o casamento é pelo id do catálogo, não pelo nome; produto com opções fica para o operador escolher.
 
 ## Trilhas transversais
 - Integrações externas: adaptadores com provedor falso (H13, H74); provedores reais dependem de PU-002, PU-003, PU-004.

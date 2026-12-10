@@ -237,6 +237,18 @@ interface Props {
     /** Loja com WhatsApp ligado: o operador marca o pedido que veio da conversa (H74 CA2). */
     whatsapp: boolean;
     entrega: RegraDaEntrega;
+    /** `?whatsapp=ID`: pedido pendente do WhatsApp a conferir e lançar (H119). */
+    pedido_whatsapp: PedidoDoWhatsApp | null;
+}
+
+interface PedidoDoWhatsApp {
+    id: number;
+    telefone: string;
+    estado: 'pendente' | 'lancado';
+    itens: { produto_id: number; quantidade: number }[];
+    /** Número da venda que já lançou o pedido. */
+    venda: string | null;
+    cliente_id: number | null;
 }
 
 /** Telefone como o servidor guarda: só DDD e número, sem o 55. */
@@ -408,6 +420,7 @@ export default function PDV({
     agente_local: agenteLocal,
     whatsapp,
     entrega,
+    pedido_whatsapp: pedidoWhatsApp,
 }: Props) {
     const campoDoCliente = useId();
     const campoDoEndereco = useId();
@@ -700,6 +713,7 @@ export default function PDV({
                     endereco_id: comoRecebe === 'entrega' ? Number(endereco) : null,
                     taxa_entrega_centavos: comoRecebe === 'entrega' ? (taxa ?? 0) : 0,
                     pelo_whatsapp: peloWhatsapp,
+                    pedido_whatsapp_id: doWhatsApp?.id ?? null,
                     itens: conferidos.map((item) => ({
                         produto_id: item.produto_id,
                         quantidade: item.quantidade,
@@ -754,8 +768,36 @@ export default function PDV({
         }
     }
 
+    // Pedido pendente do WhatsApp (H119): os itens entram pelo catálogo do aparelho para o operador
+    // conferir; produto com opções fica para escolher, e o que saiu do catálogo aparece com o aviso.
+    const [doWhatsApp, setDoWhatsApp] = useState(pedidoWhatsApp?.estado === 'pendente' ? pedidoWhatsApp : null);
+    const [aConferir, setAConferir] = useState<{ produto: Produto | null; produto_id: number; quantidade: number }[]>(
+        [],
+    );
+    const trouxeDoWhatsApp = useRef(false);
+    useEffect(() => {
+        if (!catalogo || !doWhatsApp || trouxeDoWhatsApp.current) return;
+        trouxeDoWhatsApp.current = true;
+        const sobra: typeof aConferir = [];
+        for (const item of doWhatsApp.itens) {
+            const produto = catalogo.produtos.find((outro) => outro.id === item.produto_id && outro.disponivel) ?? null;
+            if (produto && gruposDe(catalogo, produto).length === 0) {
+                for (let vez = 0; vez < item.quantidade; vez++) tocar(produto);
+            } else {
+                sobra.push({ produto, produto_id: item.produto_id, quantidade: item.quantidade });
+            }
+        }
+        setAConferir(sobra);
+        setPeloWhatsapp(true);
+        if (clientes.some((outro) => outro.id === doWhatsApp.cliente_id)) setCliente(String(doWhatsApp.cliente_id));
+        // Uma vez, quando o catálogo do aparelho chega.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [catalogo, doWhatsApp]);
+
     /** Pedido novo: sem itens, sem cliente, sem entrega e sem pagamento. */
     function limpar() {
+        setDoWhatsApp(null);
+        setAConferir([]);
         setItens([]);
         setCliente('');
         setBuscaDoCliente('');
@@ -921,6 +963,36 @@ export default function PDV({
                         </p>
                     }
                 >
+                    {doWhatsApp && (
+                        <div role="status" className="flex flex-col gap-2 rounded-ui bg-balcao p-3">
+                            <p className="font-semibold">
+                                Pedido do WhatsApp de {telefone(doWhatsApp.telefone)}: confira os itens antes de
+                                receber.
+                            </p>
+                            {aConferir.map((item) =>
+                                item.produto ? (
+                                    <Botao
+                                        key={item.produto_id}
+                                        onClick={() => {
+                                            tocar(item.produto!);
+                                            setAConferir((antes) => antes.filter((outro) => outro !== item));
+                                        }}
+                                    >
+                                        Escolher as opções: {item.quantidade}× {item.produto.nome}
+                                    </Botao>
+                                ) : (
+                                    <p key={item.produto_id} className="text-ketchup">
+                                        {item.quantidade}× produto {item.produto_id}: fora do catálogo ou indisponível.
+                                    </p>
+                                ),
+                            )}
+                        </div>
+                    )}
+                    {pedidoWhatsApp?.estado === 'lancado' && (
+                        <p role="status" className="font-semibold">
+                            Este pedido do WhatsApp já foi lançado no pedido {pedidoWhatsApp.venda}.
+                        </p>
+                    )}
                     {itens.length === 0 ? (
                         <div className="flex flex-col gap-2">
                             {ultimaVenda && (

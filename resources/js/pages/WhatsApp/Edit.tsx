@@ -1,8 +1,8 @@
-import { Head, router, useForm, usePoll } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePoll } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 import { QrCode } from '@/components/qr-code';
-import { Aviso, Botao, CabecalhoPagina, Campo, Comanda, Vazio } from '@/components/ui';
+import { Aviso, Botao, CabecalhoPagina, Campo, classesDeBotao, Comanda, Vazio } from '@/components/ui';
 import { data, hora, telefone } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 
@@ -279,7 +279,17 @@ export default function WhatsApp({
                                         {data(pedido.recebido_em)} {hora(pedido.recebido_em)}
                                     </p>
                                 }
-                                rodape={<p className="text-ketchup">{pedido.motivo}</p>}
+                                rodape={
+                                    <>
+                                        <p className="text-ketchup">{pedido.motivo}</p>
+                                        <Link
+                                            href={`/pdv?whatsapp=${pedido.id}`}
+                                            className={classesDeBotao('principal')}
+                                        >
+                                            Lançar no PDV
+                                        </Link>
+                                    </>
+                                }
                             >
                                 {pedido.itens.map((item, posicao) => (
                                     <p key={posicao}>
@@ -289,7 +299,9 @@ export default function WhatsApp({
                             </Comanda>
                         ))
                     )}
-                    <p className="text-chapa-suave">Lance o pedido pendente no PDV marcando "Pedido do WhatsApp".</p>
+                    <p className="text-chapa-suave">
+                        "Lançar no PDV" abre o pedido com os itens para conferir; a venda tira o pedido daqui.
+                    </p>
                 </section>
             </div>
         </>

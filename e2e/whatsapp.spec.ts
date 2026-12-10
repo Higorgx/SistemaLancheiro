@@ -8,7 +8,7 @@ import { createServer, type Server } from 'node:http';
 
 import { expect, test, type Page } from './base';
 
-import { lojaPropria } from './ajuda';
+import { abrirCaixa, lojaPropria, receberEmDinheiro } from './ajuda';
 
 /** Endereço padrão do serviço (`WHATSAPP_SERVICO_URL` em src/config/services.rs). */
 const PORTA_DO_SERVICO = 3456;
@@ -164,4 +164,57 @@ test('H105: mensagens agrupadas por número; número sem cadastro vira cliente c
     await expect(conversa.getByRole('link', { name: 'Ana Paula' })).toBeVisible();
     await expect(conversa.getByRole('form', { name: 'Salvar cliente' })).toHaveCount(0);
     await expect(conversas.getByRole('link', { name: /^Ana Paula/ })).not.toContainText('Sem cadastro');
+});
+
+test('H119: pedido pendente do WhatsApp abre no PDV para conferir e sai da lista quando vira venda', async ({
+    page,
+}) => {
+    await lojaPropria(page);
+    await ligarModuloWhatsApp(page);
+    await page.goto('/whatsapp');
+    await page.getByLabel(/^API oficial/).click();
+    const integracao = page.getByRole('region', { name: 'Integração' });
+    await expect(integracao).toContainText(/\/webhooks\/whatsapp\//);
+    const [webhook, segredo] = await integracao.locator('code').allTextContents();
+
+    // Um item do catálogo e um que não existe: o pedido não vira venda sozinho e fica pendente.
+    const catalogo = (await (await page.request.get('/sync/catalogo')).json()) as {
+        produtos: { id: number; nome: string }[];
+    };
+    const refri = catalogo.produtos.find((produto) => produto.nome === 'Refrigerante lata')!.id;
+    const corpo = JSON.stringify({
+        id: 'P1',
+        telefone: '5551987654321',
+        itens: [
+            { produto_id: refri, quantidade: 2 },
+            { produto_id: 999999, quantidade: 1 },
+        ],
+    });
+    const assinatura = createHash('sha256')
+        .update(Buffer.concat([Buffer.from('whatsapp\0'), Buffer.from(segredo), Buffer.from([0]), Buffer.from(corpo)]))
+        .digest('hex');
+    const resposta = await page.request.post(new URL(webhook).pathname, {
+        data: corpo,
+        headers: { 'content-type': 'application/json', 'x-lancheiro-assinatura': assinatura },
+    });
+    expect(resposta.status()).toBe(202);
+
+    await abrirCaixa(page);
+    await page.goto('/whatsapp');
+    const pendentes = page.getByRole('region', { name: 'Pedidos pendentes' });
+    await pendentes.getByRole('link', { name: 'Lançar no PDV' }).click();
+    await expect(page).toHaveURL(/\/pdv\?whatsapp=\d+$/);
+    const pedido = page.getByRole('region', { name: 'Pedido em aberto' });
+    await expect(pedido).toContainText('Pedido do WhatsApp de (51) 98765-4321: confira os itens antes de receber.');
+    await expect(pedido).toContainText('1× produto 999999: fora do catálogo ou indisponível.');
+    await expect(pedido.getByRole('listitem').filter({ hasText: 'Refrigerante lata' })).toContainText('2');
+    await expect(page.getByLabel('Pedido do WhatsApp')).toBeChecked();
+    await receberEmDinheiro(page, 'R$ 14,00');
+    await expect(page.getByText(/^Pedido .* recebido\./)).toBeVisible();
+    await expect(
+        page.getByRole('banner', { name: 'Trilho' }).getByText('0 vendas a sincronizar', { exact: true }),
+    ).toBeVisible({ timeout: 15_000 });
+
+    await page.goto('/whatsapp');
+    await expect(pendentes.getByText('Nenhum pedido pendente.')).toBeVisible();
 });
