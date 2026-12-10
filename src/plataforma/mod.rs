@@ -386,14 +386,20 @@ pub async fn incluir(autor: u64, email: &str, papel: Papel, motivo: &str) -> lar
                 "Não há conta com este e-mail. A pessoa cria a conta primeiro.".to_string()
             ));
         };
-        db::query!(
+        // Quem já está na equipe muda pela lista (`alterar`), que recusa mexer no próprio acesso.
+        let incluidos = db::query!(
             tx,
             "INSERT INTO administradores_da_plataforma (usuario_id, papel, convidado_por)
              VALUES ({usuario}, {chave}, {autor_id})
-             ON CONFLICT (usuario_id) DO UPDATE SET papel = {chave}, ativo = true"
+             ON CONFLICT (usuario_id) DO NOTHING"
         )
-        .statement()
+        .update()
         .await?;
+        if incluidos == 0 {
+            return Ok(Err(
+                "Esta pessoa já está na equipe. Mude o papel ou reative pela lista.".to_string(),
+            ));
+        }
         auditar(
             tx,
             autor,

@@ -45,9 +45,13 @@ pub async fn visao_geral(com_valores: bool) -> laravel::Result<Value> {
                                                      count(DISTINCT loja_id) AS lojas, sum(valor_centavos) AS valor
                                               FROM vencidas GROUP BY 1) v ON v.ordem = f.ordem),
                  'paradas', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'nome', l.nome,
-                                    'dias', (now()::date - u.ultimo_pedido_em::date)) ORDER BY u.ultimo_pedido_em), jsonb_build_array())
+                                    'dias', ((now() AT TIME ZONE 'America/Sao_Paulo')::date
+                                             - (u.ultimo_pedido_em AT TIME ZONE 'America/Sao_Paulo')::date))
+                                    ORDER BY u.ultimo_pedido_em), jsonb_build_array())
                              FROM lojas l JOIN ultimo u ON u.loja_id = l.id
-                             WHERE u.ultimo_pedido_em < now() - make_interval(days => {DIAS_PARADA})),
+                             WHERE u.ultimo_pedido_em < now() - make_interval(days => {DIAS_PARADA})
+                               AND NOT EXISTS (SELECT 1 FROM assinaturas a
+                                               WHERE a.loja_id = l.id AND a.estado IN ('suspensa', 'cancelada'))),
                  'eventos_com_erro', (SELECT count(*) FROM eventos_de_cobranca WHERE erro IS NOT NULL)
              )::text"
         )

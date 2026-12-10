@@ -37,7 +37,7 @@ pub async fn estender_teste(autor: u64, loja: i64, dias: i64, motivo: &str) -> R
         }
         db::query!(
             tx,
-            "UPDATE assinaturas SET estado = 'teste', em_atraso_desde = NULL,
+            "UPDATE assinaturas SET estado = 'teste', em_atraso_desde = NULL, suspensa_manualmente = false,
                  teste_ate = greatest(coalesce(teste_ate, now()), now()) + make_interval(days => {dias}::int),
                  dias_estendidos = dias_estendidos + {dias}::int, updated_at = now()
              WHERE loja_id = {loja}"
@@ -72,8 +72,8 @@ pub async fn suspender(autor: u64, loja: i64, nome_digitado: &str, motivo: &str)
         }
         let mudou = db::query!(
             tx,
-            "UPDATE assinaturas SET estado = 'suspensa', updated_at = now()
-             WHERE loja_id = {loja} AND estado NOT IN ('suspensa', 'cancelada')"
+            "UPDATE assinaturas SET estado = 'suspensa', suspensa_manualmente = true, updated_at = now()
+             WHERE loja_id = {loja} AND estado <> 'cancelada' AND NOT suspensa_manualmente"
         )
         .update()
         .await?;
@@ -101,7 +101,8 @@ pub async fn reativar(autor: u64, loja: i64, motivo: &str) -> Resultado {
     let feito = na_plataforma(async |tx| {
         let mudou = db::query!(
             tx,
-            "UPDATE assinaturas SET estado = 'ativa', em_atraso_desde = NULL, updated_at = now()
+            "UPDATE assinaturas SET estado = 'ativa', em_atraso_desde = NULL, suspensa_manualmente = false,
+                 atraso_perdoado_ate = (now() AT TIME ZONE 'America/Sao_Paulo')::date, updated_at = now()
              WHERE loja_id = {loja} AND estado IN ('em_atraso', 'restrita', 'suspensa', 'cancelada')"
         )
         .update()
@@ -136,7 +137,7 @@ pub async fn pagamento_por_fora(
     valor_centavos: i64,
     motivo: &str,
 ) -> Resultado {
-    na_plataforma(async |tx| {
+    let feito = na_plataforma(async |tx| {
         let quitada = match cobranca {
             Some(id) => db::query!(
                 tx,
@@ -163,5 +164,11 @@ pub async fn pagamento_por_fora(
         auditar(tx, autor, "pagamento_por_fora", Some(loja), motivo, detalhes).await?;
         Ok(Ok(()))
     })
-    .await
+    .await?;
+    if feito.is_ok() {
+        let valor = format!("{},{:02}", valor_centavos / 100, valor_centavos % 100);
+        let texto = format!("Pagamento de R$ {valor} registrado pela plataforma: {motivo}");
+        avisar_a_loja(loja, autor, "pagamento_registrado", &texto).await?;
+    }
+    Ok(feito)
 }

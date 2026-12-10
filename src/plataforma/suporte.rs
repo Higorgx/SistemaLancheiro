@@ -14,12 +14,17 @@ pub const SESSAO_SUPORTE: &str = "suporte_id";
 const CONTEXTO_SUPORTE: &str = "suporte";
 const MINUTOS: i32 = 30;
 
-/// Telas com dado de cliente final: fechadas na sessão de suporte, em vez de mascarar campo a campo.
-pub const SEM_DADO_DE_CLIENTE: [&str; 4] = [
+/// Telas com dado de cliente final, segredo da loja ou valor da assinatura: fechadas na sessão de
+/// suporte, em vez de mascarar campo a campo. O PDV e a sincronização levam a lista de clientes e o
+/// segredo do agente; a tela do WhatsApp mostra telefones e o segredo do webhook.
+pub const SEM_DADO_DE_CLIENTE: [&str; 7] = [
     "/clientes",
-    "/whatsapp/mensagens",
+    "/whatsapp",
     "/entregas",
     "/relatorios/exportacoes",
+    "/pdv",
+    "/sync/",
+    "/assinatura",
 ];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -70,8 +75,10 @@ pub async fn vigente(id: i64, usuario: u64) -> laravel::Result<Option<SuporteNaL
         let Some((id, usuario_id, loja, motivo, ate)) = db::query!(
             tx,
             "SELECT id, usuario_id, loja_id, motivo, to_char(ate AT TIME ZONE 'America/Sao_Paulo', 'HH24:MI')
-             FROM sessoes_de_suporte
-             WHERE id = {id} AND usuario_id = {usuario} AND encerrada_em IS NULL AND ate > now()"
+             FROM sessoes_de_suporte s
+             WHERE id = {id} AND usuario_id = {usuario} AND encerrada_em IS NULL AND ate > now()
+               AND EXISTS (SELECT 1 FROM administradores_da_plataforma a
+                           WHERE a.usuario_id = s.usuario_id AND a.ativo AND a.papel IN ('dono', 'suporte'))"
         )
         .select_as::<(i64, i64, i64, String, String)>()
         .await?

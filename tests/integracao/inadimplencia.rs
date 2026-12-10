@@ -113,6 +113,19 @@ async fn restrita_continua_vendendo_e_nao_muda_a_retaguarda(app: Application) ->
         .header("accept", "application/json")
         .await
         .assert_ok();
+    // O PDV confere o estoque antes de vender: na restrita, isso também segue.
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    app.post("/estoque/conferencia")
+        .with_cookies_from(&vendedor)
+        .json(&json!({ "itens": [] }))
+        .await
+        .assert_ok();
+    app.post("/produtos")
+        .with_cookies_from(&dono)
+        .header("accept", "application/json")
+        .json(&json!({ "nome": "Novo" }))
+        .await
+        .assert_status(423);
     Ok(())
 }
 
@@ -124,8 +137,13 @@ async fn suspensa_so_abre_a_assinatura_e_o_pagamento_reativa(app: Application) -
     let (loja, publico) = loja_do_ze().await?;
     let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
     let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
-    let produtos_antes = app.get("/produtos").with_cookies_from(&dono).await;
-    produtos_antes.assert_ok();
+    let produtos = async || {
+        let resposta = app.get("/produtos").with_cookies_from(&dono).await;
+        resposta.assert_ok();
+        resposta.assert_inertia().prop("produtos").cloned()
+    };
+    let produtos_antes = produtos().await;
+    assert!(produtos_antes.is_some());
 
     assinar(loja, "suspensa", 15).await?;
     app.get("/")
@@ -167,6 +185,7 @@ async fn suspensa_so_abre_a_assinatura_e_o_pagamento_reativa(app: Application) -
         .await
         .assert_inertia()
         .equals("auth.assinatura.faixa", serde_json::Value::Null);
+    assert_eq!(produtos().await, produtos_antes, "reativada, a loja não perdeu nada");
     // Volta ao normal: a demonstração não publica o cardápio.
     app.get(format!("/cardapio/{publico}")).await.assert_not_found();
     Ok(())
@@ -174,7 +193,7 @@ async fn suspensa_so_abre_a_assinatura_e_o_pagamento_reativa(app: Application) -
 
 // H154 CA1: a régua das 4 h anda pelos dias e só para a frente; teste vencido vira restrita.
 #[laravel::test]
-async fn regua_da_inadimplencia_na_troca_do_dia(app: Application) -> laravel::Result<()> {
+async fn regua_da_inadimplencia_na_troca_do_dia(_app: Application) -> laravel::Result<()> {
     let mut lojas = Vec::new();
     for (nome, estado, dias) in [
         ("Atraso curto", "em_atraso", 2),
@@ -199,7 +218,6 @@ async fn regua_da_inadimplencia_na_troca_do_dia(app: Application) -> laravel::Re
         .await
     })
     .await?;
-    let _ = app;
 
     assert_eq!(aplicar_regua().await?, 4);
     let mut estados = Vec::new();

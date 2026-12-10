@@ -41,7 +41,8 @@ interface Ficha {
     historico: Registro[];
     assinatura: {
         plano: string;
-        preco_centavos: number;
+        /** Nulo para o suporte, que não vê valores. */
+        preco_centavos: number | null;
         estado: string;
         teste_ate: string | null;
         vencimento: string | null;
@@ -242,7 +243,7 @@ function NovaExcecao({ loja, catalogo }: { loja: number; catalogo: Catalogo }) {
 interface PlanoParaEscolher {
     id: number;
     nome: string;
-    preco_centavos: number;
+    preco_centavos: number | null;
     ativo: boolean;
 }
 
@@ -268,7 +269,9 @@ function TrocarPlano({ loja, atual, planos }: { loja: number; atual?: string; pl
                                 .filter((plano) => plano.ativo && plano.nome !== atual)
                                 .map((plano) => (
                                     <option key={plano.id} value={plano.id}>
-                                        {plano.nome} · {reais(plano.preco_centavos)}
+                                        {plano.preco_centavos === null
+                                            ? plano.nome
+                                            : `${plano.nome} · ${reais(plano.preco_centavos)}`}
                                     </option>
                                 ))}
                         </select>
@@ -540,8 +543,13 @@ export default function Loja({
                             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
                                 <dt className="font-semibold">Plano</dt>
                                 <dd>
-                                    {assinatura.plano} ·{' '}
-                                    <span className="numeros">{reais(assinatura.preco_centavos)}</span>
+                                    {assinatura.plano}
+                                    {assinatura.preco_centavos !== null && (
+                                        <>
+                                            {' · '}
+                                            <span className="numeros">{reais(assinatura.preco_centavos)}</span>
+                                        </>
+                                    )}
                                 </dd>
                                 <dt className="font-semibold">Estado</dt>
                                 <dd>{ESTADOS[assinatura.estado] ?? assinatura.estado}</dd>

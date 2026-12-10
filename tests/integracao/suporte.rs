@@ -69,17 +69,17 @@ async fn sessao_de_suporte_so_le_e_fica_nos_dois_lados(app: Application) -> lara
         .form([("nome", "Trocado pelo suporte")])
         .await
         .assert_redirect_to("/configuracoes");
-    app.get("/clientes")
-        .with_cookies_from(&suporte)
-        .await
-        .assert_redirect_to("/");
-    let nome = em_loja(loja, async |tx| {
+    // Dado de cliente, segredos da loja e valor da assinatura ficam fora da sessão.
+    for tela in ["/clientes", "/pdv", "/whatsapp", "/assinatura", "/entregas"] {
+        app.get(tela).with_cookies_from(&suporte).await.assert_redirect_to("/");
+    }
+    let nome = na_plataforma(async |tx| {
         db::query!(tx, "SELECT nome FROM lojas WHERE id = {loja}")
             .scalar::<String>()
             .await
     })
-    .await;
-    assert!(!matches!(nome, Ok(Some(ref nome)) if nome == "Trocado pelo suporte"));
+    .await?;
+    assert_eq!(nome.as_deref(), Some("Lancheria do Zé"));
 
     assert_eq!(contar(true, loja, "suporte_abrir").await?, 1);
     assert_eq!(contar(true, loja, "suporte_tela").await?, 1, "só a tela vista entra");
@@ -111,15 +111,16 @@ async fn toda_rota_de_escrita_da_loja_e_recusada_no_suporte(app: Application) ->
 
     let rotas = include_str!("../../src/routes/web.rs");
     let da_loja = &rotas[rotas.find("route.middleware(exigir_loja)").expect("grupo da loja")..];
+    // Cada `route.post(`, `route.put(` e `route.delete(`, mesmo quando o rustfmt quebra a linha.
+    let mut escritas = Vec::new();
+    for metodo in ["post", "put", "delete"] {
+        let marca = format!("route.{metodo}(");
+        for resto in da_loja.split(marca.as_str()).skip(1) {
+            escritas.push((metodo, resto.trim_start().trim_start_matches('"')));
+        }
+    }
     let mut conferidas = 0;
-    for linha in da_loja.lines().map(str::trim) {
-        let Some((metodo, resto)) = ["post", "put", "delete"].iter().find_map(|metodo| {
-            linha
-                .strip_prefix(&format!("route.{metodo}(\""))
-                .map(|resto| (*metodo, resto))
-        }) else {
-            continue;
-        };
+    for (metodo, resto) in escritas {
         let caminho = resto.split('"').next().unwrap_or_default();
         let caminho: String = caminho
             .split('/')
@@ -139,5 +140,14 @@ async fn toda_rota_de_escrita_da_loja_e_recusada_no_suporte(app: Application) ->
         conferidas += 1;
     }
     assert!(conferidas > 90, "achou só {conferidas} rotas de escrita");
+
+    // Saiu da equipe: a sessão de suporte acaba na hora.
+    db::query!("UPDATE administradores_da_plataforma SET ativo = false")
+        .statement()
+        .await?;
+    app.get("/relatorios/vendas")
+        .with_cookies_from(&suporte)
+        .await
+        .assert_redirect_to("/plataforma");
     Ok(())
 }

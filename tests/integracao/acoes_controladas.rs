@@ -165,6 +165,11 @@ async fn pagamento_por_fora_quita_e_o_provedor_nao_desfaz(app: Application) -> l
         .await
         .assert_redirect();
     assert_eq!(estado(loja).await?.0, "ativa");
+    assert!(
+        na_auditoria_da_loja(loja)
+            .await?
+            .contains(&"pagamento_registrado".to_string())
+    );
     app.post(&rota)
         .with_cookies_from(&financeiro)
         .json(pagamento)
@@ -178,5 +183,85 @@ async fn pagamento_por_fora_quita_e_o_provedor_nao_desfaz(app: Application) -> l
         .await
         .assert_ok();
     assert_eq!(estado(loja).await?.0, "ativa");
+    Ok(())
+}
+
+// Revisão da F22: suspensão manual não cai com pagamento confirmado pelo provedor, e a reativação
+// não volta a atraso no próximo aviso da mesma cobrança vencida.
+#[laravel::test]
+async fn provedor_nao_desfaz_suspensao_nem_reativacao_manuais(app: Application) -> laravel::Result<()> {
+    let dona = comum::criar_usuario_com_senha("Rita", "rita@lanche.test").await?;
+    let loja = app::lojas::criar_para(&dona, "Lanche da Rita", Modelo::SoDelivery)
+        .await?
+        .id;
+    let (_, dono) = da_equipe(&app, "Ana", "ana@lancheiro.test", Papel::Dono).await;
+    let plano = na_plataforma(async |tx| {
+        db::query!(tx, "SELECT id FROM planos WHERE nome = 'Delivery'")
+            .scalar::<i64>()
+            .await
+    })
+    .await?
+    .expect("plano");
+    let ficha = format!("/plataforma/lojas/{loja}");
+    app.put(format!("{ficha}/plano"))
+        .with_cookies_from(&dono)
+        .form([("plano_id", plano.to_string()), ("motivo", "Escolheu".to_string())])
+        .await
+        .assert_redirect();
+    let avisar = async |cobranca: &str, estado: EstadoDaCobranca, evento: &str| {
+        CobrancaFalsa::lancar(CobrancaExterna {
+            id: cobranca.into(),
+            assinatura: format!("assinatura_falsa_{loja}"),
+            valor_centavos: 18900,
+            vencimento: "2026-11-01".into(),
+            estado,
+        });
+        app.post("/webhooks/cobranca")
+            .header("asaas-access-token", "token-de-teste-do-webhook-de-cobranca")
+            .json(json!({ "id": evento, "event": "PAYMENT_UPDATED", "payment": { "id": cobranca } }))
+            .await
+            .assert_ok();
+    };
+
+    avisar(
+        &format!("cob_{loja}_1"),
+        EstadoDaCobranca::Vencida,
+        &format!("ev_{loja}_1"),
+    )
+    .await;
+    assert_eq!(estado(loja).await?.0, "em_atraso");
+    app.post(format!("{ficha}/reativacao"))
+        .with_cookies_from(&dono)
+        .form([("motivo", "Combinado por telefone")])
+        .await
+        .assert_redirect_to(&ficha);
+    avisar(
+        &format!("cob_{loja}_1"),
+        EstadoDaCobranca::Vencida,
+        &format!("ev_{loja}_2"),
+    )
+    .await;
+    assert_eq!(
+        estado(loja).await?.0,
+        "ativa",
+        "a cobrança perdoada não volta a atrasar"
+    );
+
+    app.post(format!("{ficha}/suspensao"))
+        .with_cookies_from(&dono)
+        .form([("nome", "Lanche da Rita"), ("motivo", "Cartão contestado")])
+        .await
+        .assert_redirect_to(&ficha);
+    avisar(
+        &format!("cob_{loja}_2"),
+        EstadoDaCobranca::Paga,
+        &format!("ev_{loja}_3"),
+    )
+    .await;
+    assert_eq!(
+        estado(loja).await?.0,
+        "suspensa",
+        "pagamento não desfaz suspensão manual"
+    );
     Ok(())
 }

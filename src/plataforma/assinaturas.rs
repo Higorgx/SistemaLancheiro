@@ -103,18 +103,23 @@ pub async fn recalcular(tx: &mut AnyTransaction<'_>, loja: i64) -> laravel::Resu
     db::query!(
         tx,
         "UPDATE assinaturas a SET
-             em_atraso_desde = d.desde,
+             em_atraso_desde = CASE WHEN d.desde IS NOT NULL THEN d.desde
+                                    WHEN d.pagas > 0 THEN NULL
+                                    ELSE a.em_atraso_desde END,
              estado = CASE
+                 WHEN a.suspensa_manualmente THEN a.estado
                  WHEN d.desde IS NULL THEN CASE WHEN d.pagas > 0 THEN 'ativa' ELSE a.estado END
                  WHEN a.estado IN ('restrita', 'suspensa') THEN a.estado
                  ELSE 'em_atraso' END,
              vencimento = coalesce(d.pendente, d.depois_da_paga, a.vencimento),
              updated_at = now()
-         FROM (SELECT min(vencimento) FILTER (WHERE estado IN ('vencida', 'estornada')) AS desde,
-                      count(*) FILTER (WHERE estado = 'paga') AS pagas,
-                      min(vencimento) FILTER (WHERE estado = 'pendente') AS pendente,
-                      (max(vencimento) FILTER (WHERE estado = 'paga') + interval '1 month')::date AS depois_da_paga
-               FROM cobrancas_da_assinatura WHERE loja_id = {loja}) d
+         FROM (SELECT min(c.vencimento) FILTER (WHERE c.estado IN ('vencida', 'estornada')
+                          AND c.vencimento > coalesce(x.atraso_perdoado_ate, '-infinity'::date)) AS desde,
+                      count(*) FILTER (WHERE c.estado = 'paga') AS pagas,
+                      min(c.vencimento) FILTER (WHERE c.estado = 'pendente') AS pendente,
+                      (max(c.vencimento) FILTER (WHERE c.estado = 'paga') + interval '1 month')::date AS depois_da_paga
+               FROM assinaturas x JOIN cobrancas_da_assinatura c ON c.loja_id = x.loja_id
+               WHERE x.loja_id = {loja}) d
          WHERE a.loja_id = {loja} AND a.estado <> 'cancelada'"
     )
     .statement()
@@ -245,7 +250,8 @@ pub async fn aplicar_regua() -> laravel::Result<usize> {
         na_plataforma(async |tx| {
             db::query!(
                 tx,
-                "UPDATE assinaturas SET estado = {novo}, updated_at = now() WHERE loja_id = {loja}"
+                "UPDATE assinaturas SET estado = {novo}, updated_at = now()
+                 WHERE loja_id = {loja} AND estado = {estado} AND NOT suspensa_manualmente"
             )
             .statement()
             .await

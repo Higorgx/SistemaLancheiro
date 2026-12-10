@@ -180,6 +180,16 @@ async fn dono_gere_a_equipe_com_auditoria(app: Application) -> laravel::Result<(
         .await
         .assert_redirect_to("/plataforma/equipe");
     assert_eq!(plataforma::papel(caio.id).await?, Some(Papel::Financeiro));
+    // Incluir de novo não serve de atalho para trocar papel, nem o próprio.
+    for email in ["caio@lancheiro.test", "ana@lancheiro.test"] {
+        app.post("/plataforma/equipe")
+            .with_cookies_from(&sessao)
+            .form([("email", email), ("papel", "suporte"), ("motivo", "Trocar")])
+            .await
+            .assert_invalid(&["email"]);
+    }
+    assert_eq!(plataforma::papel(caio.id).await?, Some(Papel::Financeiro));
+    assert_eq!(plataforma::papel(dona.id).await?, Some(Papel::Dono));
 
     // Suporte não gere a equipe nem vê a auditoria.
     app.get("/plataforma/equipe")

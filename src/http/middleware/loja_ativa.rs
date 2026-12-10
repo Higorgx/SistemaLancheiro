@@ -92,8 +92,9 @@ enum Recusa {
 
 /// Escritas que continuam na loja restrita: vender, cobrar, preparar, imprimir e atender (o PDV
 /// nunca trava no meio do expediente). O resto da retaguarda só lê.
-const OPERACAO: [&str; 14] = [
+const OPERACAO: [&str; 15] = [
     "/caixas",
+    "/estoque/conferencia",
     "/cozinha/",
     "/pix/impressoes",
     "/impressoes/",
@@ -138,6 +139,7 @@ mod testes {
     fn restrita_vende_e_nao_muda_cadastro() {
         let restrita = em("restrita");
         assert_eq!(recusa(&restrita, "POST", "/sync/eventos"), None);
+        assert_eq!(recusa(&restrita, "POST", "/estoque/conferencia"), None);
         assert_eq!(recusa(&restrita, "POST", "/mesas/3/pagamentos"), None);
         assert_eq!(recusa(&restrita, "GET", "/produtos"), None);
         assert_eq!(recusa(&restrita, "PUT", "/configuracoes"), Some(Recusa::SoLeitura));

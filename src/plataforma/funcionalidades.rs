@@ -63,8 +63,8 @@ pub struct Regras {
 }
 
 impl Regras {
-    fn excecao(&self, chave: &str) -> Option<&Excecao> {
-        self.excecoes.iter().find(|excecao| excecao.chave == chave)
+    fn excecoes(&self, chave: &str) -> impl Iterator<Item = &Excecao> {
+        self.excecoes.iter().filter(move |excecao| excecao.chave == chave)
     }
 
     /// Por que a loja não pode usar a funcionalidade; nada quando pode (falta só a escolha do dono).
@@ -75,29 +75,27 @@ impl Regras {
         if self.desligadas.contains_key(chave) {
             return Some("Fora do ar para todas as lojas no momento.".to_string());
         }
-        let excecao = self
-            .excecao(chave)
-            .and_then(|excecao| excecao.liga.map(|liga| (liga, &excecao.ate)));
-        if let Some((false, ate)) = excecao {
-            return Some(format!("Bloqueada pela plataforma até {ate}."));
+        // Bloqueio vigente ganha de qualquer liberação, mesmo mais nova.
+        if let Some(bloqueio) = self.excecoes(chave).find(|excecao| excecao.liga == Some(false)) {
+            return Some(format!("Bloqueada pela plataforma até {}.", bloqueio.ate));
         }
-        let liberada = matches!(excecao, Some((true, _)));
+        let liberada = self.excecoes(chave).any(|excecao| excecao.liga == Some(true));
         if let Some(plano) = &self.plano
             && !liberada
             && !plano.funcionalidades.iter().any(|incluida| incluida == chave)
         {
             return Some(format!("Não faz parte do plano {}.", plano.nome));
         }
-        if self.estado.as_deref() == Some("suspensa") {
-            return Some("Assinatura suspensa.".to_string());
+        if let Some(estado @ ("suspensa" | "cancelada")) = self.estado.as_deref() {
+            return Some(format!("Assinatura {estado}."));
         }
         None
     }
 
     /// Limite vigente; nenhum quando a loja ainda não tem plano ou o plano não limita.
     pub fn limite(&self, chave: &str) -> Option<i64> {
-        self.excecao(chave)
-            .and_then(|excecao| excecao.limite)
+        self.excecoes(chave)
+            .find_map(|excecao| excecao.limite)
             .or_else(|| self.plano.as_ref()?.limites.get(chave).copied())
     }
 
@@ -206,6 +204,12 @@ mod testes {
             regras.bloqueio("impressao").as_deref(),
             Some("Bloqueada pela plataforma até 17/12/2026 10:00.")
         );
+        // Liberação mais nova não desfaz um bloqueio que ainda vale.
+        regras.excecoes.insert(0, excecao("impressao", Some(true), None));
+        assert_eq!(
+            regras.bloqueio("impressao").as_deref(),
+            Some("Bloqueada pela plataforma até 17/12/2026 10:00.")
+        );
         regras.desligadas.insert("mesa".into(), "Teste".into());
         assert_eq!(
             regras.bloqueio("mesa").as_deref(),
@@ -229,6 +233,8 @@ mod testes {
         let mut regras = com_plano(&["impressao"]);
         regras.estado = Some("suspensa".into());
         assert_eq!(regras.bloqueio("impressao").as_deref(), Some("Assinatura suspensa."));
+        regras.estado = Some("cancelada".into());
+        assert_eq!(regras.bloqueio("impressao").as_deref(), Some("Assinatura cancelada."));
     }
 
     #[test]
