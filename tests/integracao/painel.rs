@@ -167,3 +167,64 @@ async fn painel_lista_os_pedidos_de_hoje(app: Application) -> laravel::Result<()
 
     Ok(())
 }
+
+// H112 CA1: o painel traz o mesmo dia da semana passada até a mesma hora de agora; venda mais tarde
+// naquele dia, cancelada ou de outro dia fica fora.
+#[laravel::test]
+async fn painel_compara_com_a_semana_passada(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let ze = na_plataforma(async |tx| {
+        db::query!(tx, "SELECT id FROM lojas WHERE nome = 'Lancheria do Zé'")
+            .scalar::<i64>()
+            .await
+    })
+    .await?
+    .expect("loja");
+    let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    let vendas = [
+        ("0195f4a0-0000-7000-8000-0000000005b1", "A1B2-0041", "7 days 1 minute"),
+        ("0195f4a0-0000-7000-8000-0000000005b2", "A1B2-0042", "7 days 2 minutes"),
+        (
+            "0195f4a0-0000-7000-8000-0000000005b3",
+            "A1B2-0043",
+            "6 days 23 hours 59 minutes",
+        ),
+        ("0195f4a0-0000-7000-8000-0000000005b4", "A1B2-0044", "8 days"),
+        ("0195f4a0-0000-7000-8000-0000000005b5", "A1B2-0045", "7 days 3 minutes"),
+    ];
+    for (uuid, numero, atras) in vendas {
+        assert_eq!(
+            comum::vender(&app, &dono, ze, uuid, numero, None).await["estado"],
+            "confirmado"
+        );
+        let (numero, atras) = (numero.to_string(), atras.to_string());
+        em_loja(ze, async move |tx| {
+            db::query!(
+                tx,
+                "UPDATE vendas SET criada_no_aparelho_em = now() - {atras}::interval WHERE numero = {numero}"
+            )
+            .statement()
+            .await
+        })
+        .await?;
+    }
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE vendas SET situacao = 'cancelada' WHERE numero = 'A1B2-0045'"
+        )
+        .statement()
+        .await
+    })
+    .await?;
+
+    app.get("/")
+        .with_cookies_from(&dono)
+        .await
+        .assert_inertia()
+        .equals("hoje.pedidos_semana_passada", 2)
+        .equals("hoje.vendas_semana_passada", 1400)
+        .equals("hoje.pedidos", 0);
+
+    Ok(())
+}

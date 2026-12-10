@@ -48,7 +48,8 @@ Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de
 | F13 | NFC-e em sandbox | H78–H83 | Emissão, cancelamento, contingência e inutilização | Adiada (Q-03, Q-08) |
 | F14 | Financeiro e relatórios | H84–H90 | Contas, fluxo e relatórios por perfil | Feita (tag fase-14, relatório em docs/relatorios/fase-14.md) |
 | F15 | Administração SaaS e assinatura | H91–H94 | Planos, teste grátis, suspensão e suporte | Adiada (Q-05) |
-| F16 | Polimento e ligações entre telas (pedido do usuário, 2026-12-09) | H104–H111 | PDV mais rápido, conversas do WhatsApp com cadastro rápido, busca, cozinha com som e atraso | Em andamento |
+| F16 | Polimento e ligações entre telas (pedido do usuário, 2026-12-09) | H104–H111 | PDV mais rápido, conversas do WhatsApp com cadastro rápido, busca, cozinha com som e atraso | Feita |
+| F17 | Números que ajudam a decidir e operação do dia (pedido do usuário, 2026-12-09) | H112–H114 | Painel comparado, acerto do entregador, compra preenchida pelo estoque baixo | Em andamento |
 
 Ordem de execução combinada com o usuário: F0 a F11, depois F14. F12, F13 e F15 ficam planejadas e adiadas; a interface dos adaptadores e os provedores falsos entram na H13.
 
@@ -1267,6 +1268,31 @@ Critérios de aceite:
   CA2. Falta aparece em vermelho e sobra em amarelo; a justificativa só aparece com diferença.
 Testes automáticos: navegador (`e2e/caixa.spec.ts`, H39 com H111: cores, justificativa só com diferença, confirmação com resumo e "Voltar e conferir"; `financeiro.spec.ts` e `pix.spec.ts` confirmam o fechamento).
 Estado: feita. Também: "Registrar sangria/suprimento" fica desativado enquanto grava no aparelho (relatório, Parte 2, item 19).
+
+## Fase F17 — Números que ajudam a decidir e operação do dia (pedido do usuário, 2026-12-09)
+Origem: docs/relatorios/ideias-e-polimento.md (Partes 1, 3 e 4), itens que não esperam o usuário e não tocam cardápio, mesas e produtos (com a outra sessão). Itens de cardápio e mesa (pedido mínimo, taxa de serviço, chamar garçom, prévia do link) e os mais vendidos com vendas por hora (relatório de tendências) ficam com a outra sessão.
+
+#### H112 Painel comparado com a semana passada
+Origem: relatório, Parte 3, item 3.
+Critérios de aceite:
+  CA1. Vendas e pedidos de hoje aparecem ao lado do mesmo dia da semana passada, até a mesma hora, com a diferença em texto ("+12% que terça passada").
+  CA2. Sem venda na semana passada, o painel diz que não há comparação.
+Testes automáticos: integração (`painel.rs`, só o mesmo dia até a mesma hora, sem canceladas) e navegador (`e2e/painel.spec.ts`, H110 e H112: loja nova sem comparação).
+Estado: feita.
+
+#### H113 Acerto do entregador
+Origem: relatório, Parte 1, item 10.
+Critérios de aceite:
+  CA1. Entregas mostra, por entregador, quantas entregas do dia e a soma das taxas.
+  CA2. Entregas canceladas ou estornadas ficam fora.
+Estado: pendente.
+
+#### H114 Estoque baixo leva à compra preenchida
+Origem: relatório, Parte 1, item 7.
+Critérios de aceite:
+  CA1. O aviso de estoque baixo do Painel e a lista de insumos levam à Compra com os insumos abaixo do mínimo já na lista.
+  CA2. A quantidade sugerida é o que falta para chegar ao mínimo; o usuário muda antes de salvar.
+Estado: pendente.
 
 ## Trilhas transversais
 - Integrações externas: adaptadores com provedor falso (H13, H74); provedores reais dependem de PU-002, PU-003, PU-004.

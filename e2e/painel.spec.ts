@@ -47,7 +47,7 @@ test('CA2: a loja sem produtos vê o nome da loja e o próximo passo', async ({ 
     await expect(page.getByText('Próximo passo', { exact: true })).toHaveCount(1);
 });
 
-test('H110: os primeiros passos levam a cada tela e somem na primeira venda; os pedidos de hoje abrem a venda', async ({
+test('H110 e H112: os primeiros passos levam a cada tela e somem na primeira venda; os pedidos de hoje abrem a venda', async ({
     page,
 }) => {
     await lojaPropria(page);
@@ -55,6 +55,8 @@ test('H110: os primeiros passos levam a cada tela e somem na primeira venda; os 
     const passos = page.getByRole('region', { name: 'Primeiros passos' });
     await expect(passos).toContainText('1 de 4 feitos');
     await expect(page.getByText('Nenhum pedido hoje.')).toBeVisible();
+    // H112 CA2: loja nova não tem semana passada para comparar.
+    await expect(page.locator('dl')).toContainText(/Sem comparação: \S+ passad[ao] não teve venda até esta hora\./);
 
     // CA2: o passo do caixa leva ao caixa e fica feito com o caixa aberto.
     await passos.getByRole('link', { name: 'Abrir o caixa' }).click();

@@ -24,6 +24,9 @@ struct Situacao {
 struct Hoje {
     vendas: i64,
     pedidos: i64,
+    /// Mesmo dia da semana passada, até a mesma hora de agora (H112 CA1).
+    vendas_semana_passada: i64,
+    pedidos_semana_passada: i64,
     caixa_aberto: bool,
     /// Alguma venda, de qualquer dia: enquanto não houver, o painel mostra os primeiros passos (H110 CA2).
     ja_vendeu: bool,
@@ -36,13 +39,21 @@ async fn hoje(loja: i64) -> laravel::Result<Hoje> {
     em_loja(loja, async |tx| {
         let linhas = db::query!(
             tx,
-            "SELECT coalesce(sum(total_centavos), 0)::int8 AS vendas, count(*) AS pedidos,
+            "WITH agora AS (SELECT now() AT TIME ZONE 'America/Sao_Paulo' AS local),
+                  validas AS (
+                      SELECT total_centavos, criada_no_aparelho_em AT TIME ZONE 'America/Sao_Paulo' AS local
+                      FROM vendas WHERE situacao NOT IN ('cancelada', 'estornada'))
+             SELECT coalesce(sum(v.total_centavos) FILTER (WHERE v.local::date = a.local::date), 0)::int8 AS vendas,
+                    count(*) FILTER (WHERE v.local::date = a.local::date) AS pedidos,
+                    coalesce(sum(v.total_centavos) FILTER (WHERE v.local::date = a.local::date - 7
+                                                             AND v.local::time <= a.local::time), 0)::int8
+                        AS vendas_semana_passada,
+                    count(*) FILTER (WHERE v.local::date = a.local::date - 7 AND v.local::time <= a.local::time)
+                        AS pedidos_semana_passada,
                     EXISTS (SELECT 1 FROM caixas WHERE fechado_em IS NULL) AS caixa_aberto,
                     EXISTS (SELECT 1 FROM vendas) AS ja_vendeu
-             FROM vendas
-             WHERE situacao NOT IN ('cancelada', 'estornada')
-               AND (criada_no_aparelho_em AT TIME ZONE 'America/Sao_Paulo')::date
-                   = (now() AT TIME ZONE 'America/Sao_Paulo')::date"
+             FROM agora a LEFT JOIN validas v ON v.local::date IN (a.local::date, a.local::date - 7)
+             GROUP BY a.local"
         )
         .select_as::<Hoje>()
         .await?;

@@ -14,6 +14,8 @@ import { instalar, usePodeInstalar } from '@/pwa';
 interface Hoje {
     vendas: number;
     pedidos: number;
+    vendas_semana_passada: number;
+    pedidos_semana_passada: number;
     caixa_aberto: boolean;
     ja_vendeu: boolean;
 }
@@ -35,13 +37,30 @@ interface Situacao {
     estoque_baixo: number | null;
 }
 
-function Indicador({ rotulo, children }: { rotulo: string; children: ReactNode }) {
+function Indicador({ rotulo, children, apoio }: { rotulo: string; children: ReactNode; apoio?: string }) {
     return (
         <div className="flex flex-col gap-1 border-l-4 border-linha py-1 pl-4">
             <dt className="text-apoio text-chapa-suave">{rotulo}</dt>
             <dd className="placa text-placa">{children}</dd>
+            {apoio && <dd className="text-apoio text-chapa-suave">{apoio}</dd>}
         </div>
     );
+}
+
+/** "terça passada", "sábado passado": o mesmo dia da semana, há 7 dias. */
+function diaPassado(hoje: Date): string {
+    const dia = new Date(hoje.getTime() - 7 * 86_400_000)
+        .toLocaleDateString('pt-BR', { weekday: 'long', timeZone: 'America/Sao_Paulo' })
+        .replace('-feira', '');
+    return `${dia} ${dia === 'sábado' || dia === 'domingo' ? 'passado' : 'passada'}`;
+}
+
+/** Hoje contra o mesmo dia da semana passada, até a mesma hora (H112). */
+function comparacao(agora: number, antes: number, dia: string): string {
+    if (antes === 0) return `Sem comparação: ${dia} não teve venda até esta hora.`;
+    const variacao = Math.round(((agora - antes) / antes) * 100);
+    if (variacao === 0) return `Igual a ${dia}, até esta hora.`;
+    return `${variacao > 0 ? '+' : '−'}${Math.abs(variacao)}% que ${dia}, até esta hora.`;
 }
 
 function AbrirPdv({ principal = false }: { principal?: boolean }) {
@@ -247,6 +266,7 @@ export default function Painel({
 }) {
     const vende = usePodeAbrir('/pdv');
     const ticket = hoje.pedidos > 0 ? Math.round(hoje.vendas / hoje.pedidos) : null;
+    const dia = diaPassado(new Date());
     const loja = usePage().props.auth.loja;
 
     return (
@@ -267,10 +287,17 @@ export default function Painel({
                     Hoje, {data(new Date())}
                 </h2>
                 <dl className="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
-                    <Indicador rotulo="Vendas">
+                    <Indicador rotulo="Vendas" apoio={comparacao(hoje.vendas, hoje.vendas_semana_passada, dia)}>
                         <NumeroAnimado valor={hoje.vendas} formato="dinheiro" subirUmaVez="lancheiro.painel-vendas" />
                     </Indicador>
-                    <Indicador rotulo="Pedidos">
+                    <Indicador
+                        rotulo="Pedidos"
+                        apoio={
+                            hoje.pedidos_semana_passada > 0
+                                ? comparacao(hoje.pedidos, hoje.pedidos_semana_passada, dia)
+                                : undefined
+                        }
+                    >
                         <NumeroAnimado valor={hoje.pedidos} subirUmaVez="lancheiro.painel-pedidos" />
                     </Indicador>
                     <Indicador rotulo="Ticket médio">
