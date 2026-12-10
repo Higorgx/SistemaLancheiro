@@ -1384,3 +1384,10 @@ Contexto: pedido do usuário. A tela de Entrega pedia latitude e longitude digit
 Decisão: o endereço da loja (cadastro e Configurações) ganha um mapa do OpenStreetMap com Leaflet. O CEP preenche a rua, o endereço completo põe o pino no lugar, e o dono arrasta o pino ou toca no mapa para acertar. A Entrega não pede mais coordenada: por distância, conta do pino; sem pino, recusa e manda ao endereço. Ao abrir Configurações com o pino guardado, o mapa não procura de novo, para não desfazer o acerto à mão.
 
 Afeta comportamento visível? Sim: some o campo de latitude e longitude da Entrega e aparece o mapa no endereço da loja. Nova dependência de frontend: `leaflet` (carregada só na tela do endereço).
+
+## D-123 [U] Texto do WhatsApp com a loja fechada, padrão e personalizável (2026-12-10)
+Contexto: pedido do usuário. Com a loja fechada, a resposta automática deve dizer quando abre e convidar a olhar o cardápio, e a loja deve poder trocar o texto.
+
+Decisão: o padrão é "Olá! Estamos fechados agora. Abrimos hoje às 18:00, mas você já pode olhar nosso cardápio: <link>", seguido do horário da semana. Na tela do WhatsApp, ao lado do texto da loja aberta, entra o texto da loja fechada; `{quando}` vira a hora que abre ("hoje às 18:00", ou "em breve" sem horário). O link e o horário da semana vão sempre no fim. A pausa usa sempre o texto padrão. Texto em branco volta ao padrão, nos dois campos (migração 000096).
+
+Afeta comportamento visível? Sim: novo campo na tela do WhatsApp e novo texto padrão com a loja fechada.
