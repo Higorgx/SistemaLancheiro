@@ -13,7 +13,7 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "10/12/2026 às 08:39",
+  "atualizado_em": "10/12/2026 às 08:50",
   "agora": {
     "titulo": "Fases 16 a 22 fechadas, com revisão, relatório e tag. O que falta espera você: Asaas, iFood, Pix automático e nota fiscal.",
     "resumo": "O fechamento das Fases 16 a 21 saiu em 10/12: duas revisões independentes acharam 13 defeitos, todos corrigidos. O mais grave deixava alguém de fora virar vendedor de outra loja pela pessoa \"Cardápio online\". Também: taxa de serviço na liberação da mesa, acerto do entregador da madrugada e o Contador sem nome e telefone de clientes em Tendências (D-117). Aceitar convite com segundo fator agora pede o código. As 7 histórias que faltam no plano dependem de você: H159 (conta no Asaas) e H160 a H165 (iFood, com CNPJ). Uma decisão de dados pessoais segue sem resposta: D-43 (endereço opcional no cadastro do cliente)."
@@ -51,7 +51,7 @@
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 11, 14 e 22 fechadas, com tag e relatório. Fases 16 a 21 feitas, falta o fechamento. H159 (Asaas real, Fase 22) espera a PU-004. F12 e F13 esperam você; a F15 virou parte da F22.",
+    "apoio": "Fases 0 a 11, 14 e 16 a 22 fechadas, com tag e relatório. As 7 histórias que faltam esperam você: H159 (Asaas) e H160 a H165 (iFood, com CNPJ). F12 e F13 esperam você; a F15 virou parte da F22.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -762,6 +762,21 @@
         "nome": "H159 Asaas real",
         "estado": "pendente",
         "detalhe": "Espera a PU-004 (conta sandbox)."
+      },
+      {
+        "nome": "Revisão independente das Fases 16 a 21",
+        "estado": "feita",
+        "detalhe": "13 achados corrigidos com teste (D-117): pessoa \"Cardápio online\" que ninguém sequestra, taxa de serviço na mesa, Contador sem clientes em Tendências, acerto do entregador da madrugada; tags fase-16 a fase-21."
+      },
+      {
+        "nome": "Convite com segundo fator",
+        "estado": "feita",
+        "detalhe": "Quem tem segundo fator e aceita convite digita o código antes de entrar."
+      },
+      {
+        "nome": "Aviso ao dono por e-mail",
+        "estado": "feita",
+        "detalhe": "Ações da equipe da plataforma e sessão de suporte chegam ao Proprietário por e-mail (D-118)."
       }
     ]
   },
@@ -1600,6 +1615,66 @@
       "nome": "Assinatura: teste na criação, troca de plano pelo provedor e webhook idempotente",
       "aprovada": true,
       "detalhe": "Registrada na história e aprovada pelas escolhas da D-103."
+    },
+    {
+      "id": "D-109",
+      "nome": "Abertura da loja automática ou manual, à vista no topo e sempre com confirmação",
+      "aprovada": true,
+      "detalhe": "Pedido do usuário (H180)."
+    },
+    {
+      "id": "D-110",
+      "nome": "Inadimplência: régua das 4 h, retaguarda só leitura na restrita, PDV nunca trava",
+      "aprovada": true,
+      "detalhe": "Registrada na história e aprovada pelas escolhas da D-103."
+    },
+    {
+      "id": "D-111",
+      "nome": "Sessão de suporte só leitura, 30 minutos, auditada nos dois lados",
+      "aprovada": true,
+      "detalhe": "Registrada na história e aprovada pelas escolhas da D-103."
+    },
+    {
+      "id": "D-112",
+      "nome": "Ações controladas da equipe sobre a assinatura",
+      "aprovada": true,
+      "detalhe": "Registrada na história e aprovada pelas escolhas da D-103."
+    },
+    {
+      "id": "D-113",
+      "nome": "Visão geral da plataforma: contas pelas assinaturas e pelo retrato de uso",
+      "aprovada": true,
+      "detalhe": "Registrada na história e aprovada pelas escolhas da D-103."
+    },
+    {
+      "id": "D-114",
+      "nome": "Comunicados da plataforma em faixa na retaguarda",
+      "aprovada": true,
+      "detalhe": "Registrada na história e aprovada pelas escolhas da D-103."
+    },
+    {
+      "id": "D-115",
+      "nome": "Regras da plataforma no banco, para valer dentro da transação da loja",
+      "aprovada": true,
+      "detalhe": "Registrada na história e aprovada pelas escolhas da D-103."
+    },
+    {
+      "id": "D-116",
+      "nome": "Acertos da revisão independente da Fase 22",
+      "aprovada": true,
+      "detalhe": "Registrada no fechamento da Fase 22."
+    },
+    {
+      "id": "D-117",
+      "nome": "Acertos da revisão independente das Fases 16 a 21",
+      "aprovada": true,
+      "detalhe": "Registrada no fechamento das Fases 16 a 21."
+    },
+    {
+      "id": "D-118",
+      "nome": "Aviso ao dono por e-mail nas ações da plataforma; segundo fator na hora da ação fica fora",
+      "aprovada": true,
+      "detalhe": "Registrada pelo agente; volta se a equipe dividir máquina."
     }
   ],
   "registro": [
