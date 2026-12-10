@@ -138,7 +138,7 @@ export const ENDERECO = {
     uf: 'RS',
 };
 
-/** Preenche o endereço da loja no cadastro. CEP e mapa ficam fora: o teste não depende de serviço externo. */
+/** Preenche o endereço da loja nos dados da loja. CEP e mapa ficam fora: o teste não depende de serviço externo. */
 export async function preencherEndereco(page: Page) {
     await page.route(/viacep\.com\.br|nominatim\.openstreetmap\.org/, (rota) => rota.abort());
     await page.getByLabel('CEP').fill(ENDERECO.cep);
@@ -147,6 +147,27 @@ export async function preencherEndereco(page: Page) {
     await page.getByLabel('Bairro').fill(ENDERECO.bairro);
     await page.getByLabel('Cidade').fill(ENDERECO.cidade);
     await page.getByLabel('UF').fill(ENDERECO.uf);
+}
+
+/**
+ * Cadastro pelas duas telas: a conta (nome, e-mail e senha) e, no primeiro acesso, os dados da loja.
+ * Termina no Painel da loja nova.
+ */
+export async function cadastrarPelaTela(
+    page: Page,
+    { nome, email, loja, modelo }: { nome: string; email: string; loja: string; modelo: RegExp },
+) {
+    await page.goto('/cadastro');
+    await page.getByLabel('Seu nome').fill(nome);
+    await page.getByLabel('E-mail').fill(email);
+    await page.getByLabel('Senha').fill('senha-da-loja');
+    await page.getByRole('button', { name: 'Criar conta' }).click();
+    await expect(page.getByRole('heading', { name: 'Dados da sua loja' })).toBeVisible();
+    await page.getByLabel('Nome da loja').fill(loja);
+    await page.getByRole('radio', { name: modelo }).check();
+    await preencherEndereco(page);
+    await page.getByRole('button', { name: 'Salvar e começar' }).click();
+    await expect(page).toHaveURL(/\/$/);
 }
 
 async function enviarFormulario(page: Page, url: string, dados: Record<string, unknown>) {
@@ -175,10 +196,8 @@ export async function lojaPropria(page: Page, produto = { nome: 'Refrigerante la
         nome: 'Dona da Loja Própria',
         email,
         password: 'senha-da-loja',
-        loja: `Loja ${marca}`,
-        modelo: 'balcao_mesas',
-        endereco: ENDERECO,
     });
+    await enviarFormulario(page, '/lojas', { loja: `Loja ${marca}`, modelo: 'balcao_mesas', endereco: ENDERECO });
     await enviarFormulario(page, '/categorias', { nome: 'Bebidas' });
     const html = await (await page.request.get('/produtos')).text();
     const json = html.match(/<script data-page="app" type="application\/json">(.*?)<\/script>/s)![1];

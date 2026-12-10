@@ -1,6 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
 
-import { EnderecoDaLoja } from '@/components/endereco-da-loja';
 import { Botao, Campo, FocoNoPrimeiroErro } from '@/components/ui';
 import { Placa } from '@/pages/Auth/Login';
 
@@ -54,7 +53,12 @@ export default function Cadastro() {
             <Head title="Criar loja" />
             <Placa />
             <main id="conteudo" className="flex animate-tela flex-col justify-center gap-8 px-6 py-12 lg:px-16">
-                <h1 className="placa text-placa">Criar minha loja</h1>
+                <div className="flex flex-col gap-2">
+                    <h1 className="placa text-placa">Criar minha loja</h1>
+                    <p className="text-chapa-suave">
+                        Primeiro a sua conta. Os dados da loja vêm logo depois de entrar.
+                    </p>
+                </div>
                 <Form
                     action="/cadastro"
                     method="post"
@@ -93,23 +97,13 @@ export default function Cadastro() {
                                 ajuda="Pelo menos 8 caracteres."
                                 erro={errors.password}
                             />
-                            <Campo
-                                rotulo="Nome da loja"
-                                name="loja"
-                                autoComplete="organization"
-                                maxLength={120}
-                                required
-                                erro={errors.loja}
-                            />
-                            <EnderecoDaLoja erros={errors} />
-                            <EscolhaDoModelo erro={errors.modelo} />
                             <Botao
                                 type="submit"
                                 variante="principal"
                                 className="min-h-14 self-start"
                                 disabled={processing}
                             >
-                                {processing ? 'Criando a loja…' : 'Criar loja'}
+                                {processing ? 'Criando a conta…' : 'Criar conta'}
                             </Botao>
                         </>
                     )}

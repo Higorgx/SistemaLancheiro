@@ -149,9 +149,10 @@ export default defineConfig({
                                                 'display:grid;place-content:center;gap:1rem;padding:1.5rem;' +
                                                 'font:1.125rem/1.5 system-ui,sans-serif;background:#eef1f4;color:#16202a">' +
                                                 '<h1 style="margin:0;font-size:1.75rem">Sem conexão com o servidor</h1>' +
-                                                '<p style="margin:0;max-width:32rem">O Lancheiro não conseguiu falar com o servidor. ' +
-                                                'Confira a internet. O PDV funciona sem internet depois de aberto uma vez neste aparelho, ' +
-                                                'com a pessoa já conectada.</p>' +
+                                                '<p style="margin:0;max-width:32rem">O servidor não respondeu. Se a internet caiu, ' +
+                                                'confira a conexão; se o servidor está reiniciando, esta tela volta sozinha assim que ' +
+                                                'ele responder.</p>' +
+                                                '<script>setTimeout(function(){location.reload()},5000)</script>' +
                                                 '<button onclick="location.reload()" style="justify-self:start;min-height:3rem;' +
                                                 'padding:0 1.25rem;border:0;border-radius:.5rem;background:#f2b705;color:#16202a;' +
                                                 'font:inherit;font-weight:700;cursor:pointer">Tentar de novo</button></body></html>',

@@ -1,17 +1,20 @@
-//! H16: proprietário cria conta e loja com modelo pronto (RF-01, RN-02, UC-01).
+//! H16: proprietário cria a conta e, no primeiro acesso, os dados da loja com modelo pronto
+//! (RF-01, RN-02, UC-01; conta e loja em duas telas por pedido do usuário, 2026-12-10).
 
-use app::lojas::{self, Cadastro, NovaLoja};
+use app::lojas;
 use app::models::{ConfiguracaoLoja, Loja, Modelo, Modulos, Perfil, User, Vinculo};
 use app::tenant::{em_loja, na_plataforma};
 use laravel::db;
 use laravel::hash::Password;
+use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 
-fn formulario<'a>(email: &'a str, loja: &'a str, modelo: &'a str) -> Vec<(&'static str, &'a str)> {
+fn conta(email: &str) -> Vec<(&'static str, &str)> {
+    vec![("nome", "José Almeida"), ("email", email), ("password", "senha-da-loja")]
+}
+
+fn dados_da_loja<'a>(loja: &'a str, modelo: &'a str) -> Vec<(&'static str, &'a str)> {
     vec![
-        ("nome", "José Almeida"),
-        ("email", email),
-        ("password", "senha-da-loja"),
         ("loja", loja),
         ("modelo", modelo),
         ("endereco[cep]", "90010-000"),
@@ -25,6 +28,23 @@ fn formulario<'a>(email: &'a str, loja: &'a str, modelo: &'a str) -> Vec<(&'stat
     ]
 }
 
+/// Cadastro e, logo depois, os dados da loja, como a pessoa faz nas duas telas.
+async fn cadastrar_com_loja(app: &Application, email: &str, loja: &str, modelo: &str) -> TestResponse {
+    let sessao = app.post("/cadastro").form(conta(email)).await;
+    sessao.assert_redirect_to("/lojas/nova");
+    let resposta = app.post("/lojas").with_cookies_from(&sessao).form(dados_da_loja(loja, modelo)).await;
+    resposta.assert_redirect_to("/");
+    resposta
+}
+
+/// Conta e loja direto pelo código, para os testes de banco.
+async fn dono_com_loja(email: &str, nome_loja: &str, modelo: Modelo) -> laravel::Result<(User, Loja)> {
+    let senha = Password::from("senha-da-loja".to_string());
+    let usuario = lojas::criar_conta("Dono", email, &senha).await?.expect("conta criada");
+    let loja = lojas::criar_para(&usuario, nome_loja, modelo).await?;
+    Ok((usuario, loja))
+}
+
 async fn loja_chamada(nome: &str) -> laravel::Result<Loja> {
     let nome = nome.to_string();
     na_plataforma(async move |_| Loja::query().filter(Loja::nome.eq(&nome)).first().await)
@@ -36,24 +56,38 @@ async fn totais() -> laravel::Result<(u64, u64)> {
     na_plataforma(async |_| Ok((User::query().count().await?, Loja::query().count().await?))).await
 }
 
-// CA1: usuário, loja com identificador público, quatro perfis padrão e vínculo de proprietário.
+// O cadastro pede só nome, e-mail e senha; o primeiro acesso obriga os dados da loja.
 #[laravel::test]
-async fn cadastro_cria_usuario_loja_perfis_e_vinculo_de_proprietario(app: Application) -> laravel::Result<()> {
-    let resposta = app
-        .post("/cadastro")
-        .form(formulario("Ze@Lancheria.test", "Lancheria do Zé", "balcao_mesas"))
-        .await;
-
-    resposta.assert_redirect_to("/");
+async fn cadastro_cria_a_conta_e_o_primeiro_acesso_pede_os_dados_da_loja(app: Application) -> laravel::Result<()> {
+    let sessao = app.post("/cadastro").form(conta("Ze@Lancheria.test")).await;
+    sessao.assert_redirect_to("/lojas/nova");
     let usuario = User::query()
         .filter(User::email.eq("ze@lancheria.test"))
         .first()
         .await?
         .expect("usuário criado");
-    resposta.assert_authenticated_as(&usuario);
+    sessao.assert_authenticated_as(&usuario);
     assert_eq!(usuario.name, "José Almeida");
     assert!(laravel::hash::check("senha-da-loja", &usuario.password).await);
+    assert_eq!(totais().await?, (1, 0));
 
+    // Sem loja, qualquer tela da loja leva aos dados dela.
+    app.get("/").with_cookies_from(&sessao).await.assert_redirect_to("/lojas");
+    app.get("/lojas").with_cookies_from(&sessao).await.assert_redirect_to("/lojas/nova");
+    app.get("/lojas/nova")
+        .with_cookies_from(&sessao)
+        .await
+        .assert_inertia()
+        .component("Lojas/Create")
+        .equals("primeira", true);
+
+    // CA1: loja com identificador público, quatro perfis padrão e vínculo de proprietário.
+    let resposta = app
+        .post("/lojas")
+        .with_cookies_from(&sessao)
+        .form(dados_da_loja("Lancheria do Zé", "balcao_mesas"))
+        .await;
+    resposta.assert_redirect_to("/");
     let loja = loja_chamada("Lancheria do Zé").await?;
     assert!(!loja.public_id.is_nil());
     let usuario_id = usuario.id as i64;
@@ -93,10 +127,7 @@ async fn cada_modelo_aplica_a_configuracao_inicial(app: Application) -> laravel:
     .enumerate()
     {
         let (email, nome) = (format!("dono{indice}@loja.test"), format!("Loja {indice}"));
-        app.post("/cadastro")
-            .form(formulario(&email, &nome, chave))
-            .await
-            .assert_redirect_to("/");
+        cadastrar_com_loja(&app, &email, &nome, chave).await;
 
         let loja = loja_chamada(&nome).await?;
         let configuracao = em_loja(loja.id, async |_| ConfiguracaoLoja::query().first().await)
@@ -124,45 +155,41 @@ async fn cada_modelo_aplica_a_configuracao_inicial(app: Application) -> laravel:
     assert!(Modelo::HamburgueriaCompleta.modulos().cozinha_por_estacao);
     assert!(!Modelo::HamburgueriaCompleta.modulos().fiscal);
 
-    app.post("/cadastro")
-        .form(formulario("outro@loja.test", "Loja X", "modelo_que_nao_existe"))
+    let sessao = app.post("/cadastro").form(conta("outro@loja.test")).await;
+    app.post("/lojas")
+        .with_cookies_from(&sessao)
+        .form(dados_da_loja("Loja X", "modelo_que_nao_existe"))
         .await
         .assert_invalid(&["modelo"]);
 
     Ok(())
 }
 
-// CA3: e-mail repetido é recusado no campo e erro no meio não deixa nada pela metade.
+// CA3: e-mail repetido é recusado no campo e erro no meio da loja não deixa nada pela metade.
 #[laravel::test]
 async fn erro_no_cadastro_nao_deixa_nada_pela_metade(app: Application) -> laravel::Result<()> {
-    app.post("/cadastro")
-        .form(formulario("ze@lancheria.test", "Lancheria do Zé", "balcao_mesas"))
-        .await
-        .assert_redirect_to("/");
+    cadastrar_com_loja(&app, "ze@lancheria.test", "Lancheria do Zé", "balcao_mesas").await;
     let antes = totais().await?;
     assert_eq!(antes, (1, 1));
 
     app.post("/cadastro")
-        .form(formulario("ze@lancheria.test", "Outra Lancheria", "so_delivery"))
+        .form(conta("ze@lancheria.test"))
         .await
         .assert_invalid_messages(&[("email", "Este e-mail já tem conta. Entre com ele ou use outro.")])
         .assert_guest();
     assert_eq!(totais().await?, antes);
 
-    // Falha depois de o usuário já ter sido inserido (nome de loja maior que a coluna): tudo volta.
     let senha = Password::from("senha-da-loja".to_string());
-    let erro = lojas::criar(NovaLoja {
-        nome_pessoa: "Ana Souza",
-        email: "ana@lancheria.test",
-        senha: &senha,
-        nome_loja: &"x".repeat(121),
-        modelo: Modelo::SoDelivery,
-    })
-    .await;
-    assert!(erro.is_err());
-    assert_eq!(totais().await?, antes);
+    let ana = lojas::criar_conta("Ana Souza", "ana@lancheria.test", &senha)
+        .await?
+        .expect("conta criada");
+    let com_ana = (antes.0 + 1, antes.1);
 
-    // Falha no último passo (a configuração): usuário, loja, perfis e vínculo também voltam.
+    // Falha depois de a loja já ter sido inserida (nome maior que a coluna): a loja não fica.
+    assert!(lojas::criar_para(&ana, &"x".repeat(121), Modelo::SoDelivery).await.is_err());
+    assert_eq!(totais().await?, com_ana);
+
+    // Falha no último passo (a configuração): loja, perfis e vínculo também voltam.
     db::query!(
         "CREATE FUNCTION falhar_configuracao() RETURNS trigger LANGUAGE plpgsql
             AS $$ BEGIN RAISE EXCEPTION 'falha simulada'; END $$;
@@ -171,16 +198,8 @@ async fn erro_no_cadastro_nao_deixa_nada_pela_metade(app: Application) -> larave
     )
     .unprepared()
     .await?;
-    let erro = lojas::criar(NovaLoja {
-        nome_pessoa: "Ana Souza",
-        email: "ana@lancheria.test",
-        senha: &senha,
-        nome_loja: "Lanches da Ana",
-        modelo: Modelo::SoDelivery,
-    })
-    .await;
-    assert!(erro.is_err());
-    assert_eq!(totais().await?, antes);
+    assert!(lojas::criar_para(&ana, "Lanches da Ana", Modelo::SoDelivery).await.is_err());
+    assert_eq!(totais().await?, com_ana);
     let sobras = db::query!("SELECT count(*) FROM perfis WHERE tenant_id NOT IN (SELECT id FROM lojas)")
         .scalar::<i64>()
         .await?;
@@ -192,22 +211,11 @@ async fn erro_no_cadastro_nao_deixa_nada_pela_metade(app: Application) -> larave
 // A plataforma só insere perfil na loja que o cadastro marcou na mesma transação.
 #[laravel::test]
 async fn plataforma_nao_insere_perfil_em_loja_que_nao_esta_criando(_app: Application) -> laravel::Result<()> {
-    let senha = Password::from("senha-da-loja".to_string());
-    let Cadastro::Criada { loja, .. } = lojas::criar(NovaLoja {
-        nome_pessoa: "Dono",
-        email: "dono@loja.test",
-        senha: &senha,
-        nome_loja: "Loja existente",
-        modelo: Modelo::SoDelivery,
-    })
-    .await?
-    else {
-        panic!("cadastro recusado");
-    };
+    let (_, loja) = dono_com_loja("dono@loja.test", "Loja existente", Modelo::SoDelivery).await?;
     let alvo = loja.id;
 
     let sem_marca = na_plataforma(async |tx| {
-        // Nos testes tudo roda numa transação externa, e a marca do `criar` acima ainda vale;
+        // Nos testes tudo roda numa transação externa, e a marca do `criar_para` acima ainda vale;
         // em produção cada `na_plataforma` começa sem ela.
         db::query!(tx, "SELECT set_config('app.loja_em_criacao', '', true)")
             .scalar::<String>()
@@ -246,12 +254,12 @@ async fn cadastro_tem_limite_por_ip(app: Application) -> laravel::Result<()> {
     for indice in 0..5 {
         let email = format!("dono{indice}@limite.test");
         app.post("/cadastro")
-            .form(formulario(&email, &format!("Loja {indice}"), "so_delivery"))
+            .form(conta(&email))
             .await
-            .assert_redirect_to("/");
+            .assert_redirect_to("/lojas/nova");
     }
     app.post("/cadastro")
-        .form(formulario("dono5@limite.test", "Loja 5", "so_delivery"))
+        .form(conta("dono5@limite.test"))
         .await
         .assert_status(429);
 
@@ -261,23 +269,12 @@ async fn cadastro_tem_limite_por_ip(app: Application) -> laravel::Result<()> {
 // CA4: a loja nova só enxerga os próprios dados.
 #[laravel::test]
 async fn loja_nova_nao_enxerga_dados_de_outra_loja(_app: Application) -> laravel::Result<()> {
-    let senha = Password::from("senha-da-loja".to_string());
     let mut lojas_criadas = Vec::new();
     for (email, nome) in [
         ("ze@lancheria.test", "Lancheria do Zé"),
         ("ma@centro.test", "Hamburgueria Centro"),
     ] {
-        let Cadastro::Criada { loja, .. } = lojas::criar(NovaLoja {
-            nome_pessoa: "Dono",
-            email,
-            senha: &senha,
-            nome_loja: nome,
-            modelo: Modelo::HamburgueriaCompleta,
-        })
-        .await?
-        else {
-            panic!("cadastro recusado");
-        };
+        let (_, loja) = dono_com_loja(email, nome, Modelo::HamburgueriaCompleta).await?;
         lojas_criadas.push(loja.id);
     }
 
@@ -299,37 +296,31 @@ async fn loja_nova_nao_enxerga_dados_de_outra_loja(_app: Application) -> laravel
     Ok(())
 }
 
-// Endereço da loja obrigatório no cadastro; a localização que o navegador achou vai junto.
+// Os dados da loja exigem o endereço; a localização que o navegador achou vai junto.
 #[laravel::test]
-async fn cadastro_exige_o_endereco_da_loja(app: Application) -> laravel::Result<()> {
-    let sem_endereco: Vec<_> = formulario("sem@endereco.test", "Loja Sem Rua", "so_delivery")
+async fn dados_da_loja_exigem_o_endereco(app: Application) -> laravel::Result<()> {
+    let sessao = app.post("/cadastro").form(conta("sem@endereco.test")).await;
+    let loja = |campos: Vec<(&'static str, &'static str)>| {
+        app.post("/lojas").with_cookies_from(&sessao).form(campos)
+    };
+    let sem_endereco: Vec<_> = dados_da_loja("Loja Sem Rua", "so_delivery")
         .into_iter()
         .filter(|(campo, _)| !campo.starts_with("endereco"))
         .collect();
-    app.post("/cadastro")
-        .form(sem_endereco)
-        .await
-        .assert_invalid(&["endereco"]);
-    let mut em_branco = formulario("branco@endereco.test", "Loja Em Branco", "so_delivery");
-    for campo in &mut em_branco[5..11] {
+    loja(sem_endereco).await.assert_invalid(&["endereco"]);
+    let mut em_branco = dados_da_loja("Loja Em Branco", "so_delivery");
+    for campo in &mut em_branco[2..8] {
         campo.1 = "";
     }
-    app.post("/cadastro").form(em_branco).await.assert_invalid(&[
-        "endereco.cep",
-        "endereco.logradouro",
-        "endereco.numero",
-    ]);
-
-    let mut cep_errado = formulario("cep@errado.test", "Loja CEP", "so_delivery");
-    cep_errado[5].1 = "123";
-    app.post("/cadastro")
-        .form(cep_errado)
+    loja(em_branco)
         .await
-        .assert_invalid(&["endereco.cep"]);
-    assert_eq!(totais().await?, (0, 0));
+        .assert_invalid(&["endereco.cep", "endereco.logradouro", "endereco.numero"]);
+    let mut cep_errado = dados_da_loja("Loja CEP", "so_delivery");
+    cep_errado[2].1 = "123";
+    loja(cep_errado).await.assert_invalid(&["endereco.cep"]);
+    assert_eq!(totais().await?, (1, 0));
 
-    app.post("/cadastro")
-        .form(formulario("com@endereco.test", "Loja Com Rua", "so_delivery"))
+    loja(dados_da_loja("Loja Com Rua", "so_delivery"))
         .await
         .assert_redirect_to("/");
     let loja = loja_chamada("Loja Com Rua").await?;

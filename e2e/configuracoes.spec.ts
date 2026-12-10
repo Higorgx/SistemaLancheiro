@@ -2,19 +2,16 @@
 
 import { expect, test } from './base';
 
-import { entrar, preencherEndereco, USUARIOS } from './ajuda';
+import { cadastrarPelaTela, entrar, USUARIOS } from './ajuda';
 
 test('o proprietário altera telefone e módulos e reaplica o modelo da loja', async ({ page }) => {
     // Loja própria do teste, para não mexer nas lojas de demonstração que outros testes usam.
-    await page.goto('/cadastro');
-    await page.getByLabel('Seu nome').fill('Paula Ribeiro');
-    await page.getByLabel('E-mail').fill(`dona-${Date.now()}@configura.test`);
-    await page.getByLabel('Senha').fill('senha-da-loja');
-    await page.getByLabel('Nome da loja').fill('Lanches da Paula');
-    await preencherEndereco(page);
-    await page.getByRole('radio', { name: /Balcão \+ mesas/ }).check();
-    await page.getByRole('button', { name: 'Criar loja' }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await cadastrarPelaTela(page, {
+        nome: 'Paula Ribeiro',
+        email: `dona-${Date.now()}@configura.test`,
+        loja: 'Lanches da Paula',
+        modelo: /Balcão \+ mesas/,
+    });
 
     const menu = page.getByRole('navigation', { name: 'Menu principal' });
     await menu.getByRole('button', { name: 'Configurações' }).click();

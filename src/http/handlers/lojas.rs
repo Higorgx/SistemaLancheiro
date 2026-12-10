@@ -1,12 +1,12 @@
 //! Loja nova para quem já tem conta (C-007, D-28). `/cadastro` continua só para visitante.
 
 use laravel::auth::Authenticated;
-use laravel::inertia::{self, Page};
+use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::{ValidRequest, invalid};
 
-use crate::acesso::SESSAO_LOJA;
+use crate::acesso::{SESSAO_LOJA, lojas_do_usuario};
 use crate::http::handlers::enderecos_da_loja::{self, EnderecoDaLoja};
 use crate::http::handlers::painel;
 use crate::lojas;
@@ -21,8 +21,10 @@ pub struct NovaLoja {
     endereco: EnderecoDaLoja,
 }
 
-pub async fn create() -> Page {
-    inertia::render("Lojas/Create", ())
+/// Sem loja nenhuma, é o primeiro acesso depois do cadastro: a tela pede os dados da loja.
+pub async fn create(usuario: Authenticated<User>) -> laravel::Result<Page> {
+    let primeira = lojas_do_usuario(usuario.id).await?.is_empty();
+    Ok(inertia::render("Lojas/Create", props! { primeira }))
 }
 
 /// Cria a loja com a pessoa da sessão como proprietária e abre o painel dela.

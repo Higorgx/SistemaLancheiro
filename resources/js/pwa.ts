@@ -7,6 +7,7 @@
 // Com venda pendente ou venda aberta no PDV, os dois ficam adiados; aplicarAtualizacao() troca
 // quando a fila esvazia e não há venda aberta (H63).
 
+import { router } from '@inertiajs/react';
 import { useSyncExternalStore } from 'react';
 
 import { acompanharPendentes, atualizarPendentes, pendentesAgora } from '@/fila';
@@ -88,8 +89,30 @@ export async function instalar() {
     await pedido?.prompt();
 }
 
+/**
+ * Guarda a cópia do PDV assim que a pessoa está numa loja, sem esperar que ela abra /pdv com a
+ * página inteira: quem entra pelo login e navega pelo Inertia também abre o PDV sem servidor.
+ */
+async function guardarPdv() {
+    if (!('caches' in window) || !navigator.serviceWorker?.controller) return;
+    const cache = await caches.open('paginas-html');
+    if (await cache.match('/pdv')) return;
+    const resposta = await fetch('/pdv', { headers: { Accept: 'text/html' } });
+    const html = (resposta.headers.get('content-type') ?? '').startsWith('text/html');
+    // Sem permissão de PDV (403) ou sessão vencida (redireciona ao login): nada a guardar.
+    if (resposta.ok && !resposta.redirected && html) {
+        await cache.put('/pdv', resposta);
+    }
+}
+
 export function iniciarPwa() {
     acompanharPendentes();
+
+    router.on('navigate', (evento) => {
+        if (evento.detail.page.props.auth?.loja) {
+            void guardarPdv().catch(() => {});
+        }
+    });
 
     window.addEventListener('beforeinstallprompt', (evento) => {
         evento.preventDefault();

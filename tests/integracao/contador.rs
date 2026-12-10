@@ -1,7 +1,7 @@
 // H21: contador em várias lojas com o mesmo login (RF-19 CA3).
 
 use app::convites::ConviteParaLoja;
-use app::lojas::{self, Cadastro, NovaLoja};
+use app::lojas;
 use app::models::Modelo;
 use app::seeders::SENHA_DEMONSTRACAO;
 use app::tenant::{em_loja, na_plataforma};
@@ -31,17 +31,10 @@ async fn contador_atende_varias_lojas_com_o_mesmo_login(app: Application) -> lar
     app.seed(app::seeders::database).await;
     let fila = mail::fake();
     let senha = Password::from("senha-da-loja".to_string());
-    let Cadastro::Criada { loja: nova, .. } = lojas::criar(NovaLoja {
-        nome_pessoa: "Paula Ribeiro",
-        email: "paula@lanches.test",
-        senha: &senha,
-        nome_loja: "Lanches da Paula",
-        modelo: Modelo::SoDelivery,
-    })
-    .await?
-    else {
-        panic!("cadastro recusado");
-    };
+    let dona = lojas::criar_conta("Paula Ribeiro", "paula@lanches.test", &senha)
+        .await?
+        .expect("conta criada");
+    let nova = lojas::criar_para(&dona, "Lanches da Paula", Modelo::SoDelivery).await?;
     let paula = app
         .post("/login")
         .form([("email", "paula@lanches.test"), ("password", "senha-da-loja")])

@@ -55,8 +55,8 @@ test('sem servidor, qualquer tela leva ao PDV guardado ou ao aviso de sem conex�
 
     await lojaPropria(page);
     await abrirCaixa(page);
-    await page.goto('/pdv');
-    await page.reload();
+    // Sem abrir o /pdv: qualquer tela da loja já guarda a cópia dele.
+    await page.goto('/produtos');
     await expect.poll(() => copiaDoPdv(page)).not.toBeNull();
     await context.setOffline(true);
     for (const tela of ['/', '/painel', '/login']) {

@@ -1,7 +1,7 @@
 // H19: perfis padrão e matriz de permissões no servidor (RF-19 CA1, RNF-03).
 
 use app::acesso::perfil_na_loja;
-use app::lojas::{self, Cadastro, NovaLoja};
+use app::lojas;
 use app::models::{Modelo, PERFIS_PADRAO};
 use app::permissoes::{Permissao, Permissao::*, da_matriz};
 use app::seeders::SENHA_DEMONSTRACAO;
@@ -61,17 +61,10 @@ fn cada_perfil_padrao_segue_a_matriz() {
 #[laravel::test]
 async fn loja_nova_tem_os_quatro_perfis_com_a_matriz(_app: Application) -> laravel::Result<()> {
     let senha = Password::from("senha-da-loja".to_string());
-    let Cadastro::Criada { usuario, loja } = lojas::criar(NovaLoja {
-        nome_pessoa: "Dona",
-        email: "dona@loja.test",
-        senha: &senha,
-        nome_loja: "Loja nova",
-        modelo: Modelo::BalcaoMesas,
-    })
-    .await?
-    else {
-        panic!("cadastro recusado");
-    };
+    let usuario = lojas::criar_conta("Dona", "dona@loja.test", &senha)
+        .await?
+        .expect("conta criada");
+    let loja = lojas::criar_para(&usuario, "Loja nova", Modelo::BalcaoMesas).await?;
 
     let id = loja.id;
     let chaves = em_loja(id, async |tx| {

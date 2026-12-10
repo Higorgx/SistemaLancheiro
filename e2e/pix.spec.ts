@@ -7,7 +7,7 @@ import { expect, test, type Page } from './base';
 import ts from 'typescript';
 
 import { brCode, decodificar, type Cobranca } from '../resources/js/pix';
-import { abrirCaixa, entrar, preencherEndereco, SENHA, USUARIOS } from './ajuda';
+import { abrirCaixa, cadastrarPelaTela, entrar, SENHA, USUARIOS } from './ajuda';
 
 interface Vetor {
     entrada: Cobranca;
@@ -19,15 +19,12 @@ const VETORES: Vetor[] = JSON.parse(readFileSync('tests/fixtures/pix.json', 'utf
 
 test('o proprietário cadastra a chave Pix com a senha de novo', async ({ page }) => {
     // Loja própria do teste, para não mexer no Pix das lojas de demonstração.
-    await page.goto('/cadastro');
-    await page.getByLabel('Seu nome').fill('Paula Ribeiro');
-    await page.getByLabel('E-mail').fill(`dona-${Date.now()}@pix.test`);
-    await page.getByLabel('Senha').fill('senha-da-loja');
-    await page.getByLabel('Nome da loja').fill('Lanches da Paula');
-    await preencherEndereco(page);
-    await page.getByRole('radio', { name: /Balcão \+ mesas/ }).check();
-    await page.getByRole('button', { name: 'Criar loja' }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await cadastrarPelaTela(page, {
+        nome: 'Paula Ribeiro',
+        email: `dona-${Date.now()}@pix.test`,
+        loja: 'Lanches da Paula',
+        modelo: /Balcão \+ mesas/,
+    });
 
     const menu = page.getByRole('navigation', { name: 'Menu principal' });
     await menu.getByRole('button', { name: 'Configurações' }).click();

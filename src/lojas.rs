@@ -1,4 +1,4 @@
-//! Cadastro de loja por autoatendimento (RF-01, UC-01, H16).
+//! Cadastro por autoatendimento (RF-01, UC-01, H16): primeiro a conta, depois a loja.
 
 use laravel::db;
 use laravel::hash::Password;
@@ -7,41 +7,21 @@ use laravel::model::create;
 use crate::models::{Loja, Modelo, PERFIS_PADRAO, User};
 use crate::tenant::na_plataforma;
 
-pub struct NovaLoja<'a> {
-    pub nome_pessoa: &'a str,
-    pub email: &'a str,
-    pub senha: &'a Password,
-    pub nome_loja: &'a str,
-    pub modelo: Modelo,
-}
-
-pub enum Cadastro {
-    Criada { usuario: User, loja: Loja },
-    EmailJaCadastrado,
-}
-
-/// Cria usuário, loja, os quatro perfis padrão, o vínculo de proprietário e a configuração do
-/// modelo numa transação só: qualquer erro desfaz tudo (RF-01 CA1 a CA3). Roda com o papel de
-/// plataforma, que insere em perfis e configurações sem poder lê-los (D-26).
-pub async fn criar(nova: NovaLoja<'_>) -> laravel::Result<Cadastro> {
-    let resultado = na_plataforma(async |tx| {
-        let usuario = create!(User {
-            name: nova.nome_pessoa,
-            email: nova.email,
-            password: nova.senha,
+/// Só a conta, sem loja: os dados da loja vêm no primeiro acesso, em `/lojas/nova` (pedido do
+/// usuário, 2026-12-10). `None` quando o e-mail já tem conta.
+pub async fn criar_conta(nome: &str, email: &str, senha: &Password) -> laravel::Result<Option<User>> {
+    let resultado = na_plataforma(async |_| {
+        create!(User {
+            name: nome,
+            email: email,
+            password: senha,
         })
-        .await?;
-        let loja = montar_loja(tx, usuario.id as i64, nova.nome_loja, nova.modelo).await?;
-        Ok(Cadastro::Criada { usuario, loja })
+        .await
     })
     .await;
-
     match resultado {
-        // Só a unicidade do e-mail vira "já tem conta"; outra colisão segue como erro.
-        Err(erro) if db::is_unique_violation(&erro) && erro.to_string().contains("users_email") => {
-            Ok(Cadastro::EmailJaCadastrado)
-        }
-        outro => outro,
+        Err(erro) if db::is_unique_violation(&erro) && erro.to_string().contains("users_email") => Ok(None),
+        outro => outro.map(Some),
     }
 }
 
