@@ -13,7 +13,7 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "10/12/2026 às 08:50",
+  "atualizado_em": "10/12/2026 às 08:52",
   "agora": {
     "titulo": "Fases 16 a 22 fechadas, com revisão, relatório e tag. O que falta espera você: Asaas, iFood, Pix automático e nota fiscal.",
     "resumo": "O fechamento das Fases 16 a 21 saiu em 10/12: duas revisões independentes acharam 13 defeitos, todos corrigidos. O mais grave deixava alguém de fora virar vendedor de outra loja pela pessoa \"Cardápio online\". Também: taxa de serviço na liberação da mesa, acerto do entregador da madrugada e o Contador sem nome e telefone de clientes em Tendências (D-117). Aceitar convite com segundo fator agora pede o código. As 7 histórias que faltam no plano dependem de você: H159 (conta no Asaas) e H160 a H165 (iFood, com CNPJ). Uma decisão de dados pessoais segue sem resposta: D-43 (endereço opcional no cadastro do cliente)."
@@ -955,7 +955,7 @@
       "numero": 23,
       "nome": "iFood por integração direta",
       "cobre": "D-100",
-      "estado": "planejada",
+      "estado": "adiada",
       "detalhe": "H160 a H165. Espera o CNPJ e a conta profissional no iFood; sem iFood simulado (pedido do usuário em 10/12)."
     }
   ],
@@ -1679,6 +1679,10 @@
   ],
   "registro": [
     {
+      "quando": "10/12 08:52",
+      "o_que": "Painel: as 7 histórias que dependem de você (H159, Asaas; H160 a H165, iFood com CNPJ) passaram de \"por fazer\" para \"esperando você\". Não sobra história que o agente faça sozinho."
+    },
+    {
       "quando": "10/12 08:39",
       "o_que": "Aviso ao dono por e-mail quando a equipe da plataforma estende o teste, suspende, reativa, registra pagamento por fora ou abre sessão de suporte (D-118). Segundo fator na hora da ação ficou fora: o código do login não vale de novo, e pedir outro faria esperar a cada ação."
     },
@@ -1793,10 +1797,6 @@
     {
       "quando": "09/12 23:11",
       "o_que": "H122: chamar o garçom e pedir a conta pelo QR da mesa."
-    },
-    {
-      "quando": "09/12 23:10",
-      "o_que": "Painel revisado: textos das fases 16 a 20, registro, testes contados no código, D-68, fechamento das fases 16 a 19 na lista do que falta; barra no estilo do painel."
     }
   ],
   "fila": [
@@ -1858,7 +1858,7 @@
     "feitas": 128,
     "total": 148,
     "feitas_sem_adiadas": 128,
-    "total_sem_adiadas": 135
+    "total_sem_adiadas": 128
   }
 }
 </script>
@@ -2179,7 +2179,7 @@ footer { margin-top: var(--passo-6); padding-top: var(--passo-4); border-top: 1p
     barra.setAttribute("aria-valuenow", pct);
     barra.setAttribute("aria-valuetext", pct + "%, " + pr.feitas + " de " + pr.total + " histórias");
     var legenda = por("progresso-legenda");
-    [["feita", pr.feitas + " feitas"], ["falta", faltam + " por fazer"],
+    [["feita", pr.feitas + " feitas"], ["falta", faltam ? faltam + " por fazer" : ""],
      ["adiada", adiadas ? adiadas + " esperando você (sem elas: " + pctSem + "%)" : ""]].forEach(function (g) {
       if (g[1]) legenda.appendChild(el("span", {}, [el("i", { "class": g[0] }), document.createTextNode(g[1])]));
     });

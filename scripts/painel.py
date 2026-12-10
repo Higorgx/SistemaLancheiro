@@ -36,7 +36,8 @@ def progresso():
         historia = re.match(r"#### (H\d+)\b", linha)
         if historia:
             planejadas.append(historia.group(1))
-            if fase_adiada:
+            # Fase adiada ou história marcada "(depende ...)": espera o usuário, não o agente.
+            if fase_adiada or "(depende" in linha:
                 adiadas.add(historia.group(1))
 
     assuntos = subprocess.run(["git", "log", "--format=%s"], cwd=RAIZ, capture_output=True, text=True, check=True).stdout

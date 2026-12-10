@@ -1573,7 +1573,7 @@ Critérios de aceite: CA1. Dono da plataforma publica aviso para todas as lojas 
 #### H159 Asaas real (depende da PU-004)
 Critérios de aceite: CA1. Cliente e assinatura criados no sandbox do Asaas; webhook real conferido; conciliação diária.
 
-## Fase F23 — iFood por integração direta (D-100, planejada)
+## Fase F23 — iFood por integração direta (adiada: depende do CNPJ do usuário; D-100)
 Objetivo: pedidos do iFood entram no Lancheiro como canal, sem intermediário. **Depende de CNPJ do usuário** e vem depois da F13 (fiscal).
 Requisitos levantados (2026-12-10): homologação só com conta profissional (CNPJ); módulos obrigatórios Order e Events; app pronto antes de pedir (o iFood testa o app inteiro); polling de `/events:polling` a cada 30 segundos (mantém a loja aberta no iFood) e acknowledgment só depois de gravar; confirmação assíncrona (202); cancelamento com os motivos do iFood; mostrar bandeira, troco, cupom e quem paga, observações, código de retirada e CPF/CNPJ da nota; deduplicar eventos. Sem prazo oficial de homologação e sem tabela pública de preço da API: perguntar no portal do desenvolvedor.
 
