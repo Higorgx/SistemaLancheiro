@@ -69,7 +69,9 @@ test.describe('aparência', () => {
                 await entrar(page, USUARIOS.proprietarioZe);
                 await expect(page.locator('html')).toHaveAttribute('data-tema', tema.nome);
                 await expect(page.getByRole('heading', { level: 1, name: 'Painel' })).toBeVisible();
-                await expect(page.getByRole('heading', { name: 'Primeiros passos' })).toBeVisible();
+                // Os primeiros passos somem depois da primeira venda (H110 CA2), e outro teste do mesmo
+                // processo pode ter vendido antes: a captura só espera o painel terminar de carregar.
+                await expect(page.getByText('Carregando os primeiros passos')).toHaveCount(0);
                 await expect(page.getByText('Nenhum aviso agora.')).toBeVisible();
                 await captura('painel');
 
