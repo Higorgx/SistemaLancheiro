@@ -965,7 +965,7 @@ Alternativas:
 - `usuario_id` opcional na venda: muda baixa de estoque, correções e impressão; fica para quando houver relatório por vendedor.
 
 Afeta comportamento visível? Sim: vendas do cardápio aparecem como do Proprietário.
-Aprovada pelo usuário em 2026-12-10, com mudança: pedido do cardápio fica em nome de uma pessoa técnica "Cardápio online", e os limites por IP e por loja ficam configuráveis dentro de uma faixa (H147).
+Aprovada pelo usuário em 2026-12-10, com mudança: pedido do cardápio fica em nome de uma pessoa técnica "Cardápio online", e os limites por IP e por loja ficam configuráveis dentro de uma faixa Feito na H147: por IP de 5 a 30 por minuto (padrão 10) e por loja de 10 a 120 (padrão 30); a pessoa técnica não entra no sistema nem aparece em Usuários.
 
 ## D-61 [A] Taxa de entrega por distância sem serviço de mapas (H67)
 Contexto: RN-06 pede taxa por distância, e o sistema não usa serviço de mapas nem de geocodificação.

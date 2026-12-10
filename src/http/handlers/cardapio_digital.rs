@@ -33,22 +33,34 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
         .await?
         .ok_or_else(|| laravel::abort(404))?
         .public_id;
-    let (publicado, horarios, funcionamento, pausado) = em_loja(loja, async |tx| {
-        let (publicado, horarios, pausado) = db::query!(
+    let (publicado, horarios, funcionamento, pausado, limites) = em_loja(loja, async |tx| {
+        let (publicado, horarios, pausado, por_ip, por_loja) = db::query!(
             tx,
-            "SELECT cardapio_publicado, horarios::text, coalesce(pausado_ate > now(), false)
+            "SELECT cardapio_publicado, horarios::text, coalesce(pausado_ate > now(), false),
+                    pedidos_por_ip_por_minuto, pedidos_por_loja_por_minuto
              FROM configuracoes_loja"
         )
-        .select_as::<(bool, String, bool)>()
+        .select_as::<(bool, String, bool, i32, i32)>()
         .await?
         .into_iter()
         .next()
-        .unwrap_or((false, "[]".to_string(), false));
+        .unwrap_or((false, "[]".to_string(), false, 10, 30));
         let horarios: Vec<Horario> = serde_json::from_str(&horarios)?;
         let funcionamento = crate::funcionamento::agora(tx).await?;
-        Ok((publicado, horarios, funcionamento, pausado))
+        Ok((
+            publicado,
+            horarios,
+            funcionamento,
+            pausado,
+            json!({ "por_ip": por_ip, "por_loja": por_loja }),
+        ))
     })
     .await?;
+    // Limites de pedido só para quem mexe na configuração da loja (H147).
+    let limites = exigir(usuario.id, Permissao::Configuracao)
+        .await
+        .is_ok()
+        .then_some(limites);
     let link = format!(
         "{}/cardapio/{public_id}",
         laravel::config().app.url.trim_end_matches('/')
@@ -61,6 +73,7 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
             "horarios": horarios,
             "funcionamento": funcionamento,
             "pausado": pausado,
+            "limites": limites,
         }),
     ))
 }

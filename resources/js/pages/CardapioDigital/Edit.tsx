@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Form, Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { QrCode } from '@/components/qr-code';
@@ -14,6 +14,8 @@ interface Props {
     horarios: Horario[];
     funcionamento: { aberto: boolean; texto: string };
     pausado: boolean;
+    /** Só para quem mexe na configuração da loja (H147). */
+    limites: { por_ip: number; por_loja: number } | null;
 }
 
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
@@ -130,7 +132,50 @@ function Pausa({ funcionamento, pausado }: Pick<Props, 'funcionamento' | 'pausad
 }
 
 /** Publicação do cardápio digital (H64): link pelo identificador público da loja e QR para ele. */
-export default function CardapioDigital({ publicado, link, horarios, funcionamento, pausado }: Props) {
+/** Limites de pedido contra abuso (H147): a loja escolhe dentro da faixa. */
+function LimitesDePedido({ limites }: { limites: NonNullable<Props['limites']> }) {
+    return (
+        <Form
+            action="/cardapio-digital/limites"
+            method="put"
+            options={opcoes}
+            transform={(dados) => ({ por_ip: Number(dados.por_ip), por_loja: Number(dados.por_loja) })}
+            aria-label="Limite de pedidos"
+            className="flex flex-col gap-3"
+        >
+            {({ errors, processing }) => (
+                <>
+                    <h2 className="placa text-secao">Limite de pedidos</h2>
+                    <p className="text-chapa-suave">
+                        Segura robô e brincadeira sem atrapalhar o movimento. Passou do limite, o cliente espera um
+                        minuto.
+                    </p>
+                    <Campo
+                        rotulo="Pedidos por minuto do mesmo aparelho"
+                        name="por_ip"
+                        type="number"
+                        defaultValue={limites.por_ip}
+                        ajuda="De 5 a 30."
+                        erro={errors.por_ip}
+                    />
+                    <Campo
+                        rotulo="Pedidos por minuto na loja toda"
+                        name="por_loja"
+                        type="number"
+                        defaultValue={limites.por_loja}
+                        ajuda="De 10 a 120, somando todos os clientes."
+                        erro={errors.por_loja}
+                    />
+                    <Botao type="submit" className="self-start" disabled={processing}>
+                        Salvar limites
+                    </Botao>
+                </>
+            )}
+        </Form>
+    );
+}
+
+export default function CardapioDigital({ publicado, link, horarios, funcionamento, pausado, limites }: Props) {
     const [enviando, setEnviando] = useState(false);
     const alternar = () =>
         router.put(
@@ -183,6 +228,7 @@ export default function CardapioDigital({ publicado, link, horarios, funcionamen
                 )}
                 <Pausa funcionamento={funcionamento} pausado={pausado} />
                 <HorarioDeFuncionamento key={JSON.stringify(horarios)} inicial={horarios} />
+                {limites && <LimitesDePedido limites={limites} />}
             </section>
         </>
     );

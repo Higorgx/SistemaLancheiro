@@ -26,7 +26,7 @@ const TABELAS: &[TabelaDeLoja] = &[
     TabelaDeLoja {
         nome: "vinculos_loja_usuario",
         inserir: "INSERT INTO vinculos_loja_usuario (tenant_id, usuario_id, perfil_id, created_at, updated_at)
-                  VALUES ($1, (SELECT max(id) FROM users), (SELECT max(id) FROM perfis), now(), now())",
+                  VALUES ($1, $2, (SELECT max(id) FROM perfis), now(), now())",
     },
     TabelaDeLoja {
         nome: "configuracoes_loja",
@@ -37,12 +37,12 @@ const TABELAS: &[TabelaDeLoja] = &[
         nome: "convites",
         inserir: "INSERT INTO convites (tenant_id, email, perfil_id, token_hash, expira_em, convidado_por, created_at, updated_at)
                   VALUES ($1, 'cruzamento@loja.test', (SELECT max(id) FROM perfis), md5(random()::text) || md5(random()::text),
-                          now() + interval '1 day', (SELECT max(id) FROM users), now(), now())",
+                          now() + interval '1 day', $2, now(), now())",
     },
     TabelaDeLoja {
         nome: "auditorias",
         inserir: "INSERT INTO auditorias (tenant_id, acao, usuario_id, autorizador_id, motivo, created_at, updated_at)
-                  VALUES ($1, 'cancelamento', (SELECT max(id) FROM users), (SELECT max(id) FROM users),
+                  VALUES ($1, 'cancelamento', $2, $2,
                           'Auditoria de cruzamento', now(), now())",
     },
     TabelaDeLoja {
@@ -89,7 +89,7 @@ const TABELAS: &[TabelaDeLoja] = &[
         nome: "eventos_sincronizacao",
         inserir: "INSERT INTO eventos_sincronizacao (id, tenant_id, usuario_id, aparelho, sequencia, tipo, dados,
                       criado_no_aparelho_em, estado, created_at, updated_at)
-                  VALUES (gen_random_uuid(), $1, (SELECT max(id) FROM users), 'caixa-1', 1, 'teste', '{}',
+                  VALUES (gen_random_uuid(), $1, $2, 'caixa-1', 1, 'teste', '{}',
                       now(), 'rejeitado', now(), now())",
     },
     TabelaDeLoja {
@@ -101,7 +101,7 @@ const TABELAS: &[TabelaDeLoja] = &[
         nome: "vendas",
         inserir: "INSERT INTO vendas (tenant_id, uuid, numero, aparelho, usuario_id, catalogo_versao, total_centavos,
                       criada_no_aparelho_em, created_at, updated_at)
-                  VALUES ($1, gen_random_uuid(), 'A-0001', 'caixa-1', (SELECT max(id) FROM users), 1, 0,
+                  VALUES ($1, gen_random_uuid(), 'A-0001', 'caixa-1', $2, 1, 0,
                       now(), now(), now())",
     },
     TabelaDeLoja {
@@ -114,21 +114,21 @@ const TABELAS: &[TabelaDeLoja] = &[
         nome: "caixas",
         inserir: "INSERT INTO caixas (tenant_id, usuario_id, aparelho, valor_inicial_centavos, aberto_em,
                       created_at, updated_at)
-                  VALUES ($1, (SELECT max(id) FROM users), 'caixa-1', 0, now(), now(), now())",
+                  VALUES ($1, $2, 'caixa-1', 0, now(), now(), now())",
     },
     TabelaDeLoja {
         nome: "movimentos_do_caixa",
         inserir: "INSERT INTO movimentos_do_caixa (tenant_id, caixa_id, evento_id, tipo, valor_centavos, motivo,
                       usuario_id, feito_no_aparelho_em, created_at, updated_at)
                   VALUES ($1, (SELECT max(id) FROM caixas), gen_random_uuid(), 'sangria', 100, 'Cruzamento',
-                      (SELECT max(id) FROM users), now(), now(), now())",
+                      $2, now(), now(), now())",
     },
     TabelaDeLoja {
         nome: "pagamentos",
         inserir: "INSERT INTO pagamentos (tenant_id, venda_id, caixa_id, evento_id, parte, forma, valor_centavos,
                       recebido_centavos, usuario_id, feito_no_aparelho_em, created_at, updated_at)
                   VALUES ($1, (SELECT max(id) FROM vendas), (SELECT max(id) FROM caixas), gen_random_uuid(), 1,
-                      'dinheiro', 100, 100, (SELECT max(id) FROM users), now(), now(), now())",
+                      'dinheiro', 100, 100, $2, now(), now(), now())",
     },
     TabelaDeLoja {
         nome: "conferencias_do_caixa",
@@ -174,7 +174,7 @@ const TABELAS: &[TabelaDeLoja] = &[
     TabelaDeLoja {
         nome: "codigos_de_pareamento",
         inserir: "INSERT INTO codigos_de_pareamento (tenant_id, nome, codigo_hash, criado_por, expira_em, created_at, updated_at)
-                  VALUES ($1, 'Caixa 1', md5(random()::text) || md5(random()::text), (SELECT max(id) FROM users),
+                  VALUES ($1, 'Caixa 1', md5(random()::text) || md5(random()::text), $2,
                           now() + interval '15 minutes', now(), now())",
     },
     TabelaDeLoja {
@@ -203,7 +203,7 @@ const TABELAS: &[TabelaDeLoja] = &[
     TabelaDeLoja {
         nome: "compras",
         inserir: "INSERT INTO compras (tenant_id, fornecedor_id, usuario_id, created_at, updated_at)
-                  VALUES ($1, (SELECT max(id) FROM fornecedores), (SELECT max(id) FROM users), now(), now())",
+                  VALUES ($1, (SELECT max(id) FROM fornecedores), $2, now(), now())",
     },
     TabelaDeLoja {
         nome: "itens_da_compra",
@@ -216,12 +216,12 @@ const TABELAS: &[TabelaDeLoja] = &[
         inserir: "INSERT INTO movimentos_de_estoque (tenant_id, insumo_id, tipo, quantidade, saldo_anterior, venda_id,
                                                      item_da_venda_id, usuario_id, created_at, updated_at)
                   VALUES ($1, (SELECT max(id) FROM insumos), 'venda', -1, 0, (SELECT max(id) FROM vendas),
-                          (SELECT max(id) FROM itens_da_venda), (SELECT max(id) FROM users), now(), now())",
+                          (SELECT max(id) FROM itens_da_venda), $2, now(), now())",
     },
     TabelaDeLoja {
         nome: "inventarios",
         inserir: "INSERT INTO inventarios (tenant_id, usuario_id, created_at, updated_at)
-                  VALUES ($1, (SELECT max(id) FROM users), now(), now())",
+                  VALUES ($1, $2, now(), now())",
     },
     TabelaDeLoja {
         nome: "itens_do_inventario",
@@ -233,13 +233,13 @@ const TABELAS: &[TabelaDeLoja] = &[
         inserir: "INSERT INTO contas (tenant_id, tipo, origem, valor_centavos, vencimento, grupo, parcela, parcelas,
                                       usuario_id, created_at, updated_at)
                   VALUES ($1, 'pagar', 'Conta de cruzamento', 5000, current_date, gen_random_uuid(), 1, 1,
-                          (SELECT max(id) FROM users), now(), now())",
+                          $2, now(), now())",
     },
     TabelaDeLoja {
         nome: "baixas_de_conta",
         inserir: "INSERT INTO baixas_de_conta (tenant_id, conta_id, valor_centavos, saldo_restante_centavos, pago_em,
                                                usuario_id, created_at, updated_at)
-                  VALUES ($1, (SELECT max(id) FROM contas), 1000, 4000, current_date, (SELECT max(id) FROM users),
+                  VALUES ($1, (SELECT max(id) FROM contas), 1000, 4000, current_date, $2,
                           now(), now())",
     },
     TabelaDeLoja {
@@ -264,7 +264,7 @@ const TABELAS: &[TabelaDeLoja] = &[
     TabelaDeLoja {
         nome: "comandas",
         inserir: "INSERT INTO comandas (tenant_id, mesa_id, aberta_por, created_at, updated_at)
-                  VALUES ($1, (SELECT max(id) FROM mesas), (SELECT max(id) FROM users), now(), now())",
+                  VALUES ($1, (SELECT max(id) FROM mesas), $2, now(), now())",
     },
     TabelaDeLoja {
         nome: "chamados_da_mesa",
@@ -289,19 +289,35 @@ const TABELAS: &[TabelaDeLoja] = &[
     TabelaDeLoja {
         nome: "despesas",
         inserir: "INSERT INTO despesas (tenant_id, categoria, valor_centavos, data, usuario_id, created_at, updated_at)
-                  VALUES ($1, 'Aluguel', 150000, current_date, (SELECT max(id) FROM users), now(), now())",
+                  VALUES ($1, 'Aluguel', 150000, current_date, $2, now(), now())",
     },
 ];
 
+async fn inserir(
+    tx: &mut laravel::db::AnyTransaction<'_>,
+    tabela: &TabelaDeLoja,
+    loja: i64,
+    usuario: i64,
+) -> laravel::Result<()> {
+    let consulta = tx.query(tabela.inserir).bind(loja);
+    if tabela.inserir.contains("$2") {
+        consulta.bind(usuario).insert().await?;
+    } else {
+        consulta.insert().await?;
+    }
+    Ok(())
+}
+
 async fn preparar_duas_lojas() -> laravel::Result<(i64, i64)> {
-    criar_usuario().await?;
+    // Com loja ativa, o papel de loja só vê quem tem vínculo nela (H145): o id vai por parâmetro.
+    let usuario = criar_usuario().await?.id as i64;
     let a = criar_loja("Lancheria do Zé").await?.id;
     let b = criar_loja("Hamburgueria Centro").await?.id;
 
     for loja in [a, b] {
         em_loja(loja, async |tx| {
             for tabela in TABELAS {
-                tx.query(tabela.inserir).bind(loja).insert().await?;
+                inserir(tx, tabela, loja, usuario).await?;
             }
             Ok(())
         })
@@ -348,8 +364,12 @@ async fn sql_direto_da_loja_a_nao_le_nem_altera_nem_apaga_a_loja_b(_app: Applica
         );
 
         // Todo INSERT é por VALUES: a linha chega à política e é a RLS (WITH CHECK) que recusa.
+        let usuario = db::query!("SELECT max(id) FROM users")
+            .scalar::<i64>()
+            .await?
+            .unwrap_or_default();
         let inserir_na_b = em_loja(a, async |tx| {
-            tx.query(tabela.inserir).bind(b).insert().await?;
+            inserir(tx, tabela, b, usuario).await?;
             Ok(())
         })
         .await

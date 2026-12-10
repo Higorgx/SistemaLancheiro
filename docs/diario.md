@@ -2,6 +2,16 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-10 — H147: pessoa "Cardápio online" e limites configuráveis (D-60)
+
+- Migração 000073: `users.tecnico` e, em `configuracoes_loja`, `pedidos_por_ip_por_minuto` (5 a 30, padrão 10) e `pedidos_por_loja_por_minuto` (10 a 120, padrão 30), com CHECK.
+- `cardapio::garantir_cardapio_online(loja)` cria, no primeiro pedido sem login (cardápio ou WhatsApp integrado), a pessoa `cardapio-online+{loja}@lancheiro.invalid` com senha sorteada e descartada, ligada à loja com o perfil Vendedor. Cria pela plataforma (o papel de loja não insere em `users`) e liga pela loja. `responsavel` prefere a pessoa técnica e cai no Proprietário mais antigo.
+- O login recusa pessoa técnica; Usuários e a contagem de pessoas da plataforma não a mostram.
+- O pedido passou a `ValidRequest` para ler o IP: os dois limites são conferidos antes e contados juntos; a rota mantém um teto de 30 por IP antes de ler a loja.
+- Ordem para o sistema no ar: migração antes do código (o modelo `User` ganhou `tecnico`).
+- A H145 tinha quebrado `cruzamento_lojas`: os INSERTs de teste liam `(SELECT max(id) FROM users)` com loja ativa, e a pessoa sem vínculo ficava invisível. O id agora vai por parâmetro.
+- Testes: `cardapio::criacao_do_pedido_tem_limite_por_ip_e_por_loja`, `cardapio::pedido_do_cardapio_fica_com_a_pessoa_cardapio_online`, `e2e/cardapio.spec.ts` (H147).
+
 ## 2026-12-10 — H124: pedir de novo no cardápio
 
 - Ao confirmar (fora da mesa), o cardápio guarda os itens no aparelho (`lancheiro:ultimo-pedido:/cardapio/{loja}`). O acompanhamento mostra "Pedir de novo", que abre o cardápio com `?de_novo=1`.

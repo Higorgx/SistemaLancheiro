@@ -152,7 +152,9 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         let vinculos = db::query!(
             tx,
             "SELECT v.id, v.usuario_id, v.perfil_id, p.chave, p.nome AS perfil, v.ativo
-             FROM vinculos_loja_usuario v JOIN perfis p ON p.id = v.perfil_id ORDER BY v.id"
+             FROM vinculos_loja_usuario v JOIN perfis p ON p.id = v.perfil_id
+             JOIN users u ON u.id = v.usuario_id
+             WHERE NOT u.tecnico ORDER BY v.id"
         )
         .select_as::<Vinculo>()
         .await?;

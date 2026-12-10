@@ -49,6 +49,7 @@ pub enum Recebido {
 /// Converte o pedido da integração em venda com canal WhatsApp (H74 CA4), com o preço do catálogo
 /// atual. O que não vira venda fica pendente com o motivo, para o operador lançar no PDV.
 pub async fn receber(loja: i64, pedido: PedidoRecebido) -> laravel::Result<Recebido> {
+    crate::cardapio::garantir_cardapio_online(loja).await?;
     em_loja(loja, async |tx| {
         let mensagem = pedido.id.trim().to_string();
         let anterior = db::query!(

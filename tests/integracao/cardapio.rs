@@ -265,7 +265,8 @@ async fn pedido_confirmado_entra_no_fluxo_interno(app: Application) -> laravel::
     Ok(())
 }
 
-// H66 CA3: limite de pedidos por IP (na rota) e por loja (todos os clientes juntos).
+// H66 CA3 e H147 CA2, CA3: limite de pedidos por IP e por loja (todos os clientes juntos), que o
+// dono escolhe dentro da faixa.
 #[laravel::test]
 async fn criacao_do_pedido_tem_limite_por_ip_e_por_loja(app: Application) -> laravel::Result<()> {
     app.seed(app::seeders::database).await;
@@ -273,25 +274,80 @@ async fn criacao_do_pedido_tem_limite_por_ip_e_por_loja(app: Application) -> lar
     let (produto, preco, ponto) = x_salada(ze).await?;
     let rota = format!("/cardapio/{public_id}/pedidos");
 
-    let limite =
-        laravel::rate_limit::Limit::per_minute(app::http::handlers::pedidos_do_cardapio::PEDIDOS_POR_LOJA_POR_MINUTO);
-    for _ in 0..app::http::handlers::pedidos_do_cardapio::PEDIDOS_POR_LOJA_POR_MINUTO {
-        laravel::rate_limit::hit(&format!("cardapio:{ze}"), limite).await?;
+    let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    app.put("/cardapio-digital/limites")
+        .with_cookies_from(&dono)
+        .json(&json!({ "por_ip": 31, "por_loja": 9 }))
+        .await
+        .assert_invalid(&["por_ip", "por_loja"]);
+    app.put("/cardapio-digital/limites")
+        .with_cookies_from(&dono)
+        .json(&json!({ "por_ip": 5, "por_loja": 10 }))
+        .await
+        .assert_redirect();
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    app.put("/cardapio-digital/limites")
+        .with_cookies_from(&vendedor)
+        .json(&json!({ "por_ip": 30, "por_loja": 120 }))
+        .await
+        .assert_forbidden();
+
+    let por_loja = laravel::rate_limit::Limit::per_minute(10);
+    for _ in 0..10 {
+        laravel::rate_limit::hit(&format!("cardapio:{ze}"), por_loja).await?;
     }
     app.post(&rota)
-        .header("referer", &format!("/cardapio/{public_id}"))
         .json(&pedido(versao, produto, preco, &[ponto]))
         .await
         .assert_invalid(&["itens"]);
     assert_eq!(vendas_do_cardapio(ze).await?, 0);
+    laravel::rate_limit::clear(&format!("cardapio:{ze}")).await?;
 
-    for _ in 0..9 {
+    // Pedido recusado pela conferência também conta: 5 do mesmo IP e o sexto espera.
+    for _ in 0..5 {
         app.post(&rota).json(&pedido(versao, produto, preco, &[])).await;
     }
     app.post(&rota)
         .json(&pedido(versao, produto, preco, &[ponto]))
         .await
-        .assert_status(429);
+        .assert_invalid(&["itens"]);
+    assert_eq!(vendas_do_cardapio(ze).await?, 0);
+    Ok(())
+}
+
+// H147 CA1: o pedido sem login fica com a pessoa técnica "Cardápio online", que não entra no
+// sistema nem aparece entre as pessoas da loja.
+#[laravel::test]
+async fn pedido_do_cardapio_fica_com_a_pessoa_cardapio_online(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id, versao) = ze_publicado(&app).await?;
+    let (produto, preco, ponto) = x_salada(ze).await?;
+    for _ in 0..2 {
+        app.post(&format!("/cardapio/{public_id}/pedidos"))
+            .json(&pedido(versao, produto, preco, &[ponto]))
+            .await
+            .assert_redirect();
+    }
+    let responsaveis = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "SELECT DISTINCT u.name, u.email FROM vendas v JOIN users u ON u.id = v.usuario_id
+             WHERE v.canal = 'cardapio'"
+        )
+        .select_as::<(String, String)>()
+        .await
+    })
+    .await?;
+    assert_eq!(responsaveis.len(), 1, "{responsaveis:?}");
+    assert_eq!(responsaveis[0].0, "Cardápio online");
+
+    app.post("/login")
+        .form([("email", responsaveis[0].1.as_str()), ("password", "qualquer")])
+        .await
+        .assert_invalid(&["email"]);
+    let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    let pessoas = app.get("/usuarios").with_cookies_from(&dono).await.assert_inertia();
+    assert!(!pessoas.prop("pessoas").unwrap().to_string().contains("Cardápio online"));
     Ok(())
 }
 

@@ -43,7 +43,8 @@ pub async fn lojas() -> laravel::Result<Vec<LojaDaPlataforma>> {
         db::query!(
             tx,
             "SELECT l.id, l.nome, to_char(l.created_at AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY') AS criada_em,
-                    (SELECT count(*) FROM vinculos_loja_usuario v WHERE v.tenant_id = l.id AND v.ativo) AS pessoas
+                    (SELECT count(*) FROM vinculos_loja_usuario v JOIN users u ON u.id = v.usuario_id
+                     WHERE v.tenant_id = l.id AND v.ativo AND NOT u.tecnico) AS pessoas
              FROM lojas l
              ORDER BY l.created_at DESC, l.id DESC"
         )

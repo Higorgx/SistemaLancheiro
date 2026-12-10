@@ -121,21 +121,69 @@ async fn pedido_da_mesa(
     crate::mesas::lancar_na_comanda(tx, loja, comanda, responsavel, dados).await
 }
 
-/// Quem responde pelo pedido sem login (cardápio, WhatsApp).
-// ponytail: a venda exige usuário; o pedido sem login fica com o Proprietário mais antigo (D-60).
+/// Quem responde pelo pedido sem login (cardápio, mesa pelo QR, WhatsApp): a pessoa técnica
+/// "Cardápio online" da loja (H147, D-60). Sem ela, o Proprietário mais antigo.
 pub async fn responsavel(tx: &mut AnyTransaction<'_>) -> laravel::Result<Option<i64>> {
     db::query!(
         tx,
-        "SELECT v.usuario_id FROM vinculos_loja_usuario v JOIN perfis p ON p.id = v.perfil_id
-         WHERE p.chave = 'proprietario' AND v.ativo ORDER BY v.id LIMIT 1"
+        "SELECT v.usuario_id FROM vinculos_loja_usuario v
+         JOIN perfis p ON p.id = v.perfil_id JOIN users u ON u.id = v.usuario_id
+         WHERE (u.tecnico OR p.chave = 'proprietario') AND v.ativo
+         ORDER BY u.tecnico DESC, v.id LIMIT 1"
     )
     .scalar::<i64>()
     .await
 }
 
+/// Cria a pessoa técnica "Cardápio online" da loja na primeira vez. Ela não entra no sistema: o
+/// e-mail não recebe nada e a senha é sorteada e descartada; o login a recusa (H147 CA1).
+pub async fn garantir_cardapio_online(loja: i64) -> laravel::Result<()> {
+    let existe = em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "SELECT EXISTS (SELECT 1 FROM vinculos_loja_usuario v JOIN users u ON u.id = v.usuario_id WHERE u.tecnico)"
+        )
+        .scalar::<bool>()
+        .await
+    })
+    .await?
+    .unwrap_or(false);
+    if existe {
+        return Ok(());
+    }
+    let email = format!("cardapio-online+{loja}@lancheiro.invalid");
+    let senha = laravel::hash::make(&laravel::str::uuid().to_string()).await?;
+    let usuario = na_plataforma(async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO users (name, email, password, tecnico, created_at, updated_at)
+             VALUES ('Cardápio online', {email}, {senha}, true, now(), now())
+             ON CONFLICT (email) DO UPDATE SET tecnico = true
+             RETURNING id"
+        )
+        .scalar::<i64>()
+        .await
+    })
+    .await?
+    .ok_or_else(|| laravel::Error::msg("pessoa técnica sem id"))?;
+    em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO vinculos_loja_usuario (tenant_id, usuario_id, perfil_id, created_at, updated_at)
+             SELECT {loja}, {usuario}, id, now(), now() FROM perfis WHERE chave = 'vendedor'
+             ON CONFLICT (tenant_id, usuario_id) DO NOTHING"
+        )
+        .insert()
+        .await
+    })
+    .await?;
+    Ok(())
+}
+
 /// Converte o pedido em venda interna com canal "cardapio" (H66 CA1, CA2): mesma conferência,
 /// comanda, ficha e aviso da cozinha da venda do balcão. Erro de conferência volta como motivo.
 pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Result<(Uuid, String), String>> {
+    garantir_cardapio_online(loja).await?;
     em_loja(loja, async |tx| {
         let Some(responsavel) = responsavel(tx).await? else {
             return Ok(Err("Loja sem responsável para receber pedidos.".to_string()));

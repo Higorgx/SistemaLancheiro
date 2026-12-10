@@ -4,15 +4,15 @@
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
-use laravel::validation::{ValidatesRequest, invalid};
+use laravel::validation::{ValidRequest, ValidatesRequest, invalid};
 use serde_json::json;
 
 use crate::cardapio::{PedidoDoCliente, confirmar, loja_publicada};
 use crate::entrega::{Destino, Endereco};
 use crate::tenant::em_loja;
 
-/// Pedidos por loja a cada minuto, somando todos os clientes (o limite por IP fica na rota).
-pub const PEDIDOS_POR_LOJA_POR_MINUTO: u32 = 30;
+/// Teto por IP na rota, antes de ler a loja: o maior limite que a loja pode escolher (H147).
+pub const TETO_POR_IP_POR_MINUTO: u32 = 30;
 
 #[laravel::input]
 pub struct Pedido {
@@ -75,15 +75,36 @@ pub struct ItemDoPedido {
     opcoes: Vec<i64>,
 }
 
-pub async fn store(Params(loja): Params<String>, Valid(pedido): Valid<Pedido>) -> laravel::Result<Redirect> {
+pub async fn store(Params(loja): Params<String>, entrada: ValidRequest<Pedido>) -> laravel::Result<Redirect> {
+    let (pedido, request) = entrada.into_parts();
     let public_id = loja;
     let loja = loja_publicada(&public_id).await?.ok_or_else(|| laravel::abort(404))?;
-    let chave = format!("cardapio:{}", loja.id);
-    let limite = Limit::per_minute(PEDIDOS_POR_LOJA_POR_MINUTO);
-    if rate_limit::check(&chave, limite).await?.is_err() {
-        invalid!(itens => "Muitos pedidos agora. Espere um minuto e tente de novo.");
+    // Limites que a loja escolhe dentro da faixa (H147 CA2): por IP e somando todos os clientes.
+    let (por_ip, por_loja) = em_loja(loja.id, async |tx| {
+        laravel::db::query!(
+            tx,
+            "SELECT pedidos_por_ip_por_minuto, pedidos_por_loja_por_minuto FROM configuracoes_loja"
+        )
+        .select_as::<(i32, i32)>()
+        .await
+        .map(|linhas| linhas.into_iter().next().unwrap_or((10, 30)))
+    })
+    .await?;
+    let limites = [
+        (format!("cardapio:{}:{}", loja.id, request.ip()), por_ip),
+        (format!("cardapio:{}", loja.id), por_loja),
+    ];
+    for (chave, maximo) in &limites {
+        if rate_limit::check(chave, Limit::per_minute(*maximo as u32))
+            .await?
+            .is_err()
+        {
+            invalid!(itens => "Muitos pedidos agora. Espere um minuto e tente de novo.");
+        }
     }
-    rate_limit::hit(&chave, limite).await?;
+    for (chave, maximo) in &limites {
+        rate_limit::hit(chave, Limit::per_minute(*maximo as u32)).await?;
+    }
 
     let itens = pedido
         .itens

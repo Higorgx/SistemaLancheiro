@@ -35,7 +35,11 @@ pub async fn store(auth: Auth<User>, session: Session, login: ValidRequest<Login
 
     rate_limit::check(&chave, limite).await??;
 
-    let Some(usuario) = auth.validate(&login.email, &login.password).await? else {
+    let Some(usuario) = auth
+        .validate(&login.email, &login.password)
+        .await?
+        .filter(|usuario| !usuario.tecnico)
+    else {
         rate_limit::hit(&chave, limite).await?;
         invalid!(email => "E-mail ou senha incorretos.");
     };

@@ -158,3 +158,18 @@ test('H124: pedir de novo refaz o último pedido e tira o que ficou indisponíve
     await expect(cliente.getByText(/^\d+ ite(m|ns) ·/)).toHaveCount(0);
     await cliente.close();
 });
+
+test('H147: o dono escolhe o limite de pedidos dentro da faixa', async ({ page }) => {
+    await lojaPropria(page);
+    await page.goto('/cardapio-digital');
+    const limites = page.getByRole('form', { name: 'Limite de pedidos' });
+    await limites.getByLabel('Pedidos por minuto na loja toda').fill('200');
+    await limites.getByRole('button', { name: 'Salvar limites' }).click();
+    await expect(limites.getByText('Use de 10 a 120 pedidos por minuto.')).toBeVisible();
+    await limites.getByLabel('Pedidos por minuto na loja toda').fill('60');
+    await limites.getByLabel('Pedidos por minuto do mesmo aparelho').fill('5');
+    await limites.getByRole('button', { name: 'Salvar limites' }).click();
+    await expect(page.getByText('Limites de pedidos salvos.')).toBeVisible();
+    await page.reload();
+    await expect(limites.getByLabel('Pedidos por minuto na loja toda')).toHaveValue('60');
+});

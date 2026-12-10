@@ -14,6 +14,10 @@ pub struct User {
     pub password: PasswordHash,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    /// Pessoa técnica, como o "Cardápio online" (H147): responde por pedidos, não entra no sistema.
+    #[serde(skip)]
+    #[default]
+    pub tecnico: bool,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
