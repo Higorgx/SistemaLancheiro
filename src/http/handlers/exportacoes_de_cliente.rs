@@ -25,6 +25,7 @@ pub async fn show(usuario: Authenticated<User>, Params(id): Params<i64>) -> lara
             tx,
             "SELECT jsonb_build_object(
                  'cliente', jsonb_build_object('id', c.id, 'nome', c.nome, 'telefone', c.telefone,
+                                               'outros_telefones', to_jsonb(c.telefones_extras),
                                                'documento', c.documento, 'cadastrado_em', c.created_at),
                  'enderecos', coalesce((
                      SELECT jsonb_agg(jsonb_build_object('logradouro', e.logradouro, 'numero', e.numero,

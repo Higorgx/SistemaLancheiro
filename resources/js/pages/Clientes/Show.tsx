@@ -23,6 +23,8 @@ interface Endereco {
     referencia: string | null;
 }
 
+const CAMPOS_DE_TELEFONE = ['telefone', 'telefone_2', 'telefone_3'] as const;
+
 export default function ClienteComEnderecos({
     cliente,
     enderecos,
@@ -38,6 +40,7 @@ export default function ClienteComEnderecos({
     whatsapp: boolean;
 }) {
     const [excluindo, setExcluindo] = useState(false);
+    const numeros = [cliente.telefone, ...cliente.telefones_extras];
     const apoio = [telefone(cliente.telefone), cliente.documento && documento(cliente.documento)]
         .filter(Boolean)
         .join(', ');
@@ -91,6 +94,59 @@ export default function ClienteComEnderecos({
                 </p>
             </Confirmacao>
             <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                <section aria-labelledby="telefones" className="flex flex-col gap-3 xl:col-span-2">
+                    <h2 id="telefones" className="placa text-secao">
+                        Telefones
+                    </h2>
+                    <Form
+                        key={numeros.join()}
+                        action={`/clientes/${cliente.id}/telefones`}
+                        method="put"
+                        options={{ preserveScroll: true }}
+                        className="flex flex-col gap-4 bg-papel p-5"
+                    >
+                        {({ errors: erros, processing }) => (
+                            <>
+                                <FocoNoPrimeiroErro erros={erros} />
+                                <fieldset className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                                    <legend className="sr-only">Até 3 telefones, um deles o principal</legend>
+                                    {CAMPOS_DE_TELEFONE.map((campo, indice) => (
+                                        <div key={campo} className="flex flex-col gap-2">
+                                            <Campo
+                                                rotulo={`Telefone ${indice + 1}`}
+                                                name={campo}
+                                                type="tel"
+                                                inputMode="tel"
+                                                autoComplete="off"
+                                                defaultValue={numeros[indice] ? telefone(numeros[indice]) : ''}
+                                                required={indice === 0}
+                                                ajuda={indice === 0 ? undefined : 'Opcional.'}
+                                                erro={erros[campo]}
+                                            />
+                                            <label className="flex min-h-11 items-center gap-2">
+                                                <input
+                                                    type="radio"
+                                                    name="principal"
+                                                    value={indice + 1}
+                                                    defaultChecked={indice === 0}
+                                                    className="size-5"
+                                                />
+                                                Principal
+                                            </label>
+                                        </div>
+                                    ))}
+                                </fieldset>
+                                <p className="text-apoio text-chapa-suave">
+                                    O principal vai na entrega e no WhatsApp. Os outros também acham o cliente na busca
+                                    e nas mensagens.
+                                </p>
+                                <Botao type="submit" variante="principal" className="self-start" disabled={processing}>
+                                    {processing ? 'Salvando…' : 'Salvar telefones'}
+                                </Botao>
+                            </>
+                        )}
+                    </Form>
+                </section>
                 <section aria-labelledby="enderecos" className="flex flex-col gap-3">
                     <h2 id="enderecos" className="placa text-secao">
                         Endereços

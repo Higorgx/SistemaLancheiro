@@ -133,7 +133,8 @@ async fn pagina(usuario: Authenticated<User>, busca: Busca, escolhida: Option<i6
                AND ({termo}::text IS NULL
                     OR v.numero ILIKE '%' || {termo} || '%'
                     OR c.nome ILIKE '%' || {termo} || '%'
-                    OR ({digitos}::text IS NOT NULL AND c.telefone LIKE '%' || {digitos} || '%'))
+                    OR ({digitos}::text IS NOT NULL
+                        AND array_to_string(c.telefone || c.telefones_extras, ' ') LIKE '%' || {digitos} || '%'))
              ORDER BY v.criada_no_aparelho_em DESC, v.id DESC LIMIT {limite}"
         )
         .select_as::<VendaDaLista>()

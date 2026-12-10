@@ -53,8 +53,9 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
              LEFT JOIN LATERAL (
                  SELECT id, nome FROM clientes
                  WHERE id = c.cliente_id
-                    OR (c.cliente_id IS NULL AND anonimizado_em IS NULL AND length(telefone) >= 10
-                        AND c.telefone LIKE '%' || telefone)
+                    OR (c.cliente_id IS NULL AND anonimizado_em IS NULL
+                        AND EXISTS (SELECT 1 FROM unnest(telefone || telefones_extras) t
+                                    WHERE length(t) >= 10 AND c.telefone LIKE '%' || t))
                  ORDER BY id = c.cliente_id DESC, id LIMIT 1
              ) cl ON true"
         )

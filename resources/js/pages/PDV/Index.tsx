@@ -195,6 +195,8 @@ interface ClienteDoPdv {
     id: number;
     nome: string;
     telefone: string;
+    /** Outros números do cliente, que a busca também acha (H170). */
+    telefones_extras?: string[];
     enderecos: { id: number; bairro: string; resumo: string }[];
 }
 

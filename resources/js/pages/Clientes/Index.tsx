@@ -11,15 +11,21 @@ export interface Cliente {
     id: number;
     nome: string;
     telefone: string;
+    /** Até dois além do principal (H170). */
+    telefones_extras: string[];
     documento: string | null;
 }
 
 /** Busca por nome (sem acento) ou por parte do telefone; usada aqui e no PDV, que busca sem internet. */
-export function achaCliente(cliente: { nome: string; telefone: string }, termo: string): boolean {
+export function achaCliente(
+    cliente: { nome: string; telefone: string; telefones_extras?: string[] },
+    termo: string,
+): boolean {
     const texto = semAcento(termo.trim());
     if (!texto) return true;
     const digitos = termo.replace(/\D/g, '');
-    return semAcento(cliente.nome).includes(texto) || (digitos.length >= 3 && cliente.telefone.includes(digitos));
+    const numeros = [cliente.telefone, ...(cliente.telefones_extras ?? [])];
+    return semAcento(cliente.nome).includes(texto) || (digitos.length >= 3 && numeros.some((n) => n.includes(digitos)));
 }
 
 export default function Clientes({ clientes }: { clientes: Cliente[] }) {

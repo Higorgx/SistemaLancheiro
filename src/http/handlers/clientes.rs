@@ -22,6 +22,9 @@ pub struct Cliente {
     pub id: i64,
     pub nome: String,
     pub telefone: String,
+    /// Até dois além do principal (H170).
+    #[db(json)]
+    pub telefones_extras: Vec<String>,
     pub documento: Option<String>,
 }
 
@@ -67,7 +70,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     let clientes = em_loja(loja_ativa()?, async |tx| {
         db::query!(
             tx,
-            "SELECT id, nome, telefone, documento FROM clientes WHERE anonimizado_em IS NULL ORDER BY nome, id"
+            "SELECT id, nome, telefone, to_jsonb(telefones_extras) AS telefones_extras, documento FROM clientes WHERE anonimizado_em IS NULL ORDER BY nome, id"
         )
         .select_as::<Cliente>()
         .await
@@ -88,7 +91,7 @@ pub async fn show(usuario: Authenticated<User>, Params(id): Params<i64>) -> lara
     let encontrado = em_loja(loja, async |tx| {
         let cliente = db::query!(
             tx,
-            "SELECT id, nome, telefone, documento FROM clientes WHERE id = {id} AND anonimizado_em IS NULL"
+            "SELECT id, nome, telefone, to_jsonb(telefones_extras) AS telefones_extras, documento FROM clientes WHERE id = {id} AND anonimizado_em IS NULL"
         )
         .select_as::<Cliente>()
         .await?
@@ -183,7 +186,7 @@ pub async fn destroy(usuario: Authenticated<User>, Params(id): Params<i64>) -> l
     let anonimizados = em_loja(loja, async |tx| {
         let anonimizados = db::query!(
             tx,
-            "UPDATE clientes SET nome = 'Cliente excluído', telefone = NULL, documento = NULL,
+            "UPDATE clientes SET nome = 'Cliente excluído', telefone = NULL, telefones_extras = '{{}}', documento = NULL,
                                  anonimizado_em = now(), updated_at = now()
              WHERE id = {id} AND anonimizado_em IS NULL"
         )

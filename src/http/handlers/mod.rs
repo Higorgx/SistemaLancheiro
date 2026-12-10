@@ -97,6 +97,7 @@ pub mod sync_catalogo;
 pub mod sync_eventos;
 pub mod taxa_de_servico;
 pub mod taxas_por_bairro;
+pub mod telefones_do_cliente;
 pub mod tempos_de_entrega;
 pub mod tendencias;
 pub mod testes_bluetooth;

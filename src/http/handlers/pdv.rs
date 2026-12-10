@@ -18,6 +18,8 @@ struct ClienteDoPdv {
     id: i64,
     nome: String,
     telefone: String,
+    #[db(json)]
+    telefones_extras: Vec<String>,
     /// Endereços para a entrega lançada no PDV (H69).
     #[db(json)]
     enderecos: serde_json::Value,
@@ -69,7 +71,7 @@ pub async fn index(usuario: Authenticated<User>, Query(consulta): Query<DoWhatsA
     let clientes = em_loja(loja, async |tx| {
         db::query!(
             tx,
-            "SELECT c.id, c.nome, c.telefone,
+            "SELECT c.id, c.nome, c.telefone, to_jsonb(c.telefones_extras) AS telefones_extras,
                     coalesce((SELECT jsonb_agg(jsonb_build_object('id', e.id, 'bairro', e.bairro, 'resumo',
                                   e.logradouro || ', ' || e.numero || ' - ' || e.bairro) ORDER BY e.id)
                               FROM enderecos_de_cliente e WHERE e.cliente_id = c.id), '[]') AS enderecos
@@ -126,7 +128,9 @@ pub async fn index(usuario: Authenticated<User>, Query(consulta): Query<DoWhatsA
                      'id', p.id, 'telefone', p.telefone, 'estado', p.estado, 'itens', p.itens,
                      'venda', (SELECT numero FROM vendas WHERE id = p.venda_id),
                      'cliente_id', (SELECT c.id FROM clientes c
-                                    WHERE c.anonimizado_em IS NULL AND p.telefone LIKE '%' || c.telefone
+                                    WHERE c.anonimizado_em IS NULL
+                                      AND EXISTS (SELECT 1 FROM unnest(c.telefone || c.telefones_extras) t
+                                                  WHERE p.telefone LIKE '%' || t)
                                     ORDER BY c.id DESC LIMIT 1))
                  FROM pedidos_whatsapp p WHERE p.id = {pedido} AND p.estado IN ('pendente', 'lancado')"
                 )

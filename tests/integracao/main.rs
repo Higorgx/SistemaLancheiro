@@ -63,6 +63,7 @@ mod segundo_fator;
 mod servicos_externos;
 mod sincronizacao;
 mod sync_catalogo;
+mod telefones_do_cliente;
 mod tempo_real;
 mod tendencias;
 mod usuarios;

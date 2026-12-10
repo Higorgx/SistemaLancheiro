@@ -18,7 +18,7 @@ use crate::http::handlers::{
     pedidos_do_whatsapp, pedidos_prontos, perdas, perfis, pontos_de_impressao, pre_contas, produtos, recusas_da_taxa,
     reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa, relatorio_de_vendas,
     respostas_do_whatsapp, segundo_fator_da_plataforma, seguranca, senhas, separacao_por_estacao, sessions,
-    sync_catalogo, sync_eventos, taxa_de_servico, taxas_por_bairro, tempos_de_entrega,
+    sync_catalogo, sync_eventos, taxa_de_servico, taxas_por_bairro, telefones_do_cliente, tempos_de_entrega,
     tendencias, testes_bluetooth, usuarios, vendas,
 };
 use crate::http::middleware::{exigir_loja, exigir_plataforma, limitar_webhook_por_loja};
@@ -130,6 +130,7 @@ pub fn routes(route: &mut Router) {
             route.delete("/clientes/{cliente}", clientes::destroy);
             route.get("/clientes/{cliente}/exportacao", exportacoes_de_cliente::show);
             route.post("/clientes/{cliente}/enderecos", enderecos_de_cliente::store);
+            route.put("/clientes/{cliente}/telefones", telefones_do_cliente::update);
             route.get("/vendas", vendas::index);
             route.get("/vendas/{venda}", vendas::show);
             route.post("/vendas/{venda}/correcoes", correcoes_de_venda::store);

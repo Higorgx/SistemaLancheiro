@@ -172,8 +172,9 @@ pub async fn registrar_mensagem(loja: i64, link_do_cardapio: &str, mensagem: Men
             "INSERT INTO mensagens_whatsapp (tenant_id, mensagem_id, telefone, texto, nome_do_perfil, cliente_id, recebida_em)
              VALUES ({loja}, {id}, {telefone}, {texto}, {nome},
                      (SELECT c.id FROM clientes c
-                      WHERE c.anonimizado_em IS NULL AND length(c.telefone) >= 10
-                        AND {telefone} LIKE '%' || c.telefone
+                      WHERE c.anonimizado_em IS NULL
+                        AND EXISTS (SELECT 1 FROM unnest(c.telefone || c.telefones_extras) t
+                                    WHERE length(t) >= 10 AND {telefone} LIKE '%' || t)
                       ORDER BY c.id LIMIT 1),
                      now())
              ON CONFLICT (tenant_id, mensagem_id) DO NOTHING"
@@ -309,9 +310,9 @@ pub async fn enfileirar(
              OR ({venda}::int8 IS NOT NULL AND (
                     EXISTS (SELECT 1 FROM mensagens_whatsapp WHERE telefone = {telefone})
                  OR EXISTS (SELECT 1 FROM clientes c JOIN vendas v ON v.cliente_id = c.id
+                            CROSS JOIN unnest(c.telefone || c.telefones_extras) t
                             WHERE v.id <> {venda} AND c.anonimizado_em IS NULL
-                              AND length(regexp_replace(c.telefone, '[^0-9]', '', 'g')) >= 10
-                              AND {telefone} LIKE '%' || regexp_replace(c.telefone, '[^0-9]', '', 'g'))))"
+                              AND length(t) >= 10 AND {telefone} LIKE '%' || t)))"
     )
     .scalar::<bool>()
     .await?
