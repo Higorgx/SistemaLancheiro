@@ -2,8 +2,8 @@ import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { Confirmacao } from '@/components/retorno';
-import { Aviso, Botao, CabecalhoPagina } from '@/components/ui';
-import { dinheiro } from '@/formatos';
+import { Botao, CabecalhoPagina } from '@/components/ui';
+import { reais } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 
 interface Plano {
@@ -73,16 +73,11 @@ export default function Assinatura({ assinatura, situacao, funcionalidades }: Pr
                 titulo="Assinatura"
                 apoio={`${ESTADOS[situacao.estado] ?? situacao.estado} no plano ${assinatura.plano}.`}
             />
-            {situacao.faixa && situacao.estado !== 'ativa' && (
-                <Aviso tom={situacao.estado === 'teste' ? 'informacao' : 'atencao'}>
-                    <p>{situacao.faixa}</p>
-                </Aviso>
-            )}
 
             <dl className="grid max-w-[60ch] grid-cols-[auto_1fr] gap-x-6 gap-y-2">
                 <dt className="font-semibold">Plano</dt>
                 <dd>
-                    {assinatura.plano}, {dinheiro(assinatura.preco_centavos)} por mês
+                    {assinatura.plano}, {reais(assinatura.preco_centavos)} por mês
                 </dd>
                 {assinatura.teste_ate && situacao.estado === 'teste' && (
                     <>
@@ -108,7 +103,7 @@ export default function Assinatura({ assinatura, situacao, funcionalidades }: Pr
                         return (
                             <li key={plano.id} className="flex flex-col gap-3 border border-linha bg-papel p-4">
                                 <h3 className="font-bold">{plano.nome}</h3>
-                                <p className="text-produto font-bold">{dinheiro(plano.preco_centavos)} por mês</p>
+                                <p className="text-produto font-bold">{reais(plano.preco_centavos)} por mês</p>
                                 <ul className="flex flex-col gap-1 text-apoio">
                                     {plano.funcionalidades.map((chave) => (
                                         <li key={chave}>{funcionalidades[chave] ?? chave}</li>
@@ -154,7 +149,7 @@ export default function Assinatura({ assinatura, situacao, funcionalidades }: Pr
                             {assinatura.cobrancas.map((cobranca, i) => (
                                 <tr key={i} className="border-t border-linha">
                                     <td className="py-2 pr-6">{cobranca.vencimento}</td>
-                                    <td className="py-2 pr-6 tabular-nums">{dinheiro(cobranca.valor_centavos)}</td>
+                                    <td className="py-2 pr-6 tabular-nums">{reais(cobranca.valor_centavos)}</td>
                                     <td className="py-2 pr-6">{COBRANCAS[cobranca.estado]}</td>
                                     <td className="py-2">{cobranca.pago_em ?? '—'}</td>
                                 </tr>
@@ -177,8 +172,8 @@ export default function Assinatura({ assinatura, situacao, funcionalidades }: Pr
                 }}
             >
                 <p>
-                    A mensalidade passa a ser {escolhido ? dinheiro(escolhido.preco_centavos) : ''}. Funcionalidade que
-                    não faz parte do plano fica desligada na hora.
+                    A mensalidade passa a ser {escolhido ? reais(escolhido.preco_centavos) : ''}. Funcionalidade que não
+                    faz parte do plano fica desligada na hora.
                 </p>
             </Confirmacao>
         </>

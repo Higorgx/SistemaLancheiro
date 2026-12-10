@@ -2,7 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 
 import { ESTADOS } from '@/components/plataforma';
 import { CabecalhoPagina } from '@/components/ui';
-import { dinheiro } from '@/formatos';
+import { reais } from '@/formatos';
 import { naPlataforma } from '@/layouts/Plataforma';
 
 interface Visao {
@@ -43,7 +43,7 @@ export default function VisaoGeral({ visao, dias_parada }: { visao: Visao; dias_
             <div className="grid max-w-5xl gap-6 sm:grid-cols-2 lg:grid-cols-4">
                 {comValores && (
                     <Numero
-                        valor={dinheiro(visao.receita_mensal_centavos ?? 0)}
+                        valor={reais(visao.receita_mensal_centavos ?? 0)}
                         rotulo="Receita mensal recorrente"
                         apoio="Planos das lojas ativas, em atraso ou restritas."
                     />
@@ -102,7 +102,7 @@ export default function VisaoGeral({ visao, dias_parada }: { visao: Visao; dias_
                                 <td className="py-2 pr-6">{faixa.faixa}</td>
                                 <td className="numeros py-2 pr-6 text-right">{faixa.lojas}</td>
                                 {comValores && (
-                                    <td className="numeros py-2 text-right">{dinheiro(faixa.valor_centavos ?? 0)}</td>
+                                    <td className="numeros py-2 text-right">{reais(faixa.valor_centavos ?? 0)}</td>
                                 )}
                             </tr>
                         ))}
