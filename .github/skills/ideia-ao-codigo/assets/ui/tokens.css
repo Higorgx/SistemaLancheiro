@@ -1,0 +1,97 @@
+/*
+ * Tokens por papel (references/design-de-interface.md, "Tokens"). Os componentes de assets/ui usam só
+ * estes nomes. Os valores abaixo são neutros, só para os componentes funcionarem no primeiro dia:
+ * troque todos pelos de docs/design.md antes da primeira tela. Entregar com estes valores é entregar
+ * o visual genérico que a Skill proíbe.
+ *
+ * Tailwind v4: as escalas padrão são desligadas, e só existe o que está declarado aqui.
+ */
+@theme {
+    --color-*: initial;
+    --text-*: initial;
+    --radius-*: initial;
+    --shadow-*: initial;
+
+    --color-fundo: #f6f5f2;
+    --color-superficie: #ffffff;
+    --color-elevada: #ffffff;
+    --color-texto: #1c1b19;
+    --color-suave: #5c5a55;
+    --color-linha: #d9d6cf;
+    --color-acao: #1f4fd1;
+    --color-sobre-acao: #ffffff;
+    --color-aviso: #8a5a00;
+    --color-erro: #b42318;
+    --color-sobre-erro: #ffffff;
+    --color-sucesso: #1f7a3a;
+    --color-informacao: #1f4fd1;
+    --color-foco: #1f4fd1;
+
+    --text-titulo: 1.75rem;
+    --text-titulo--line-height: 1.2;
+    --text-secao: 1.25rem;
+    --text-secao--line-height: 1.3;
+    --text-item: 1.0625rem;
+    --text-item--line-height: 1.4;
+    --text-corpo: 1rem;
+    --text-corpo--line-height: 1.5;
+    --text-apoio: 0.875rem;
+    --text-apoio--line-height: 1.4;
+
+    --radius-ui: 6px;
+
+    --ease-toque: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root {
+    --duracao-toque: 120ms;
+    --duracao-entra: 180ms;
+    --duracao-tela: 240ms;
+    color-scheme: light;
+}
+
+[data-tema='escuro'] {
+    --color-fundo: #141413;
+    --color-superficie: #1d1c1a;
+    --color-elevada: #262522;
+    --color-texto: #f2f0eb;
+    --color-suave: #b3afa6;
+    --color-linha: #3a3833;
+    --color-acao: #8fb0ff;
+    --color-sobre-acao: #0b1a3d;
+    --color-aviso: #f0b54a;
+    --color-erro: #ff8a7a;
+    --color-sobre-erro: #2a0905;
+    --color-sucesso: #6fd08c;
+    --color-informacao: #8fb0ff;
+    --color-foco: #8fb0ff;
+    color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --duracao-toque: 0ms;
+        --duracao-entra: 0ms;
+        --duracao-tela: 0ms;
+    }
+}
+
+/* Troca de tema com transição só de cor, ligada por tema.ts durante a troca. */
+.trocando-tema,
+.trocando-tema * {
+    transition:
+        background-color var(--duracao-tela) var(--ease-toque),
+        border-color var(--duracao-tela) var(--ease-toque),
+        color var(--duracao-tela) var(--ease-toque) !important;
+}
+
+body {
+    background: var(--color-fundo);
+    color: var(--color-texto);
+    font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+    outline: 3px solid var(--color-foco);
+    outline-offset: 2px;
+}

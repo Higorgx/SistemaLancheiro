@@ -109,6 +109,8 @@ Se um requisito do usuário entrar em conflito com a stack, não escolha por ele
 - `references/integracoes.md`: WhatsApp, impressão térmica, Pix, pagamento, nota fiscal, assinatura, e-mail, hospedagem, tempo real, uso sem internet, mapa e imagens; opções, padrão, teste sem custo, armadilhas e perguntas da entrevista.
 - `references/design-de-interface.md`: direção visual, tokens, temas, movimento, molduras, estados, telas de operação, retaguarda e páginas públicas, acessibilidade.
 - `references/entrevista.md`, `requisitos.md`, `prd.md`, `arquitetura.md`, `laravel-rust.md`, `react-frontend.md`, `engenharia.md`, `planejamento.md`, `gates.md`, `execucao.md`: uma por responsabilidade.
+- `assets/ui/`: componentes de partida para a fase 0 (tokens por papel, botão, campo, aviso, lista com busca e paginação, confirmação, tema, formatos pt-BR), com a receita do lado do servidor.
+- `assets/scripts/`: suíte rápida por história e suíte completa por fase.
 - `assets/templates/`: modelos de todos os documentos, incluindo o relatório de fase (`relatorio-fase.md`) e os prompts de execução, normal e autônoma (`prompt-execucao.md`).
 - `exemplos/`: entrevista, PRD e plano de um caso simulado, mais o relatório da simulação.
 - `README.md`: instalação, uso em outros agentes, manutenção.

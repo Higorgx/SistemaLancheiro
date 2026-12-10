@@ -27,6 +27,8 @@ ideia-ao-codigo/
 │   ├── planejamento.md           etapa 5
 │   ├── gates.md                  critérios dos gates e controle de mudança
 │   └── execucao.md               etapa 7
+├── assets/ui/                    componentes de partida da fase 0 (ver assets/ui/README.md)
+├── assets/scripts/               rapido.sh (por história) e suite.sh (por fase)
 ├── assets/templates/             modelos dos documentos que a Skill produz
 │   ├── descoberta.md  requisitos.md  prd.md  arquitetura.md
 │   ├── laravel-rust-capacidades.md  rotas-e-paginas.md  plano.md

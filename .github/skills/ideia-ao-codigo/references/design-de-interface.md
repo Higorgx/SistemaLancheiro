@@ -20,7 +20,7 @@ Não há modelo pronto de propósito: um arquivo preenchido a partir de um esque
 2. **Proponha duas ou três direções em texto**, cada uma com nome, de onde veio (que objeto ou material do negócio), quatro a seis cores com papel e valor, a família de letra e o elemento próprio que se repete. Mostre uma tela principal de cada direção em desenho de texto. Para cada direção, diga o risco ("lê mal no sol", "parece banco").
 3. **Confira cada direção contra o visual de modelo pronto** (seção seguinte). Se uma delas serviria para qualquer produto parecido, troque-a antes de mostrar.
 4. **O usuário escolhe ou mistura.** Com a escolha, escreva o arquivo com as seções da lista acima, tokens nos dois temas com o contraste já calculado e as telas principais de cada perfil em desenho de texto. A direção recusada fica registrada em `docs/decisoes.md`, com o motivo, para não voltar.
-5. **Fase 0 implementa e mostra.** Os tokens entram no arquivo único de estilos, uma tela de amostra (botões, campos, avisos, selos, lista, nos dois temas) vai para o usuário ver no navegador antes da primeira história de negócio. Ajuste de cor depois disso é troca de valor no token, nunca na tela.
+5. **Fase 0 implementa e mostra.** Parta de `assets/ui/` (componentes de partida com tokens por papel, sem identidade própria). Os tokens entram no arquivo único de estilos, uma tela de amostra (botões, campos, avisos, selos, lista, nos dois temas) vai para o usuário ver no navegador antes da primeira história de negócio. Ajuste de cor depois disso é troca de valor no token, nunca na tela.
 
 ## Direção visual
 
@@ -94,7 +94,7 @@ Um produto costuma ter três tipos de tela. A mesma identidade, com pesos difere
 
 ## Listas, formulários e retorno
 
-- **Lista:** busca com borda visível, filtros com rótulo, linhas separadas por linha fina (sem zebra), valores alinhados à direita, colunas ordenáveis com `aria-sort`, ações por linha com texto, paginação com "1–20 de 134".
+- **Lista:** use `assets/ui/lista.tsx` com o Paginator do framework (receita em `assets/ui/README.md`). Busca com borda visível, filtros com rótulo, linhas separadas por linha fina (sem zebra), valores alinhados à direita, colunas ordenáveis com `aria-sort`, ações por linha com texto, paginação com "1–20 de 134".
 - **Formulário:** rótulo acima do campo, uma coluna, erro embaixo do campo, foco no primeiro campo com erro, barra de salvar presa no rodapé quando o formulário passa da tela, confirmação ao sair com alteração não salva.
 - **Retorno:** aviso curto no canto, que some sozinho (o de erro fica até ser dispensado). Ação destrutiva pede confirmação nomeando a ação, com o foco começando no botão seguro.
 

@@ -134,7 +134,7 @@ Atualize `docs/status.md` ao concluir cada história e sempre que parar. Ele res
 
 ## Suíte de testes
 
-- Desde a fase 0 existem dois comandos: a **suíte rápida** por história (testes filtrados, formatação, tipos do frontend; no piloto, cerca de 30 s) e a **suíte completa** no fechamento de fase, com o tempo de cada etapa. Sem isso, cada história esperou a suíte inteira e levou 11 minutos em vez de 3.
+- Desde a fase 0 existem dois comandos (modelos em `assets/scripts/rapido.sh` e `suite.sh`): a **suíte rápida** por história (testes filtrados, formatação, tipos do frontend; no piloto, cerca de 30 s) e a **suíte completa** no fechamento de fase, com o tempo de cada etapa. Sem isso, cada história esperou a suíte inteira e levou 11 minutos em vez de 3.
 - A definição de feito registra a meta de tempo da suíte completa. Receitas que funcionaram no piloto (de 523 s para 152 s): dependências compiladas com otimização leve no perfil de desenvolvimento, um único binário de testes de integração, compilar os testes antes de rodar, custo de senha baixo no teste, testes de navegador em paralelo com um banco por processo criado a partir de um banco modelo, animações desligadas nos testes de navegador.
 - Teste de navegador cria a própria empresa e os próprios dados; nenhum depende da ordem dos outros.
 
