@@ -1391,3 +1391,38 @@ Contexto: pedido do usuário. Com a loja fechada, a resposta automática deve di
 Decisão: o padrão é "Olá! Estamos fechados agora. Abrimos hoje às 18:00, mas você já pode olhar nosso cardápio: <link>", seguido do horário da semana. Na tela do WhatsApp, ao lado do texto da loja aberta, entra o texto da loja fechada; `{quando}` vira a hora que abre ("hoje às 18:00", ou "em breve" sem horário). O link e o horário da semana vão sempre no fim. A pausa usa sempre o texto padrão. Texto em branco volta ao padrão, nos dois campos (migração 000096).
 
 Afeta comportamento visível? Sim: novo campo na tela do WhatsApp e novo texto padrão com a loja fechada.
+
+## D-124 [U] Conta do cliente no cardápio pelo celular, com CPF único (2026-12-10)
+Contexto: pedido do usuário. O cliente do cardápio quer salvar o endereço e repetir pedidos sem digitar tudo de novo.
+
+Decisão: o cliente se cadastra só com o celular e o CPF. O CPF é único na loja: dois cadastros com o mesmo CPF são recusados. Para entrar, recebe um código de 6 números pelo WhatsApp da loja. Com o WhatsApp da loja desconectado, o e-mail passa a ser obrigatório no cadastro e o código vai por e-mail. A conta guarda os endereços e os pedidos para repetir.
+
+Afeta comportamento visível? Sim: o cardápio ganha "Entrar" e "Criar conta"; quem não quiser conta pede como hoje.
+
+## D-125 [U] Retirada: "Retirado" no Caixa (2026-12-10)
+Contexto: o painel de senhas só mostra; o pedido saía do painel 15 minutos depois de pronto, sem ninguém confirmar.
+
+Decisão: o Caixa lista as retiradas prontas. O operador recebe o que não foi pago e marca "Retirado"; aí o pedido sai do painel.
+
+Afeta comportamento visível? Sim: nova lista e novo botão no Caixa.
+
+## D-126 [U] Pagamento do pedido do cardápio: retirada no Caixa, entrega no acerto do entregador (2026-12-10)
+Contexto: nenhuma tela registrava o pagamento do pedido do cardápio, e o dinheiro do entregador não entrava no caixa.
+
+Decisão: a retirada é recebida no Caixa, ao entregar ao cliente (D-125). A entrega é recebida no acerto do entregador, e o valor entra no caixa aberto. Uma tela de pedidos entregues por entregador mostra quantas entregas cada um fez, para relatório.
+
+Afeta comportamento visível? Sim: recebimento no Caixa e no acerto; nova tela de entregas por entregador.
+
+## D-127 [U] Pedido solto no WhatsApp recebe o link do cardápio (2026-12-10)
+Contexto: o pedido do WhatsApp integrado chegava sem dizer se era entrega ou retirada e caía no painel de senhas como balcão.
+
+Decisão: o WhatsApp não aceita pedido solto. Ele responde com o link do cardápio, e o cliente escolhe entrega ou retirada lá.
+
+Afeta comportamento visível? Sim: o pedido escrito na conversa deixa de virar venda.
+
+## D-128 [U] Levar na mesa aparece na tela Mesas, com "Entregue na mesa" (2026-12-10)
+Contexto: o pedido do QR do balcão para levar na mesa só aparecia na Cozinha, no ticket e na comanda.
+
+Decisão: o pedido aparece na mesa escolhida, na tela Mesas, com o botão "Entregue na mesa". Ele não entra na comanda da mesa: foi pago como retirada (D-126).
+
+Afeta comportamento visível? Sim: a tela Mesas mostra os pedidos para levar.
