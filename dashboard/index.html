@@ -13,9 +13,9 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "10/12/2026 às 00:32",
+  "atualizado_em": "10/12/2026 às 00:34",
   "agora": {
-    "titulo": "Fase 21: H145 feita (o login também isolado por loja; sessão e cache fora do papel de loja). Próximo: H123 e H124 (Fase 20), depois H146 a H149.",
+    "titulo": "Fase 20: falta só o pedir de novo (H124). Fase 21: H145 feita; faltam H146 a H149.",
     "resumo": "Você respondeu as 26 decisões sensíveis em 10/12: 21 aprovadas e 5 mudanças, que viraram a Fase 21 (H145 a H149). As Fases 16 a 19 estão feitas, mas ainda sem o fechamento (revisão independente, suíte completa, relatório e tag). O resto do plano original espera você: Pix automático, nota fiscal e cobrança das lojas."
   },
   "etapas": [
@@ -835,7 +835,7 @@
       "nome": "Cardápio digital: funcionamento e mesa",
       "cobre": "Lote do cardápio (pedido do usuário)",
       "estado": "andamento",
-      "detalhe": "H120 a H125. H120 bb7f4ab, H121 6576e8a, H122 851e7a2, H125 aec03ed (migrações 000060 a 000062)."
+      "detalhe": "H120 a H125. H120 bb7f4ab, H121 6576e8a, H122 851e7a2, H125 aec03ed (migrações 000060 a 000062), H123 8140699."
     },
     {
       "numero": 21,
@@ -1433,6 +1433,10 @@
   ],
   "registro": [
     {
+      "quando": "10/12 00:34",
+      "o_que": "H123: link do cardápio com prévia no WhatsApp (nome da loja, aberto ou fechado agora, banner ou logo)."
+    },
+    {
       "quando": "10/12 00:32",
       "o_que": "Painel conferido: registro com o horário real da H145, Fase 21 no resumo e nas etapas, decisões sensíveis respondidas e testes recontados."
     },
@@ -1547,10 +1551,6 @@
     {
       "quando": "09/12 19:23",
       "o_que": "Painel corrigido: estados só feita, andamento, pendente, bloqueada e adiada; requisitos conferidos (18 feitos, 4 em andamento, 3 adiados); decisões D-58 a D-67 e D-92 a D-96; etapa Programação e como testar atualizados."
-    },
-    {
-      "quando": "09/12 19:18",
-      "o_que": "F14: 1ª suíte completa falhou em 1 de 106 testes de navegador (teste de movimento dependia da ordem); corrigido, 2ª rodada em andamento."
     }
   ],
   "fila": [
@@ -1621,9 +1621,9 @@
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos.",
   "progresso": {
-    "feitas": 111,
+    "feitas": 112,
     "total": 130,
-    "feitas_sem_adiadas": 111,
+    "feitas_sem_adiadas": 112,
     "total_sem_adiadas": 117
   }
 }
