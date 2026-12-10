@@ -12,10 +12,10 @@
   O que ainda não existe fica como "pendente" ou texto vazio. Nunca invente número.
 -->
 <script id="dados" type="application/json">{
-  "atualizado_em": "09/12/2026 às 21:42",
+  "atualizado_em": "09/12/2026 às 21:57",
   "agora": {
-    "titulo": "Fase 16 feita: polimento e ligações entre telas (H104 a H111), pedido do relatório de ideias.",
-    "resumo": "PDV mais rápido; conversas do WhatsApp por número com cadastro rápido; busca em Vendas e Clientes; entregas com mapa e WhatsApp; cozinha com som e atraso; painel com os pedidos de hoje; fechamento do caixa com confirmação. Um commit por história (H106+H107 e H108+H109 juntas, mesmos arquivos)."
+    "titulo": "Fase 17 feita: painel comparado, acerto do entregador e compra preenchida (H112 a H114).",
+    "resumo": "Painel mostra hoje contra o mesmo dia da semana passada até a mesma hora; Entregas mostra o acerto do dia por entregador; o aviso de estoque baixo leva à compra já preenchida. A outra sessão faz o relatório de tendências (mais vendidos, mapa por hora) e a leva de cardápio e mesas."
   },
   "etapas": [
     {
@@ -581,6 +581,21 @@
         "nome": "H111 Fechamento do caixa sem susto",
         "estado": "feita",
         "detalhe": "Confirmação com resumo; falta em vermelho, sobra em amarelo; justificativa só com diferença."
+      },
+      {
+        "nome": "H112 Painel comparado com a semana passada",
+        "estado": "feita",
+        "detalhe": "Vendas e pedidos contra o mesmo dia, até a mesma hora: \"+12% que terça passada\"."
+      },
+      {
+        "nome": "H113 Acerto do entregador",
+        "estado": "feita",
+        "detalhe": "Entregas feitas hoje e soma das taxas por entregador; canceladas fora."
+      },
+      {
+        "nome": "H114 Estoque baixo leva à compra preenchida",
+        "estado": "feita",
+        "detalhe": "Do aviso para a compra com o que falta para o mínimo e o custo médio de sugestão."
       }
     ]
   },
@@ -712,6 +727,13 @@
       "cobre": "Relatório de ideias (Partes 1 a 4)",
       "estado": "feita",
       "detalhe": "H104 a H111, pedido do usuário em 09/12. Commits ed55814 a 8c03db2."
+    },
+    {
+      "numero": 17,
+      "nome": "Números que ajudam a decidir e operação do dia",
+      "cobre": "Relatório de ideias (Partes 1 e 3)",
+      "estado": "feita",
+      "detalhe": "H112 a H114. Commits 6b2d879, 6e9a427 e dd789bd."
     }
   ],
   "requisitos": [
@@ -1295,6 +1317,10 @@
     }
   ],
   "registro": [
+    {
+      "quando": "09/12 21:56",
+      "o_que": "H112 a H114: painel comparado com a semana passada, acerto do entregador e estoque baixo levando à compra preenchida. Fase 17 completa. Testes de integração e de navegador de cada história passando."
+    },
     {
       "quando": "09/12 21:41",
       "o_que": "H110 e H111: painel com os pedidos de hoje e primeiros passos com link; fechamento do caixa com confirmação e diferença em cor. Fase 16 completa. Suíte das 21:45: Rust, tipos, lint, WhatsApp e build passaram; navegador parado por falta de memória na máquina."
