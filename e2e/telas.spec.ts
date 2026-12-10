@@ -31,7 +31,8 @@ async function preparar(page: Page, tema: Tema, largura: Largura) {
                 .filter((elemento) => elemento.getBoundingClientRect().right > window.innerWidth + 1)
                 .filter((elemento) => {
                     for (let pai = elemento.parentElement; pai; pai = pai.parentElement) {
-                        if (['auto', 'scroll', 'hidden', 'clip'].includes(getComputedStyle(pai).overflowX)) return false;
+                        if (['auto', 'scroll', 'hidden', 'clip'].includes(getComputedStyle(pai).overflowX))
+                            return false;
                     }
                     return true;
                 })
