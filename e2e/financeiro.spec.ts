@@ -130,13 +130,12 @@ test('H87 e H88: venda e fechamento de caixa nos relatórios do período', async
 
     await page.goto('/relatorios/vendas');
     await expect(page.getByRole('heading', { level: 1, name: 'Vendas por canal' })).toBeVisible();
-    await expect(page.getByRole('row', { name: /^Balcão/ }).getByRole('cell')).toHaveText([
-        '1',
-        'R$ 7,00',
-        '0 (R$ 0,00)',
-        '0 (R$ 0,00)',
-        'R$ 0,00',
-    ]);
+    await expect(
+        page
+            .getByRole('region', { name: 'Por canal' })
+            .getByRole('row', { name: /^Balcão/ })
+            .getByRole('cell'),
+    ).toHaveText(['1', 'R$ 7,00', '0 (R$ 0,00)', '0 (R$ 0,00)', 'R$ 0,00']);
     await expect(page.getByRole('row', { name: /^Dinheiro/ }).getByRole('cell')).toHaveText(['1', 'R$ 7,00']);
     await verPeriodo(page, '2020-01-01', '2020-01-31');
     await expect(page.getByText('Nenhuma venda no período.')).toBeVisible();
