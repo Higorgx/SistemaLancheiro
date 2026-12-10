@@ -11,12 +11,11 @@
   Estados aceitos: "feita", "andamento", "pendente", "bloqueada", "adiada".
   O que ainda não existe fica como "pendente" ou texto vazio. Nunca invente número.
 -->
-<script id="dados" type="application/json">
-{
-  "atualizado_em": "10/12/2026 às 00:51",
+<script id="dados" type="application/json">{
+  "atualizado_em": "10/12/2026 às 00:57",
   "agora": {
     "titulo": "Fase 21: H145, H146 e H147 feitas. Faltam H148 (conta ligada ao fornecedor) e H149 (status do pedido pelo WhatsApp).",
-    "resumo": "Você respondeu as 26 decisões sensíveis em 10/12: 21 aprovadas e 5 mudanças, que viraram a Fase 21 (H145 a H149). As Fases 16 a 19 estão feitas, mas ainda sem o fechamento (revisão independente, suíte completa, relatório e tag). O resto do plano original espera você: Pix automático, nota fiscal e cobrança das lojas."
+    "resumo": "Você respondeu as 26 decisões sensíveis em 10/12: 21 aprovadas e 5 mudanças, que viraram a Fase 21 (H145 a H149). As Fases 16 a 19 estão feitas, mas ainda sem o fechamento (revisão independente, suíte completa, relatório e tag). O resto do plano original espera você: Pix automático, nota fiscal e cobrança das lojas. Em paralelo, outra sessão começou a Fase 22 (painel da plataforma), e a Fase 23 (iFood) ficou planejada depois do fiscal."
   },
   "etapas": [
     {
@@ -62,11 +61,6 @@
         "nome": "H12 a H14 Impressão, adaptadores falsos e sincronização",
         "estado": "feita",
         "detalhe": "Agente simulado, nota fiscal e Pix por interface, envio idempotente da fila."
-      },
-      {
-        "nome": "H15 Dados de demonstração",
-        "estado": "feita",
-        "detalhe": "Duas lojas, um usuário por perfil, seeder sem duplicar."
       },
       {
         "nome": "H99 Estrutura do aplicativo, temas e movimento",
@@ -677,6 +671,56 @@
         "nome": "H125 Taxa de serviço da mesa",
         "estado": "feita",
         "detalhe": "O dono escolhe a porcentagem; a conta mostra a taxa separada; o cliente pode recusar."
+      },
+      {
+        "nome": "H150 Equipe da plataforma com papéis",
+        "estado": "pendente",
+        "detalhe": "Dono da plataforma, financeiro e suporte; segundo fator obrigatório; painel com moldura própria; auditoria que não se apaga."
+      },
+      {
+        "nome": "H151 Lojas e ficha da loja",
+        "estado": "pendente",
+        "detalhe": "Busca, filtros, saúde e retrato de uso por dia, só com números."
+      },
+      {
+        "nome": "H152 Planos com funcionalidades e limites",
+        "estado": "pendente",
+        "detalhe": "Plano permite, dono liga; exceção por loja com prazo e motivo."
+      },
+      {
+        "nome": "H153 Assinatura com teste grátis",
+        "estado": "pendente",
+        "detalhe": "14 dias no Completo; cobrança pelo provedor falso até a conta do Asaas."
+      },
+      {
+        "nome": "H154 Inadimplência e reativação",
+        "estado": "pendente",
+        "detalhe": "Faixa no atraso, retaguarda só leitura na restrita, PDV nunca trava; pagou, volta na hora."
+      },
+      {
+        "nome": "H155 Suporte auditado",
+        "estado": "pendente",
+        "detalhe": "Sessão de 30 minutos, só leitura, com faixa e registro nos dois lados."
+      },
+      {
+        "nome": "H156 Ações controladas",
+        "estado": "pendente",
+        "detalhe": "Estender teste, liberar funcionalidade, suspender, reativar, pagamento por fora."
+      },
+      {
+        "nome": "H157 Visão geral com métricas",
+        "estado": "pendente",
+        "detalhe": "Lojas por estado, receita mensal, testes que viraram pagantes, lojas paradas."
+      },
+      {
+        "nome": "H158 Comunicados",
+        "estado": "pendente",
+        "detalhe": "Aviso para todas as lojas ou por plano."
+      },
+      {
+        "nome": "H159 Asaas real",
+        "estado": "pendente",
+        "detalhe": "Espera a PU-004 (conta sandbox)."
       }
     ]
   },
@@ -800,7 +844,7 @@
       "nome": "Administração da plataforma e assinatura",
       "cobre": "RF-22",
       "estado": "adiada",
-      "detalhe": "Recomendado: Asaas, com NFS-e da mensalidade junto (pesquisa, Parte 2). Espera a conta sandbox (PU-004) e a empresa aberta."
+      "detalhe": "Absorvida pela Fase 22 (painel da plataforma)."
     },
     {
       "numero": 16,
@@ -843,6 +887,20 @@
       "cobre": "Q&A com o usuário (10/12)",
       "estado": "andamento",
       "detalhe": "H145 a H149: RLS no login (antes do resto), e-mail ao dono na troca da chave Pix, pessoa \"Cardápio online\" e limites configuráveis, conta ligada ao fornecedor, status do pedido do cardápio a quem já falou com a loja. H145 c9735d3 (migração 000072), H146 já existia (H100), H147 e2d1ad9 (migração 000073)."
+    },
+    {
+      "numero": 22,
+      "nome": "Painel da plataforma",
+      "cobre": "RF-22 (absorve a F15) e pesquisa do painel (10/12)",
+      "estado": "andamento",
+      "detalhe": "H150 a H159: equipe com papéis e segundo fator, lojas com retrato de uso, planos e funcionalidades, assinatura com teste grátis e provedor falso, inadimplência sem travar o PDV, suporte auditado, ações controladas, métricas e comunicados. H159 (Asaas real) espera a PU-004."
+    },
+    {
+      "numero": 23,
+      "nome": "iFood por integração direta",
+      "cobre": "D-100",
+      "estado": "planejada",
+      "detalhe": "H160 a H165. Depois da F13 (fiscal). Depende de CNPJ do usuário para a homologação."
     }
   ],
   "requisitos": [
@@ -1433,6 +1491,10 @@
   ],
   "registro": [
     {
+      "quando": "10/12 00:57",
+      "o_que": "Decisões do usuário registradas (D-97 a D-104): fiscal por intermediário, fiscal fora do Balcão, cotação fiscal (Nuvem Fiscal encerrou), iFood direto como Fase 23, WhatsApp sem mudança, hospedagem em São Paulo com backup diário fora do servidor. Novos: docs/custo-e-preco.md, docs/estrategia-integracoes-terceiros.md e docs/modulo-fiscal-proprio.md. Começou a Fase 22, o painel da plataforma."
+    },
+    {
       "quando": "10/12 00:50",
       "o_que": "H147: pedido sem login fica com a pessoa \"Cardápio online\"; a loja escolhe os limites de pedido (5 a 30 por aparelho, 10 a 120 na loja). H146 já existia desde a H100. Suíte de integração inteira: 280 passaram."
     },
@@ -1561,6 +1623,12 @@
       "como": "Nada do usuário; respondido no Q&A de 10/12."
     },
     {
+      "pedido": "Fase 22: painel da plataforma",
+      "estado": "andamento",
+      "trava": "Nada para H150 a H158. A H159 espera a conta sandbox do Asaas (PU-004).",
+      "como": "Escolhas da pesquisa aplicadas (D-103); revise quando puder (PU-029)."
+    },
+    {
       "pedido": "Fechamento das Fases 16 a 20",
       "estado": "pendente",
       "trava": "Revisão independente, suíte completa, relatório com roteiro de teste e tag de cada fase. As 24 histórias (H104 a H119 e H140 a H144) ainda não passaram pela revisão que achou defeito real em todas as fases anteriores.",
@@ -1620,8 +1688,7 @@
     "feitas_sem_adiadas": 115,
     "total_sem_adiadas": 117
   }
-}
-</script>
+}</script>
 
 <style>
 @font-face {
