@@ -690,6 +690,24 @@ async fn horario_e_pausa_fecham_o_cardapio_menos_a_mesa(app: Application) -> lar
         .await
         .assert_forbidden();
 
+    // Mesa aberta com a loja aberta, antes do horário fechar o dia.
+    let (mesa, codigo) = mesa_com_qr(ze, true).await?;
+    app.post(&format!("/mesas/{mesa}/abertura"))
+        .with_cookies_from(&vendedor)
+        .header("referer", "/mesas")
+        .await
+        .assert_redirect();
+    let nova = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO mesas (tenant_id, nome, created_at, updated_at) VALUES ({ze}, '8', now(), now()) RETURNING id"
+        )
+        .scalar::<i64>()
+        .await
+    })
+    .await?
+    .unwrap();
+
     // Só abre daqui a três dias: hoje está fechado.
     let hoje = db::query!("SELECT extract(dow FROM now() AT TIME ZONE 'America/Sao_Paulo')::int4")
         .scalar::<i32>()
@@ -705,13 +723,12 @@ async fn horario_e_pausa_fecham_o_cardapio_menos_a_mesa(app: Application) -> lar
     pedir().await.assert_invalid(&["itens"]);
     assert_eq!(vendas_do_cardapio(ze).await?, 0);
 
-    // A mesa não segue o horário.
-    let (mesa, codigo) = mesa_com_qr(ze, true).await?;
-    app.post(&format!("/mesas/{mesa}/abertura"))
+    // A mesa aberta antes de fechar não segue o horário (H180 CA5); mesa nova, sim.
+    app.post(&format!("/mesas/{nova}/abertura"))
         .with_cookies_from(&vendedor)
         .header("referer", "/mesas")
         .await
-        .assert_redirect();
+        .assert_invalid(&["mesa"]);
     app.post(&rota)
         .json(&pedido_na_mesa(versao, produto, preco, ponto, &codigo))
         .await
