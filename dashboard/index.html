@@ -13,9 +13,9 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "09/12/2026 às 23:11",
+  "atualizado_em": "09/12/2026 às 23:26",
   "agora": {
-    "titulo": "Fase 20 em andamento (cardápio digital): H120 a H122 feitas (horário e pausa, pedido mínimo, chamar o garçom pelo QR). Próximas: prévia do link e pedir de novo.",
+    "titulo": "Fase 20 em andamento (cardápio e mesa): H120, H121, H122 e H125 feitas (horário e pausa, pedido mínimo, chamar o garçom, taxa de serviço). Faltam a prévia do link e o pedir de novo.",
     "resumo": "As Fases 16 a 19, pedidas por você em 09/12, estão feitas (H104 a H119 e H140 a H144), mas ainda sem o fechamento: revisão independente, suíte completa, relatório e tag. O resto do plano original espera você: Pix automático, nota fiscal e cobrança das lojas."
   },
   "etapas": [
@@ -672,6 +672,11 @@
         "nome": "H124 Pedir de novo",
         "estado": "pendente",
         "detalhe": "Repete o pedido, tirando o que saiu do cardápio."
+      },
+      {
+        "nome": "H125 Taxa de serviço da mesa",
+        "estado": "feita",
+        "detalhe": "O dono escolhe a porcentagem; a conta mostra a taxa separada; o cliente pode recusar."
       }
     ]
   },
@@ -830,7 +835,7 @@
       "nome": "Cardápio digital: funcionamento e mesa",
       "cobre": "Lote do cardápio (pedido do usuário)",
       "estado": "andamento",
-      "detalhe": "H120 a H124. H120 bb7f4ab (migração 000060), H121 6576e8a, H122 851e7a2 (migração 000061)."
+      "detalhe": "H120 a H125. H120 bb7f4ab, H121 6576e8a, H122 851e7a2, H125 aec03ed (migrações 000060 a 000062)."
     }
   ],
   "requisitos": [
@@ -1421,6 +1426,10 @@
   ],
   "registro": [
     {
+      "quando": "09/12 23:26",
+      "o_que": "H125: taxa de serviço da mesa, parametrizável e recusável (resposta à PU-027)."
+    },
+    {
       "quando": "09/12 23:11",
       "o_que": "H122: chamar o garçom e pedir a conta pelo QR da mesa."
     },
@@ -1535,10 +1544,6 @@
     {
       "quando": "09/12 18:44",
       "o_que": "C-014 e achados da revisão corrigidos; página /impressoras/teste-bluetooth pronta para o teste no celular."
-    },
-    {
-      "quando": "09/12 18:33",
-      "o_que": "Impressoras: rede 9100 e roteamento por ponto. C-010 feito (retirada e pré-conta). Testes de navegador das F10, F11 e F14 passando."
     }
   ],
   "fila": [
@@ -1546,7 +1551,7 @@
       "pedido": "Cardápio digital: horário e pausa, pedido mínimo, chamar o garçom, prévia do link e pedir de novo",
       "estado": "andamento",
       "trava": "Fora do horário ou em pausa o cardápio não recebe pedido; entrega com mínimo; mesa chama o garçom e pede a conta pelo QR; link com foto e nome no WhatsApp; repetir um pedido.",
-      "como": "Nada do usuário; é o próximo lote desta sessão (H120 em diante, migrações 000060 a 000064). A taxa de serviço da mesa espera a sua resposta (PU-027)."
+      "como": "Nada do usuário; é o próximo lote desta sessão (H120 em diante, migrações 000060 a 000064). A taxa de serviço da mesa espera a sua resposta (PU-027 (respondida))."
     },
     {
       "pedido": "Fechamento das Fases 16 a 19",
@@ -1603,10 +1608,10 @@
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos.",
   "progresso": {
-    "feitas": 109,
-    "total": 124,
-    "feitas_sem_adiadas": 109,
-    "total_sem_adiadas": 111
+    "feitas": 110,
+    "total": 125,
+    "feitas_sem_adiadas": 110,
+    "total_sem_adiadas": 112
   }
 }
 </script>
