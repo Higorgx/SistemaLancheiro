@@ -20,6 +20,8 @@ interface Props {
     periodo: { de: string; ate: string };
     so_as_minhas: boolean;
     canais: PorCanal[];
+    /** Como o pedido chegou ao cliente, seja qual for o canal. */
+    modalidades: { modalidade: string; vendas: number; total_centavos: number }[];
     formas: { forma: string; pagamentos: number; total_centavos: number }[];
     /** Só vem para quem pode ver (H89, RN-13). */
     margem?: { receita_centavos: number; cmv_centavos: number; margem_centavos: number };
@@ -37,6 +39,14 @@ export const CANAIS: Record<string, string> = {
     whatsapp: 'WhatsApp',
 };
 
+const MODALIDADES: Record<string, string> = {
+    balcao: 'Balcão',
+    retirada: 'Retirada',
+    levar_na_mesa: 'Levar na mesa',
+    entrega: 'Entrega',
+    mesa: 'Mesa e comanda',
+};
+
 export const FORMAS: Record<string, string> = {
     dinheiro: 'Dinheiro',
     cartao_credito: 'Cartão de crédito',
@@ -49,6 +59,7 @@ export default function RelatorioDeVendas({
     periodo,
     so_as_minhas,
     canais,
+    modalidades,
     formas,
     margem,
     margem_liberada_ao_gerente,
@@ -121,6 +132,37 @@ export default function RelatorioDeVendas({
                         </div>
                     )}
                 </section>
+
+                {modalidades.length > 0 && (
+                    <section aria-labelledby="modalidades" className="flex flex-col gap-3">
+                        <h2 id="modalidades" className="placa text-secao">
+                            Por modalidade
+                        </h2>
+                        <p className="text-chapa-suave">
+                            Como o pedido chegou ao cliente, de qualquer canal. Sem canceladas e estornadas.
+                        </p>
+                        <table className="numeros w-full max-w-xl text-right">
+                            <thead>
+                                <tr className="border-b border-linha">
+                                    <th className="py-2 text-left">Modalidade</th>
+                                    <th>Vendas</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {modalidades.map((linha) => (
+                                    <tr key={linha.modalidade} className="border-b border-linha">
+                                        <th scope="row" className="py-2 text-left font-normal">
+                                            {MODALIDADES[linha.modalidade] ?? linha.modalidade}
+                                        </th>
+                                        <td>{linha.vendas}</td>
+                                        <td>{reais(linha.total_centavos)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </section>
+                )}
 
                 {margem && (
                     <section aria-labelledby="margem" className="flex flex-col gap-3">

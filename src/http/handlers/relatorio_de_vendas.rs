@@ -1,5 +1,5 @@
 //! Relatório de vendas do período (H87, RF-21 CA1, RNF-09): por canal, com canceladas, estornadas
-//! e devoluções de cada um, e por forma de pagamento. Quem não vê todas as vendas (Vendedor) vê só
+//! e devoluções de cada um, por modalidade (balcão, retirada, entrega, mesa) e por forma de pagamento. Quem não vê todas as vendas (Vendedor) vê só
 //! as próprias. CMV e margem só para quem pode (H89, RN-13).
 
 use laravel::auth::Authenticated;
@@ -25,6 +25,15 @@ pub struct PorCanal {
     pub estornadas: i64,
     pub estornadas_centavos: i64,
     pub devolvido_centavos: i64,
+}
+
+/// Como o pedido chegou ao cliente, seja qual for a origem: balcão, retirada, levar na mesa,
+/// entrega ou mesa.
+#[derive(Debug, Serialize, db::FromRow)]
+pub struct PorModalidade {
+    pub modalidade: String,
+    pub vendas: i64,
+    pub total_centavos: i64,
 }
 
 #[derive(Debug, Serialize, db::FromRow)]
@@ -58,7 +67,7 @@ pub async fn index(usuario: Authenticated<User>, Query(periodo): Query<Periodo>)
     };
     // Sem "ver todas", o filtro prende no próprio usuário; com, fica nulo e não filtra.
     let so_de = (!todas).then_some(usuario_id);
-    let (de, ate, canais, formas, margem, liberada) = em_loja(loja, async |tx| {
+    let (de, ate, canais, modalidades, formas, margem, liberada) = em_loja(loja, async |tx| {
         let (de, ate) = resolver(tx, &periodo).await?;
         let canais = db::query!(
             tx,
@@ -81,6 +90,22 @@ pub async fn index(usuario: Authenticated<User>, Query(periodo): Query<Periodo>)
              FROM do_periodo v GROUP BY v.canal ORDER BY v.canal"
         )
         .select_as::<PorCanal>()
+        .await?;
+        let modalidades = db::query!(
+            tx,
+            "SELECT CASE WHEN tipo_de_entrega = 'entrega' THEN 'entrega'
+                         WHEN tipo_de_entrega = 'retirada' AND levar_na_mesa IS NOT NULL THEN 'levar_na_mesa'
+                         WHEN tipo_de_entrega = 'retirada' THEN 'retirada'
+                         WHEN comanda_id IS NOT NULL OR canal = 'mesa' THEN 'mesa'
+                         ELSE 'balcao' END AS modalidade,
+                    count(*) AS vendas, sum(total_centavos)::int8 AS total_centavos
+             FROM vendas
+             WHERE (criada_no_aparelho_em AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN {de}::date AND {ate}::date
+               AND ({so_de}::bigint IS NULL OR usuario_id = {so_de})
+               AND situacao NOT IN ('cancelada', 'estornada')
+             GROUP BY 1 ORDER BY 1"
+        )
+        .select_as::<PorModalidade>()
         .await?;
         let formas = db::query!(
             tx,
@@ -125,13 +150,14 @@ pub async fn index(usuario: Authenticated<User>, Query(periodo): Query<Periodo>)
         } else {
             None
         };
-        Ok((de, ate, canais, formas, margem, liberada))
+        Ok((de, ate, canais, modalidades, formas, margem, liberada))
     })
     .await?;
     let mut props = json!({
         "periodo": { "de": de, "ate": ate },
         "so_as_minhas": !todas,
         "canais": canais,
+        "modalidades": modalidades,
         "formas": formas,
         "exportar": exportar,
     });

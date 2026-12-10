@@ -486,10 +486,15 @@ pub async fn criar_no_servidor(
     db::query!(tx, "SELECT 1 FROM configuracoes_loja FOR UPDATE")
         .statement()
         .await?;
-    let seguinte = db::query!(tx, "SELECT count(*) + 1 FROM vendas WHERE canal = {canal}")
-        .scalar::<i64>()
-        .await?
-        .unwrap_or(1);
+    // Pelo maior número já dado com o prefixo: venda do PDV com o mesmo canal não pula a sequência.
+    let seguinte = db::query!(
+        tx,
+        "SELECT coalesce(max(substring(numero FROM '^' || {prefixo} || '([0-9]+)$')::int8), 0) + 1
+         FROM vendas WHERE canal = {canal}"
+    )
+    .scalar::<i64>()
+    .await?
+    .unwrap_or(1);
     let numero = format!("{prefixo}{seguinte}");
     dados["numero"] = serde_json::Value::from(numero.clone());
     let id = laravel::str::uuid7();
