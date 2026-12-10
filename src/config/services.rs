@@ -15,6 +15,12 @@ pub struct Provedores {
     pub pagamento: String,
     #[env("WHATSAPP_PROVEDOR", default = "falso")]
     pub whatsapp: String,
+    /// Cobrança das mensalidades das lojas (H153; `asaas` na H159).
+    #[env("COBRANCA_PROVEDOR", default = "falso")]
+    pub cobranca: String,
+    /// Token que o provedor manda no cabeçalho do webhook de cobrança; vazio recusa todo webhook.
+    #[env("COBRANCA_WEBHOOK_TOKEN", default = "")]
+    pub cobranca_webhook_token: String,
 }
 
 /// Endereços dos balanceadores na frente da aplicação, separados por vírgula (`10.0.0.0/8`).

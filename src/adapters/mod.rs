@@ -2,6 +2,7 @@
 //! os traits daqui; o provedor ativo vem da configuração (`config::services::Provedores`).
 //! Até as Fases 12 e 13 só existe o provedor falso, que não usa rede nem credencial.
 
+pub mod cobranca;
 pub mod fiscal;
 pub mod mercado_pago;
 pub mod pagamentos;

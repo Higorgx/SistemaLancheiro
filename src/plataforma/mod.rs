@@ -8,6 +8,7 @@ use serde_json::Value;
 
 use crate::tenant::na_plataforma;
 
+pub mod assinaturas;
 pub mod funcionalidades;
 pub mod planos;
 pub mod uso;

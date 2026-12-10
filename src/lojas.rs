@@ -103,6 +103,7 @@ async fn montar_loja(
     )
     .insert()
     .await?;
+    crate::plataforma::assinaturas::iniciar_teste(tx, loja_id).await?;
 
     Ok(loja)
 }

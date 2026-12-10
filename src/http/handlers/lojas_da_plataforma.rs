@@ -21,5 +21,10 @@ pub async fn show(usuario: Authenticated<User>, Params(loja): Params<i64>) -> la
         "funcionalidades": FUNCIONALIDADES.map(|(chave, nome)| serde_json::json!({ "chave": chave, "nome": nome })),
         "limites": LIMITES.map(|(chave, nome)| serde_json::json!({ "chave": chave, "nome": nome })),
     });
-    Ok(inertia::render("Plataforma/Loja", props! { ficha, catalogo }))
+    let planos: Vec<_> = plataforma::planos::todos()
+        .await?
+        .into_iter()
+        .map(|plano| serde_json::json!({ "id": plano.id, "nome": plano.nome, "preco_centavos": plano.preco_centavos, "ativo": plano.ativo }))
+        .collect();
+    Ok(inertia::render("Plataforma/Loja", props! { ficha, catalogo, planos }))
 }

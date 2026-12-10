@@ -23,6 +23,7 @@ const ACOES: Record<string, string> = {
     funcionalidade_desligar: 'Desligou para todas as lojas',
     funcionalidade_religar: 'Religou para todas as lojas',
     excecao_criar: 'Criou exceção',
+    plano_trocar: 'Trocou o plano da loja',
 };
 
 /** Estado da assinatura com o nome que a equipe lê (H152 a H154). */

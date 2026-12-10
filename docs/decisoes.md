@@ -1281,3 +1281,8 @@ Pendente: o envio do WhatsApp (`src/whatsapp.rs`) e a tela de configuração do 
 
 Afeta comportamento visível? Sim: área Planos no painel, exceções na ficha da loja, motivo do bloqueio na Configuração e recusa do convite no limite.
 A revisar pelo usuário na PU-029 (conteúdo e preço dos planos).
+
+## D-108 [D] Assinatura: teste na criação, troca de plano pelo provedor e webhook idempotente (H153, 2026-12-10)
+Decisão: toda loja criada pelo cadastro ou por "Criar outra loja" nasce em teste no plano marcado como do teste (Completo), pelos dias desse plano. Trocar plano passa pelo adaptador de cobrança (`src/adapters/cobranca.rs`; só o provedor falso até a PU-004): na primeira vez cria a assinatura no provedor com o e-mail do dono; depois só muda plano e valor. Plano fechado para lojas novas não entra. O webhook (`POST /webhooks/cobranca`) confere o token do cabeçalho `asaas-access-token` em tempo constante (token vazio ou com menos de 32 caracteres recusa tudo), guarda o evento pelo id (repetido não faz nada), consulta a cobrança no provedor antes de mudar qualquer coisa e recalcula o estado a partir das cobranças guardadas: com cobrança vencida ou estornada, em atraso desde o vencimento mais antigo; sem nenhuma e com alguma paga, ativa na hora. Falha no tratamento fica anotada no evento e o provedor recebe 200, para não pausar a fila.
+
+Afeta comportamento visível? Sim: "Trocar plano" na ficha da loja (dono da plataforma e financeiro). Configuração nova: `COBRANCA_PROVEDOR` e `COBRANCA_WEBHOOK_TOKEN`.

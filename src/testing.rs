@@ -29,6 +29,8 @@ pub fn configure() -> ApplicationBuilder {
             ("FISCAL_PROVEDOR", "falso"),
             ("PAGAMENTO_PROVEDOR", "falso"),
             ("WHATSAPP_PROVEDOR", "falso"),
+            ("COBRANCA_PROVEDOR", "falso"),
+            ("COBRANCA_WEBHOOK_TOKEN", "token-de-teste-do-webhook-de-cobranca"),
             ("APP_ENV", "testing"),
             ("APP_DEBUG", "true"),
             ("BCRYPT_ROUNDS", "4"),

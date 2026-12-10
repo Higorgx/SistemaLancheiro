@@ -2,6 +2,7 @@
 mod acesso;
 mod adaptadores;
 mod agente_impressao;
+mod assinaturas;
 mod autorizacao;
 mod baixa_de_estoque;
 mod baixas_de_conta;

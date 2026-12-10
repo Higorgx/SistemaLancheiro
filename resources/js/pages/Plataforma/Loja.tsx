@@ -236,7 +236,60 @@ function NovaExcecao({ loja, catalogo }: { loja: number; catalogo: Catalogo }) {
     );
 }
 
-export default function Loja({ ficha, catalogo }: { ficha: Ficha; catalogo: Catalogo }) {
+interface PlanoParaEscolher {
+    id: number;
+    nome: string;
+    preco_centavos: number;
+    ativo: boolean;
+}
+
+/** Troca de plano (H153 CA2): passa pelo provedor de cobrança; dono da plataforma ou financeiro. */
+function TrocarPlano({ loja, atual, planos }: { loja: number; atual?: string; planos: PlanoParaEscolher[] }) {
+    return (
+        <Form
+            action={`/plataforma/lojas/${loja}/plano`}
+            method="put"
+            resetOnSuccess
+            options={{ preserveScroll: true }}
+            className="flex flex-col gap-3 rounded-ui bg-papel p-4"
+        >
+            {({ errors, processing }) => (
+                <>
+                    <label className="flex flex-col gap-1">
+                        <span className="font-semibold">Novo plano</span>
+                        <select name="plano_id" className={CAMPO_ESCOLHA} defaultValue="">
+                            <option value="" disabled>
+                                Escolha
+                            </option>
+                            {planos
+                                .filter((plano) => plano.ativo && plano.nome !== atual)
+                                .map((plano) => (
+                                    <option key={plano.id} value={plano.id}>
+                                        {plano.nome} · {reais(plano.preco_centavos)}
+                                    </option>
+                                ))}
+                        </select>
+                        {errors.plano_id && <span className="text-apoio text-ketchup">{errors.plano_id}</span>}
+                    </label>
+                    <Campo rotulo="Motivo" name="motivo" required maxLength={300} erro={errors.motivo} />
+                    <Botao type="submit" disabled={processing} className="self-start">
+                        Trocar plano
+                    </Botao>
+                </>
+            )}
+        </Form>
+    );
+}
+
+export default function Loja({
+    ficha,
+    catalogo,
+    planos,
+}: {
+    ficha: Ficha;
+    catalogo: Catalogo;
+    planos: PlanoParaEscolher[];
+}) {
     const { loja, integracoes, assinatura } = ficha;
     const papel = usePage().props.auth.plataforma;
     const nomeDo = (chave: string) =>
@@ -346,6 +399,14 @@ export default function Loja({ ficha, catalogo }: { ficha: Ficha; catalogo: Cata
                             </dl>
                         ) : (
                             <p className="text-chapa-suave">Sem assinatura: a loja usa tudo, sem limite.</p>
+                        )}
+                        {(papel === 'dono' || papel === 'financeiro') && (
+                            <details>
+                                <summary className="min-h-11 cursor-pointer content-center font-semibold">
+                                    Trocar plano
+                                </summary>
+                                <TrocarPlano loja={loja.id} atual={assinatura?.plano} planos={planos} />
+                            </details>
                         )}
                     </Secao>
                     <Secao id="excecoes" titulo="Exceções">
