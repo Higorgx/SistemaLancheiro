@@ -379,7 +379,7 @@ Alternativas:
 Afeta comportamento visível? Sim: o trilho mostra só as vendas pendentes de quem está no caixa, na loja ativa.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
 
-## D-25 [A] Permissões do papel de loja fora da RLS aceitas na Fase 0
+## D-25 [D] Permissões do papel de loja fora da RLS aceitas na Fase 0
 
 Contexto: revisão da Fase 0 (F3). O papel `lancheiro_app_loja` lê `users` (inclusive o hash da senha) e `lojas`, e lê e grava `sessions` e `cache`, todas sem RLS. O guard de sessão e o bloqueio de login do framework precisam disso na mesma conexão.
 
@@ -391,8 +391,9 @@ Alternativas:
 
 Afeta comportamento visível? Não.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+Aprovada pelo usuário em 2026-12-10, com mudança: fechar agora, antes do resto: RLS em `users` e sessão e cache isolados (H145).
 
-## D-26 [A] Cadastro de loja roda com o papel de plataforma, que insere sem ler
+## D-26 [D] Cadastro de loja roda com o papel de plataforma, que insere sem ler
 
 Contexto: a H16 pede usuário, loja, perfis, vínculo e configuração numa transação só. Em produção a plataforma e a loja usam conexões de banco diferentes (D-10), e uma transação não atravessa duas conexões.
 
@@ -404,6 +405,7 @@ Alternativas:
 
 Afeta comportamento visível? Não.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+Aprovada pelo usuário em 2026-12-10.
 
 ## D-27 [A] Conteúdo dos três modelos prontos de loja
 
@@ -430,7 +432,7 @@ Alternativas:
 Afeta comportamento visível? Sim: quem já tem conta ainda não abre uma segunda loja sozinho.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
 
-## D-29 [A] O que um perfil personalizado pode receber
+## D-29 [D] O que um perfil personalizado pode receber
 
 Contexto: o RF-19 CA2 pede perfis personalizados com ações e limites, sem dizer quais ações. A matriz deixa algumas linhas só para o Proprietário.
 
@@ -446,7 +448,7 @@ Alternativas:
 
 Afeta comportamento visível? Sim: a tela de perfis só oferece essas permissões.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
-
+Aprovada pelo usuário em 2026-12-10.
 
 ## D-30 [A] Teste da H26 CA2 entra com a tabela de produtos (H27)
 
@@ -533,7 +535,7 @@ Alternativas:
 Afeta comportamento visível? Sim: item Caixa no menu e "caixa XXXX" no trilho.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
 
-## D-35 [A] Recebimento no PDV: venda e pagamento em eventos separados, venda pendente até quitar
+## D-35 [D] Recebimento no PDV: venda e pagamento em eventos separados, venda pendente até quitar
 Contexto: a H38 pede pagamento misto, troco, cartão sem TEF e "pagamento parcial deixa a venda pendente até completar ou cancelar". O PDV já confirma a venda pela fila (D-33), e a venda precisa ser recebida também sem internet.
 
 Decisão:
@@ -549,8 +551,9 @@ Alternativas:
 
 Afeta comportamento visível? Sim: painel de pagamento, troco no aviso "Pedido X recebido. Troco: R$ Y." e "Receber" travado sem caixa aberto.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+Aprovada pelo usuário em 2026-12-10.
 
-## D-36 [A] Quem opera qualquer caixa
+## D-36 [D] Quem opera qualquer caixa
 Contexto: a matriz diz "Caixa: operar — Vendedor: apenas caixa atribuído", e a H40 pede que gerente e proprietário possam operar o caixa de outra pessoa. Perfis criados pela loja (H22) não aparecem na matriz.
 
 Decisão:
@@ -565,8 +568,9 @@ Alternativas:
 
 Afeta comportamento visível? Sim: na tela Caixa, quem não abriu o caixa vê o aviso no lugar dos formulários.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+Aprovada pelo usuário em 2026-12-10.
 
-## D-37 [A] Pix da loja: senha antes dos campos e modo automático só como escolha
+## D-37 [D] Pix da loja: senha antes dos campos e modo automático só como escolha
 Contexto: a RN-16 pede a senha digitada de novo para alterar o Pix, e a H100 pede escolher o modo (RN-15) na mesma tela. O modo 2 (RF-11) só entra na Fase 12.
 
 Decisão:
@@ -580,6 +584,7 @@ Alternativas:
 
 Afeta comportamento visível? Sim: o erro da chave só aparece com a senha certa.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+Aprovada pelo usuário em 2026-12-10, com mudança: além da senha, do limite e da auditoria, o Proprietário recebe e-mail quando a chave Pix muda (H146).
 
 ## D-38 [A] QR Code do Pix: bibliotecas, chave no aparelho e identificador da venda
 Contexto: a H101 pede o QR Code do Pix pela chave montado no aparelho, sem internet, conferido por um decodificador, e impresso pela fila de impressão.
@@ -600,7 +605,7 @@ Alternativas:
 Afeta comportamento visível? Sim: o botão Pix do PDV (F4) mostra o QR Code, o copia e cola e o recebedor.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
 
-## D-39 [A] Pix pela chave a confirmar
+## D-39 [D] Pix pela chave a confirmar
 Contexto: o RF-10 (CA8 e CA9) pede a confirmação manual do Pix pela chave e diz que a venda com Pix não confirmado fica pendente e aparece destacada no fechamento, sem dizer como o Pix não confirmado nasce nem se ele impede o fechamento.
 
 Decisão:
@@ -615,6 +620,7 @@ Alternativas:
 
 Afeta comportamento visível? Sim: botões do Pix no PDV, lista "Pix a confirmar" no Caixa e campo do Pix no fechamento.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+Aprovada pelo usuário em 2026-12-10.
 
 ## D-40 [A] Estações da cozinha: padrão, impressora e mesa/comanda
 Contexto: o RF-07 pede a comanda separada por estação, com estação padrão, impressora compartilhável e mesa/comanda na comanda. As vendas ainda não têm mesa (o atendimento em mesa vem numa fase seguinte) e o RF não diz como a estação padrão é escolhida.
@@ -633,7 +639,7 @@ Alternativas:
 Afeta comportamento visível? Sim: seção "Cozinha por estação" na tela Impressoras e o cabeçalho da comanda.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
 
-## D-41 [A] Falha de impressão: tentar de novo e descarte autorizado
+## D-41 [D] Falha de impressão: tentar de novo e descarte autorizado
 Contexto: a H45 pede o documento falho na fila, o aviso no PDV com "Tentar de novo" e a saída da fila só por impressão ou por descarte autorizado com motivo, sem dizer quem autoriza nem como o aviso chega ao PDV.
 
 Decisão:
@@ -648,8 +654,9 @@ Alternativas:
 
 Afeta comportamento visível? Sim: aviso "Um documento não imprimiu" no PDV, com "Tentar de novo" e "Descartar".
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+Aprovada pelo usuário em 2026-12-10.
 
-## D-42 [A] Cliente: quem cadastra e como o telefone é aceito
+## D-42 [D] Cliente: quem cadastra e como o telefone é aceito
 Contexto: o RF-25 lista os perfis P-01, P-02 e P-03 e pede telefone, CPF ou CNPJ validados, sem dizer qual permissão da matriz vale nem quais formatos de telefone entram.
 
 Decisão:
@@ -664,6 +671,7 @@ Alternativas:
 
 Afeta comportamento visível? Sim: tela Clientes no grupo Clientes do menu.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
+Aprovada pelo usuário em 2026-12-10.
 
 ## D-43 [A] Endereço do cliente é opcional
 Contexto: a H48 diz "cliente tem um ou mais endereços", mas o cadastro da H47 (RF-25 CA1) pede só nome e telefone, e quem retira no balcão não precisa de endereço.
@@ -680,7 +688,7 @@ Alternativas:
 Afeta comportamento visível? Sim: página do cliente com a lista e o formulário de endereços.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
 
-## D-44 [A] Exportação e exclusão de dados do cliente
+## D-44 [D] Exportação e exclusão de dados do cliente
 Contexto: a H50 (RNF-10) pede que o Proprietário exporte os dados do cliente e que a exclusão anonimize o cadastro, mantenha as vendas e fique na auditoria. Não diz quem mais pode excluir nem o que acontece com o cliente depois.
 
 Decisão:
@@ -695,8 +703,9 @@ Alternativas:
 - Apagar a linha do cliente e soltar as vendas: perde o vínculo que a obrigação fiscal pode pedir.
 
 Afeta comportamento visível? Sim: botões "Exportar dados" e "Excluir dados" na página do cliente, só para o Proprietário.
+Aprovada pelo usuário em 2026-12-10.
 
-## D-45 [A] Regras das correções de venda
+## D-45 [D] Regras das correções de venda
 Contexto: a H51 (RF-24, RN-03, UC-09) pede cancelamento, estorno, devolução e reabertura com motivo, autorização na hora, efeito no caixa por forma de pagamento e auditoria com o estado anterior. Não diz a diferença entre cancelar e estornar, em que caixa entra a saída, em que forma sai a devolução nem o que a reabertura desfaz.
 
 Decisão:
@@ -716,6 +725,7 @@ Alternativas:
 - Pedir a forma da devolução ao operador: mais um campo no pico e risco de devolver em dinheiro o que entrou no cartão.
 
 Afeta comportamento visível? Sim: tela Vendas com a lista, a venda escolhida e o painel de correção; saídas no registrado do caixa.
+Aprovada pelo usuário em 2026-12-10.
 
 ## D-46 [A] Insumos e ficha técnica
 Contexto: a H52 (RF-13, RF-12) pede insumo com nome, unidade, custo médio, saldo e estoque mínimo, e ficha técnica no produto e na opção. Não diz como o saldo e o custo médio nascem, se a unidade muda depois, nem quem edita a ficha.
@@ -749,7 +759,7 @@ Alternativas:
 
 Afeta comportamento visível? Sim: tela Fornecedores no grupo Estoque.
 
-## D-48 [A] Compra e entrada de mercadoria
+## D-48 [D] Compra e entrada de mercadoria
 Contexto: a H54 (RF-12 CA2 a CA4) pede compra com itens ligados a um fornecedor, entrada que soma ao saldo e recalcula o custo médio ponderado, e que quantidade ou custo menor ou igual a zero impeça confirmar. O RF-12 CA4 fala em "regra configurada", sem dizer qual outra regra existiria; não diz se a compra tem rascunho nem como fica o custo com saldo zerado ou negativo.
 
 Decisão:
@@ -766,8 +776,9 @@ Alternativas:
 - Custo do último preço pago: não é o que o CA2 da H54 pede.
 
 Afeta comportamento visível? Sim: tela Compras no grupo Estoque; saldo e custo médio na tela Insumos.
+Aprovada pelo usuário em 2026-12-10.
 
-## D-49 [A] Baixa por ficha técnica e reversão
+## D-49 [D] Baixa por ficha técnica e reversão
 Contexto: a H55 (RF-13 CA1, RF-24 CA4, arquitetura 8.6) pede que a venda aceita baixe os insumos do produto e de cada adicional, que cancelamento e devolução revertam a baixa dos itens afetados e que a venda sem internet baixe mesmo sem saldo, gerando alerta. Não diz o que fazem estorno e reabertura, nem como o combo baixa, nem onde aparece o alerta.
 
 Decisão:
@@ -782,6 +793,7 @@ Alternativas:
 - Reverter pela ficha atual: mais simples, mas erra quando a ficha muda entre a venda e a correção.
 
 Afeta comportamento visível? Sim: saldos dos insumos mudam com as vendas e as correções; aviso de estoque insuficiente na tela Insumos.
+Aprovada pelo usuário em 2026-12-10.
 
 ## D-50 [A] Perdas e ajustes
 Contexto: a H56 (RF-13 CA2, CA3) pede perda com motivo, quantidade e usuário, e ajuste com saldo anterior, saldo novo e usuário. Não diz se o ajuste tem motivo, se a perda pode passar do saldo nem onde se registram.
@@ -863,7 +875,7 @@ Alternativas:
 
 Afeta comportamento visível? Sim: aviso "Perto do limite sem sincronizar" e bloqueio "Limite sem sincronizar atingido" no modo de operação.
 
-## D-55 [A] Venda para revisão e conflito por permissão (H61)
+## D-55 [D] Venda para revisão e conflito por permissão (H61)
 Contexto: a H61 (RF-23 CA6, arquitetura 8.6) pede que a venda feita com preço antigo ou com produto desativado durante a queda seja aceita e marcada para revisão, e que o evento recusado por permissão fique em `conflito`, visível para Gerente e Proprietário.
 
 Decisão:
@@ -878,8 +890,9 @@ Alternativas:
 - Mostrar conflitos no Painel: o Painel é de todos os perfis; a tela Vendas já é onde Gerente e Proprietário corrigem venda.
 
 Afeta comportamento visível? Sim: "Para revisar" em Vendas e a lista de conflitos de sincronização.
+Aprovada pelo usuário em 2026-12-10.
 
-## D-56 [A] Comanda sem servidor pelo agente local (H62)
+## D-56 [D] Comanda sem servidor pelo agente local (H62)
 Contexto: a H62 (RF-23 CA2, CA3 e CA5, RNF-13) pede que, com o servidor desligado, o operador lance, receba em dinheiro e gere a comanda, e que na reconexão tudo seja aplicado uma vez. O agente já tinha o caminho local (`POST /imprimir` em 127.0.0.1, com segredo e origem, arquitetura 10), mas o PDV não o usava, e o segredo só existia na configuração do agente.
 
 Decisão:
@@ -898,6 +911,7 @@ Limites conhecidos:
 - Com a rede muito lenta, a pergunta pode passar de 1,5 s, e a comanda sai pelo agente mesmo com o servidor no ar. Não duplica, porque o servidor usa o mesmo UUID.
 
 Afeta comportamento visível? Sim: segredo na tela Impressoras e avisos da comanda local no PDV.
+Aprovada pelo usuário em 2026-12-10.
 
 ## D-57 [A] Venda aberta no PDV segura a troca de versão (H63)
 Contexto: a H63 (RNF-16, RF-23) pede que, com venda aberta ou evento pendente no PDV real, a versão nova não recarregue a página. A troca já esperava a fila esvaziar (H18), mas o pedido em montagem (itens lançados e ainda não recebidos) fica só na memória da página: um recarregamento por versão nova o perderia.
@@ -938,7 +952,7 @@ Alternativas:
 
 Afeta comportamento visível? Não; registra a regra.
 
-## D-60 [A] Pedido do cardápio digital (H64 a H66)
+## D-60 [D] Pedido do cardápio digital (H64 a H66)
 Contexto: o pedido público não tem pessoa logada, mas a venda guarda quem a fez (`vendas.usuario_id NOT NULL`), e a baixa de estoque e os documentos de impressão também.
 
 Decisão:
@@ -951,6 +965,7 @@ Alternativas:
 - `usuario_id` opcional na venda: muda baixa de estoque, correções e impressão; fica para quando houver relatório por vendedor.
 
 Afeta comportamento visível? Sim: vendas do cardápio aparecem como do Proprietário.
+Aprovada pelo usuário em 2026-12-10, com mudança: pedido do cardápio fica em nome de uma pessoa técnica "Cardápio online", e os limites por IP e por loja ficam configuráveis dentro de uma faixa (H147).
 
 ## D-61 [A] Taxa de entrega por distância sem serviço de mapas (H67)
 Contexto: RN-06 pede taxa por distância, e o sistema não usa serviço de mapas nem de geocodificação.
@@ -965,7 +980,7 @@ Alternativas:
 
 Afeta comportamento visível? Sim.
 
-## D-62 [A] Taxa de entrega lançada no PDV (C-014)
+## D-62 [D] Taxa de entrega lançada no PDV (C-014)
 Contexto: a entrega lançada no PDV (H69) não cobrava taxa. O cardápio digital recalcula a taxa no servidor (D-61), mas a venda do PDV pode ser feita sem internet (H60) e sincronizar horas depois, quando a regra da loja pode ter mudado.
 
 Decisão:
@@ -978,6 +993,7 @@ Alternativas:
 - Sem limite de valor: um erro de digitação (5000 em vez de 5,00) passaria.
 
 Afeta comportamento visível? Sim: a taxa aparece no PDV e soma ao que se recebe.
+Aprovada pelo usuário em 2026-12-10.
 
 ## D-63 [A] Retirada e pré-conta impressas (C-010)
 Contexto: a H42 pede retirada e pré-conta ativáveis por ponto, e elas ficaram desativadas até existir pedido para retirada (F10) e mesa (F11).
@@ -992,7 +1008,7 @@ Alternativas:
 
 Afeta comportamento visível? Sim: botão na mesa e os dois documentos na tela Impressoras.
 
-## D-64 [A] Mesa, comanda e conta dividida (H70 a H73)
+## D-64 [D] Mesa, comanda e conta dividida (H70 a H73)
 Contexto: o RF-16 pede mapa de mesas, garçom lançando pelo celular, comanda da mesa ou da pessoa e conta dividida. O requisito não diz se a mesa é uma venda só que cresce ou várias, nem como o pagamento parcial se distribui.
 
 Decisão:
@@ -1008,6 +1024,7 @@ Alternativas:
 - Liberar a mesa com saldo: a conta ficaria sem cobrar, sem correção auditada.
 
 Afeta comportamento visível? Sim: telas Mesas e da mesa.
+Aprovada pelo usuário em 2026-12-10.
 
 ## D-65 [A] Modos de WhatsApp e pedido pela integração (H74)
 Contexto: o RF-17 pede os modos desligado, manual, link e integração. A integração precisa de webhook público, que vira alvo de abuso.
@@ -1022,7 +1039,7 @@ Alternativas:
 
 Afeta comportamento visível? Sim: tela WhatsApp e marca no PDV.
 
-## D-66 [A] Envio só a quem escreveu nas últimas 24 horas (H98)
+## D-66 [D] Envio só a quem escreveu nas últimas 24 horas (H98)
 Contexto: o RF-17 CA10 permite enviar a quem escreveu ou tem pedido em andamento. A revisão da F11 achou que "pedido em andamento" incluía o telefone digitado no cardápio: qualquer pessoa poderia fazer a loja mandar mensagem para o número de outra, o que é spam e leva ao bloqueio do número.
 
 Decisão:
@@ -1036,6 +1053,7 @@ Alternativas:
 - Liberar o envio para o telefone do pedido do cardápio: o cliente que nunca escreveu receberia o status, mas o número da loja ficaria exposto a abuso.
 
 Afeta comportamento visível? Sim: cliente que pede pelo cardápio sem nunca ter escrito não recebe aviso no WhatsApp. Muda a leitura do RF-17 CA10 e do H98 CA3.
+Aprovada pelo usuário em 2026-12-10. O usuário pediu, na mesma conversa, que quem já falou com a loja ou já comprou receba o status do pedido do cardápio (H149).
 
 ## D-67 [A] Cliente do serviço de WhatsApp fora de `src/adapters`
 Contexto: `src/adapters` guarda só as interfaces e os provedores falsos, sem rede (H13 CA2 e CA4, com teste que varre a pasta). O cliente do serviço local por QR Code fala HTTP com 127.0.0.1.
@@ -1064,7 +1082,7 @@ Alternativas:
 
 Afeta comportamento visível? Sim: página de teste em Impressoras e, depois do teste do usuário, a impressora Bluetooth no PDV.
 
-## D-90 [A] Contas a pagar e a receber (H84)
+## D-90 [D] Contas a pagar e a receber (H84)
 Contexto: a H84 (RF-20 CA1) pede conta com tipo, valor, vencimento, status e origem, e parcelas com uma conta por vencimento. O requisito não diz o que é a origem, nem como os vencimentos das parcelas se espaçam e como o valor se divide. A Fase 14 corre em paralelo com a F9 a F11, feita por outra sessão; por isso as decisões desta fase começam em D-90 e as migrations em `2026_12_08_9000NN`.
 
 Decisão:
@@ -1079,8 +1097,9 @@ Alternativas:
 - Resto dos centavos na última parcela: a soma fica igual. A primeira foi escolhida porque é a mais próxima, então o lojista confere logo.
 
 Afeta comportamento visível? Sim: tela Contas no grupo Financeiro do menu.
+Aprovada pelo usuário em 2026-12-10, com mudança: a conta pode apontar para um fornecedor cadastrado; o texto livre fica para o que não é fornecedor, como aluguel (H148).
 
-## D-91 [A] Baixa parcial e cancelamento de conta (H85)
+## D-91 [D] Baixa parcial e cancelamento de conta (H85)
 Contexto: a H85 (RF-20 CA2, CA3 e erro) pede baixa parcial com saldo restante, recusa de baixa acima do saldo e cancelamento que mantém o histórico. O requisito não diz se conta quitada pode ser cancelada, se o cancelamento pede motivo, nem que data a baixa leva.
 
 Decisão:
@@ -1095,8 +1114,9 @@ Alternativas:
 - Data da baixa sempre a do registro: o lojista costuma lançar depois de pagar, e o fluxo por período (H86) ficaria no dia errado.
 
 Afeta comportamento visível? Sim: "Dar baixa" e "Cancelar" em cada conta aberta da tela Contas, com o histórico.
+Aprovada pelo usuário em 2026-12-10.
 
-## D-92 [A] Despesas e fluxo de caixa por regime de caixa (H86)
+## D-92 [D] Despesas e fluxo de caixa por regime de caixa (H86)
 Contexto: a H86 (RF-20 CA4 e CA5) pede despesas por categoria e fluxo de caixa por período. O requisito não diz se as categorias são fixas, nem em que dia cada entrada e saída conta.
 
 Decisão:
@@ -1108,6 +1128,7 @@ Alternativas:
 - Regime de competência (venda no dia da venda, conta no vencimento): é o que o contador faz; o lojista quer saber quanto dinheiro tem.
 
 Afeta comportamento visível? Sim: despesas lançadas e listadas na tela Fluxo de caixa.
+Aprovada pelo usuário em 2026-12-10.
 
 ## D-93 [A] Período dos relatórios
 Contexto: fluxo, relatórios e exportação recebem "de" e "até" pela URL; o requisito não diz o padrão nem o limite.
@@ -1121,7 +1142,7 @@ Alternativas:
 
 Afeta comportamento visível? Sim.
 
-## D-94 [A] Relatórios de vendas e de caixa (H87 e H88)
+## D-94 [D] Relatórios de vendas e de caixa (H87 e H88)
 Contexto: o RF-21 pede vendas "por origem" e forma de pagamento e o relatório de caixa com conferência. O requisito não diz quem vê as vendas de quem.
 
 Decisão:
@@ -1133,8 +1154,9 @@ Alternativas:
 - Origem como aparelho: o lojista pergunta por canal, não por aparelho.
 
 Afeta comportamento visível? Sim.
+Aprovada pelo usuário em 2026-12-10.
 
-## D-95 [A] CMV e margem só com liberação (H89)
+## D-95 [D] CMV e margem só com liberação (H89)
 Contexto: a H89 (RF-21 CA3, RN-13) pede CMV e margem visíveis só a quem pode. O custo médio muda depois da venda.
 
 Decisão:
@@ -1146,8 +1168,9 @@ Alternativas:
 - CMV pelo custo médio do dia do relatório: o mesmo mês mudaria de valor a cada compra nova.
 
 Afeta comportamento visível? Sim: margem e a chave de liberação no relatório de vendas.
+Aprovada pelo usuário em 2026-12-10.
 
-## D-96 [A] Exportação em CSV para o contador (H90)
+## D-96 [D] Exportação em CSV para o contador (H90)
 Contexto: a H90 (RF-21 CA4) pede exportação para o contador. O requisito não diz o formato.
 
 Decisão:
@@ -1160,3 +1183,5 @@ Alternativas:
 - Arquivo do sistema contábil (SPED): depende do contador da loja (pendência PU-005).
 
 Afeta comportamento visível? Sim: "Exportar em CSV" no relatório de vendas.
+Aprovada pelo usuário em 2026-12-10.
+

@@ -53,6 +53,7 @@ Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de
 | F18 | Sem sair da tela: PDV, compras e WhatsApp (pedido do usuário, 2026-12-09) | H115–H119 | Caixa e cliente abertos no PDV, compra a prazo, fornecedor com histórico, pedido do WhatsApp no PDV | Feita |
 | F19 | Balcão, cozinha e entrega (pedido do usuário, 2026-12-09) | H140–H144 | Desfazer o pronto, painel de senha, link do entregador, PDV no celular, duração do estoque | Feita |
 | F20 | Cardápio digital: funcionamento e mesa (pedido do usuário, 2026-12-09) | H120–H125 | Horário e pausa, pedido mínimo, chamar o garçom, prévia do link, pedir de novo, taxa de serviço | Em andamento |
+| F21 | Decisões sensíveis respondidas (Q&A com o usuário, 2026-12-10) | H145–H149 | RLS no login, aviso da chave Pix, pessoa "Cardápio online" e limites, conta ligada ao fornecedor, status do pedido a quem já falou com a loja | A fazer |
 
 Ordem de execução combinada com o usuário: F0 a F11, depois F14. F12, F13 e F15 ficam planejadas e adiadas; a interface dos adaptadores e os provedores falsos entram na H13.
 
@@ -1048,8 +1049,8 @@ Concluída quando: Q-04 resolvida, histórias feitas com sandbox, tag `fase-12`.
 #### H75 Criar cobrança Pix ou link por loja
 Requisitos: RF-11 (CA1).
 Depende de: H13, H38, PU-003.
-Critérios de aceite: CA1. Venda cria cobrança com credencial da própria loja; nenhuma credencial é compartilhada.
-Testes automáticos: integração com provedor falso e sandbox.
+Critérios de aceite: CA1. Venda cria cobrança com credencial da própria loja; nenhuma credencial é compartilhada. CA2. Sem internet, o PDV não oferece Pix automático nem link: só dinheiro, cartão na maquininha e Pix pela chave, que são pagamentos fora do sistema (pedido do usuário, 2026-12-10).
+Testes automáticos: integração com provedor falso e sandbox; navegador sem rede (CA2).
 Feito quando: definição de feito + commit `H75: cobrança Pix/link (RF-11)`.
 
 #### H76 Webhook assinado baixa a venda uma vez
@@ -1428,6 +1429,30 @@ Critérios de aceite:
   CA3. Se o cliente não aceitar, o operador tira a taxa daquela conta, e o total volta aos itens.
 Testes automáticos: integração (`mesas.rs`, vendedor não configura, acima de 30% recusado, taxa na venda e na conta, recusa vale para o que vier depois, volta a cobrar, com pagamento não muda, conta fecha com a taxa) e navegador (`e2e/mesas.spec.ts`, H125).
 Estado: feita. Migração 000062: porcentagem na loja (0 a 30, zero desliga), `vendas.taxa_servico_centavos` calculada ao lançar e `comandas.sem_taxa_de_servico`. O pagamento soma a taxa como soma a taxa de entrega; a pré-conta mostra a taxa como opcional. Recusar ou voltar só antes do primeiro pagamento da comanda. Dividir por item soma só os itens; a taxa fica no que falta.
+
+## Fase F21 — Decisões sensíveis respondidas (Q&A com o usuário, 2026-12-10)
+Origem: respostas do usuário às decisões [A] de dinheiro, permissão, dados pessoais e isolamento (`docs/decisoes-para-aprovar.md`). As aprovadas viraram [D]; estas são as mudanças. A H145 vem antes do resto, a pedido do usuário.
+Concluída quando: as cinco histórias feitas, suíte e revisão, tag `fase-21`.
+
+#### H145 Isolamento também no login (D-25)
+Critérios de aceite: CA1. O papel de banco da loja não lê usuário de outra loja, nem o hash de senha de quem não tem vínculo com a loja ativa. CA2. Sessão e cache não ficam legíveis por consulta de loja: só pelo caminho do framework. CA3. Login, "lembrar de mim", troca de loja e bloqueio de tentativas continuam iguais.
+Testes automáticos: isolamento (`cruzamento_lojas`) e os testes de login existentes.
+
+#### H146 E-mail ao Proprietário quando a chave Pix muda (D-37)
+Critérios de aceite: CA1. Trocar a chave Pix manda e-mail a todo Proprietário da loja, com a chave mascarada, quem trocou e quando. CA2. Falha no envio não desfaz a troca.
+Testes automáticos: integração com `mail::fake`.
+
+#### H147 Pessoa "Cardápio online" e limites configuráveis (D-60)
+Critérios de aceite: CA1. Pedido do cardápio fica em nome da pessoa técnica "Cardápio online" da loja, que não entra no sistema nem aparece na escolha de pessoas. CA2. A loja ajusta o limite por IP (5 a 30 por minuto, padrão 10) e por loja (10 a 120 por minuto, padrão 30). CA3. Fora da faixa, a tela recusa com a faixa no erro.
+Testes automáticos: integração (pedido e limites).
+
+#### H148 Conta a pagar ligada ao fornecedor (D-90)
+Critérios de aceite: CA1. A conta a pagar pode apontar para um fornecedor cadastrado; o texto livre fica para o que não é fornecedor (aluguel, luz). CA2. A compra a prazo gera a conta já ligada ao fornecedor da compra. CA3. A página do fornecedor mostra as contas em aberto e o total devido a ele.
+Testes automáticos: integração e navegador.
+
+#### H149 Status do pedido do cardápio a quem já falou com a loja (D-66)
+Critérios de aceite: CA1. O cardápio pede o celular com DDD no pedido. CA2. Se esse número já escreveu à loja (mensagem guardada) ou já é cliente com pedido anterior, recebe no WhatsApp "confirmado", "pronto" e "saiu para entrega". CA3. Número sem histórico não recebe nada (protege o número da loja contra bloqueio).
+Testes automáticos: integração com a fila do WhatsApp.
 
 ## Trilhas transversais
 - Integrações externas: adaptadores com provedor falso (H13, H74); provedores reais dependem de PU-002, PU-003, PU-004.
