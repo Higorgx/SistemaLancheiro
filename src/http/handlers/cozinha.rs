@@ -50,7 +50,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
                          ELSE coalesce(v.tipo_de_entrega, 'balcao') END AS saida,
                     coalesce((SELECT m.nome FROM comandas c JOIN mesas m ON m.id = c.mesa_id
                               WHERE c.id = v.comanda_id),
-                             v.levar_na_mesa, v.entrega ->> 'nome', cl.nome) AS para,
+                             v.levar_na_mesa, v.entrega ->> 'nome', cl.nome, v.nome_do_cliente) AS para,
                     coalesce((SELECT jsonb_agg(jsonb_build_object('nome', i.nome, 'quantidade', i.quantidade,
                                                'observacao', i.observacao, 'opcoes', i.opcoes, 'inclui', i.inclui,
                                                'ingredientes', (SELECT p.ingredientes FROM produtos p
@@ -66,7 +66,11 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         let minutos = MINUTOS_PARA_DESFAZER;
         let recentes = db::query!(
             tx,
-            "SELECT v.id, v.numero, coalesce(v.entrega ->> 'nome', cl.nome) AS para, v.pronta_em
+            "SELECT v.id, v.numero,
+                    coalesce((SELECT m.nome FROM comandas c JOIN mesas m ON m.id = c.mesa_id
+                              WHERE c.id = v.comanda_id),
+                             v.levar_na_mesa, v.entrega ->> 'nome', cl.nome, v.nome_do_cliente) AS para,
+                    v.pronta_em
              FROM vendas v LEFT JOIN clientes cl ON cl.id = v.cliente_id
              WHERE v.pronta_em > now() - make_interval(mins => {minutos}::int)
              ORDER BY v.pronta_em DESC, v.id DESC"

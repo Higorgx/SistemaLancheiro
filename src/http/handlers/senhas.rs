@@ -28,7 +28,8 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     let (preparando, prontos) = em_loja(loja, async |tx| {
         let preparando = db::query!(
             tx,
-            "SELECT v.numero, split_part(coalesce(v.entrega ->> 'nome', cl.nome), ' ', 1) AS nome
+            "SELECT v.numero, coalesce(split_part(coalesce(cl.nome, v.nome_do_cliente, v.entrega ->> 'nome'), ' ', 1),
+                             'final ' || right(v.celular_do_cliente, 4)) AS nome
              FROM vendas v LEFT JOIN clientes cl ON cl.id = v.cliente_id
              WHERE v.pronta_em IS NULL AND v.comanda_id IS NULL
                AND v.tipo_de_entrega IS DISTINCT FROM 'entrega' AND v.levar_na_mesa IS NULL
@@ -39,7 +40,8 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         .await?;
         let prontos = db::query!(
             tx,
-            "SELECT v.numero, split_part(coalesce(v.entrega ->> 'nome', cl.nome), ' ', 1) AS nome
+            "SELECT v.numero, coalesce(split_part(coalesce(cl.nome, v.nome_do_cliente, v.entrega ->> 'nome'), ' ', 1),
+                             'final ' || right(v.celular_do_cliente, 4)) AS nome
              FROM vendas v LEFT JOIN clientes cl ON cl.id = v.cliente_id
              WHERE v.pronta_em > now() - make_interval(mins => {minutos}::int) AND v.comanda_id IS NULL
                AND v.tipo_de_entrega IS DISTINCT FROM 'entrega' AND v.levar_na_mesa IS NULL

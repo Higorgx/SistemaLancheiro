@@ -147,6 +147,8 @@ export default function Cardapio({
     const [pagamento, setPagamento] = useState<Pagamento | null>(null);
     const [trocoPara, setTrocoPara] = useState('');
     const [celular, setCelular] = useState('');
+    const [nome, setNome] = useState('');
+    const noLocal = endereco.searchParams.has('no_local');
     const taxa = escolha?.taxa_centavos ?? 0;
     const quantidade = itens.reduce((soma, item) => soma + item.quantidade, 0);
     const total = itens.reduce((soma, item) => soma + item.preco_centavos * item.quantidade, 0);
@@ -174,7 +176,8 @@ export default function Cardapio({
           escolha.levar_na_mesa?.trim() !== '' &&
           pagamento !== null &&
           erroDoTroco === null &&
-          erroDoCelular === null;
+          erroDoCelular === null &&
+          (!retirada || nome.trim() !== '');
 
     const adicionar = (montado: ItemMontado) => {
         const simples = montado.escolhas.length === 0 && !montado.observacao && montado.inclui.length === 0;
@@ -250,7 +253,8 @@ export default function Cardapio({
                 troco_para_centavos: troco,
                 celular: retirada && celular.trim() ? celular : null,
                 levar_na_mesa: retirada ? escolha?.levar_na_mesa || null : null,
-                no_local: endereco.searchParams.has('no_local'),
+                no_local: noLocal,
+                nome: retirada ? nome.trim() : null,
                 origem: new URLSearchParams(window.location.search).get('origem'),
             },
             {
@@ -355,9 +359,23 @@ export default function Cardapio({
                     </div>
                 ) : (
                     <div className="rounded-ui bg-papel p-4">
-                        <EntregaDoPedido regra={entrega} mesas={mesasParaLevar} aoMudar={setEscolha} />
+                        <EntregaDoPedido
+                            regra={entrega}
+                            mesas={mesasParaLevar}
+                            soRetirada={noLocal}
+                            aoMudar={setEscolha}
+                        />
                         {retirada && (
-                            <div className="mt-3">
+                            <div className="mt-3 flex flex-col gap-3">
+                                <Campo
+                                    rotulo="Seu nome"
+                                    autoComplete="given-name"
+                                    required
+                                    maxLength={80}
+                                    value={nome}
+                                    onChange={(evento) => setNome(evento.target.value)}
+                                    ajuda="Chamamos por ele no painel quando o pedido ficar pronto."
+                                />
                                 <Campo
                                     rotulo="Celular com DDD (opcional)"
                                     mascara="telefone"

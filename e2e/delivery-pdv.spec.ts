@@ -65,10 +65,11 @@ test('H69, C-014, H108, H113 e H142: entrega no PDV pede cliente e endereço e c
 
     await page.goto('/entregas');
     const entregas = page.getByRole('list', { name: 'Entregas' }).getByRole('listitem');
-    await expect(entregas).toHaveCount(2);
+    // A retirada vai para o painel de senhas; Entregas é só delivery.
+    await expect(entregas).toHaveCount(1);
     const daElisa = entregas.filter({ hasText: 'Rua das Flores, 120' });
     await expect(daElisa).toContainText('Elisa Rocha');
-    await expect(entregas.filter({ hasText: 'Retirada' })).toHaveCount(1);
+    await expect(entregas.filter({ hasText: 'Retirada' })).toHaveCount(0);
 
     // H108: o endereço abre no mapa e o telefone abre a conversa no WhatsApp.
     await expect(daElisa.getByRole('link', { name: /^Abrir no mapa: Rua das Flores, 120/ })).toHaveAttribute(

@@ -47,6 +47,9 @@ pub struct Pedido {
     /// Cardápio aberto pelo QR do balcão (`?no_local=1`): só ele pode pedir para levar na mesa.
     #[serde(default)]
     no_local: bool,
+    /// Na retirada, o nome para o painel de senhas.
+    #[validate(max_length(80).message("Use até 80 caracteres no nome."))]
+    nome: Option<String>,
 }
 
 // Cliente sem login: qualquer um pede; o limite de pedidos segura o abuso (H66 CA3).
@@ -161,6 +164,7 @@ pub async fn store(Params(loja): Params<String>, entrada: ValidRequest<Pedido>) 
         celular: pedido.celular,
         levar_na_mesa: pedido.levar_na_mesa,
         no_local: pedido.no_local,
+        nome: pedido.nome,
     };
     let pela_mesa = pedido.tipo_de_entrega == "mesa" || pedido.levar_na_mesa.is_some();
     if pela_mesa && !crate::acesso::modulos(loja.id).await?.mesa {
@@ -186,6 +190,7 @@ struct Acompanhamento {
     troco_para_centavos: Option<i64>,
     mesa: Option<String>,
     levar_na_mesa: Option<String>,
+    pronto: bool,
     created_at: laravel::time::Timestamp,
 }
 
@@ -201,7 +206,7 @@ pub async fn show(Params((loja, pedido)): Params<(String, String)>) -> laravel::
                     (total_centavos + taxa_entrega_centavos + taxa_servico_centavos)::int8 AS total, pagamento_previsto,
                     troco_para_centavos, created_at,
                     (SELECT m.nome FROM comandas c JOIN mesas m ON m.id = c.mesa_id WHERE c.id = comanda_id) AS mesa,
-                    levar_na_mesa
+                    levar_na_mesa, pronta_em IS NOT NULL AS pronto
              FROM vendas WHERE uuid::text = {pedido} AND canal IN ('cardapio', 'whatsapp', 'mesa')"
         )
         .select_as::<Acompanhamento>()
@@ -231,6 +236,7 @@ pub async fn show(Params((loja, pedido)): Params<(String, String)>) -> laravel::
             "pix": pix,
             "mesa": venda.mesa,
             "levar_na_mesa": venda.levar_na_mesa,
+            "pronto": venda.pronto,
             "criado_em": venda.created_at,
         }),
     ))

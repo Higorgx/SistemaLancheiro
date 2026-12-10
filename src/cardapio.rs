@@ -88,6 +88,8 @@ pub struct PedidoDoCliente {
     pub levar_na_mesa: Option<String>,
     /// Aberto pelo QR do balcão: só assim vale `levar_na_mesa` (quem pede de casa não marca sem querer).
     pub no_local: bool,
+    /// Na retirada, o nome para o painel de senhas chamar.
+    pub nome: Option<String>,
 }
 
 /// Mesa do QR Code com o código lido: (id, nome).
@@ -248,6 +250,9 @@ pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Re
             }
             _ => return Ok(Err("Escolha entrega ou retirada.".to_string())),
         };
+        if pedido.no_local && tipo == "entrega" {
+            return Ok(Err("Pelo QR do balcão, o pedido é para retirar na loja.".to_string()));
+        }
         let coordenadas = pedido.destino.latitude.zip(pedido.destino.longitude);
         let estimativa = match crate::entrega::estimativa(tx, tipo, coordenadas).await? {
             Ok((_, maximo)) => maximo,
@@ -311,11 +316,40 @@ pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Re
                 }
             },
         };
-        let dados = json!({
+        // Cliente cadastrado com este telefone: a venda liga a ele (nome no painel e no histórico).
+        let cliente = match &celular {
+            Some(celular) => {
+                db::query!(
+                    tx,
+                    "SELECT c.id FROM clientes c
+                 WHERE c.anonimizado_em IS NULL
+                   AND EXISTS (SELECT 1 FROM unnest(c.telefone || c.telefones_extras) t
+                               WHERE length(t) >= 10 AND {celular} LIKE '%' || t)
+                 ORDER BY c.id LIMIT 1"
+                )
+                .scalar::<i64>()
+                .await?
+            }
+            None => None,
+        };
+        let nome = match tipo {
+            "retirada" => pedido
+                .nome
+                .as_deref()
+                .map(str::trim)
+                .filter(|nome| !nome.is_empty())
+                .map(str::to_string),
+            _ => None,
+        };
+        let mut dados = json!({
             "catalogo_versao": pedido.catalogo_versao,
             "total_centavos": pedido.total_centavos,
             "itens": pedido.itens,
         });
+        // A mesa sai na comanda e na ficha, como o pedido do garçom.
+        if let Some(mesa) = &levar_na_mesa {
+            dados["mesa_ou_comanda"] = json!(mesa);
+        }
         // Pedido que veio do link mandado no WhatsApp entra com canal WhatsApp (H74 CA3).
         let (canal, prefixo) = if pedido.pelo_whatsapp && crate::whatsapp::modo(tx).await? != "desligado" {
             ("whatsapp", "W")
@@ -333,7 +367,8 @@ pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Re
         db::query!(
             tx,
             "UPDATE vendas SET tipo_de_entrega = {tipo}, entrega = {endereco}::jsonb, celular_do_cliente = {celular},
-                    levar_na_mesa = {levar_na_mesa},
+                    levar_na_mesa = {levar_na_mesa}, nome_do_cliente = {nome},
+                    cliente_id = coalesce(cliente_id, {cliente}),
                     taxa_entrega_centavos = {taxa}, status_entrega = 'recebido',
                     pagamento_previsto = {pagamento}, troco_para_centavos = {troco},
                     estimativa_minutos = {estimativa}

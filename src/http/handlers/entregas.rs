@@ -75,7 +75,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
                     situacao, pagamento_previsto, troco_para_centavos, levar_na_mesa,
                     {inicio_do_link} || link_do_entregador::text AS link_do_entregador
              FROM vendas
-             WHERE tipo_de_entrega IS NOT NULL
+             WHERE tipo_de_entrega = 'entrega'
                AND (status_entrega NOT IN ('entregue', 'retirado') OR updated_at > now() - interval '12 hours')
              ORDER BY status_entrega IN ('entregue', 'retirado'), criada_no_aparelho_em DESC
              LIMIT 100"

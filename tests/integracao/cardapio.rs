@@ -937,3 +937,58 @@ async fn sem_modulo_mesa_o_qr_do_balcao_nao_leva_na_mesa(app: Application) -> la
         .equals("mesas_para_levar", json!([]));
     Ok(())
 }
+
+// Fluxos separados (pedido do usuário, 2026-12-10): a retirada do cardápio vai para o painel de
+// senhas com o nome do cliente (o do cadastro, achado pelo telefone, ou o que ele disse), e não para
+// Entregas. Pelo QR do balcão não sai entrega.
+#[laravel::test]
+async fn retirada_vai_para_o_painel_de_senhas_com_o_nome(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id, versao) = ze_publicado(&app).await?;
+    let (produto, preco, ponto) = x_salada(ze).await?;
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO clientes (tenant_id, nome, telefone, created_at, updated_at)
+             VALUES ({ze}, 'Bruno Teixeira', '51988887777', now(), now())"
+        )
+        .insert()
+        .await
+    })
+    .await?;
+    let rota = format!("/cardapio/{public_id}/pedidos");
+
+    let mut sem_cadastro = pedido(versao, produto, preco, &[ponto]);
+    sem_cadastro["nome"] = json!("Marina Souza");
+    app.post(&rota).json(&sem_cadastro).await.assert_redirect();
+    let mut com_cadastro = pedido(versao, produto, preco, &[ponto]);
+    com_cadastro["nome"] = json!("Bruninho");
+    com_cadastro["celular"] = json!("(51) 98888-7777");
+    app.post(&rota).json(&com_cadastro).await.assert_redirect();
+
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    let senhas = app.get("/senhas").with_cookies_from(&vendedor).await.assert_inertia();
+    let nomes: Vec<String> = senhas
+        .prop("preparando")
+        .and_then(Value::as_array)
+        .unwrap()
+        .iter()
+        .filter_map(|senha| senha["nome"].as_str().map(str::to_string))
+        .collect();
+    assert!(nomes.contains(&"Marina".to_string()), "{nomes:?}");
+    assert!(nomes.contains(&"Bruno".to_string()), "{nomes:?}");
+    app.get("/entregas")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .equals("entregas", json!([]));
+
+    let mut entrega_no_balcao = pedido(versao, produto, preco, &[ponto]);
+    entrega_no_balcao["tipo_de_entrega"] = json!("entrega");
+    entrega_no_balcao["no_local"] = json!(true);
+    app.post(&rota)
+        .json(&entrega_no_balcao)
+        .await
+        .assert_invalid(&["itens"]);
+    Ok(())
+}

@@ -64,14 +64,17 @@ const comparavel = (texto: string) =>
 export function EntregaDoPedido({
     regra,
     mesas,
+    soRetirada = false,
     aoMudar,
 }: {
     regra: RegraDeEntrega;
     /** Só pelo QR do balcão (`?no_local=1`): mesas para onde a loja leva a retirada. */
     mesas: string[];
+    /** QR do balcão: quem está na loja não pede entrega. */
+    soRetirada?: boolean;
     aoMudar: (escolha: EscolhaDeEntrega) => void;
 }) {
-    const entrega = regra.regra !== null;
+    const entrega = regra.regra !== null && !soRetirada;
     const [tipo, setTipo] = useState<'entrega' | 'retirada'>(entrega ? 'entrega' : 'retirada');
     const [endereco, setEndereco] = useState<Endereco>(VAZIO);
     const [local, setLocal] = useState<Local | null>(null);

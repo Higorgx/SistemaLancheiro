@@ -24,6 +24,8 @@ interface Props {
     mesa: string | null;
     /** Retirada que a loja leva até a mesa (pedido pelo QR do balcão). */
     levar_na_mesa: string | null;
+    /** A cozinha marcou pronto. */
+    pronto: boolean;
     criado_em: string;
 }
 
@@ -74,7 +76,8 @@ const STATUS: Record<string, string> = {
 
 /** Acompanhamento do pedido do cardápio pelo link (H66, H68 CA2, CA4): consulta a cada 15 s. */
 export default function PedidoDoCardapio(props: Props) {
-    const terminou = props.status === 'entregue' || props.status === 'retirado';
+    const prontoParaRetirar = props.tipo_de_entrega === 'retirada' && props.pronto && !props.mesa;
+    const terminou = props.status === 'entregue' || props.status === 'retirado' || prontoParaRetirar;
     usePoll(15_000, {}, { autoStart: !terminou });
     const previsto =
         props.estimativa_minutos !== null
@@ -99,7 +102,15 @@ export default function PedidoDoCardapio(props: Props) {
             )}
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
                 <dt className="font-semibold">Situação</dt>
-                <dd aria-live="polite">{props.status ? STATUS[props.status] : 'Recebido pela loja'}</dd>
+                <dd aria-live="polite">
+                    {prontoParaRetirar
+                        ? props.levar_na_mesa
+                            ? 'Pronto: a caminho da sua mesa'
+                            : 'Pronto: retire no balcão'
+                        : props.status
+                          ? STATUS[props.status]
+                          : 'Recebido pela loja'}
+                </dd>
                 <dt className="font-semibold">Como recebe</dt>
                 <dd>
                     {props.mesa

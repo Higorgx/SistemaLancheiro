@@ -55,6 +55,9 @@ test('H65: cliente monta o pedido no cardápio publicado', async ({ page, browse
     const confirmar = cliente.getByRole('button', { name: /^Confirmar pedido R\$/ });
     await expect(confirmar).toBeDisabled();
     await cliente.getByLabel(/Cartão de crédito ou débito/).check();
+    // Na retirada, o nome é para o painel de senhas chamar.
+    await expect(confirmar).toBeDisabled();
+    await cliente.getByLabel('Seu nome').fill('Marina');
     await expect(confirmar).toBeEnabled();
     await cliente.close();
 });
@@ -144,7 +147,11 @@ test('H124: pedir de novo refaz o último pedido e tira o que ficou indisponíve
     await cliente.getByRole('button', { name: 'Ver pedido' }).click();
     await cliente.getByRole('button', { name: 'Mais um Refrigerante lata' }).click();
     await cliente.getByText('Retirar no balcão').click();
+    // Link do delivery: levar na mesa só aparece pelo QR do balcão.
+    await expect(cliente.getByText('Levem na minha mesa')).toHaveCount(0);
     await cliente.getByLabel(/Cartão de crédito ou débito/).check();
+    await expect(cliente.getByRole('button', { name: /^Confirmar pedido R\$/ })).toBeDisabled();
+    await cliente.getByLabel('Seu nome').fill('Marina');
     // H149: na retirada, o celular é opcional; se vier, com DDD.
     await cliente.getByLabel('Celular com DDD (opcional)').fill('(51) 9999');
     await expect(cliente.getByText('Informe o celular com DDD, como (51) 99999-0000.')).toBeVisible();
