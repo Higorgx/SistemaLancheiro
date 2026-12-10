@@ -409,3 +409,81 @@ async fn fornecedor_mostra_as_compras_e_o_custo_por_insumo(app: Application) -> 
         .assert_not_found();
     Ok(())
 }
+
+// H148: a conta a pagar aponta para o fornecedor; a compra a prazo já nasce ligada, a conta lançada
+// à mão pode escolher o fornecedor (sem texto, leva o nome dele) e a página do fornecedor mostra
+// o que a loja deve a ele.
+#[laravel::test]
+async fn conta_a_pagar_ligada_ao_fornecedor(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let ze = loja("Lancheria do Zé").await?;
+    let (fornecedor, carne) = (criar(ze, "fornecedor").await?, criar(ze, "carne").await?);
+    let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
+    let item = json!([{ "insumo_id": carne, "quantidade": "2,5", "custo_unitario_centavos": 3000 }]);
+    comprar(
+        &app,
+        &gerente,
+        json!({ "fornecedor_id": fornecedor, "itens": item, "vencimento": "2027-01-10" }),
+    )
+    .await
+    .assert_redirect_to("/compras");
+
+    let lancar = |dados: serde_json::Value| {
+        app.post("/contas")
+            .with_cookies_from(&gerente)
+            .header("referer", "/contas")
+            .json(&dados)
+    };
+    let base = json!({ "tipo": "pagar", "valor_centavos": 2000, "vencimento": "2027-02-05", "parcelas": 1 });
+    let com = |extra: serde_json::Value| {
+        let mut dados = base.clone();
+        dados
+            .as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        dados
+    };
+    lancar(com(json!({ "fornecedor_id": fornecedor })))
+        .await
+        .assert_redirect_to("/contas");
+    lancar(com(json!({}))).await.assert_invalid(&["origem"]);
+    lancar(com(json!({ "fornecedor_id": 999_999 })))
+        .await
+        .assert_invalid(&["fornecedor_id"]);
+    lancar(com(json!({ "tipo": "receber", "fornecedor_id": fornecedor })))
+        .await
+        .assert_invalid(&["fornecedor_id"]);
+
+    let contas = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "SELECT origem, fornecedor_id FROM contas WHERE tipo = 'pagar' ORDER BY id"
+        )
+        .select_as::<(String, Option<i64>)>()
+        .await
+    })
+    .await?;
+    assert_eq!(
+        contas,
+        vec![
+            ("Compra de Açougue do Bairro".to_string(), Some(fornecedor)),
+            ("Açougue do Bairro".to_string(), Some(fornecedor)),
+        ]
+    );
+
+    let pagina = app
+        .get(&format!("/fornecedores/{fornecedor}"))
+        .with_cookies_from(&gerente)
+        .await
+        .assert_inertia();
+    let devido: i64 = pagina
+        .prop("contas")
+        .unwrap()
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|conta| conta["saldo_centavos"].as_i64().unwrap())
+        .sum();
+    assert_eq!(devido, 7500 + 2000);
+    Ok(())
+}

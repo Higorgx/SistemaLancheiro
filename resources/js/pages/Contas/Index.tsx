@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import { Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Vazio } from '@/components/ui';
 import { dia, reais } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
+import { CLASSE_SELECT } from '@/pages/Compras/Index';
 import { centavos } from '@/pages/Produtos/Index';
 
 export interface Conta {
@@ -19,11 +20,19 @@ export interface Conta {
     motivo_do_cancelamento: string | null;
     /** Conta lançada por uma compra a prazo (H117). */
     compra_id: number | null;
+    /** Fornecedor a quem a conta se deve (H148). */
+    fornecedor_id: number | null;
     baixas: { valor_centavos: number; saldo_restante_centavos: number; pago_em: string }[];
+}
+
+interface Fornecedor {
+    id: number;
+    nome: string;
 }
 
 interface Props {
     contas: Conta[];
+    fornecedores: Fornecedor[];
     pode_lancar: boolean;
 }
 
@@ -121,21 +130,30 @@ function Historico({ conta }: { conta: Conta }) {
     );
 }
 
-function NovaConta() {
-    const formulario = useForm({ tipo: 'pagar', origem: '', valor: '', vencimento: '', parcelas: '1' });
+function NovaConta({ fornecedores }: { fornecedores: Fornecedor[] }) {
+    const formulario = useForm({
+        tipo: 'pagar',
+        fornecedor_id: '',
+        origem: '',
+        valor: '',
+        vencimento: '',
+        parcelas: '1',
+    });
+    const doFornecedor = formulario.data.tipo === 'pagar' && formulario.data.fornecedor_id !== '';
     const erros = formulario.errors as Record<string, string>;
     const enviar = (evento: FormEvent) => {
         evento.preventDefault();
         formulario.transform((dados) => ({
             tipo: dados.tipo,
-            origem: dados.origem,
+            fornecedor_id: dados.tipo === 'pagar' && dados.fornecedor_id ? Number(dados.fornecedor_id) : null,
+            origem: dados.origem || null,
             valor_centavos: centavos(dados.valor),
             vencimento: dados.vencimento,
             parcelas: Number(dados.parcelas),
         }));
         formulario.post('/contas', {
             preserveScroll: true,
-            onSuccess: () => formulario.reset('origem', 'valor', 'parcelas'),
+            onSuccess: () => formulario.reset('fornecedor_id', 'origem', 'valor', 'parcelas'),
         });
     };
 
@@ -160,15 +178,41 @@ function NovaConta() {
                 </div>
                 {erros.tipo && <p className="text-apoio text-ketchup">{erros.tipo}</p>}
             </fieldset>
+            {formulario.data.tipo === 'pagar' && fornecedores.length > 0 && (
+                <div className="flex flex-col gap-1">
+                    <label htmlFor="conta-fornecedor" className="font-semibold">
+                        Fornecedor
+                    </label>
+                    <select
+                        id="conta-fornecedor"
+                        value={formulario.data.fornecedor_id}
+                        onChange={(evento) => formulario.setData('fornecedor_id', evento.target.value)}
+                        className={CLASSE_SELECT}
+                        aria-invalid={erros.fornecedor_id ? true : undefined}
+                    >
+                        <option value="">Não é fornecedor (aluguel, luz…)</option>
+                        {fornecedores.map((fornecedor) => (
+                            <option key={fornecedor.id} value={fornecedor.id}>
+                                {fornecedor.nome}
+                            </option>
+                        ))}
+                    </select>
+                    {erros.fornecedor_id && <p className="text-apoio text-ketchup">{erros.fornecedor_id}</p>}
+                </div>
+            )}
             <Campo
-                rotulo="Origem"
+                rotulo={doFornecedor ? 'Descrição (opcional)' : 'Origem'}
                 name="origem"
                 autoComplete="off"
                 value={formulario.data.origem}
                 onChange={(evento) => formulario.setData('origem', evento.target.value)}
                 maxLength={120}
-                required
-                ajuda="De onde vem a conta: fornecedor, cliente, aluguel…"
+                required={!doFornecedor}
+                ajuda={
+                    doFornecedor
+                        ? 'Em branco, a conta leva o nome do fornecedor.'
+                        : 'De onde vem a conta: cliente, aluguel, luz…'
+                }
                 erro={erros.origem}
             />
             <Campo
@@ -210,7 +254,7 @@ function NovaConta() {
     );
 }
 
-export default function Contas({ contas, pode_lancar }: Props) {
+export default function Contas({ contas, fornecedores, pode_lancar }: Props) {
     return (
         <>
             <Head title="Contas" />
@@ -240,6 +284,13 @@ export default function Contas({ contas, pode_lancar }: Props) {
                                                 {conta.compra_id ? (
                                                     <Link
                                                         href={`/compras#compra-${conta.compra_id}`}
+                                                        className="underline"
+                                                    >
+                                                        {conta.origem}
+                                                    </Link>
+                                                ) : conta.fornecedor_id ? (
+                                                    <Link
+                                                        href={`/fornecedores/${conta.fornecedor_id}`}
                                                         className="underline"
                                                     >
                                                         {conta.origem}
@@ -292,7 +343,7 @@ export default function Contas({ contas, pode_lancar }: Props) {
                         <h2 id="nova-conta" className="placa text-secao">
                             Nova conta
                         </h2>
-                        <NovaConta />
+                        <NovaConta fornecedores={fornecedores} />
                     </section>
                 )}
             </div>

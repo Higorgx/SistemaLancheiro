@@ -1,7 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 
 import { CabecalhoPagina, Vazio } from '@/components/ui';
-import { data, documento, reais } from '@/formatos';
+import { data, dia, documento, reais } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 import { ListaDeCompras, type Compra } from '@/pages/Compras/Index';
 import type { Fornecedor } from '@/pages/Fornecedores/Index';
@@ -32,14 +32,61 @@ function Variacao({ custo }: { custo: CustoDoInsumo }) {
 }
 
 /** Página do fornecedor (H118): as compras dele e o custo de cada insumo, para negociar. */
+interface ContaEmAberto {
+    id: number;
+    origem: string;
+    vencimento: string;
+    saldo_centavos: number;
+}
+
+/** O que a loja deve a este fornecedor (H148), com link para cada conta. */
+function ContasEmAberto({ contas }: { contas: ContaEmAberto[] }) {
+    const total = contas.reduce((soma, conta) => soma + conta.saldo_centavos, 0);
+    return (
+        <section aria-labelledby="contas-do-fornecedor" className="flex flex-col gap-3">
+            <h2 id="contas-do-fornecedor" className="placa text-secao">
+                Contas em aberto
+            </h2>
+            {contas.length === 0 ? (
+                <Vazio titulo="Nada a pagar a este fornecedor." />
+            ) : (
+                <>
+                    <p className="text-produto">
+                        Total devido: <span className="numeros font-bold">{reais(total)}</span>
+                    </p>
+                    <ul className="flex flex-col bg-papel">
+                        {contas.map((conta) => (
+                            <li
+                                key={conta.id}
+                                className="flex flex-wrap justify-between gap-x-4 border-b border-linha px-4 py-3 last:border-b-0"
+                            >
+                                <Link href={`/contas#conta-${conta.id}`} className="font-semibold underline">
+                                    {conta.origem}
+                                </Link>
+                                <span className="flex gap-x-4">
+                                    <span className="numeros">Vence {dia(conta.vencimento)}</span>
+                                    <span className="numeros font-semibold">{reais(conta.saldo_centavos)}</span>
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            )}
+        </section>
+    );
+}
+
 export default function FornecedorShow({
     fornecedor,
     compras,
     custos,
+    contas,
 }: {
     fornecedor: Fornecedor;
     compras: Compra[];
     custos: CustoDoInsumo[];
+    /** Só para quem vê o financeiro. */
+    contas: ContaEmAberto[] | null;
 }) {
     return (
         <>
@@ -56,6 +103,7 @@ export default function FornecedorShow({
                 }
             />
             <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                {contas && <ContasEmAberto contas={contas} />}
                 <section aria-labelledby="compras-do-fornecedor" className="flex flex-col gap-3">
                     <h2 id="compras-do-fornecedor" className="placa text-secao">
                         Compras

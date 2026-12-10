@@ -71,6 +71,14 @@ pub struct CustoDoInsumo {
 }
 
 /// Página do fornecedor (H118): os dados, as compras dele e o custo de cada insumo.
+#[derive(Debug, Serialize, db::FromRow)]
+pub struct ContaEmAberto {
+    pub id: i64,
+    pub origem: String,
+    pub vencimento: String,
+    pub saldo_centavos: i64,
+}
+
 pub async fn show(usuario: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Page> {
     exigir(usuario.id, Permissao::EstoqueEditar).await?;
     let encontrado = em_loja(loja_ativa()?, async |tx| {
@@ -106,9 +114,27 @@ pub async fn show(usuario: Authenticated<User>, Params(id): Params<i64>) -> lara
     let Some((fornecedor, compras, custos)) = encontrado else {
         laravel::abort!(404);
     };
+    // O que a loja deve a ele (H148): só para quem vê o financeiro.
+    let contas = if exigir(usuario.id, Permissao::FinanceiroVer).await.is_ok() {
+        Some(
+            em_loja(loja_ativa()?, async |tx| {
+                db::query!(
+                    tx,
+                    "SELECT id, origem, vencimento::text AS vencimento, valor_centavos - pago_centavos AS saldo_centavos
+                     FROM contas WHERE fornecedor_id = {id} AND tipo = 'pagar' AND status IN ('aberta', 'parcial')
+                     ORDER BY vencimento, id"
+                )
+                .select_as::<ContaEmAberto>()
+                .await
+            })
+            .await?,
+        )
+    } else {
+        None
+    };
     Ok(inertia::render(
         "Fornecedores/Show",
-        props! { fornecedor, compras, custos },
+        props! { fornecedor, compras, custos, contas },
     ))
 }
 

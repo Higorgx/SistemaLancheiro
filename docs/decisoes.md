@@ -1097,7 +1097,7 @@ Alternativas:
 - Resto dos centavos na última parcela: a soma fica igual. A primeira foi escolhida porque é a mais próxima, então o lojista confere logo.
 
 Afeta comportamento visível? Sim: tela Contas no grupo Financeiro do menu.
-Aprovada pelo usuário em 2026-12-10, com mudança: a conta pode apontar para um fornecedor cadastrado; o texto livre fica para o que não é fornecedor, como aluguel (H148).
+Aprovada pelo usuário em 2026-12-10, com mudança: a conta pode apontar para um fornecedor cadastrado; o texto livre fica para o que não é fornecedor, como aluguel Feito na H148: a compra a prazo já nasce ligada e a página do fornecedor mostra o total devido.
 
 ## D-91 [D] Baixa parcial e cancelamento de conta (H85)
 Contexto: a H85 (RF-20 CA2, CA3 e erro) pede baixa parcial com saldo restante, recusa de baixa acima do saldo e cancelamento que mantém o histórico. O requisito não diz se conta quitada pode ser cancelada, se o cancelamento pede motivo, nem que data a baixa leva.

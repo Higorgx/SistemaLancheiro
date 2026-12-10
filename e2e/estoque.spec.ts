@@ -418,6 +418,18 @@ test('H114 e H117: o aviso de estoque baixo leva à compra com o que falta já n
     await expect(
         page.getByRole('region', { name: 'Custo por insumo' }).getByRole('row', { name: /^Lata/ }),
     ).toContainText(/R\$ 3,00\/un.*Primeira compra/);
+    // H148: e o que a loja deve a ele.
+    await expect(page.getByRole('region', { name: 'Contas em aberto' })).toContainText('Total devido: R$ 18,00');
+
+    // H148: conta lançada à mão pode escolher o fornecedor; sem texto, leva o nome dele.
+    await page.goto('/contas');
+    await page.getByLabel('Fornecedor').selectOption({ label: 'Distribuidora Sul' });
+    await page.getByLabel('Valor total (R$)').fill('5,00');
+    await page.getByLabel('Vencimento', { exact: true }).fill('2027-02-01');
+    await page.getByRole('button', { name: 'Lançar conta' }).click();
+    await expect(
+        page.getByRole('list', { name: 'Contas por vencimento' }).getByRole('link', { name: 'Distribuidora Sul' }),
+    ).toBeVisible();
 
     await page.goto('/insumos');
     await expect(page.getByRole('status').filter({ hasText: 'Abaixo do mínimo' })).toHaveCount(0);

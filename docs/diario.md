@@ -2,6 +2,13 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-10 — H148: conta a pagar ligada ao fornecedor (D-90)
+
+- Migração 000074: `contas.fornecedor_id` (FK pela loja) e preenchimento das contas de compra a prazo com o fornecedor da compra. Como a RLS é forçada até para o dono das tabelas, a migração tira o FORCE de `contas` e `compras` só durante o UPDATE.
+- `POST /contas`: `fornecedor_id` opcional; `origem` vira `required_without(fornecedor_id)`; sem texto, a origem é o nome do fornecedor. Fornecedor só em conta a pagar; fornecedor de outra loja não aparece na consulta e volta "Fornecedor não encontrado.".
+- Contas: seletor "Fornecedor" com "Não é fornecedor (aluguel, luz…)"; a conta do fornecedor tem link para a página dele. Fornecedor: "Contas em aberto" com o total devido, só para quem tem `financeiro_ver`.
+- Testes: `compras::conta_a_pagar_ligada_ao_fornecedor`; `e2e/estoque.spec.ts` (H114 e H117, agora com H148).
+
 ## 2026-12-10 — H147: pessoa "Cardápio online" e limites configuráveis (D-60)
 
 - Migração 000073: `users.tecnico` e, em `configuracoes_loja`, `pedidos_por_ip_por_minuto` (5 a 30, padrão 10) e `pedidos_por_loja_por_minuto` (10 a 120, padrão 30), com CHECK.

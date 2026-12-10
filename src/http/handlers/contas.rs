@@ -31,6 +31,8 @@ pub struct Conta {
     pub motivo_do_cancelamento: Option<String>,
     /// Compra a prazo que lançou a conta (H117).
     pub compra_id: Option<i64>,
+    /// Fornecedor a quem a conta se deve (H148).
+    pub fornecedor_id: Option<i64>,
     /// Histórico de baixas, da primeira para a última (H85).
     #[db(json)]
     pub baixas: Vec<BaixaDaConta>,
@@ -43,15 +45,23 @@ pub struct BaixaDaConta {
     pub pago_em: String,
 }
 
+#[derive(Debug, Serialize, db::FromRow)]
+pub struct FornecedorDaConta {
+    pub id: i64,
+    pub nome: String,
+}
+
 #[laravel::input]
 pub struct NovaConta {
     #[validate(required, one_of("pagar", "receber").message("Escolha a pagar ou a receber."))]
     tipo: String,
+    /// Fornecedor cadastrado; sem ele, a origem em texto (aluguel, luz) é obrigatória (H148).
+    fornecedor_id: Option<i64>,
     #[validate(
-        required.message("Informe a origem da conta."),
+        required_without(fornecedor_id).message("Escolha o fornecedor ou informe a origem da conta."),
         max_length(120).message("Use no máximo 120 caracteres.")
     )]
-    origem: String,
+    origem: Option<String>,
     #[validate(
         required.message("Informe o valor."),
         min_value(1).message("O valor precisa ser maior que zero.")
@@ -79,11 +89,11 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     let pode_lancar = perfil_na_loja(loja, usuario.id as i64)
         .await?
         .is_some_and(|perfil| perfil.permissoes().contains(&Permissao::FinanceiroLancar));
-    let contas = em_loja(loja, async |tx| {
-        db::query!(
+    let (contas, fornecedores) = em_loja(loja, async |tx| {
+        let contas = db::query!(
             tx,
             "SELECT c.id, c.tipo, c.origem, c.valor_centavos, c.vencimento::text AS vencimento, c.status, c.parcela,
-                    c.parcelas, c.pago_centavos, c.motivo_do_cancelamento, c.compra_id,
+                    c.parcelas, c.pago_centavos, c.motivo_do_cancelamento, c.compra_id, c.fornecedor_id,
                     coalesce((SELECT json_agg(json_build_object(
                                   'valor_centavos', b.valor_centavos,
                                   'saldo_restante_centavos', b.saldo_restante_centavos,
@@ -92,10 +102,17 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
              FROM contas c ORDER BY c.vencimento, c.id"
         )
         .select_as::<Conta>()
-        .await
+        .await?;
+        let fornecedores = db::query!(tx, "SELECT id, nome FROM fornecedores ORDER BY lower(nome), id")
+            .select_as::<FornecedorDaConta>()
+            .await?;
+        Ok((contas, fornecedores))
     })
     .await?;
-    Ok(inertia::render("Contas/Index", props! { contas, pode_lancar }))
+    Ok(inertia::render(
+        "Contas/Index",
+        props! { contas, fornecedores, pode_lancar },
+    ))
 }
 
 pub async fn store(usuario: Authenticated<User>, Valid(nova): Valid<NovaConta>) -> laravel::Result<Redirect> {
@@ -103,23 +120,38 @@ pub async fn store(usuario: Authenticated<User>, Valid(nova): Valid<NovaConta>) 
         invalid!(valor_centavos => "Cada parcela precisa de pelo menos R$ 0,01.");
     };
     let loja = loja_ativa()?;
-    let (tipo, origem, parcelas) = (nova.tipo, nova.origem.trim().to_string(), nova.parcelas);
+    let origem = nova
+        .origem
+        .map(|origem| origem.trim().to_string())
+        .filter(|origem| !origem.is_empty());
+    let (tipo, fornecedor, parcelas) = (nova.tipo, nova.fornecedor_id, nova.parcelas);
+    if fornecedor.is_some() && tipo != "pagar" {
+        invalid!(fornecedor_id => "Fornecedor só em conta a pagar.");
+    }
     let (vencimento, usuario_id) = (nova.vencimento.to_string(), usuario.id as i64);
-    em_loja(loja, async |tx| {
+    let lancadas = em_loja(loja, async |tx| {
+        // Com fornecedor e sem texto, a origem é o nome dele; fornecedor de outra loja não existe aqui.
         db::query!(
             tx,
-            "WITH lancamento AS (SELECT gen_random_uuid() AS grupo)
-             INSERT INTO contas (tenant_id, tipo, origem, valor_centavos, vencimento, grupo, parcela, parcelas,
-                                 usuario_id, created_at, updated_at)
-             SELECT {loja}, {tipo}, {origem}, CASE WHEN n = 1 THEN {primeira} ELSE {demais} END,
+            "WITH lancamento AS (SELECT gen_random_uuid() AS grupo),
+                  dados AS (SELECT coalesce({origem}, f.nome) AS origem, f.id AS fornecedor
+                            FROM (SELECT 1) um LEFT JOIN fornecedores f ON f.id = {fornecedor}
+                            WHERE {fornecedor}::int8 IS NULL OR f.id IS NOT NULL)
+             INSERT INTO contas (tenant_id, tipo, origem, fornecedor_id, valor_centavos, vencimento, grupo, parcela,
+                                 parcelas, usuario_id, created_at, updated_at)
+             SELECT {loja}, {tipo}, left(dados.origem, 120), dados.fornecedor,
+                    CASE WHEN n = 1 THEN {primeira} ELSE {demais} END,
                     ({vencimento}::date + make_interval(months => n - 1))::date, lancamento.grupo, n, {parcelas},
                     {usuario_id}, now(), now()
-             FROM lancamento, generate_series(1, {parcelas}::int) AS n"
+             FROM lancamento, dados, generate_series(1, {parcelas}::int) AS n"
         )
         .update()
         .await
     })
     .await?;
+    if lancadas == 0 {
+        invalid!(fornecedor_id => "Fornecedor não encontrado.");
+    }
     let aviso = if parcelas == 1 {
         "Conta lançada.".to_string()
     } else {

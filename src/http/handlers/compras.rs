@@ -234,11 +234,11 @@ pub async fn store(usuario: Authenticated<User>, Valid(dados): Valid<NovaCompra>
             db::query!(
                 tx,
                 "INSERT INTO contas (tenant_id, tipo, origem, valor_centavos, vencimento, grupo, parcela, parcelas,
-                                     usuario_id, compra_id, created_at, updated_at)
+                                     usuario_id, compra_id, fornecedor_id, created_at, updated_at)
                  SELECT {loja}, 'pagar', left('Compra de ' || f.nome, 120),
                         (SELECT round(sum(quantidade * custo_unitario_centavos))::int8
                          FROM itens_da_compra WHERE compra_id = {compra}),
-                        {vencimento}::date, gen_random_uuid(), 1, 1, {usuario}, {compra}, now(), now()
+                        {vencimento}::date, gen_random_uuid(), 1, 1, {usuario}, {compra}, f.id, now(), now()
                  FROM fornecedores f WHERE f.id = {fornecedor}"
             )
             .insert()

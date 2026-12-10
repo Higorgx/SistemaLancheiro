@@ -36,7 +36,7 @@ interface Insumo extends Opcao {
     custo_centavos: number;
 }
 
-const CLASSE_SELECT =
+export const CLASSE_SELECT =
     'min-h-11 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa hover:border-chapa focus-visible:border-azulejo';
 
 /** Quantidade digitada ("2,5") em milésimos, para a prévia do total; texto inválido conta zero. */
