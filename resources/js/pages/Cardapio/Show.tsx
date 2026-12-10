@@ -69,9 +69,12 @@ export default function Cardapio({
             ? `Informe um valor a partir de ${reais(total + taxa)}.`
             : null;
     const fechado = !mesa && !funcionamento.aberto;
+    const faltaParaOMinimo =
+        !mesa && escolha?.tipo_de_entrega === 'entrega' ? Math.max(0, (entrega.minimo_centavos ?? 0) - total) : 0;
     const podeConfirmar = mesa
         ? itens.length > 0
         : !fechado &&
+          faltaParaOMinimo === 0 &&
           itens.length > 0 &&
           escolha !== null &&
           escolha.taxa_centavos !== null &&
@@ -252,6 +255,12 @@ export default function Cardapio({
                 ) : (
                     <div className="rounded-ui bg-papel p-4">
                         <EntregaDoPedido regra={entrega} aoMudar={setEscolha} />
+                        {faltaParaOMinimo > 0 && (
+                            <p role="status" className="mt-3 font-semibold">
+                                Pedido mínimo para entrega: {reais(entrega.minimo_centavos!)}. Faltam{' '}
+                                {reais(faltaParaOMinimo)}.
+                            </p>
+                        )}
                     </div>
                 )}
                 {!mesa && (

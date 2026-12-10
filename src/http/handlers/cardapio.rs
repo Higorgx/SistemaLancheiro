@@ -29,13 +29,16 @@ pub async fn show(Params(loja): Params<String>, Query(na): Query<NaMesa>) -> lar
         }
         _ => None,
     };
-    let (regra, tempo, bairros, pix, funcionamento) = em_loja(loja.id, async |tx| {
-        let regra = db::query!(tx, "SELECT regra_de_entrega FROM configuracoes_loja")
-            .select_as::<(Option<String>,)>()
-            .await?
-            .into_iter()
-            .next()
-            .and_then(|(regra,)| regra);
+    let (regra, minimo, tempo, bairros, pix, funcionamento) = em_loja(loja.id, async |tx| {
+        let (regra, minimo) = db::query!(
+            tx,
+            "SELECT regra_de_entrega, pedido_minimo_centavos::int8 FROM configuracoes_loja"
+        )
+        .select_as::<(Option<String>, i64)>()
+        .await?
+        .into_iter()
+        .next()
+        .unwrap_or((None, 0));
         // Antes do endereço: retirada é o preparo; entrega, o preparo mais a faixa do meio.
         let retirada = crate::entrega::estimativa(tx, "retirada", None).await?.ok();
         let entrega = crate::entrega::estimativa(tx, "entrega", None).await?.ok();
@@ -54,7 +57,7 @@ pub async fn show(Params(loja): Params<String>, Query(na): Query<NaMesa>) -> lar
         .await?
         .unwrap_or(false);
         let funcionamento = crate::funcionamento::agora(tx).await?;
-        Ok((regra, tempo, bairros, pix, funcionamento))
+        Ok((regra, minimo, tempo, bairros, pix, funcionamento))
     })
     .await?;
     Ok(inertia::render(
@@ -62,7 +65,7 @@ pub async fn show(Params(loja): Params<String>, Query(na): Query<NaMesa>) -> lar
         json!({
             "loja": loja.nome,
             "catalogo": catalogo,
-            "entrega": { "regra": regra, "bairros": bairros, "minutos": tempo },
+            "entrega": { "regra": regra, "bairros": bairros, "minutos": tempo, "minimo_centavos": minimo },
             // A loja recebe Pix pela chave: o cliente pode escolher e vê o QR Code depois de confirmar.
             "recebe_pix": pix,
             "mesa": mesa,

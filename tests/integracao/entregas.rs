@@ -809,3 +809,43 @@ async fn entregador_avanca_a_entrega_pelo_link(app: Application) -> laravel::Res
         .assert_not_found();
     Ok(())
 }
+
+// H121: entrega abaixo do mínimo é recusada com o valor; retirada não tem mínimo; o cardápio recebe
+// o mínimo para mostrar quanto falta.
+#[laravel::test]
+async fn entrega_abaixo_do_pedido_minimo_nao_confirma(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id) = ze().await?;
+    let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    let mut com_minimo = regra_fixa(500);
+    com_minimo["pedido_minimo_centavos"] = json!(-1);
+    regra(&app, &dono, com_minimo.clone())
+        .await
+        .assert_invalid(&["pedido_minimo_centavos"]);
+    com_minimo["pedido_minimo_centavos"] = json!(5000);
+    regra(&app, &dono, com_minimo).await.assert_redirect();
+    app.get(&format!("/cardapio/{public_id}"))
+        .await
+        .assert_inertia()
+        .equals("entrega.minimo_centavos", 5000);
+
+    let entrega = pedido(
+        &app,
+        ze,
+        &public_id,
+        json!({ "tipo_de_entrega": "entrega", "endereco": endereco("Centro"), "taxa_centavos": 500 }),
+    )
+    .await?;
+    enviar(&app, &public_id, &entrega)
+        .await
+        .assert_invalid(&["itens"])
+        .assert_json_path_where("errors.itens.0", |erro: String| {
+            erro == "Pedido mínimo para entrega: R$ 50,00."
+        });
+    assert_eq!(vendas_com_entrega(ze).await?, 0);
+
+    let retirada = pedido(&app, ze, &public_id, json!({ "tipo_de_entrega": "retirada" })).await?;
+    enviar(&app, &public_id, &retirada).await.assert_redirect();
+    assert_eq!(vendas_com_entrega(ze).await?, 1);
+    Ok(())
+}

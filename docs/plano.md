@@ -1400,7 +1400,8 @@ Estado: feita. Migração 000060 (`horarios`, `pausado_ate` e `pedido_minimo_cen
 Critérios de aceite:
   CA1. A configuração de entrega tem o pedido mínimo; o cardápio mostra quanto falta.
   CA2. Entrega abaixo do mínimo é recusada com "Pedido mínimo para entrega: R$ X."; retirada e mesa não têm mínimo.
-Estado: pendente.
+Testes automáticos: integração (`entregas.rs`, mínimo negativo recusado, prop no cardápio, entrega abaixo recusada com a mensagem, retirada passa) e navegador (`e2e/cardapio.spec.ts`, H121).
+Estado: feita. O mínimo compara os itens, sem a taxa; vale só no cardápio digital (o PDV não tem mínimo).
 
 #### H122 Chamar o garçom e pedir a conta pelo QR da mesa
 Critérios de aceite:

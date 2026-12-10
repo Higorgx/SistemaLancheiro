@@ -165,6 +165,16 @@ pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Re
                     Ok(taxa) => taxa,
                     Err(motivo) => return Ok(Err(motivo)),
                 };
+                let minimo = db::query!(tx, "SELECT pedido_minimo_centavos::int8 FROM configuracoes_loja")
+                    .scalar::<i64>()
+                    .await?
+                    .unwrap_or_default();
+                if pedido.total_centavos < minimo {
+                    return Ok(Err(format!(
+                        "Pedido mínimo para entrega: {}.",
+                        crate::vendas::reais(minimo)
+                    )));
+                }
                 if taxa != pedido.taxa_centavos {
                     return Ok(Err(
                         "A taxa de entrega mudou. Confira o pedido e confirme de novo.".to_string()

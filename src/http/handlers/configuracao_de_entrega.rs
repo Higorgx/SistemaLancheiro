@@ -23,6 +23,7 @@ struct Configuracao {
     latitude: Option<f64>,
     longitude: Option<f64>,
     tempo_estimado_minutos: i32,
+    pedido_minimo_centavos: i32,
 }
 
 #[derive(Debug, Serialize, db::FromRow)]
@@ -54,7 +55,7 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
         let configuracao = db::query!(
             tx,
             "SELECT regra_de_entrega, taxa_fixa_centavos, latitude::float8 AS latitude,
-                    longitude::float8 AS longitude, tempo_estimado_minutos
+                    longitude::float8 AS longitude, tempo_estimado_minutos, pedido_minimo_centavos
              FROM configuracoes_loja"
         )
         .select_as::<Configuracao>()
@@ -131,6 +132,13 @@ pub struct Regra {
     longitude: Option<f64>,
     #[validate(min_value(1).message("Use de 1 a 120 minutos."), max_value(120).message("Use de 1 a 120 minutos."))]
     tempo_estimado_minutos: i32,
+    /// Pedido mínimo da entrega (H121); zero é sem mínimo.
+    #[serde(default)]
+    #[validate(
+        min_value(0).message("O pedido mínimo não pode ser negativo."),
+        max_value(1_000_000).message("Use no máximo R$ 10.000,00.")
+    )]
+    pedido_minimo_centavos: i32,
 }
 
 impl ValidatesRequest for Regra {
@@ -158,14 +166,18 @@ pub async fn update(Valid(dados): Valid<Regra>) -> laravel::Result<Redirect> {
     if regra.as_deref() == Some("distancia") && (latitude.is_none() || longitude.is_none()) {
         invalid!(latitude => "Para cobrar por distância, informe a latitude e a longitude da loja.");
     }
-    let (fixa, tempo) = (dados.taxa_fixa_centavos, dados.tempo_estimado_minutos);
+    let (fixa, tempo, minimo) = (
+        dados.taxa_fixa_centavos,
+        dados.tempo_estimado_minutos,
+        dados.pedido_minimo_centavos,
+    );
     let loja = loja_ativa()?;
     em_loja(loja, async |tx| {
         db::query!(
             tx,
             "UPDATE configuracoes_loja SET regra_de_entrega = {regra}, taxa_fixa_centavos = {fixa},
                     latitude = {latitude}, longitude = {longitude}, tempo_estimado_minutos = {tempo},
-                    updated_at = now()"
+                    pedido_minimo_centavos = {minimo}, updated_at = now()"
         )
         .update()
         .await

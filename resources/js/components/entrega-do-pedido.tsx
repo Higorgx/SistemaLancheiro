@@ -11,6 +11,8 @@ export interface RegraDeEntrega {
     bairros: string[];
     /** Retirada é o preparo médio; entrega, preparo mais a faixa do meio até saber o endereço. */
     minutos: { retirada: number | null; entrega: [number, number] | null };
+    /** Pedido mínimo da entrega, só no cardápio (H121); retirada não tem. */
+    minimo_centavos?: number;
 }
 
 export type Endereco = {

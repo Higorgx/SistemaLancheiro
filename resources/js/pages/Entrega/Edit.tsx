@@ -13,6 +13,7 @@ interface Configuracao {
     latitude: number | null;
     longitude: number | null;
     tempo_estimado_minutos: number;
+    pedido_minimo_centavos: number;
 }
 
 interface Props {
@@ -39,6 +40,7 @@ function RegraDaLoja({ configuracao }: { configuracao: Configuracao }) {
         latitude: configuracao.latitude?.toString() ?? '',
         longitude: configuracao.longitude?.toString() ?? '',
         tempo_estimado_minutos: String(configuracao.tempo_estimado_minutos),
+        pedido_minimo: configuracao.pedido_minimo_centavos ? dinheiro(configuracao.pedido_minimo_centavos) : '',
     });
     const erros = formulario.errors as Record<string, string>;
     const salvar = (evento: FormEvent) => {
@@ -49,6 +51,7 @@ function RegraDaLoja({ configuracao }: { configuracao: Configuracao }) {
             latitude: dados.latitude ? Number(dados.latitude.replace(',', '.')) : null,
             longitude: dados.longitude ? Number(dados.longitude.replace(',', '.')) : null,
             tempo_estimado_minutos: Number(dados.tempo_estimado_minutos),
+            pedido_minimo_centavos: centavos(dados.pedido_minimo) ?? 0,
         }));
         formulario.put('/entrega', { preserveScroll: true });
     };
@@ -99,6 +102,17 @@ function RegraDaLoja({ configuracao }: { configuracao: Configuracao }) {
                         ajuda="Ex.: -46.633309"
                     />
                 </div>
+            )}
+            {regra !== '' && (
+                <Campo
+                    rotulo="Pedido mínimo para entrega (R$)"
+                    ajuda="Vale para o cardápio digital. Em branco, sem mínimo; retirada e mesa não têm."
+                    inputMode="decimal"
+                    placeholder="0,00"
+                    value={formulario.data.pedido_minimo}
+                    onChange={(evento) => formulario.setData('pedido_minimo', evento.target.value)}
+                    erro={erros.pedido_minimo_centavos}
+                />
             )}
             <Campo
                 rotulo="Preparo enquanto não há pedidos para medir (minutos)"

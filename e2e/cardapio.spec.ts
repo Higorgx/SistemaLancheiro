@@ -99,3 +99,29 @@ test('H120: a loja pausa os pedidos e define o horário; fechado, o cliente mont
     await expect(cliente.getByRole('banner').getByRole('status')).toHaveText(`Fechado. Abre ${dia} às 18:00`);
     await cliente.close();
 });
+
+test('H121: entrega abaixo do pedido mínimo mostra quanto falta e não confirma', async ({ page, browser }) => {
+    await lojaPropria(page);
+    await page.goto('/entrega');
+    await page.getByLabel('Taxa fixa', { exact: true }).check();
+    await page.getByLabel('Taxa fixa (R$)').fill('5,00');
+    await page.getByLabel('Pedido mínimo para entrega (R$)').fill('20,00');
+    await page.getByRole('button', { name: 'Salvar entrega' }).click();
+    await expect(page.getByText('Entrega salva.', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Pedido mínimo para entrega (R$)')).toHaveValue('20,00');
+    await page.goto('/cardapio-digital');
+    await page.getByRole('button', { name: 'Publicar cardápio' }).click();
+    const link = new URL((await page.getByRole('link', { name: /\/cardapio\// }).textContent())!).pathname;
+
+    const cliente = await browser.newPage();
+    await cliente.goto(link);
+    await cliente.getByRole('button', { name: 'Adicionar Refrigerante lata' }).click();
+    await cliente.getByRole('button', { name: 'Ver pedido' }).click();
+    await cliente.getByLabel(/Cartão de crédito ou débito/).check();
+    await expect(cliente.getByText('Pedido mínimo para entrega: R$ 20,00. Faltam R$ 13,00.')).toBeVisible();
+    await expect(cliente.getByRole('button', { name: /^Confirmar pedido R\$/ })).toBeDisabled();
+    await cliente.getByRole('button', { name: 'Mais um Refrigerante lata' }).click();
+    await cliente.getByRole('button', { name: 'Mais um Refrigerante lata' }).click();
+    await expect(cliente.getByText(/^Pedido mínimo para entrega/)).toHaveCount(0);
+    await cliente.close();
+});
