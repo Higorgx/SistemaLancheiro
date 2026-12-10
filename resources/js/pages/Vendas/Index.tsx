@@ -64,7 +64,7 @@ interface VendaEscolhida extends VendaDaLista {
     saidas: { id: number; acao: Acao; forma: string; valor_centavos: number }[];
 }
 
-const SITUACAO: Record<Situacao, string> = {
+export const SITUACAO: Record<Situacao, string> = {
     pendente: 'Em aberto',
     paga: 'Paga',
     cancelada: 'Cancelada',

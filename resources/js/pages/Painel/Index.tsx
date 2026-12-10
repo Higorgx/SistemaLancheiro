@@ -5,14 +5,27 @@ import type { ReactNode } from 'react';
 import { usePodeAbrir } from '@/components/navegacao';
 import { Aviso, Botao, CabecalhoPagina, classesDeBotao, Esqueleto, NumeroAnimado, Selo, Vazio } from '@/components/ui';
 import { usePendentes } from '@/fila';
-import { data } from '@/formatos';
+import { data, hora, reais } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
+import { CANAIS } from '@/pages/Relatorios/Vendas';
+import { SITUACAO } from '@/pages/Vendas/Index';
 import { instalar, usePodeInstalar } from '@/pwa';
 
 interface Hoje {
     vendas: number;
     pedidos: number;
     caixa_aberto: boolean;
+    ja_vendeu: boolean;
+}
+
+interface Pedido {
+    id: number;
+    numero: string;
+    total_centavos: number;
+    situacao: keyof typeof SITUACAO;
+    canal: string;
+    cliente: string | null;
+    criada_no_aparelho_em: string;
 }
 
 interface Situacao {
@@ -50,12 +63,38 @@ function InstalarLancheiro() {
     );
 }
 
-function PrimeirosPassos({ situacao, vende }: { situacao: Situacao; vende: boolean }) {
-    // ponytail: caixa e venda ficam por fazer até existirem as telas da F5 e F4.
+/** Link do passo, só para quem pode abrir a tela. */
+function IrPara({ href, children }: { href: string; children: ReactNode }) {
+    if (!usePodeAbrir(href)) return null;
+    return (
+        <Link href={href} className={classesDeBotao('secundario')}>
+            {children}
+        </Link>
+    );
+}
+
+function PrimeirosPassos({
+    situacao,
+    caixaAberto,
+    vende,
+}: {
+    situacao: Situacao;
+    caixaAberto: boolean;
+    vende: boolean;
+}) {
+    // A venda conta como feita quando existir: aí a loja já vendeu e os passos somem (H110 CA2).
     const passos = [
-        { rotulo: 'Cadastrar o primeiro produto', feito: situacao.produtos > 0 },
-        { rotulo: 'Abrir o caixa', feito: false },
-        { rotulo: 'Configurar a impressora', feito: situacao.impressora_configurada },
+        {
+            rotulo: 'Cadastrar o primeiro produto',
+            feito: situacao.produtos > 0,
+            acao: <IrPara href="/produtos">Cadastrar produto</IrPara>,
+        },
+        { rotulo: 'Abrir o caixa', feito: caixaAberto, acao: <IrPara href="/caixa">Abrir o caixa</IrPara> },
+        {
+            rotulo: 'Configurar a impressora',
+            feito: situacao.impressora_configurada,
+            acao: <IrPara href="/impressoras">Configurar a impressora</IrPara>,
+        },
         { rotulo: 'Fazer a primeira venda', feito: false, acao: vende ? <AbrirPdv /> : null },
     ];
     const feitos = passos.filter((passo) => passo.feito).length;
@@ -99,7 +138,7 @@ function PrimeirosPassos({ situacao, vende }: { situacao: Situacao; vende: boole
                         ) : (
                             <Selo estado="pendente">Por fazer</Selo>
                         )}
-                        {passo.acao && <span className="ml-auto">{passo.acao}</span>}
+                        {passo.acao && !passo.feito && <span className="ml-auto">{passo.acao}</span>}
                     </li>
                 ))}
             </ol>
@@ -160,10 +199,54 @@ function Avisos({ situacao }: { situacao: Situacao }) {
     );
 }
 
-export default function Painel({ hoje, situacao }: { hoje: Hoje; situacao?: Situacao }) {
+function UltimosPedidos({ pedidos, vende }: { pedidos: Pedido[]; vende: boolean }) {
+    if (pedidos.length === 0) {
+        return (
+            <Vazio titulo="Nenhum pedido hoje." acao={vende ? <AbrirPdv /> : undefined}>
+                Os pedidos do dia aparecem aqui, do mais recente para o mais antigo.
+            </Vazio>
+        );
+    }
+    return (
+        <>
+            <ul aria-label="Pedidos de hoje" className="flex flex-col gap-1">
+                {pedidos.map((pedido) => (
+                    <li key={pedido.id}>
+                        <Link
+                            href={`/vendas/${pedido.id}`}
+                            className="flex min-h-12 items-center justify-between gap-3 rounded-ui bg-papel px-4 ring-1 ring-linha hover:bg-balcao"
+                        >
+                            <span className="flex flex-col">
+                                <span className="font-semibold">{pedido.numero}</span>
+                                <span className="text-apoio text-chapa-suave">
+                                    <span className="numeros">{hora(pedido.criada_no_aparelho_em)}</span> ·{' '}
+                                    {SITUACAO[pedido.situacao]} · {CANAIS[pedido.canal] ?? pedido.canal}
+                                    {pedido.cliente && ` · ${pedido.cliente}`}
+                                </span>
+                            </span>
+                            <span className="numeros font-semibold">{reais(pedido.total_centavos)}</span>
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+            <Link href="/vendas" className="self-start font-semibold underline">
+                Ver todas as vendas
+            </Link>
+        </>
+    );
+}
+
+export default function Painel({
+    hoje,
+    ultimos,
+    situacao,
+}: {
+    hoje: Hoje;
+    ultimos: Pedido[] | null;
+    situacao?: Situacao;
+}) {
     const vende = usePodeAbrir('/pdv');
     const ticket = hoje.pedidos > 0 ? Math.round(hoje.vendas / hoje.pedidos) : null;
-    const lojaVazia = hoje.pedidos === 0;
     const loja = usePage().props.auth.loja;
 
     return (
@@ -202,22 +285,24 @@ export default function Painel({ hoje, situacao }: { hoje: Hoje; situacao?: Situ
             </section>
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                 <div className="flex flex-col gap-6">
-                    {lojaVazia && (
+                    {!hoje.ja_vendeu && (
                         <Deferred
                             data="situacao"
                             fallback={<Esqueleto linhas={5} rotulo="Carregando os primeiros passos" />}
                         >
-                            {situacao && <PrimeirosPassos situacao={situacao} vende={vende} />}
+                            {situacao && (
+                                <PrimeirosPassos situacao={situacao} caixaAberto={hoje.caixa_aberto} vende={vende} />
+                            )}
                         </Deferred>
                     )}
-                    <section aria-labelledby="ultimos-pedidos" className="flex flex-col gap-2">
-                        <h2 id="ultimos-pedidos" className="placa text-secao">
-                            Últimos pedidos
-                        </h2>
-                        <Vazio titulo="Nenhum pedido hoje." acao={vende && !lojaVazia ? <AbrirPdv /> : undefined}>
-                            Os pedidos do dia aparecem aqui, do mais recente para o mais antigo.
-                        </Vazio>
-                    </section>
+                    {ultimos && (
+                        <section aria-labelledby="ultimos-pedidos" className="flex flex-col gap-2">
+                            <h2 id="ultimos-pedidos" className="placa text-secao">
+                                Últimos pedidos
+                            </h2>
+                            <UltimosPedidos pedidos={ultimos} vende={vende && hoje.ja_vendeu} />
+                        </section>
+                    )}
                 </div>
                 <section aria-labelledby="avisos" className="flex flex-col gap-3">
                     <h2 id="avisos" className="placa text-secao">

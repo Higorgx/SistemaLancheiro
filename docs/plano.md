@@ -1257,7 +1257,8 @@ Origem: relatório, Parte 2, itens 9 e 20.
 Critérios de aceite:
   CA1. "Últimos pedidos" lista os pedidos do dia, do mais novo para o mais antigo, com link; sem pedidos, o vazio.
   CA2. "Primeiros passos" só aparece enquanto a loja nunca vendeu; o passo do caixa usa o caixa aberto e cada passo tem link.
-Estado: pendente.
+Testes automáticos: integração (`painel.rs`, pedidos de hoje em ordem, só os próprios para o Vendedor, nada para quem não vende) e navegador (`e2e/painel.spec.ts`, H110: passos com link, caixa feito, venda some os passos e abre pelo painel).
+Estado: feita. A lista mostra os 8 mais recentes; o resto fica em Vendas.
 
 #### H111 Fechamento do caixa sem susto
 Origem: relatório, Parte 2, item 19.
