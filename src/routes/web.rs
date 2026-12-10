@@ -113,6 +113,7 @@ pub fn routes(route: &mut Router) {
             route.put("/categorias/{categoria}/estacao", estacoes_das_categorias::update);
             route.post("/configuracoes/modelo", modelos_aplicados::store);
             route.put("/configuracoes/endereco", enderecos_da_loja::update);
+            route.put("/configuracoes/taxa-de-servico", taxa_de_servico::update);
             route.post("/configuracoes/imagens/{imagem}", imagens_da_loja::store);
             route.delete("/configuracoes/imagens/{imagem}", imagens_da_loja::destroy);
             route.post("/sync/eventos", sync_eventos::store);
@@ -158,7 +159,6 @@ pub fn routes(route: &mut Router) {
             route.post("/mesas/{mesa}/pre-conta", pre_contas::store);
             route.post("/mesas/{mesa}/liberacao", liberacoes_de_mesa::store);
             route.delete("/mesas/{mesa}/chamado", chamados_da_mesa::destroy);
-            route.put("/mesas/taxa-de-servico", taxa_de_servico::update);
             route.post("/comandas/{comanda}/recusa-da-taxa", recusas_da_taxa::store);
             route.delete("/comandas/{comanda}/recusa-da-taxa", recusas_da_taxa::destroy);
             route.post("/comandas/{comanda}/lancamentos", lancamentos::store);

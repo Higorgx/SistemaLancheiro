@@ -50,17 +50,6 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     })
     .await?;
     let pode_cadastrar = exigir(usuario.id, Permissao::VendedoresGerenciar).await.is_ok();
-    // Só quem configura a loja vê e muda a taxa de serviço (H125 CA1).
-    let taxa_de_servico = if exigir(usuario.id, Permissao::Configuracao).await.is_ok() {
-        em_loja(loja, async |tx| {
-            db::query!(tx, "SELECT taxa_de_servico_percentual::float8 FROM configuracoes_loja")
-                .scalar::<f64>()
-                .await
-        })
-        .await?
-    } else {
-        None
-    };
     let public_id = na_plataforma(async |_| Loja::find(loja).await)
         .await?
         .ok_or_else(|| laravel::abort(404))?
@@ -83,7 +72,6 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
             "pode_cadastrar": pode_cadastrar,
             "cardapio": cardapio,
             "cardapio_publicado": cardapio_publicado,
-            "taxa_de_servico": taxa_de_servico,
         }),
     ))
 }

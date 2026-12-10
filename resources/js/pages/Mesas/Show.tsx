@@ -279,7 +279,7 @@ export default function Mesa({ mesa, comandas, catalogo, taxa_de_servico_percent
                     method="post"
                     options={{ preserveScroll: true }}
                     resetOnSuccess
-                    className="flex flex-wrap items-end gap-3"
+                    className="flex max-w-sm flex-col gap-3"
                 >
                     {({ errors, processing }) => (
                         <>
@@ -289,7 +289,7 @@ export default function Mesa({ mesa, comandas, catalogo, taxa_de_servico_percent
                                 ajuda="Nome de quem está na mesa."
                                 erro={errors.pessoa}
                             />
-                            <Botao type="submit" disabled={processing}>
+                            <Botao type="submit" className="self-start" disabled={processing}>
                                 Separar comanda
                             </Botao>
                         </>

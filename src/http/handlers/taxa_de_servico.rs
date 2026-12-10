@@ -8,7 +8,7 @@ use laravel::prelude::*;
 use laravel::validation::ValidatesRequest;
 
 use crate::acesso::{autorizar, loja_ativa};
-use crate::http::handlers::mesas;
+use crate::http::handlers::configuracoes;
 use crate::permissoes::Permissao;
 use crate::tenant::em_loja;
 
@@ -47,5 +47,5 @@ pub async fn update(Valid(taxa): Valid<TaxaDeServico>) -> laravel::Result<Redire
             "Taxa de serviço desligada."
         },
     )?;
-    Ok(redirect!(mesas::index))
+    Ok(redirect!(configuracoes::edit))
 }

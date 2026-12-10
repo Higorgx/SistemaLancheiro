@@ -179,7 +179,7 @@ test('H122: pelo QR a mesa chama o garçom; a tela Mesas mostra o chamado escrit
 test('H125: a dona liga a taxa de serviço; ela entra na conta e sai se o cliente não aceitar', async ({ page }) => {
     await lojaPropria(page);
     await abrirCaixa(page);
-    await page.goto('/mesas');
+    await page.goto('/configuracoes');
     const taxa = page.getByRole('form', { name: 'Taxa de serviço' });
     await taxa.getByLabel('Taxa de serviço (%)').fill('10');
     await taxa.getByRole('button', { name: 'Salvar taxa' }).click();

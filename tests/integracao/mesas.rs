@@ -524,26 +524,22 @@ async fn taxa_de_servico_entra_na_conta_e_o_cliente_pode_recusar(app: Applicatio
     let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
     let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
     let taxa = async |sessao: &TestResponse, percentual: f64| {
-        app.put("/mesas/taxa-de-servico")
+        app.put("/configuracoes/taxa-de-servico")
             .with_cookies_from(sessao)
-            .header("referer", "/mesas")
+            .header("referer", "/configuracoes")
             .json(&json!({ "percentual": percentual }))
             .await
     };
     let (_, mesa, comanda) = mesa_aberta(&app, &vendedor).await?;
     taxa(&vendedor, 10.0).await.assert_forbidden();
     taxa(&dono, 31.0).await.assert_invalid(&["percentual"]);
-    taxa(&dono, 10.0).await.assert_redirect_to("/mesas");
-    app.get("/mesas")
+    // A taxa fica nas Configurações, junto com as outras parametrizações da loja.
+    taxa(&dono, 10.0).await.assert_redirect_to("/configuracoes");
+    app.get("/configuracoes")
         .with_cookies_from(&dono)
         .await
         .assert_inertia()
         .equals("taxa_de_servico", 10.0);
-    app.get("/mesas")
-        .with_cookies_from(&vendedor)
-        .await
-        .assert_inertia()
-        .equals("taxa_de_servico", Value::Null);
 
     let (versao, produto, preco, ponto) = x_salada(&app, &vendedor, mesa).await;
     let servico = (preco as f64 * 0.1).round() as i64;

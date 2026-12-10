@@ -32,6 +32,39 @@ interface Props {
     imagens: { logo: string | null; banner: string | null };
     endereco: Endereco | null;
     localizada: boolean;
+    /** Porcentagem da taxa de serviço da mesa (H125). */
+    taxa_de_servico: number;
+}
+
+/** Taxa de serviço da mesa (H125): o dono liga e escolhe a porcentagem; zero desliga. */
+function TaxaDeServico({ percentual }: { percentual: number }) {
+    return (
+        <Form
+            action="/configuracoes/taxa-de-servico"
+            method="put"
+            options={{ preserveScroll: true }}
+            transform={(dados) => ({ percentual: Number(String(dados.percentual).replace(',', '.')) || 0 })}
+            aria-label="Taxa de serviço"
+            className="mt-8 flex max-w-xl flex-col gap-3"
+        >
+            {({ errors, processing }) => (
+                <>
+                    <Campo
+                        rotulo="Taxa de serviço (%)"
+                        name="percentual"
+                        inputMode="decimal"
+                        defaultValue={String(percentual).replace('.', ',')}
+                        ajuda="Cobrada nas mesas. Zero desliga. Opcional para o cliente: o garçom tira da conta se ele não aceitar. Acima de 10% pode ser tributada."
+                        erro={errors.percentual}
+                        className="max-w-xs"
+                    />
+                    <Botao type="submit" className="self-start" disabled={processing}>
+                        {processing ? 'Salvando…' : 'Salvar taxa'}
+                    </Botao>
+                </>
+            )}
+        </Form>
+    );
 }
 
 /** Logo ou banner: mostra o atual e troca ou remove (o cardápio digital abre com eles). */
@@ -120,7 +153,16 @@ function ImagemDaLoja({
     );
 }
 
-export default function Configuracoes({ nome, telefone, modelo, modulos, imagens, endereco, localizada }: Props) {
+export default function Configuracoes({
+    nome,
+    telefone,
+    modelo,
+    modulos,
+    imagens,
+    endereco,
+    localizada,
+    taxa_de_servico,
+}: Props) {
     const formulario = useForm({ nome, telefone: telefone ?? '', modulos });
     const [novoModelo, setNovoModelo] = useState(modelo);
     const [confirmando, setConfirmando] = useState(false);
@@ -247,6 +289,8 @@ export default function Configuracoes({ nome, telefone, modelo, modulos, imagens
                     </>
                 )}
             </Form>
+
+            {modulos.mesa && <TaxaDeServico percentual={taxa_de_servico} />}
 
             <section aria-labelledby="cara-da-loja" className="mt-8 flex max-w-xl flex-col gap-5">
                 <h2 id="cara-da-loja" className="text-produto font-bold">

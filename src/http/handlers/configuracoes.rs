@@ -56,12 +56,14 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
             .ok_or_else(|| laravel::abort(404))?;
         let endereco = db::query!(
             tx,
-            "SELECT endereco::text, latitude IS NOT NULL AND longitude IS NOT NULL FROM configuracoes_loja"
+            "SELECT endereco::text, latitude IS NOT NULL AND longitude IS NOT NULL,
+                    taxa_de_servico_percentual::float8
+             FROM configuracoes_loja"
         )
-        .select_as::<(Option<String>, bool)>()
+        .select_as::<(Option<String>, bool, f64)>()
         .await?
         .pop()
-        .unwrap_or((None, false));
+        .unwrap_or((None, false, 0.0));
         Ok((nome, configuracao, endereco))
     })
     .await?;
@@ -76,6 +78,8 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
             "imagens": imagens(loja).await?,
             "endereco": endereco.0.map(|texto| serde_json::from_str::<serde_json::Value>(&texto)).transpose()?,
             "localizada": endereco.1,
+            // Taxa de serviço da mesa (H125), junto com as outras parametrizações da loja.
+            "taxa_de_servico": endereco.2,
         }),
     ))
 }
