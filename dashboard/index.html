@@ -13,9 +13,9 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "09/12/2026 às 23:10",
+  "atualizado_em": "09/12/2026 às 23:11",
   "agora": {
-    "titulo": "Fase 20 em andamento (cardápio digital): H120 e H121 feitas (horário e pausa, pedido mínimo). Próximas: chamar o garçom, prévia do link, pedir de novo.",
+    "titulo": "Fase 20 em andamento (cardápio digital): H120 a H122 feitas (horário e pausa, pedido mínimo, chamar o garçom pelo QR). Próximas: prévia do link e pedir de novo.",
     "resumo": "As Fases 16 a 19, pedidas por você em 09/12, estão feitas (H104 a H119 e H140 a H144), mas ainda sem o fechamento: revisão independente, suíte completa, relatório e tag. O resto do plano original espera você: Pix automático, nota fiscal e cobrança das lojas."
   },
   "etapas": [
@@ -660,8 +660,8 @@
       },
       {
         "nome": "H122 Chamar o garçom pelo QR",
-        "estado": "pendente",
-        "detalhe": "Chamar garçom e pedir a conta; selo na tela Mesas na hora."
+        "estado": "feita",
+        "detalhe": "Chamar garçom e pedir a conta pelo QR; selo escrito na tela Mesas e \"Atendido\"."
       },
       {
         "nome": "H123 Prévia do link",
@@ -830,7 +830,7 @@
       "nome": "Cardápio digital: funcionamento e mesa",
       "cobre": "Lote do cardápio (pedido do usuário)",
       "estado": "andamento",
-      "detalhe": "H120 a H124. H120 bb7f4ab (migração 000060), H121 6576e8a."
+      "detalhe": "H120 a H124. H120 bb7f4ab (migração 000060), H121 6576e8a, H122 851e7a2 (migração 000061)."
     }
   ],
   "requisitos": [
@@ -1421,6 +1421,10 @@
   ],
   "registro": [
     {
+      "quando": "09/12 23:11",
+      "o_que": "H122: chamar o garçom e pedir a conta pelo QR da mesa."
+    },
+    {
       "quando": "09/12 23:10",
       "o_que": "Painel revisado: textos das fases 16 a 20, registro, testes contados no código, D-68, fechamento das fases 16 a 19 na lista do que falta; barra no estilo do painel."
     },
@@ -1535,10 +1539,6 @@
     {
       "quando": "09/12 18:33",
       "o_que": "Impressoras: rede 9100 e roteamento por ponto. C-010 feito (retirada e pré-conta). Testes de navegador das F10, F11 e F14 passando."
-    },
-    {
-      "quando": "09/12 18:27",
-      "o_que": "Fechamento das F10, F11 e F14: revisão independente achou a fila do WhatsApp sem agendamento (corrigido); C-010 feito (retirada e pré-conta)."
     }
   ],
   "fila": [
@@ -1603,9 +1603,9 @@
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos.",
   "progresso": {
-    "feitas": 108,
+    "feitas": 109,
     "total": 124,
-    "feitas_sem_adiadas": 108,
+    "feitas_sem_adiadas": 109,
     "total_sem_adiadas": 111
   }
 }
