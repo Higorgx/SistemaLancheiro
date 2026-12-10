@@ -8,7 +8,6 @@ use laravel::prelude::*;
 use laravel::validation::ValidatesRequest;
 
 use crate::acesso::{autorizar, exigir, loja_ativa};
-use crate::http::handlers::cardapio_digital;
 use crate::models::User;
 use crate::permissoes::Permissao;
 use crate::tenant::em_loja;
@@ -41,7 +40,7 @@ pub async fn store(Valid(pausa): Valid<Pausa>) -> laravel::Result<Redirect> {
     })
     .await?;
     inertia::flash("aviso", "Pedidos pausados.")?;
-    Ok(redirect!(cardapio_digital::edit))
+    Ok(Redirect::back())
 }
 
 pub async fn destroy(usuario: Authenticated<User>) -> laravel::Result<Redirect> {
@@ -57,5 +56,5 @@ pub async fn destroy(usuario: Authenticated<User>) -> laravel::Result<Redirect> 
     })
     .await?;
     inertia::flash("aviso", "Pedidos retomados.")?;
-    Ok(redirect!(cardapio_digital::edit))
+    Ok(Redirect::back())
 }

@@ -83,10 +83,21 @@ interface ConfirmacaoProps {
     /** Botão seguro, que recebe o foco: "Continuar conectado". */
     cancelar: string;
     aoConfirmar: () => void;
+    /** Ação que não destrói nada (abrir a loja): botão principal em vez do ketchup. */
+    variante?: 'confirmar-destrutivo' | 'principal';
 }
 
 /** Confirmação de ação destrutiva: o foco começa no botão seguro (docs/design.md, 14). */
-export function Confirmacao({ aberta, aoMudar, titulo, children, confirmar, cancelar, aoConfirmar }: ConfirmacaoProps) {
+export function Confirmacao({
+    aberta,
+    aoMudar,
+    titulo,
+    children,
+    confirmar,
+    cancelar,
+    aoConfirmar,
+    variante = 'confirmar-destrutivo',
+}: ConfirmacaoProps) {
     return (
         <Dialog.Root open={aberta} onOpenChange={aoMudar}>
             <Dialog.Portal>
@@ -103,7 +114,7 @@ export function Confirmacao({ aberta, aoMudar, titulo, children, confirmar, canc
                         <Dialog.Close asChild>
                             <Botao>{cancelar}</Botao>
                         </Dialog.Close>
-                        <Botao variante="confirmar-destrutivo" onClick={aoConfirmar}>
+                        <Botao variante={variante} onClick={aoConfirmar}>
                             {confirmar}
                         </Botao>
                     </div>

@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import AvisoAtualizacao from '@/components/AvisoAtualizacao';
 import AvisoDeLimite from '@/components/aviso-de-limite';
+import { EstadoDaLoja } from '@/components/abertura-da-loja';
 import { Gaveta } from '@/components/navegacao';
 import { useMudouDeConexao, useOnline } from '@/conexao';
 import { usePendentes } from '@/fila';
@@ -71,7 +72,10 @@ export function Trilho({ aoAbrirMenu, menuAberto }: { aoAbrirMenu: () => void; m
                     {WHATSAPP[auth.whatsapp]}
                 </p>
             )}
-            <p className="ml-auto border-l border-trilho-texto/20 px-4 py-3">
+            <div className="ml-auto flex items-center border-l border-trilho-texto/20 px-3 py-1">
+                <EstadoDaLoja />
+            </div>
+            <p className="border-l border-trilho-texto/20 px-4 py-3">
                 Operador: {auth.usuario?.nome ?? 'ninguém conectado'}
             </p>
         </header>

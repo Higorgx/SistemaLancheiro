@@ -9,7 +9,6 @@ use laravel::validation::ValidatesRequest;
 
 use crate::acesso::{autorizar, loja_ativa};
 use crate::funcionamento::Horario;
-use crate::http::handlers::cardapio_digital;
 use crate::permissoes::Permissao;
 use crate::tenant::em_loja;
 
@@ -59,5 +58,5 @@ pub async fn update(Valid(dados): Valid<Horarios>) -> laravel::Result<Redirect> 
     })
     .await?;
     inertia::flash("aviso", "Horário salvo.")?;
-    Ok(redirect!(cardapio_digital::edit))
+    Ok(Redirect::back())
 }

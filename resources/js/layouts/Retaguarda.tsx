@@ -14,6 +14,7 @@ import {
 } from '@/components/navegacao';
 import { Moldura } from '@/layouts/moldura';
 import { useMenuRecolhido } from '@/tema';
+import { EstadoDaLoja } from '@/components/abertura-da-loja';
 
 /**
  * Moldura da retaguarda (docs/design.md, 12.1): barra superior fixa, menu lateral recolhível e o
@@ -56,6 +57,7 @@ export default function Retaguarda({ children }: { children: ReactNode }) {
                         <div className="hidden md:block">
                             <EscolhaDeTema local="barra" />
                         </div>
+                        <EstadoDaLoja />
                         <MenuDaPessoa />
                     </div>
                 </header>

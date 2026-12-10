@@ -24,6 +24,10 @@ pub const FUNCIONALIDADES: [(&str, &str); 10] = [
     ("fiscal", "Nota fiscal"),
 ];
 
+/// Funcionalidades que ainda não existem no Lancheiro: ficam desabilitadas com o aviso, em
+/// qualquer plano. A nota fiscal sai da lista quando a F13 entrar (D-98: adicional pago).
+pub const AINDA_NAO_DISPONIVEIS: [&str; 1] = ["fiscal"];
+
 /// Limites numéricos do plano.
 pub const LIMITES: [(&str, &str); 1] = [("pessoas", "Pessoas com acesso")];
 
@@ -65,6 +69,9 @@ impl Regras {
 
     /// Por que a loja não pode usar a funcionalidade; nada quando pode (falta só a escolha do dono).
     pub fn bloqueio(&self, chave: &str) -> Option<String> {
+        if AINDA_NAO_DISPONIVEIS.contains(&chave) {
+            return Some("Ainda não disponível.".to_string());
+        }
         if self.desligadas.contains_key(chave) {
             return Some("Fora do ar para todas as lojas no momento.".to_string());
         }
@@ -209,6 +216,17 @@ mod testes {
         assert_eq!(
             regras.bloqueio("mesa").as_deref(),
             Some("Fora do ar para todas as lojas no momento.")
+        );
+    }
+
+    #[test]
+    fn o_que_ainda_nao_existe_fica_desabilitado_em_qualquer_plano() {
+        let mut regras = com_plano(&["fiscal"]);
+        regras.excecoes = vec![excecao("fiscal", Some(true), None)];
+        assert_eq!(regras.bloqueio("fiscal").as_deref(), Some("Ainda não disponível."));
+        assert_eq!(
+            Regras::default().bloqueio("fiscal").as_deref(),
+            Some("Ainda não disponível.")
         );
     }
 

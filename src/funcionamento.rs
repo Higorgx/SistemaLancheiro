@@ -63,22 +63,23 @@ pub fn aberto(horarios: &[Horario], dia: u8, minuto: u16) -> Funcionamento {
     Funcionamento { aberto: false, texto }
 }
 
-/// Situação da loja agora: a pausa vale antes do horário.
+/// Situação da loja agora: a pausa vale antes de tudo; no modo manual (H180) vale o botão, no
+/// automático, o horário.
 pub async fn agora(tx: &mut AnyTransaction<'_>) -> laravel::Result<Funcionamento> {
     let linha = db::query!(
         tx,
-        "SELECT horarios::text, extract(dow FROM agora)::int4,
+        "SELECT horarios::text, abertura = 'manual', aberta_agora, extract(dow FROM agora)::int4,
                 (extract(hour FROM agora) * 60 + extract(minute FROM agora))::int4,
                 coalesce(pausado_ate > now(), false),
                 CASE WHEN pausado_ate <> 'infinity'
                      THEN to_char(pausado_ate AT TIME ZONE 'America/Sao_Paulo', 'HH24:MI') END
          FROM configuracoes_loja, (SELECT now() AT TIME ZONE 'America/Sao_Paulo' AS agora) a"
     )
-    .select_as::<(String, i32, i32, bool, Option<String>)>()
+    .select_as::<(String, bool, bool, i32, i32, bool, Option<String>)>()
     .await?
     .into_iter()
     .next();
-    let Some((horarios, dia, minuto, pausado, volta)) = linha else {
+    let Some((horarios, manual, aberta_agora, dia, minuto, pausado, volta)) = linha else {
         return Ok(Funcionamento {
             aberto: true,
             texto: "Aberto agora".to_string(),
@@ -90,6 +91,13 @@ pub async fn agora(tx: &mut AnyTransaction<'_>) -> laravel::Result<Funcionamento
             None => "Pedidos pausados".to_string(),
         };
         return Ok(Funcionamento { aberto: false, texto });
+    }
+    if manual {
+        let texto = if aberta_agora { "Aberto agora" } else { "Fechado" };
+        return Ok(Funcionamento {
+            aberto: aberta_agora,
+            texto: texto.to_string(),
+        });
     }
     let horarios: Vec<Horario> = serde_json::from_str(&horarios)?;
     Ok(aberto(&horarios, dia as u8, minuto as u16))

@@ -1,3 +1,4 @@
+use laravel::db;
 use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::json;
@@ -15,7 +16,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let usuario: Option<User> = request.user().await?;
         let Some(usuario) = usuario else {
             return Ok(props! {
-                auth => json!({ "usuario": null, "loja": null, "logo": null, "lojas": [], "perfil": null, "permissoes": [], "caixa": null, "modulos": null, "whatsapp": null, "plataforma": null }),
+                auth => json!({ "usuario": null, "loja": null, "logo": null, "lojas": [], "perfil": null, "permissoes": [], "caixa": null, "modulos": null, "whatsapp": null, "plataforma": null, "funcionamento": null }),
                 status => status,
             });
         };
@@ -37,6 +38,27 @@ impl inertia::Middleware for HandleInertiaRequests {
         let modulos = match loja {
             Some(loja) => Some(crate::acesso::modulos(loja.id).await?),
             None => None,
+        };
+
+        // Loja aberta, fechada ou pausada para o cardápio, no topo de toda tela (pedido do usuário:
+        // a pausa e os horários ficavam escondidos no Cardápio digital). Nulo sem o módulo.
+        let funcionamento = match (loja, &modulos) {
+            (Some(loja), Some(modulos)) if modulos.cardapio => Some(
+                crate::tenant::em_loja(loja.id, async |tx| {
+                    let agora = crate::funcionamento::agora(tx).await?;
+                    let (pausado, modo) = db::query!(
+                        tx,
+                        "SELECT coalesce(pausado_ate > now(), false), abertura FROM configuracoes_loja"
+                    )
+                    .select_as::<(bool, String)>()
+                    .await?
+                    .pop()
+                    .unwrap_or((false, "automatica".to_string()));
+                    Ok(json!({ "aberto": agora.aberto, "texto": agora.texto, "pausado": pausado, "modo": modo }))
+                })
+                .await?,
+            ),
+            _ => None,
         };
 
         // Estado do WhatsApp por QR Code no trilho (H97 CA3); nulo nos outros modos.
@@ -66,6 +88,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 "modulos": modulos,
                 "whatsapp": whatsapp,
                 "plataforma": plataforma,
+                "funcionamento": funcionamento,
             }),
             status => status,
         })

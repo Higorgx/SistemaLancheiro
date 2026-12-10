@@ -68,6 +68,13 @@ declare module '@inertiajs/core' {
                 whatsapp: 'desconectado' | 'conectando' | 'qrcode' | 'conectado' | 'reconectando' | null;
                 /** Papel na equipe da plataforma (H150); nulo para quem não é da equipe. */
                 plataforma: 'dono' | 'financeiro' | 'suporte' | null;
+                /** Loja aberta, fechada ou pausada para o cardápio (H180); nulo sem o módulo. */
+                funcionamento: {
+                    aberto: boolean;
+                    texto: string;
+                    pausado: boolean;
+                    modo: 'automatica' | 'manual';
+                } | null;
             };
             status: string | null;
         };

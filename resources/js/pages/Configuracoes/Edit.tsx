@@ -7,6 +7,7 @@ import { Aviso, Botao, CabecalhoPagina, Campo, classesDeBotao, FocoNoPrimeiroErr
 import { reduzir } from '@/imagem';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 import { MODELOS } from '@/pages/Cadastro/Create';
+import { AberturaDaLoja, type Horario } from '@/components/abertura-da-loja';
 
 // Os mesmos campos de `Modulos` em src/models/configuracao.rs.
 const MODULOS = {
@@ -36,6 +37,9 @@ interface Props {
     localizada: boolean;
     /** Porcentagem da taxa de serviço da mesa (H125). */
     taxa_de_servico: number;
+    /** Abertura da loja (H180). */
+    abertura: 'automatica' | 'manual';
+    horarios: Horario[];
 }
 
 /** Taxa de serviço da mesa (H125): o dono liga e escolhe a porcentagem; zero desliga. */
@@ -165,6 +169,8 @@ export default function Configuracoes({
     endereco,
     localizada,
     taxa_de_servico,
+    abertura,
+    horarios,
 }: Props) {
     const formulario = useForm({ nome, telefone: telefone ?? '', modulos });
     const [novoModelo, setNovoModelo] = useState(modelo);
@@ -304,6 +310,8 @@ export default function Configuracoes({
                     </>
                 )}
             </Form>
+
+            {modulos.cardapio && <AberturaDaLoja key={JSON.stringify(horarios)} modo={abertura} horarios={horarios} />}
 
             {modulos.mesa && <TaxaDeServico percentual={taxa_de_servico} />}
 
