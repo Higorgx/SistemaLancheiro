@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use laravel::db;
+use laravel::db::{self, AnyTransaction};
 use serde::Deserialize;
 
 use crate::models::Modulos;
@@ -121,26 +121,20 @@ impl Regras {
 
 pub async fn regras(loja: i64) -> laravel::Result<Regras> {
     let json = na_plataforma(async |tx| {
-        db::query!(
-            tx,
-            "SELECT jsonb_build_object(
-                 'desligadas', (SELECT coalesce(jsonb_object_agg(chave, motivo), jsonb_build_object())
-                                FROM funcionalidades_desligadas),
-                 'excecoes', (SELECT coalesce(jsonb_agg(jsonb_build_object(
-                                  'chave', chave, 'liga', liga, 'limite', limite,
-                                  'ate', to_char(valida_ate AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI'))
-                                  ORDER BY created_at DESC, id DESC), jsonb_build_array())
-                              FROM excecoes_da_loja WHERE loja_id = {loja} AND valida_ate > now()),
-                 'plano', (SELECT jsonb_build_object('nome', p.nome, 'funcionalidades', p.funcionalidades,
-                                                     'limites', p.limites)
-                           FROM assinaturas a JOIN planos p ON p.id = a.plano_id WHERE a.loja_id = {loja}),
-                 'estado', (SELECT estado FROM assinaturas WHERE loja_id = {loja})
-             )::text"
-        )
-        .scalar::<String>()
-        .await
+        db::query!(tx, "SELECT regras_da_loja({loja})::text")
+            .scalar::<String>()
+            .await
     })
     .await?;
+    Ok(serde_json::from_str(json.as_deref().unwrap_or("{}"))?)
+}
+
+/// As mesmas regras dentro da transação da loja (função do banco só para a loja atual): quem
+/// decide no meio de uma venda ou da fila do WhatsApp não abre outra conexão.
+pub async fn regras_na_transacao(tx: &mut AnyTransaction<'_>) -> laravel::Result<Regras> {
+    let json = db::query!(tx, "SELECT regras_da_loja_atual()::text")
+        .scalar::<String>()
+        .await?;
     Ok(serde_json::from_str(json.as_deref().unwrap_or("{}"))?)
 }
 

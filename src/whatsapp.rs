@@ -8,8 +8,16 @@ use serde_json::json;
 
 use crate::tenant::em_loja;
 
-/// Modo em uso. Com o módulo WhatsApp desligado, vale "desligado" seja qual for o modo salvo.
+/// Modo em uso. Com o módulo WhatsApp desligado pelo dono ou bloqueado pela plataforma (plano,
+/// exceção, interruptor geral, assinatura suspensa), vale "desligado" seja qual for o modo salvo.
 pub async fn modo(tx: &mut AnyTransaction<'_>) -> laravel::Result<String> {
+    if crate::plataforma::funcionalidades::regras_na_transacao(tx)
+        .await?
+        .bloqueio("whatsapp")
+        .is_some()
+    {
+        return Ok("desligado".to_string());
+    }
     Ok(db::query!(
         tx,
         "SELECT CASE WHEN (modulos ->> 'whatsapp')::boolean THEN whatsapp_modo ELSE 'desligado' END

@@ -1,5 +1,6 @@
 //! Planos com funcionalidades e limites (H152, D-107).
 
+use crate::comum;
 use crate::plataforma::da_equipe;
 
 use app::plataforma::Papel;
@@ -222,5 +223,56 @@ async fn so_o_dono_da_plataforma_mexe_em_planos(app: Application) -> laravel::Re
         .form([("chave", "mesa"), ("efeito", "liga"), ("dias", "1"), ("motivo", "X")])
         .await
         .assert_forbidden();
+    Ok(())
+}
+
+// D-115: o modo do WhatsApp, decidido dentro da transação da loja (venda, fila, webhook), também
+// respeita o plano e a exceção, não só a escolha do dono.
+#[laravel::test]
+async fn whatsapp_respeita_o_plano_dentro_da_transacao_da_loja(_app: Application) -> laravel::Result<()> {
+    let dona = comum::criar_usuario_com_senha("Rita", "rita@lanche.test").await?;
+    let loja = app::lojas::criar_para(&dona, "Lanche da Rita", app::models::Modelo::SoDelivery)
+        .await?
+        .id;
+    let modo = async || {
+        app::tenant::em_loja(loja, async |tx| {
+            db::query!(
+                tx,
+                "UPDATE configuracoes_loja SET whatsapp_modo = 'qrcode',
+                        modulos = modulos || jsonb_build_object('whatsapp', true)"
+            )
+            .statement()
+            .await?;
+            app::whatsapp::modo(tx).await
+        })
+        .await
+    };
+    assert_eq!(modo().await?, "qrcode", "plano do teste tem WhatsApp");
+
+    app::tenant::na_plataforma(async |tx| {
+        db::query!(
+            tx,
+            "UPDATE assinaturas SET plano_id = (SELECT id FROM planos WHERE nome = 'Balcão') WHERE loja_id = {loja}"
+        )
+        .statement()
+        .await?;
+        Ok(())
+    })
+    .await?;
+    assert_eq!(modo().await?, "desligado", "Balcão não tem WhatsApp");
+
+    let dono_id = comum::criar_usuario_com_senha("Ana", "ana@lancheiro.test").await?.id as i64;
+    app::tenant::na_plataforma(async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO excecoes_da_loja (loja_id, chave, liga, motivo, usuario_id, valida_ate)
+             VALUES ({loja}, 'whatsapp', true, 'Teste do WhatsApp', {dono_id}, now() + interval '1 day')"
+        )
+        .statement()
+        .await?;
+        Ok(())
+    })
+    .await?;
+    assert_eq!(modo().await?, "qrcode", "exceção libera");
     Ok(())
 }

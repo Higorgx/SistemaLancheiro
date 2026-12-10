@@ -90,7 +90,8 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
         "WhatsApp/Edit",
         json!({
             "modo": modo,
-            "modulo_ligado": modulo,
+            // Escolha do dono e plano juntos (D-115): o plano sem WhatsApp aparece como desligado.
+            "modulo_ligado": modulo && crate::acesso::modulos(loja).await?.whatsapp,
             "mensagem": format!("Olá! Faça seu pedido pelo nosso cardápio: {link}"),
             "webhook": format!("{base}/webhooks/whatsapp/{public_id}"),
             "segredo": segredo,
