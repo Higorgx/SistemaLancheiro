@@ -70,6 +70,7 @@ pub fn routes(route: &mut Router) {
         route.post("/plataforma/seguranca", segundo_fator_da_plataforma::store);
         route.middleware(exigir_plataforma).group(|route| {
             route.get("/plataforma", lojas_da_plataforma::index);
+            route.get("/plataforma/lojas/{loja}", lojas_da_plataforma::show);
             route.get("/plataforma/equipe", equipe_da_plataforma::index);
             route.post("/plataforma/equipe", equipe_da_plataforma::store);
             route.put("/plataforma/equipe/{pessoa}", equipe_da_plataforma::update);

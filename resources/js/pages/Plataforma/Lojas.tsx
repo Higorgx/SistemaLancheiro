@@ -1,5 +1,7 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
+import { useState } from 'react';
 
+import { FAIXAS, type Faixa, faixaDa, type Saude, SeloDeSaude } from '@/components/plataforma';
 import { CabecalhoPagina, Vazio } from '@/components/ui';
 import { naPlataforma } from '@/layouts/Plataforma';
 
@@ -8,41 +10,132 @@ interface LojaDaPlataforma {
     nome: string;
     criada_em: string;
     pessoas: number;
+    cidade: string | null;
+    ultimo_pedido: string | null;
+    saude: Saude;
 }
 
+const CAMPO = 'min-h-11 rounded-ui border-[1.5px] border-linha bg-papel px-3 focus-visible:border-chapa';
+
+const semAcento = (texto: string) =>
+    texto
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+        .toLowerCase();
+
 export default function Lojas({ lojas }: { lojas: LojaDaPlataforma[] }) {
+    const [busca, setBusca] = useState('');
+    const [faixa, setFaixa] = useState<Faixa | ''>('');
+    const termo = semAcento(busca.trim());
+    const visiveis = lojas.filter(
+        (loja) =>
+            (!termo || semAcento(`${loja.nome} ${loja.cidade ?? ''}`).includes(termo)) &&
+            (!faixa || faixaDa(loja.saude) === faixa),
+    );
+
     return (
         <>
             <Head title="Lojas da plataforma" />
-            <CabecalhoPagina titulo="Lojas" apoio="Todas as lojas da plataforma, da mais nova para a mais antiga." />
+            <CabecalhoPagina
+                titulo="Lojas"
+                apoio="Todas as lojas, da mais nova para a mais antiga. Uso e saúde vêm do retrato de cada hora."
+            />
             {lojas.length === 0 ? (
                 <Vazio titulo="Nenhuma loja cadastrada ainda.">As lojas aparecem aqui quando alguém se cadastra.</Vazio>
             ) : (
-                <table className="w-full max-w-4xl text-left">
-                    <caption className="sr-only">Lojas cadastradas, da mais nova para a mais antiga</caption>
-                    <thead>
-                        <tr className="border-b border-linha text-apoio text-chapa-suave">
-                            <th scope="col" className="px-2 py-3 font-semibold">
-                                Loja
-                            </th>
-                            <th scope="col" className="px-2 py-3 font-semibold">
-                                Criada em
-                            </th>
-                            <th scope="col" className="px-2 py-3 text-right font-semibold">
-                                Pessoas
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {lojas.map((loja) => (
-                            <tr key={loja.id} className="border-b border-linha">
-                                <td className="px-2 py-3 font-bold">{loja.nome}</td>
-                                <td className="numeros px-2 py-3">{loja.criada_em}</td>
-                                <td className="numeros px-2 py-3 text-right">{loja.pessoas}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+                <>
+                    <div role="search" className="flex flex-wrap items-end gap-3">
+                        <label className="flex min-w-64 flex-1 flex-col gap-1 sm:max-w-sm">
+                            <span className="font-semibold">Buscar loja</span>
+                            <input
+                                type="search"
+                                value={busca}
+                                onChange={(evento) => setBusca(evento.target.value)}
+                                placeholder="Nome ou cidade"
+                                className={CAMPO}
+                            />
+                        </label>
+                        <label className="flex flex-col gap-1">
+                            <span className="font-semibold">Saúde</span>
+                            <select
+                                value={faixa}
+                                onChange={(evento) => setFaixa(evento.target.value as Faixa | '')}
+                                className={CAMPO}
+                            >
+                                <option value="">Todas</option>
+                                {(Object.keys(FAIXAS) as Faixa[]).map((chave) => (
+                                    <option key={chave} value={chave}>
+                                        {FAIXAS[chave].nome}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <p aria-live="polite" className="min-h-11 content-center text-chapa-suave">
+                            {visiveis.length === 1 ? '1 loja' : `${visiveis.length} lojas`}
+                        </p>
+                    </div>
+                    {visiveis.length === 0 ? (
+                        <Vazio titulo="Nenhuma loja com esse filtro." />
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full min-w-[48rem] text-left">
+                                <caption className="sr-only">
+                                    Lojas cadastradas, da mais nova para a mais antiga
+                                </caption>
+                                <thead>
+                                    <tr className="border-b border-linha text-apoio text-chapa-suave">
+                                        <th scope="col" className="px-2 py-3 font-semibold">
+                                            Loja
+                                        </th>
+                                        <th scope="col" className="px-2 py-3 font-semibold">
+                                            Cidade
+                                        </th>
+                                        <th scope="col" className="px-2 py-3 font-semibold">
+                                            Último pedido
+                                        </th>
+                                        <th scope="col" className="px-2 py-3 font-semibold">
+                                            Saúde
+                                        </th>
+                                        <th scope="col" className="px-2 py-3 font-semibold">
+                                            Criada em
+                                        </th>
+                                        <th scope="col" className="px-2 py-3 text-right font-semibold">
+                                            Pessoas
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {visiveis.map((loja) => (
+                                        <tr key={loja.id} className="border-b border-linha align-top">
+                                            <td className="px-2 py-3">
+                                                <Link
+                                                    href={`/plataforma/lojas/${loja.id}`}
+                                                    className="font-bold underline underline-offset-4"
+                                                >
+                                                    {loja.nome}
+                                                </Link>
+                                            </td>
+                                            <td className="px-2 py-3">{loja.cidade ?? '—'}</td>
+                                            <td className="numeros px-2 py-3 whitespace-nowrap">
+                                                {loja.ultimo_pedido ?? 'Nenhum'}
+                                            </td>
+                                            <td className="px-2 py-3">
+                                                <SeloDeSaude saude={loja.saude} />
+                                                {loja.saude.motivos.length > 0 && (
+                                                    <p className="mt-1 text-apoio text-chapa-suave">
+                                                        {loja.saude.motivos.join('; ')}
+                                                    </p>
+                                                )}
+                                            </td>
+                                            <td className="numeros px-2 py-3">{loja.criada_em}</td>
+                                            <td className="numeros px-2 py-3 text-right">{loja.pessoas}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </>
             )}
         </>
     );

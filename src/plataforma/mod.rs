@@ -8,6 +8,8 @@ use serde_json::Value;
 
 use crate::tenant::na_plataforma;
 
+pub mod uso;
+
 /// Papel na equipe da plataforma (H150).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -89,29 +91,158 @@ pub async fn auditar(
     Ok(())
 }
 
-#[derive(Debug, Serialize, db::FromRow)]
+#[derive(db::FromRow)]
+struct LinhaDaLoja {
+    id: i64,
+    nome: String,
+    criada_em: String,
+    pessoas: i64,
+    cidade: Option<String>,
+    ultimo_pedido: Option<String>,
+    dias_sem_pedido: Option<i64>,
+    impressoes_com_falha: i64,
+    #[db(json)]
+    pedidos_por_dia: Vec<i64>,
+}
+
+/// Loja como a equipe da plataforma vê: só números do retrato de uso (H151).
+#[derive(Debug, Serialize)]
 pub struct LojaDaPlataforma {
     pub id: i64,
     pub nome: String,
     pub criada_em: String,
     pub pessoas: i64,
+    pub cidade: Option<String>,
+    pub ultimo_pedido: Option<String>,
+    pub saude: uso::Saude,
 }
 
-/// Todas as lojas, da mais nova para a mais antiga, com o número de pessoas com acesso ativo.
-pub async fn lojas() -> laravel::Result<Vec<LojaDaPlataforma>> {
-    na_plataforma(async |tx| {
+/// Todas as lojas (ou só uma), da mais nova para a mais antiga, com pessoas de acesso ativo e a
+/// saúde tirada dos últimos 35 dias de retrato.
+pub async fn lojas(so: Option<i64>) -> laravel::Result<Vec<LojaDaPlataforma>> {
+    let linhas = na_plataforma(async |tx| {
         db::query!(
             tx,
-            "SELECT l.id, l.nome, to_char(l.created_at AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY') AS criada_em,
+            "WITH hoje AS (SELECT (now() AT TIME ZONE 'America/Sao_Paulo')::date AS dia)
+             SELECT l.id, l.nome, to_char(l.created_at AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY') AS criada_em,
                     (SELECT count(*) FROM vinculos_loja_usuario v JOIN users u ON u.id = v.usuario_id
-                     WHERE v.tenant_id = l.id AND v.ativo AND NOT u.tecnico) AS pessoas
+                     WHERE v.tenant_id = l.id AND v.ativo AND NOT u.tecnico) AS pessoas,
+                    r.cidade,
+                    to_char(r.ultimo_pedido_em AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') AS ultimo_pedido,
+                    (SELECT dia FROM hoje) - (r.ultimo_pedido_em AT TIME ZONE 'America/Sao_Paulo')::date AS dias_sem_pedido,
+                    coalesce(r.impressoes_com_falha, 0)::bigint AS impressoes_com_falha,
+                    (SELECT jsonb_agg(coalesce(u.pedidos, 0) ORDER BY d)
+                     FROM generate_series((SELECT dia FROM hoje) - 34, (SELECT dia FROM hoje), interval '1 day') d
+                     LEFT JOIN uso_das_lojas u ON u.loja_id = l.id AND u.dia = d::date) AS pedidos_por_dia
              FROM lojas l
+             LEFT JOIN LATERAL (SELECT * FROM uso_das_lojas u WHERE u.loja_id = l.id ORDER BY u.dia DESC LIMIT 1) r ON true
+             WHERE {so}::bigint IS NULL OR l.id = {so}
              ORDER BY l.created_at DESC, l.id DESC"
         )
-        .select_as::<LojaDaPlataforma>()
+        .select_as::<LinhaDaLoja>()
         .await
     })
-    .await
+    .await?;
+    Ok(linhas
+        .into_iter()
+        .map(|linha| {
+            let por_dia: [i64; 35] = linha.pedidos_por_dia.try_into().unwrap_or([0; 35]);
+            LojaDaPlataforma {
+                saude: uso::saude(&por_dia, linha.dias_sem_pedido, linha.impressoes_com_falha),
+                id: linha.id,
+                nome: linha.nome,
+                criada_em: linha.criada_em,
+                pessoas: linha.pessoas,
+                cidade: linha.cidade,
+                ultimo_pedido: linha.ultimo_pedido,
+            }
+        })
+        .collect())
+}
+
+/// Pessoa que trabalha na loja: nome, contato e perfil, nada de cliente.
+#[derive(Debug, Serialize, db::FromRow)]
+pub struct PessoaDaLoja {
+    pub nome: String,
+    pub email: String,
+    pub perfil: String,
+    pub ativo: bool,
+}
+
+/// Dia do retrato de uso, para o gráfico da ficha.
+#[derive(Debug, Serialize, db::FromRow)]
+pub struct DiaDeUso {
+    pub dia: String,
+    pub pedidos: i64,
+    #[db(json)]
+    pub por_canal: Value,
+}
+
+/// O que o último retrato sabe das integrações: só conectado ou não.
+#[derive(Debug, Serialize, db::FromRow)]
+pub struct Integracoes {
+    pub whatsapp_conectado: bool,
+    pub pix_configurado: bool,
+    pub impressoes_com_falha: i64,
+    pub retratada_em: String,
+}
+
+/// Ficha da loja (H151 CA3): dados, pessoas, uso dos 30 dias, integrações e histórico de ações.
+#[derive(Debug, Serialize)]
+pub struct Ficha {
+    pub loja: LojaDaPlataforma,
+    pub pessoas: Vec<PessoaDaLoja>,
+    pub uso: Vec<DiaDeUso>,
+    pub integracoes: Option<Integracoes>,
+    pub historico: Vec<Registro>,
+}
+
+pub async fn ficha(loja: i64) -> laravel::Result<Ficha> {
+    let Some(dados) = lojas(Some(loja)).await?.pop() else {
+        return Err(laravel::abort(404));
+    };
+    let (pessoas, uso, integracoes) = na_plataforma(async |tx| {
+        let pessoas = db::query!(
+            tx,
+            "SELECT u.name AS nome, u.email, p.nome AS perfil, v.ativo
+             FROM vinculos_loja_usuario v
+             JOIN users u ON u.id = v.usuario_id
+             JOIN perfis p ON p.id = v.perfil_id
+             WHERE v.tenant_id = {loja} AND NOT u.tecnico
+             ORDER BY v.ativo DESC, lower(u.name)"
+        )
+        .select_as::<PessoaDaLoja>()
+        .await?;
+        let uso = db::query!(
+            tx,
+            "SELECT to_char(d, 'DD/MM') AS dia, coalesce(u.pedidos, 0)::bigint AS pedidos,
+                    coalesce(u.por_canal, jsonb_build_object()) AS por_canal
+             FROM generate_series((now() AT TIME ZONE 'America/Sao_Paulo')::date - 29,
+                                  (now() AT TIME ZONE 'America/Sao_Paulo')::date, interval '1 day') d
+             LEFT JOIN uso_das_lojas u ON u.loja_id = {loja} AND u.dia = d::date
+             ORDER BY d"
+        )
+        .select_as::<DiaDeUso>()
+        .await?;
+        let integracoes = db::query!(
+            tx,
+            "SELECT whatsapp_conectado, pix_configurado, impressoes_com_falha::bigint,
+                    to_char(atualizado_em AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') AS retratada_em
+             FROM uso_das_lojas WHERE loja_id = {loja} ORDER BY dia DESC LIMIT 1"
+        )
+        .select_as::<Integracoes>()
+        .await?
+        .pop();
+        Ok((pessoas, uso, integracoes))
+    })
+    .await?;
+    Ok(Ficha {
+        loja: dados,
+        pessoas,
+        uso,
+        integracoes,
+        historico: auditoria(Some(loja), 50).await?,
+    })
 }
 
 /// Marca a pessoa como dona da plataforma (comando `admin:criar`). Repetir reativa e não duplica.

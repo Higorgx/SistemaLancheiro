@@ -11,6 +11,9 @@ fn schedule(schedule: &mut Schedule) {
     schedule.call(apagar_mensagens_vencidas).daily();
     // O intervalo aleatório entre envios (4 a 9 s) e o limite por minuto ficam em `enviar_da_fila`.
     schedule.call(enviar_filas_do_whatsapp).every_five_seconds();
+    // Retrato de uso das lojas (H151): de hora em hora o dia corrente; 07:00 UTC = 04:00 em São Paulo fecha o dia anterior.
+    schedule.call(retratar_o_dia).hourly();
+    schedule.call(fechar_o_dia_anterior).daily_at("07:00");
 }
 
 async fn enviar_filas_do_whatsapp() -> laravel::Result<()> {
@@ -19,4 +22,12 @@ async fn enviar_filas_do_whatsapp() -> laravel::Result<()> {
 
 async fn apagar_mensagens_vencidas() -> laravel::Result<()> {
     crate::whatsapp::apagar_mensagens_vencidas().await.map(|_| ())
+}
+
+async fn retratar_o_dia() -> laravel::Result<()> {
+    crate::plataforma::uso::retratar(0).await.map(|_| ())
+}
+
+async fn fechar_o_dia_anterior() -> laravel::Result<()> {
+    crate::plataforma::uso::retratar(1).await.map(|_| ())
 }

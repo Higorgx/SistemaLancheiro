@@ -1268,3 +1268,8 @@ Decisão: quem administra a plataforma tem um de três papéis: dono da platafor
 
 Afeta comportamento visível? Sim: o painel ganhou moldura própria (barra escura do trilho) e as áreas Lojas, Equipe e Auditoria.
 Aplica a D-103 (recomendações da pesquisa do painel).
+
+## D-106 [D] Retrato de uso das lojas e saúde com motivo (H151, 2026-12-10)
+Decisão: um trabalho agendado entra em cada loja pelo papel de loja e grava em `uso_das_lojas`, pelo papel da plataforma, só números do dia: pedidos por canal (sem cancelados e estornados), último pedido, impressões com falha, WhatsApp conectado, Pix configurado e a cidade da loja. Roda de hora em hora para o dia corrente e às 4 h (07:00 UTC) para fechar o dia anterior. O papel de loja não lê a tabela. A plataforma passou a ler só `id`, `tenant_id` e `nome` dos perfis, para a ficha mostrar quem trabalha na loja. A saúde vai de 0 a 100 com os pesos da pesquisa (uso da semana contra as 4 anteriores 40, dias com venda 25, impressão sem falha 15, pagamento 10 e chamados 10; os dois últimos ficam cheios até existirem assinatura e chamados), sempre com o motivo escrito. Faixas: boa de 70, atenção de 40, em risco abaixo.
+
+Afeta comportamento visível? Sim: a lista de lojas ganhou busca, filtro de saúde, cidade e último pedido; a ficha mostra uso dos 30 dias, pessoas, integrações e ações da plataforma. Os filtros por estado e por plano chegam com a H152 e a H153.

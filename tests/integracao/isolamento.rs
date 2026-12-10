@@ -126,6 +126,13 @@ async fn toda_tabela_com_tenant_tem_rls_forcada(_app: Application) -> laravel::R
         .unwrap_or_default();
         assert!(checagem.contains("app.loja_em_criacao"), "{tabela}: {checagem}");
     }
+    // Ficha da loja (H151, D-106): a plataforma lê só o nome dos perfis, para mostrar quem trabalha na loja.
+    esperadas.push("perfis.plataforma_le PERMISSIVE {lancheiro_app_plataforma}".into());
+    let comando =
+        db::query!("SELECT cmd::text FROM pg_policies WHERE tablename = 'perfis' AND policyname = 'plataforma_le'")
+            .scalar::<String>()
+            .await?;
+    assert_eq!(comando.as_deref(), Some("SELECT"));
     esperadas.sort();
     assert_eq!(politicas, esperadas);
 

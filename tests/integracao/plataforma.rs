@@ -3,7 +3,7 @@
 use crate::comum;
 
 use app::models::User;
-use app::plataforma::{self, Papel};
+use app::plataforma::{self, Papel, uso};
 use app::segundo_fator;
 use laravel::db;
 use laravel::testing::TestResponse;
@@ -259,5 +259,101 @@ async fn auditoria_da_plataforma_nao_se_altera(app: Application) -> laravel::Res
         .to_string();
         assert!(erro.contains("permission denied"), "{sql}: {erro}");
     }
+    Ok(())
+}
+
+// H151 CA2 e CA3: o retrato conta os pedidos do dia por canal pelo papel de loja e grava pelo da
+// plataforma; repetir atualiza o mesmo dia; a ficha mostra uso, pessoas e integrações.
+#[laravel::test]
+async fn retrato_de_uso_alimenta_a_ficha_da_loja(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let ze = app::tenant::na_plataforma(async |tx| {
+        db::query!(tx, "SELECT id FROM lojas WHERE nome = 'Lancheria do Zé'")
+            .scalar::<i64>()
+            .await
+    })
+    .await?
+    .expect("loja");
+    let dono = app
+        .post("/login")
+        .form([
+            ("email", "proprietario@lancheriadoze.test"),
+            ("password", app::seeders::SENHA_DEMONSTRACAO),
+        ])
+        .await;
+    for (uuid, numero) in [
+        ("0195f4a0-0000-7000-8000-0000000015a1", "A1B2-0101"),
+        ("0195f4a0-0000-7000-8000-0000000015a2", "A1B2-0102"),
+    ] {
+        assert_eq!(
+            comum::vender(&app, &dono, ze, uuid, numero, None).await["estado"],
+            "confirmado"
+        );
+    }
+    app::tenant::em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE vendas SET criada_no_aparelho_em = now() - interval '1 minute'"
+        )
+        .statement()
+        .await
+    })
+    .await?;
+
+    let lojas = uso::retratar(0).await?;
+    assert_eq!(uso::retratar(0).await?, lojas);
+    let dias = app::tenant::na_plataforma(async |tx| {
+        db::query!(tx, "SELECT count(*) FROM uso_das_lojas WHERE loja_id = {ze}")
+            .scalar::<i64>()
+            .await
+    })
+    .await?;
+    assert_eq!(dias, Some(1));
+
+    let (_, sessao) = da_equipe(&app, "Bia Suporte", "bia@lancheiro.test", Papel::Suporte).await;
+    app.get(format!("/plataforma/lojas/{ze}"))
+        .with_cookies_from(&sessao)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Plataforma/Loja")
+        .equals("ficha.loja.nome", "Lancheria do Zé")
+        .has_count("ficha.uso", 30)
+        .equals("ficha.uso.29.pedidos", 2)
+        .equals("ficha.uso.29.por_canal.balcao", 2)
+        .equals("ficha.integracoes.whatsapp_conectado", false)
+        .equals("ficha.pessoas.0.ativo", true)
+        .has_count("ficha.historico", 0);
+    app.get("/plataforma/lojas/999999")
+        .with_cookies_from(&sessao)
+        .await
+        .assert_not_found();
+    Ok(())
+}
+
+// H151 CA2: o retrato só tem números, e o papel de loja nem lê a tabela.
+#[laravel::test]
+async fn retrato_de_uso_nao_guarda_dado_de_cliente(_app: Application) -> laravel::Result<()> {
+    let colunas = db::query!(
+        "SELECT string_agg(column_name::text, ',' ORDER BY ordinal_position) FROM information_schema.columns
+         WHERE table_name = 'uso_das_lojas'"
+    )
+    .scalar::<String>()
+    .await?;
+    assert_eq!(
+        colunas.as_deref(),
+        Some(
+            "loja_id,dia,pedidos,por_canal,ultimo_pedido_em,impressoes_com_falha,whatsapp_conectado,pix_configurado,cidade,atualizado_em"
+        )
+    );
+    let erro = db::transaction(async |tx| {
+        db::query!(tx, "SET LOCAL ROLE lancheiro_app_loja").statement().await?;
+        db::query!(tx, "SELECT count(*) FROM uso_das_lojas").statement().await?;
+        Ok(())
+    })
+    .await
+    .unwrap_err()
+    .to_string();
+    assert!(erro.contains("permission denied"), "{erro}");
     Ok(())
 }
