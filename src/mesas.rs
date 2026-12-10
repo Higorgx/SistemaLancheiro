@@ -1,6 +1,9 @@
 //! Mesa opcional (H70 a H73, RF-16): mesas, comandas da mesa ou da pessoa e divisão da conta.
 //! Mesa exige conexão (D-07): tudo aqui roda no servidor, sem a fila do aparelho.
 
+use laravel::db::AnyTransaction;
+use laravel::str::Uuid;
+
 use crate::acesso::modulos;
 
 /// Com o módulo mesa desligado, as rotas de mesa não existem (H70 CA2).
@@ -21,29 +24,67 @@ pub async fn lancar(
     pedido: serde_json::Value,
 ) -> laravel::Result<Result<String, String>> {
     crate::tenant::em_loja(loja, async |tx| {
-        let Some((mesa, pessoa)) = laravel::db::query!(
-            tx,
-            "SELECT m.nome, c.pessoa FROM comandas c JOIN mesas m ON m.id = c.mesa_id
-             WHERE c.id = {comanda} AND c.fechada_em IS NULL FOR UPDATE OF c"
-        )
-        .select_as::<(String, Option<String>)>()
-        .await?
-        .into_iter()
-        .next() else {
-            return Ok(Err("Esta comanda já foi fechada.".to_string()));
-        };
-        let mut dados = pedido;
-        dados["mesa_ou_comanda"] = serde_json::Value::from(identificacao(&mesa, pessoa.as_deref()));
-        let (id, numero) = match crate::vendas::criar_no_servidor(tx, loja, usuario_id, "mesa", "M", dados).await? {
-            Ok(criada) => criada,
-            Err(motivo) => return Ok(Err(motivo)),
-        };
-        laravel::db::query!(tx, "UPDATE vendas SET comanda_id = {comanda} WHERE uuid = {id}")
-            .update()
-            .await?;
-        Ok(Ok(numero))
+        Ok(lancar_na_comanda(tx, loja, comanda, usuario_id, pedido)
+            .await?
+            .map(|(_, numero)| numero))
     })
     .await
+}
+
+/// O lançamento dentro de uma transação já aberta na loja; devolve o UUID e o número da venda.
+pub async fn lancar_na_comanda(
+    tx: &mut AnyTransaction<'_>,
+    loja: i64,
+    comanda: i64,
+    usuario_id: i64,
+    pedido: serde_json::Value,
+) -> laravel::Result<Result<(Uuid, String), String>> {
+    let Some((mesa, pessoa)) = laravel::db::query!(
+        tx,
+        "SELECT m.nome, c.pessoa FROM comandas c JOIN mesas m ON m.id = c.mesa_id
+         WHERE c.id = {comanda} AND c.fechada_em IS NULL FOR UPDATE OF c"
+    )
+    .select_as::<(String, Option<String>)>()
+    .await?
+    .into_iter()
+    .next() else {
+        return Ok(Err("Esta comanda já foi fechada.".to_string()));
+    };
+    let mut dados = pedido;
+    dados["mesa_ou_comanda"] = serde_json::Value::from(identificacao(&mesa, pessoa.as_deref()));
+    let (id, numero) = match crate::vendas::criar_no_servidor(tx, loja, usuario_id, "mesa", "M", dados).await? {
+        Ok(criada) => criada,
+        Err(motivo) => return Ok(Err(motivo)),
+    };
+    laravel::db::query!(tx, "UPDATE vendas SET comanda_id = {comanda} WHERE uuid = {id}")
+        .update()
+        .await?;
+    Ok(Ok((id, numero)))
+}
+
+/// Comanda da mesa aberta agora, abrindo uma se a mesa está livre (pedido pelo QR Code da mesa).
+pub async fn comanda_da_mesa(
+    tx: &mut AnyTransaction<'_>,
+    loja: i64,
+    mesa: i64,
+    aberta_por: i64,
+) -> laravel::Result<i64> {
+    // Sem alvo no ON CONFLICT: vale o índice parcial de uma comanda da mesa aberta por vez.
+    laravel::db::query!(
+        tx,
+        "INSERT INTO comandas (tenant_id, mesa_id, aberta_por, created_at, updated_at)
+         VALUES ({loja}, {mesa}, {aberta_por}, now(), now())
+         ON CONFLICT DO NOTHING"
+    )
+    .statement()
+    .await?;
+    laravel::db::query!(
+        tx,
+        "SELECT id FROM comandas WHERE mesa_id = {mesa} AND fechada_em IS NULL AND pessoa IS NULL"
+    )
+    .scalar::<i64>()
+    .await?
+    .ok_or_else(|| laravel::Error::msg("comanda da mesa não abriu"))
 }
 
 /// Divisão igual (H73 CA1): partes que somam o total, os centavos que sobram na primeira.

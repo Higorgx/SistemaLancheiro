@@ -2,7 +2,8 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent } from 'react';
 
 import { Confirmacao } from '@/components/retorno';
-import { Aviso, Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro } from '@/components/ui';
+import { Aviso, Botao, CabecalhoPagina, Campo, classesDeBotao, FocoNoPrimeiroErro } from '@/components/ui';
+import { reduzir } from '@/imagem';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 import { MODELOS } from '@/pages/Cadastro/Create';
 
@@ -27,9 +28,96 @@ interface Props {
     telefone: string | null;
     modelo: string;
     modulos: Modulos;
+    imagens: { logo: string | null; banner: string | null };
 }
 
-export default function Configuracoes({ nome, telefone, modelo, modulos }: Props) {
+/** Logo ou banner: mostra o atual e troca ou remove (o cardápio digital abre com eles). */
+function ImagemDaLoja({
+    tipo,
+    atual,
+    titulo,
+    ajuda,
+}: {
+    tipo: 'logo' | 'banner';
+    atual: string | null;
+    titulo: string;
+    ajuda: string;
+}) {
+    const [enviando, setEnviando] = useState(false);
+    const [erro, setErro] = useState<string | null>(null);
+
+    const enviar = async (arquivo: File | undefined) => {
+        if (!arquivo) return;
+        setErro(null);
+        setEnviando(true);
+        const imagem = await reduzir(arquivo, tipo === 'logo' ? 512 : 1600).catch(() => arquivo);
+        router.post(
+            `/configuracoes/imagens/${tipo}`,
+            { imagem },
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                onError: (erros) => setErro(erros.imagem ?? 'Não foi possível salvar a imagem.'),
+                onFinish: () => setEnviando(false),
+            },
+        );
+    };
+
+    return (
+        <div className="flex flex-col gap-2">
+            <h3 className="font-semibold">{titulo}</h3>
+            <p className="text-apoio text-chapa-suave">{ajuda}</p>
+            {atual && (
+                <img
+                    src={atual}
+                    alt={`${titulo} atual`}
+                    className={
+                        tipo === 'logo'
+                            ? 'size-24 rounded-ui border border-linha object-cover'
+                            : 'aspect-[16/7] w-full max-w-md rounded-ui object-cover'
+                    }
+                />
+            )}
+            <div className="flex flex-wrap gap-3">
+                <label
+                    className={`${classesDeBotao()} cursor-pointer has-[:disabled]:opacity-60 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-azulejo`}
+                >
+                    {enviando
+                        ? 'Enviando…'
+                        : atual
+                          ? `Trocar ${titulo.toLowerCase()}`
+                          : `Escolher ${titulo.toLowerCase()}`}
+                    <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="sr-only"
+                        disabled={enviando}
+                        onChange={(evento) => {
+                            void enviar(evento.target.files?.[0]);
+                            evento.target.value = '';
+                        }}
+                    />
+                </label>
+                {atual && (
+                    <Botao
+                        variante="destrutivo"
+                        disabled={enviando}
+                        onClick={() => router.delete(`/configuracoes/imagens/${tipo}`, { preserveScroll: true })}
+                    >
+                        Remover {titulo.toLowerCase()}
+                    </Botao>
+                )}
+            </div>
+            {erro && (
+                <p role="alert" className="text-apoio text-ketchup">
+                    {erro}
+                </p>
+            )}
+        </div>
+    );
+}
+
+export default function Configuracoes({ nome, telefone, modelo, modulos, imagens }: Props) {
     const formulario = useForm({ nome, telefone: telefone ?? '', modulos });
     const [novoModelo, setNovoModelo] = useState(modelo);
     const [confirmando, setConfirmando] = useState(false);
@@ -140,6 +228,24 @@ export default function Configuracoes({ nome, telefone, modelo, modulos }: Props
                     {formulario.processing ? 'Salvando…' : 'Salvar configurações'}
                 </Botao>
             </form>
+
+            <section aria-labelledby="cara-da-loja" className="mt-8 flex max-w-xl flex-col gap-5">
+                <h2 id="cara-da-loja" className="text-produto font-bold">
+                    Logo e banner
+                </h2>
+                <ImagemDaLoja
+                    tipo="logo"
+                    atual={imagens.logo}
+                    titulo="Logo"
+                    ajuda="Quadrada, como a foto de perfil da loja. Aparece no topo do cardápio."
+                />
+                <ImagemDaLoja
+                    tipo="banner"
+                    atual={imagens.banner}
+                    titulo="Banner"
+                    ajuda="Foto larga da loja ou do lanche mais pedido. Fica atrás do nome no cardápio."
+                />
+            </section>
 
             <section aria-labelledby="modelo-da-loja" className="flex max-w-xl flex-col gap-3">
                 <h2 id="modelo-da-loja" className="text-produto font-bold">

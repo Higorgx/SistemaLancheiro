@@ -9,14 +9,14 @@ use crate::http::handlers::{
     configuracao_do_whatsapp, configuracoes, contas, convites, convites_aceitos, correcoes_de_venda,
     cotacoes_de_entrega, cozinha, descartes_de_impressao, despesas, documentos_ativos, enderecos_de_cliente,
     entregadores, entregas, estacoes, estacoes_das_categorias, exportacoes_de_cliente, exportacoes_do_periodo,
-    faixas_de_distancia, fechamentos_de_caixa, fichas_tecnicas, fluxos_de_caixa, fornecedores, grupos_de_opcoes,
-    impressoes, impressoes_pix, impressoras, insumos, inventarios, itens_do_combo, lancamentos, liberacoes_de_margem,
-    liberacoes_de_mesa, lojas, lojas_ativas, mensagens_do_whatsapp, mesas, modelos_aplicados,
-    novas_tentativas_de_impressao, ordem_das_categorias, pagamentos_da_mesa, painel, pdv, pedidos_do_cardapio,
-    pedidos_do_whatsapp, pedidos_prontos, perdas, perfis, pontos_de_impressao, pre_contas, produtos,
-    reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa, relatorio_de_vendas,
-    respostas_do_whatsapp, seguranca, separacao_por_estacao, sessions, sync_catalogo, sync_eventos, taxas_por_bairro,
-    testes_bluetooth, usuarios, vendas,
+    faixas_de_distancia, fechamentos_de_caixa, fichas_tecnicas, fluxos_de_caixa, fornecedores, fotos_de_produto,
+    grupos_de_opcoes, imagens_da_loja, impressoes, impressoes_pix, impressoras, insumos, inventarios, itens_do_combo,
+    lancamentos, liberacoes_de_margem, liberacoes_de_mesa, lojas, lojas_ativas, lojas_da_plataforma,
+    mensagens_do_whatsapp, mesas, modelos_aplicados, novas_tentativas_de_impressao, ordem_das_categorias,
+    pagamentos_da_mesa, painel, pdv, pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos, perdas, perfis,
+    pontos_de_impressao, pre_contas, produtos, reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa,
+    relatorio_de_vendas, respostas_do_whatsapp, seguranca, separacao_por_estacao, sessions, sync_catalogo,
+    sync_eventos, taxas_por_bairro, testes_bluetooth, usuarios, vendas,
 };
 use crate::http::middleware::{exigir_loja, limitar_webhook_por_loja};
 
@@ -54,6 +54,7 @@ pub fn routes(route: &mut Router) {
         route.post("/lojas/ativa", lojas_ativas::store);
         route.get("/lojas/nova", lojas::create);
         route.post("/lojas", lojas::store);
+        route.get("/plataforma", lojas_da_plataforma::index);
 
         route.middleware(exigir_loja).group(|route| {
             route.get("/", painel::index);
@@ -88,6 +89,8 @@ pub fn routes(route: &mut Router) {
             route.put("/separacao-por-estacao", separacao_por_estacao::update);
             route.put("/categorias/{categoria}/estacao", estacoes_das_categorias::update);
             route.post("/configuracoes/modelo", modelos_aplicados::store);
+            route.post("/configuracoes/imagens/{imagem}", imagens_da_loja::store);
+            route.delete("/configuracoes/imagens/{imagem}", imagens_da_loja::destroy);
             route.post("/sync/eventos", sync_eventos::store);
             route.get("/sync/catalogo", sync_catalogo::index);
             route.get("/usuarios", usuarios::index);
@@ -145,6 +148,8 @@ pub fn routes(route: &mut Router) {
             route.put("/produtos/{produto}", produtos::update);
             route.post("/produtos/{produto}/grupos", grupos_de_opcoes::store);
             route.put("/produtos/{produto}/itens-do-combo", itens_do_combo::update);
+            route.post("/produtos/{produto}/foto", fotos_de_produto::store);
+            route.delete("/produtos/{produto}/foto", fotos_de_produto::destroy);
             route.put("/produtos/{produto}/ficha-tecnica", fichas_tecnicas::update);
             route.put("/opcoes/{opcao}/ficha-tecnica", fichas_tecnicas::update_da_opcao);
             route.get("/insumos", insumos::index);

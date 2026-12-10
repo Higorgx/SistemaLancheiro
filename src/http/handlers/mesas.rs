@@ -11,9 +11,9 @@ use serde_json::json;
 
 use crate::acesso::{autorizar, exigir, loja_ativa};
 use crate::mesas::exigir_modulo;
-use crate::models::User;
+use crate::models::{Loja, User};
 use crate::permissoes::Permissao;
-use crate::tenant::em_loja;
+use crate::tenant::{em_loja, na_plataforma};
 
 #[derive(Debug, Serialize, db::FromRow)]
 struct Mesa {
@@ -22,6 +22,8 @@ struct Mesa {
     ocupada: bool,
     /// Soma das vendas da mesa ainda não pagas.
     aberto_centavos: i64,
+    /// Vai no QR Code da mesa: o cliente pede sentado pelo cardápio.
+    codigo: String,
 }
 
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
@@ -35,7 +37,8 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
                     EXISTS (SELECT 1 FROM comandas c WHERE c.mesa_id = m.id AND c.fechada_em IS NULL) AS ocupada,
                     coalesce((SELECT sum(v.total_centavos) FROM vendas v JOIN comandas c ON c.id = v.comanda_id
                               WHERE c.mesa_id = m.id AND c.fechada_em IS NULL AND v.situacao = 'pendente'), 0)::int8
-                        AS aberto_centavos
+                        AS aberto_centavos,
+                    m.codigo::text AS codigo
              FROM mesas m ORDER BY length(m.nome), m.nome"
         )
         .select_as::<Mesa>()
@@ -43,9 +46,29 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     })
     .await?;
     let pode_cadastrar = exigir(usuario.id, Permissao::VendedoresGerenciar).await.is_ok();
+    let public_id = na_plataforma(async |_| Loja::find(loja).await)
+        .await?
+        .ok_or_else(|| laravel::abort(404))?
+        .public_id;
+    let cardapio_publicado = em_loja(loja, async |tx| {
+        db::query!(tx, "SELECT cardapio_publicado FROM configuracoes_loja")
+            .scalar::<bool>()
+            .await
+    })
+    .await?
+    .unwrap_or(false);
+    let cardapio = format!(
+        "{}/cardapio/{public_id}",
+        laravel::config().app.url.trim_end_matches('/')
+    );
     Ok(inertia::render(
         "Mesas/Index",
-        json!({ "mesas": mesas, "pode_cadastrar": pode_cadastrar }),
+        json!({
+            "mesas": mesas,
+            "pode_cadastrar": pode_cadastrar,
+            "cardapio": cardapio,
+            "cardapio_publicado": cardapio_publicado,
+        }),
     ))
 }
 

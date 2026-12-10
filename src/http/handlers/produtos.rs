@@ -25,6 +25,19 @@ struct Produto {
     combo: bool,
 }
 
+/// Produto na tela de edição: com ingredientes e a foto.
+#[derive(Debug, Serialize, db::FromRow)]
+struct ProdutoEditado {
+    id: i64,
+    categoria_id: i64,
+    nome: String,
+    preco_centavos: i64,
+    disponivel: bool,
+    combo: bool,
+    ingredientes: Option<String>,
+    foto_url: Option<String>,
+}
+
 #[laravel::input]
 pub struct DadosDoProduto {
     #[validate(required.message("Escolha a categoria."))]
@@ -40,6 +53,9 @@ pub struct DadosDoProduto {
     )]
     preco_centavos: i64,
     disponivel: bool,
+    /// O que vai no lanche, como o cliente lê no cardápio: "Pão, carne 150 g, queijo".
+    #[validate(max_length(300).message("Use no máximo 300 caracteres."))]
+    ingredientes: Option<String>,
     /// Só vale ao criar: o produto nasce combo ou não (D-32).
     combo: Option<bool>,
 }
@@ -115,13 +131,15 @@ pub async fn store(Valid(novo): Valid<DadosDoProduto>) -> laravel::Result<Redire
     let loja = loja_ativa()?;
     let nome = novo.nome.trim().to_string();
     let combo = novo.combo.unwrap_or(false);
+    let ingredientes = texto_ou_nada(novo.ingredientes);
     // Combo nasce indisponível: sem itens ele não pode ser vendido (D-32).
     let (categoria, preco, disponivel) = (novo.categoria_id, novo.preco_centavos, novo.disponivel && !combo);
     let criado = em_loja(loja, async |tx| {
         db::query!(
             tx,
-            "INSERT INTO produtos (tenant_id, categoria_id, nome, preco_centavos, disponivel, combo, created_at, updated_at)
-             VALUES ({loja}, {categoria}, {nome}, {preco}, {disponivel}, {combo}, now(), now())
+            "INSERT INTO produtos (tenant_id, categoria_id, nome, preco_centavos, disponivel, combo, ingredientes,
+                                   created_at, updated_at)
+             VALUES ({loja}, {categoria}, {nome}, {preco}, {disponivel}, {combo}, {ingredientes}, now(), now())
              RETURNING id"
         )
         .scalar::<i64>()
@@ -170,9 +188,11 @@ pub async fn edit(usuario: Authenticated<User>, Params(id): Params<i64>) -> lara
     let encontrado = em_loja(loja, async |tx| {
         let produto = db::query!(
             tx,
-            "SELECT id, categoria_id, nome, preco_centavos, disponivel, combo FROM produtos WHERE id = {id}"
+            "SELECT id, categoria_id, nome, preco_centavos, disponivel, combo, ingredientes,
+                    '/storage/' || foto AS foto_url
+             FROM produtos WHERE id = {id}"
         )
-        .select_as::<Produto>()
+        .select_as::<ProdutoEditado>()
         .await?
         .into_iter()
         .next();
@@ -242,6 +262,7 @@ pub async fn update(Params(id): Params<i64>, Valid(dados): Valid<DadosDoProduto>
     let loja = loja_ativa()?;
     let nome = dados.nome.trim().to_string();
     let (categoria, preco, disponivel) = (dados.categoria_id, dados.preco_centavos, dados.disponivel);
+    let ingredientes = texto_ou_nada(dados.ingredientes);
     let alterados = em_loja(loja, async |tx| {
         // H28 CA3: produto com grupo inválido não fica disponível (D-31).
         if disponivel {
@@ -253,7 +274,7 @@ pub async fn update(Params(id): Params<i64>, Valid(dados): Valid<DadosDoProduto>
         db::query!(
             tx,
             "UPDATE produtos SET categoria_id = {categoria}, nome = {nome}, preco_centavos = {preco},
-                    disponivel = {disponivel}, updated_at = now()
+                    disponivel = {disponivel}, ingredientes = {ingredientes}, updated_at = now()
              WHERE id = {id} AND tenant_id = {loja}"
         )
         .update()
@@ -276,4 +297,10 @@ pub async fn update(Params(id): Params<i64>, Valid(dados): Valid<DadosDoProduto>
 
     inertia::flash("aviso", format!("Produto {nome} salvo."))?;
     Ok(redirect!(edit, id))
+}
+
+fn texto_ou_nada(texto: Option<String>) -> Option<String> {
+    texto
+        .map(|texto| texto.trim().to_string())
+        .filter(|texto| !texto.is_empty())
 }

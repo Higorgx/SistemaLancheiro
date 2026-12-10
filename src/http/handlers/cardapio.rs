@@ -6,13 +6,30 @@ use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::cardapio::{catalogo_publico, loja_publicada};
+use crate::cardapio::{catalogo_publico, loja_publicada, mesa_pelo_codigo};
 use crate::tenant::em_loja;
 
-pub async fn show(Params(loja): Params<String>) -> laravel::Result<Page> {
+#[laravel::query]
+pub struct NaMesa {
+    /// Código do QR Code da mesa: o pedido vai para a comanda dela.
+    mesa: Option<String>,
+}
+
+pub async fn show(Params(loja): Params<String>, Query(na): Query<NaMesa>) -> laravel::Result<Page> {
     let loja = loja_publicada(&loja).await?.ok_or_else(|| laravel::abort(404))?;
     let catalogo = catalogo_publico(loja.id).await?;
-    let (regra, tempo, bairros) = em_loja(loja.id, async |tx| {
+    let mesa = match na.mesa {
+        Some(codigo) if crate::acesso::modulos(loja.id).await?.mesa => {
+            em_loja(loja.id, async |tx| {
+                Ok(mesa_pelo_codigo(tx, &codigo)
+                    .await?
+                    .map(|(_, nome)| json!({ "codigo": codigo, "nome": nome })))
+            })
+            .await?
+        }
+        _ => None,
+    };
+    let (regra, tempo, bairros, pix) = em_loja(loja.id, async |tx| {
         let (regra, tempo) = db::query!(
             tx,
             "SELECT regra_de_entrega, tempo_estimado_minutos FROM configuracoes_loja"
@@ -28,7 +45,14 @@ pub async fn show(Params(loja): Params<String>) -> laravel::Result<Page> {
             .into_iter()
             .map(|(bairro,)| bairro)
             .collect::<Vec<_>>();
-        Ok((regra, tempo, bairros))
+        let pix = db::query!(
+            tx,
+            "SELECT EXISTS (SELECT 1 FROM chaves_pix WHERE modo = 'chave' AND chave IS NOT NULL)"
+        )
+        .scalar::<bool>()
+        .await?
+        .unwrap_or(false);
+        Ok((regra, tempo, bairros, pix))
     })
     .await?;
     Ok(inertia::render(
@@ -37,6 +61,10 @@ pub async fn show(Params(loja): Params<String>) -> laravel::Result<Page> {
             "loja": loja.nome,
             "catalogo": catalogo,
             "entrega": { "regra": regra, "bairros": bairros, "tempo_estimado_minutos": tempo },
+            // A loja recebe Pix pela chave: o cliente pode escolher e vê o QR Code depois de confirmar.
+            "recebe_pix": pix,
+            "mesa": mesa,
+            "imagens": crate::http::handlers::configuracoes::imagens(loja.id).await?,
         }),
     ))
 }

@@ -26,6 +26,29 @@ interface Entrega {
     estimativa_minutos: number | null;
     entregador_id: number | null;
     criada_no_aparelho_em: string;
+    situacao: string;
+    /** Como o cliente do cardápio disse que vai pagar. */
+    pagamento_previsto: 'pix_chave' | 'dinheiro' | 'cartao' | null;
+    troco_para_centavos: number | null;
+}
+
+/** "Paga" ou como o cliente vai pagar, com o troco que a loja precisa levar. */
+function pagamento(entrega: Entrega): string | null {
+    if (entrega.situacao === 'paga') return 'Paga';
+    switch (entrega.pagamento_previsto) {
+        case 'pix_chave':
+            return 'Vai pagar no Pix: confira o recebimento';
+        case 'cartao':
+            return 'Vai pagar no cartão: leve a maquininha';
+        case 'dinheiro':
+            return entrega.troco_para_centavos
+                ? `Vai pagar em dinheiro: troco para ${reais(entrega.troco_para_centavos)} (${reais(
+                      entrega.troco_para_centavos - entrega.total_centavos - entrega.taxa_entrega_centavos,
+                  )} de troco)`
+                : 'Vai pagar em dinheiro, sem troco';
+        default:
+            return null;
+    }
 }
 
 interface Props {
@@ -107,6 +130,7 @@ export default function Entregas({ entregas, entregadores }: Props) {
                                     {entrega.taxa_entrega_centavos > 0 && (
                                         <p className="numeros">Taxa: {reais(entrega.taxa_entrega_centavos)}</p>
                                     )}
+                                    {pagamento(entrega) && <p className="font-semibold">{pagamento(entrega)}</p>}
                                     {entrega.tipo_de_entrega === 'entrega' && (
                                         <label className="flex flex-col gap-1">
                                             <span className="font-semibold">Entregador</span>

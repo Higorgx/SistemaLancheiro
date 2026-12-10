@@ -1,6 +1,9 @@
 import { Head, Link, usePoll } from '@inertiajs/react';
 
-import { Aviso, classesDeBotao } from '@/components/ui';
+import { useState } from 'react';
+
+import { QrCode } from '@/components/qr-code';
+import { Aviso, Botao, classesDeBotao } from '@/components/ui';
 import { hora, reais } from '@/formatos';
 
 interface Props {
@@ -11,7 +14,51 @@ interface Props {
     status: string | null;
     estimativa_minutos: number | null;
     total_centavos: number;
+    pagamento: 'pix_chave' | 'dinheiro' | 'cartao' | null;
+    troco_para_centavos: number | null;
+    pago: boolean;
+    /** Copia e cola do Pix pela chave da loja, enquanto o pedido não foi pago. */
+    pix: string | null;
+    /** Pedido feito pelo QR Code da mesa. */
+    mesa: string | null;
     criado_em: string;
+}
+
+function comoPaga(props: Props): string | null {
+    if (props.pago) return 'Pago';
+    if (props.pagamento === 'pix_chave') return 'Pix';
+    if (props.pagamento === 'cartao') return 'Cartão na maquininha';
+    if (props.pagamento === 'dinheiro')
+        return props.troco_para_centavos ? `Dinheiro, troco para ${reais(props.troco_para_centavos)}` : 'Dinheiro';
+    return null;
+}
+
+function PixDoPedido({ codigo, valor }: { codigo: string; valor: number }) {
+    const [copiado, setCopiado] = useState(false);
+    return (
+        <section
+            aria-labelledby="pague-com-pix"
+            className="flex flex-col gap-3 rounded-ui border-[1.5px] border-linha p-4"
+        >
+            <h2 id="pague-com-pix" className="placa text-secao">
+                Pague {reais(valor)} no Pix
+            </h2>
+            <p className="text-apoio text-chapa-suave">
+                Abra o app do banco e leia o QR Code, ou copie o código. A loja confere o recebimento.
+            </p>
+            <QrCode texto={codigo} rotulo={`QR Code do Pix de ${reais(valor)}`} />
+            <Botao
+                onClick={() =>
+                    void navigator.clipboard.writeText(codigo).then(() => {
+                        setCopiado(true);
+                        window.setTimeout(() => setCopiado(false), 3000);
+                    })
+                }
+            >
+                {copiado ? 'Código copiado' : 'Copiar código Pix'}
+            </Botao>
+        </section>
+    );
 }
 
 const STATUS: Record<string, string> = {
@@ -34,7 +81,7 @@ export default function PedidoDoCardapio(props: Props) {
     return (
         <main id="conteudo" className="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 bg-papel px-4 py-6">
             <Head title={`Pedido ${props.numero} — ${props.loja}`} />
-            <h1 className="placa text-2xl">{props.loja}</h1>
+            <h1 className="placa text-placa">{props.loja}</h1>
             <Aviso tom="sucesso">
                 <p>
                     Pedido <strong className="numeros">{props.numero}</strong> recebido pela loja.
@@ -44,7 +91,13 @@ export default function PedidoDoCardapio(props: Props) {
                 <dt className="font-semibold">Situação</dt>
                 <dd aria-live="polite">{props.status ? STATUS[props.status] : 'Recebido pela loja'}</dd>
                 <dt className="font-semibold">Como recebe</dt>
-                <dd>{props.tipo_de_entrega === 'entrega' ? 'Entrega' : 'Retirada na loja'}</dd>
+                <dd>
+                    {props.mesa
+                        ? `Na mesa ${props.mesa}`
+                        : props.tipo_de_entrega === 'entrega'
+                          ? 'Entrega'
+                          : 'Retirada no balcão'}
+                </dd>
                 {previsto && !terminou && (
                     <>
                         <dt className="font-semibold">Previsão</dt>
@@ -55,7 +108,14 @@ export default function PedidoDoCardapio(props: Props) {
                 )}
                 <dt className="font-semibold">Total</dt>
                 <dd className="numeros">{reais(props.total_centavos)}</dd>
+                {comoPaga(props) && (
+                    <>
+                        <dt className="font-semibold">Pagamento</dt>
+                        <dd>{comoPaga(props)}</dd>
+                    </>
+                )}
             </dl>
+            {props.pix && <PixDoPedido codigo={props.pix} valor={props.total_centavos} />}
             <Link href={props.link} className={classesDeBotao()}>
                 Voltar ao cardápio
             </Link>

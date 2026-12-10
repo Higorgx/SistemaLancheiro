@@ -266,3 +266,11 @@ void test('sessão corrompida no disco não impede as outras de reabrir', async 
     assert.deepEqual(reiniciado.estado('7'), { estado: 'conectado', qr: null });
     assert.equal(reiniciado.estado('0-quebrada').estado, 'desconectado');
 });
+
+void test('gravações simultâneas da mesma sessão não derrubam o serviço e guardam a última', async () => {
+    const gravacoes = Array.from({ length: 20 }, (_, i) =>
+        cofre.gravar('9', { webhook: 'http://127.0.0.1/w', segredo: `s${i}` }),
+    );
+    await Promise.all(gravacoes);
+    assert.equal((await cofre.ler('9'))?.segredo, 's19');
+});

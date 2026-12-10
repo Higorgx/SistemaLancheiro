@@ -75,6 +75,7 @@ async fn pedido(app: &Application, ze: i64, public_id: &str, entrega: Value) -> 
         "catalogo_versao": versao,
         "total_centavos": preco,
         "itens": [{ "produto_id": produto, "quantidade": 1, "preco_centavos": preco, "opcoes": [] }],
+        "pagamento": "cartao",
     });
     corpo
         .as_object_mut()

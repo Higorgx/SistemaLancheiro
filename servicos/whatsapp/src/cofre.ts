@@ -48,7 +48,18 @@ export class Cofre {
         return JSON.parse(claro.toString('utf8'), BufferJSON.reviver) as Guardado;
     }
 
-    async gravar(loja: string, dados: Guardado): Promise<void> {
+    // O Baileys grava várias chaves ao mesmo tempo no pareamento: em paralelo, duas gravações
+    // disputavam o mesmo `.tmp` e o rename da segunda falhava. Uma de cada vez por loja.
+    private readonly gravando = new Map<string, Promise<void>>();
+
+    gravar(loja: string, dados: Guardado): Promise<void> {
+        const anterior = this.gravando.get(loja) ?? Promise.resolve();
+        const esta = anterior.catch(() => {}).then(() => this.gravarAgora(loja, dados));
+        this.gravando.set(loja, esta);
+        return esta;
+    }
+
+    private async gravarAgora(loja: string, dados: Guardado): Promise<void> {
         await mkdir(this.pasta, { recursive: true });
         const iv = randomBytes(12);
         const cifra = createCipheriv('aes-256-gcm', this.chave, iv);

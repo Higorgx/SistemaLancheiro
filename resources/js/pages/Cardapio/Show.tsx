@@ -1,17 +1,24 @@
 import { Head, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { Catalogo, Produto } from '@/catalogo';
-import { EntregaDoPedido, type EscolhaDeEntrega, type RegraDeEntrega } from '@/components/entrega-do-pedido';
+import { EntregaDoPedido, OPCAO, type EscolhaDeEntrega, type RegraDeEntrega } from '@/components/entrega-do-pedido';
 import { gruposDe, PainelDeOpcoes, type Escolha, type ItemMontado } from '@/components/painel-de-opcoes';
-import { Aviso, Botao, Comanda, Vazio } from '@/components/ui';
-import { dinheiro, reais } from '@/formatos';
+import { Aviso, Botao, Campo, Comanda, Vazio } from '@/components/ui';
+import { centavos, dinheiro, reais } from '@/formatos';
 
 interface Props {
     loja: string;
     catalogo: Catalogo;
     entrega: RegraDeEntrega;
+    /** A loja tem chave Pix: o cliente pode pagar pelo QR Code depois de confirmar. */
+    recebe_pix: boolean;
+    /** Aberto pelo QR Code da mesa: o pedido vai para a comanda dela. */
+    mesa: { codigo: string; nome: string } | null;
+    imagens: { logo: string | null; banner: string | null };
 }
+
+type Pagamento = 'pix_chave' | 'dinheiro' | 'cartao';
 
 interface ItemDoPedido {
     chave: number;
@@ -27,7 +34,7 @@ interface ItemDoPedido {
 let proximaChave = 1;
 
 /** Cardápio digital no celular do cliente, sem login (H64, H65, docs/design.md 6.4). */
-export default function Cardapio({ loja, catalogo, entrega }: Props) {
+export default function Cardapio({ loja, catalogo, entrega, recebe_pix: recebePix, mesa, imagens }: Props) {
     const { categorias, produtos } = catalogo;
     const [itens, setItens] = useState<ItemDoPedido[]>([]);
     const [montando, setMontando] = useState<Produto | null>(null);
@@ -35,12 +42,40 @@ export default function Cardapio({ loja, catalogo, entrega }: Props) {
     const [enviando, setEnviando] = useState(false);
     const [erro, setErro] = useState<string | null>(null);
     const [escolha, setEscolha] = useState<EscolhaDeEntrega | null>(null);
+    const [pagamento, setPagamento] = useState<Pagamento | null>(null);
+    const [trocoPara, setTrocoPara] = useState('');
     const taxa = escolha?.taxa_centavos ?? 0;
-    const podeConfirmar = itens.length > 0 && escolha !== null && escolha.taxa_centavos !== null;
     const quantidade = itens.reduce((soma, item) => soma + item.quantidade, 0);
     const total = itens.reduce((soma, item) => soma + item.preco_centavos * item.quantidade, 0);
+    const troco = pagamento === 'dinheiro' && trocoPara.trim() !== '' ? centavos(trocoPara) : null;
+    const erroDoTroco =
+        pagamento === 'dinheiro' && trocoPara.trim() !== '' && (troco === null || troco < total + taxa)
+            ? `Informe um valor a partir de ${reais(total + taxa)}.`
+            : null;
+    const podeConfirmar = mesa
+        ? itens.length > 0
+        : itens.length > 0 &&
+          escolha !== null &&
+          escolha.taxa_centavos !== null &&
+          pagamento !== null &&
+          erroDoTroco === null;
 
     const adicionar = (montado: ItemMontado) => {
+        const simples = montado.escolhas.length === 0 && !montado.observacao && montado.inclui.length === 0;
+        const igual = simples
+            ? itens.find(
+                  (item) =>
+                      item.produto_id === montado.produto.id &&
+                      item.escolhas.length === 0 &&
+                      !item.observacao &&
+                      item.inclui.length === 0,
+              )
+            : undefined;
+        if (igual) {
+            mudarQuantidade(igual.chave, 1);
+            setMontando(null);
+            return;
+        }
         setItens((atuais) => [
             ...atuais,
             {
@@ -89,11 +124,14 @@ export default function Cardapio({ loja, catalogo, entrega }: Props) {
                     observacao: item.observacao || null,
                     opcoes: item.escolhas.map((escolha) => escolha.opcao_id),
                 })),
-                tipo_de_entrega: escolha?.tipo_de_entrega,
+                tipo_de_entrega: mesa ? 'mesa' : escolha?.tipo_de_entrega,
+                mesa: mesa?.codigo,
                 endereco: escolha?.endereco,
                 latitude: escolha?.latitude,
                 longitude: escolha?.longitude,
                 taxa_centavos: taxa,
+                pagamento,
+                troco_para_centavos: troco,
                 origem: new URLSearchParams(window.location.search).get('origem'),
             },
             {
@@ -125,8 +163,11 @@ export default function Cardapio({ loja, catalogo, entrega }: Props) {
 
     if (vendoPedido) {
         return (
-            <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 bg-papel px-4 py-4">
+            <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 bg-balcao px-4 pt-4 pb-32">
                 <Head title={`Seu pedido — ${loja}`} />
+                <div>
+                    <Botao onClick={() => setVendoPedido(false)}>Continuar escolhendo</Botao>
+                </div>
                 <Comanda
                     numero="Seu pedido"
                     rotulo="Seu pedido"
@@ -139,57 +180,132 @@ export default function Cardapio({ loja, catalogo, entrega }: Props) {
                                     <span className="numeros">{dinheiro(taxa)}</span>
                                 </p>
                             )}
-                            <p className="flex justify-between text-lg font-bold">
+                            <p className="placa flex justify-between text-preco">
                                 <span>Total</span>
-                                <span className="numeros">{reais(total + taxa)}</span>
+                                <span>{reais(total + taxa)}</span>
                             </p>
                         </>
                     }
                 >
                     {itens.length === 0 && <p>Nenhum item no pedido.</p>}
                     {itens.map((item) => (
-                        <div key={item.chave} className="flex flex-col gap-1">
-                            <p className="flex justify-between gap-3 font-semibold">
-                                <span>{item.nome}</span>
-                                <span className="numeros">{dinheiro(item.preco_centavos * item.quantidade)}</span>
-                            </p>
-                            {[...item.inclui, ...item.escolhas.map((escolha) => escolha.nome)].map((linha) => (
-                                <p key={linha} className="text-sm text-chapa-suave">
-                                    {linha}
-                                </p>
-                            ))}
-                            {item.observacao && <p className="text-sm italic">{item.observacao}</p>}
-                            <div className="flex items-center gap-3">
-                                <Botao
+                        <div key={item.chave} className="flex items-start gap-3 py-1">
+                            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                <p className="font-semibold">{item.nome}</p>
+                                {[...item.inclui, ...item.escolhas.map((escolha) => escolha.nome)].map((linha) => (
+                                    <p key={linha} className="text-apoio text-chapa-suave">
+                                        {linha}
+                                    </p>
+                                ))}
+                                {item.observacao && <p className="text-apoio italic">{item.observacao}</p>}
+                                <p className="numeros text-apoio">{dinheiro(item.preco_centavos * item.quantidade)}</p>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-1">
+                                <button
+                                    type="button"
                                     aria-label={`Tirar um ${item.nome}`}
                                     onClick={() => mudarQuantidade(item.chave, -1)}
+                                    className="pressiona flex size-11 items-center justify-center rounded-ui border-[1.5px] border-chapa text-preco leading-none"
                                 >
                                     −
-                                </Botao>
-                                <span className="numeros" aria-live="polite">
+                                </button>
+                                <span className="numeros w-8 text-center font-bold" aria-live="polite">
                                     {item.quantidade}
                                 </span>
-                                <Botao
+                                <button
+                                    type="button"
                                     aria-label={`Mais um ${item.nome}`}
                                     onClick={() => mudarQuantidade(item.chave, 1)}
+                                    className="pressiona flex size-11 items-center justify-center rounded-ui border-[1.5px] border-chapa text-preco leading-none"
                                 >
                                     +
-                                </Botao>
+                                </button>
                             </div>
                         </div>
                     ))}
                 </Comanda>
-                <EntregaDoPedido regra={entrega} aoMudar={setEscolha} />
+                {mesa ? (
+                    <div className="rounded-ui bg-papel p-4">
+                        <p className="text-produto font-bold">Na mesa {mesa.nome}</p>
+                        <p className="text-apoio text-chapa-suave">
+                            O pedido vai para a conta da mesa. Você paga quando fechar a conta.
+                        </p>
+                    </div>
+                ) : (
+                    <div className="rounded-ui bg-papel p-4">
+                        <EntregaDoPedido regra={entrega} aoMudar={setEscolha} />
+                    </div>
+                )}
+                {!mesa && (
+                    <fieldset className="flex flex-col gap-2 rounded-ui bg-papel p-4">
+                        <legend className="float-left mb-2 w-full text-produto font-bold">Como vai pagar?</legend>
+                        {recebePix && (
+                            <label className={OPCAO}>
+                                <input
+                                    type="radio"
+                                    name="pagamento"
+                                    className="size-5 accent-chapa"
+                                    checked={pagamento === 'pix_chave'}
+                                    onChange={() => setPagamento('pix_chave')}
+                                />
+                                <span className="flex flex-col">
+                                    Pix
+                                    <span className="text-apoio font-normal text-chapa-suave">
+                                        O QR Code aparece depois de confirmar.
+                                    </span>
+                                </span>
+                            </label>
+                        )}
+                        <label className={OPCAO}>
+                            <input
+                                type="radio"
+                                name="pagamento"
+                                className="size-5 accent-chapa"
+                                checked={pagamento === 'cartao'}
+                                onChange={() => setPagamento('cartao')}
+                            />
+                            <span className="flex flex-col">
+                                Cartão de crédito ou débito
+                                <span className="text-apoio font-normal text-chapa-suave">
+                                    {escolha?.tipo_de_entrega === 'entrega'
+                                        ? 'Na maquininha, quando o pedido chegar.'
+                                        : 'Na maquininha, quando for retirar.'}
+                                </span>
+                            </span>
+                        </label>
+                        <label className={OPCAO}>
+                            <input
+                                type="radio"
+                                name="pagamento"
+                                className="size-5 accent-chapa"
+                                checked={pagamento === 'dinheiro'}
+                                onChange={() => setPagamento('dinheiro')}
+                            />
+                            Dinheiro
+                        </label>
+                        {pagamento === 'dinheiro' && (
+                            <Campo
+                                rotulo="Troco para quanto?"
+                                ajuda="Deixe em branco se não precisa de troco."
+                                erro={erroDoTroco ?? undefined}
+                                value={trocoPara}
+                                onChange={(evento) => setTrocoPara(evento.target.value)}
+                                inputMode="decimal"
+                                autoComplete="off"
+                                placeholder="50,00"
+                            />
+                        )}
+                    </fieldset>
+                )}
                 {erro && (
                     <Aviso tom="erro">
                         <p>{erro}</p>
                     </Aviso>
                 )}
-                <div className="flex flex-wrap gap-3">
-                    <Botao onClick={() => setVendoPedido(false)}>Continuar escolhendo</Botao>
+                <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl bg-balcao px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                     <Botao
                         variante="principal"
-                        className="flex-1"
+                        className="min-h-14 w-full"
                         disabled={!podeConfirmar || enviando}
                         onClick={confirmar}
                     >
@@ -200,69 +316,194 @@ export default function Cardapio({ loja, catalogo, entrega }: Props) {
         );
     }
 
+    const noPedido = (produto: Produto) =>
+        itens.filter((item) => item.produto_id === produto.id).reduce((soma, item) => soma + item.quantidade, 0);
+    const nomeDoProduto = new Map(produtos.map((produto) => [produto.id, produto.nome]));
+    const incluiNoCombo = (produto: Produto) =>
+        catalogo.itens_do_combo
+            .filter((item) => item.combo_id === produto.id)
+            .map((item) => `${item.quantidade} ${nomeDoProduto.get(item.produto_id) ?? ''}`)
+            .join(', ');
+
     return (
         <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-papel">
             <Head title={`Cardápio — ${loja}`} />
-            <header className="border-b border-linha px-4 py-4">
-                <h1 className="placa text-2xl">{loja}</h1>
+            <header className="relative isolate overflow-hidden bg-trilho text-trilho-texto">
+                {imagens.banner && (
+                    <>
+                        <img
+                            src={imagens.banner}
+                            alt=""
+                            className="absolute inset-0 -z-10 size-full object-cover"
+                            fetchPriority="high"
+                        />
+                        {/* Escurece embaixo para o nome ler bem sobre qualquer foto. */}
+                        <div className="absolute inset-0 -z-10 bg-linear-to-t from-trilho via-trilho/70 to-trilho/10" />
+                    </>
+                )}
+                <div className={`flex flex-col gap-3 px-4 pb-6 ${imagens.banner ? 'pt-28' : 'pt-8'}`}>
+                    {imagens.logo && (
+                        <img
+                            src={imagens.logo}
+                            alt={`Logo de ${loja}`}
+                            width={72}
+                            height={72}
+                            className="size-18 rounded-ui border-2 border-trilho-texto object-cover"
+                        />
+                    )}
+                    <h1 className="placa text-placa-g break-words">{loja}</h1>
+                    <p className="text-apoio opacity-90">
+                        {mesa
+                            ? `Mesa ${mesa.nome}: peça daqui, o pedido vai direto para a cozinha`
+                            : entrega.regra === null
+                              ? 'Retirada no balcão'
+                              : `Entrega em cerca de ${entrega.tempo_estimado_minutos} min ou retirada no balcão`}
+                    </p>
+                </div>
             </header>
-            {categorias.length > 0 && (
-                <nav
-                    aria-label="Categorias"
-                    className="sticky top-0 z-10 flex gap-4 overflow-x-auto border-b border-linha bg-papel px-4 py-3"
-                >
-                    {categorias.map((categoria) => (
-                        <a
-                            key={categoria.id}
-                            href={`#categoria-${categoria.id}`}
-                            className="shrink-0 font-semibold whitespace-nowrap"
-                        >
-                            {categoria.nome}
-                        </a>
-                    ))}
-                </nav>
-            )}
-            <main id="conteudo" className="flex flex-1 flex-col px-4 pb-24">
+            {categorias.length > 0 && <NavDeCategorias categorias={categorias} />}
+            <main id="conteudo" className="flex flex-1 flex-col px-4 pb-28">
                 {categorias.length === 0 && <Vazio titulo="Nenhum produto disponível agora." />}
                 {categorias.map((categoria) => (
                     <section
                         key={categoria.id}
                         id={`categoria-${categoria.id}`}
+                        data-categoria={categoria.id}
                         aria-labelledby={`titulo-${categoria.id}`}
-                        className="scroll-mt-14 pt-6"
+                        className="scroll-mt-16 pt-8"
                     >
-                        <h2 id={`titulo-${categoria.id}`} className="text-lg font-bold">
+                        <h2 id={`titulo-${categoria.id}`} className="placa text-secao">
                             {categoria.nome}
                         </h2>
-                        <ul className="divide-y divide-linha">
+                        <ul className="mt-2">
                             {produtos
                                 .filter((produto) => produto.categoria_id === categoria.id)
                                 .map((produto) => (
-                                    <li key={produto.id} className="flex items-center justify-between gap-4 py-3">
-                                        <span className="flex flex-col">
-                                            <span className="font-semibold">{produto.nome}</span>
-                                            <span className="numeros">{dinheiro(produto.preco_centavos)}</span>
-                                        </span>
-                                        <Botao
-                                            aria-label={`Adicionar ${produto.nome}`}
-                                            onClick={() => escolher(produto)}
-                                        >
-                                            Adicionar
-                                        </Botao>
-                                    </li>
+                                    <LinhaDoProduto
+                                        key={produto.id}
+                                        produto={produto}
+                                        inclui={produto.combo ? incluiNoCombo(produto) : ''}
+                                        quantidade={noPedido(produto)}
+                                        aoEscolher={() => escolher(produto)}
+                                    />
                                 ))}
                         </ul>
                     </section>
                 ))}
             </main>
             {quantidade > 0 && (
-                <div className="fixed inset-x-0 bottom-0 z-20 mx-auto flex max-w-xl items-center justify-between gap-3 bg-mostarda px-4 py-3 text-sobre-mostarda">
-                    <span className="numeros font-semibold">
-                        {quantidade} {quantidade === 1 ? 'item' : 'itens'} · {dinheiro(total)}
-                    </span>
-                    <Botao onClick={() => setVendoPedido(true)}>Ver pedido</Botao>
+                <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl bg-papel px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                    <button
+                        type="button"
+                        onClick={() => setVendoPedido(true)}
+                        className="pressiona flex min-h-14 w-full items-center justify-between gap-3 rounded-ui bg-mostarda px-4 text-sobre-mostarda"
+                    >
+                        <span key={quantidade} className="numeros animate-pulso font-semibold">
+                            {quantidade} {quantidade === 1 ? 'item' : 'itens'} · {dinheiro(total)}
+                        </span>
+                        <span className="text-produto font-bold">Ver pedido</span>
+                    </button>
                 </div>
             )}
         </div>
+    );
+}
+
+/** Uma linha da placa de preços: nome, pontilhado até o preço e o botão de pôr no pedido. */
+function LinhaDoProduto({
+    produto,
+    inclui,
+    quantidade,
+    aoEscolher,
+}: {
+    produto: Produto;
+    inclui: string;
+    quantidade: number;
+    aoEscolher: () => void;
+}) {
+    return (
+        <li className="flex items-center gap-3 border-b border-linha py-4 last:border-b-0">
+            {produto.foto_url && (
+                <img
+                    src={produto.foto_url}
+                    alt=""
+                    width={72}
+                    height={72}
+                    loading="lazy"
+                    className="size-18 shrink-0 rounded-ui object-cover"
+                />
+            )}
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <p className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="text-produto font-bold">{produto.nome}</span>
+                    <span aria-hidden="true" className="min-w-4 flex-1 border-b-2 border-dotted border-linha" />
+                    <span className="placa text-preco">{dinheiro(produto.preco_centavos)}</span>
+                </p>
+                {produto.ingredientes && <p className="text-apoio text-chapa-suave">{produto.ingredientes}</p>}
+                {inclui && <p className="text-apoio text-chapa-suave">Inclui {inclui}</p>}
+            </div>
+            <button
+                type="button"
+                aria-label={`Adicionar ${produto.nome}`}
+                onClick={aoEscolher}
+                className={`pressiona flex size-11 shrink-0 items-center justify-center rounded-ui border-[1.5px] border-chapa text-produto font-bold ${
+                    quantidade > 0 ? 'bg-chapa text-papel' : 'bg-papel text-chapa hover:bg-balcao'
+                }`}
+            >
+                {quantidade > 0 ? (
+                    <span key={quantidade} className="numeros animate-pulso">
+                        {quantidade}
+                        <span className="sr-only"> no pedido</span>
+                    </span>
+                ) : (
+                    <span aria-hidden="true" className="text-preco leading-none">
+                        +
+                    </span>
+                )}
+            </button>
+        </li>
+    );
+}
+
+/** Categorias presas no topo; a da parte da lista que está na tela fica marcada. */
+function NavDeCategorias({ categorias }: { categorias: { id: number; nome: string }[] }) {
+    const [ativa, setAtiva] = useState(categorias[0]?.id);
+    const nav = useRef<HTMLElement>(null);
+
+    useEffect(() => {
+        const observador = new IntersectionObserver(
+            (entradas) => {
+                const visivel = entradas.find((entrada) => entrada.isIntersecting);
+                if (visivel) setAtiva(Number((visivel.target as HTMLElement).dataset.categoria));
+            },
+            { rootMargin: '-64px 0px -70% 0px' },
+        );
+        document.querySelectorAll('[data-categoria]').forEach((secao) => observador.observe(secao));
+        return () => observador.disconnect();
+    }, [categorias]);
+
+    useEffect(() => {
+        const link = nav.current?.querySelector<HTMLElement>(`[data-link="${ativa}"]`);
+        if (link && nav.current) nav.current.scrollTo({ left: link.offsetLeft - 16, behavior: 'smooth' });
+    }, [ativa]);
+
+    return (
+        <nav
+            ref={nav}
+            aria-label="Categorias"
+            className="sticky top-0 z-10 flex gap-6 overflow-x-auto border-b border-linha bg-papel px-4 [scrollbar-width:none]"
+        >
+            {categorias.map((categoria) => (
+                <a
+                    key={categoria.id}
+                    data-link={categoria.id}
+                    href={`#categoria-${categoria.id}`}
+                    aria-current={ativa === categoria.id ? 'true' : undefined}
+                    className="flex min-h-12 shrink-0 items-center border-b-[3px] border-transparent font-semibold whitespace-nowrap text-chapa-suave aria-[current]:border-chapa aria-[current]:text-chapa"
+                >
+                    {categoria.nome}
+                </a>
+            ))}
+        </nav>
     );
 }

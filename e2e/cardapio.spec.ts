@@ -51,6 +51,10 @@ test('H65: cliente monta o pedido no cardápio publicado', async ({ page, browse
     await expect(comanda).toContainText('Combo X-Burger');
     await expect(comanda).toContainText('1 X-Burger');
     await expect(comanda).toContainText('Suco natural');
-    await expect(cliente.getByRole('button', { name: /^Confirmar pedido R\$/ })).toBeEnabled();
+    // Sem dizer como vai pagar, não confirma.
+    const confirmar = cliente.getByRole('button', { name: /^Confirmar pedido R\$/ });
+    await expect(confirmar).toBeDisabled();
+    await cliente.getByLabel(/Cartão de crédito ou débito/).check();
+    await expect(confirmar).toBeEnabled();
     await cliente.close();
 });

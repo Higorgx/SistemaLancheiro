@@ -29,6 +29,15 @@ pub struct Pedido {
     taxa_centavos: i64,
     /// "whatsapp" quando o cliente veio pelo link mandado na conversa (H74 CA3).
     origem: Option<String>,
+    #[validate(
+        required_unless(tipo_de_entrega, "mesa").message("Escolha como vai pagar."),
+        one_of("pix_chave", "dinheiro", "cartao").message("Escolha como vai pagar.")
+    )]
+    pagamento: Option<String>,
+    troco_para_centavos: Option<i64>,
+    /// Código do QR Code da mesa (pedido feito sentado).
+    #[validate(max_length(40))]
+    mesa: Option<String>,
 }
 
 // Cliente sem login: qualquer um pede; o limite de pedidos segura o abuso (H66 CA3).
@@ -110,49 +119,92 @@ pub async fn store(Params(loja): Params<String>, Valid(pedido): Valid<Pedido>) -
         },
         taxa_centavos: pedido.taxa_centavos,
         pelo_whatsapp: pedido.origem.as_deref() == Some("whatsapp"),
+        pagamento: pedido.pagamento,
+        troco_para_centavos: pedido.troco_para_centavos,
+        mesa: pedido.mesa,
     };
+    if pedido.tipo_de_entrega == "mesa" && !crate::acesso::modulos(loja.id).await?.mesa {
+        invalid!(itens => "Esta loja não recebe pedidos pela mesa.");
+    }
     match confirmar(loja.id, pedido).await? {
         Ok((id, _)) => Ok(redirect!(show, (public_id, id.to_string()))),
         Err(motivo) => invalid!(itens => motivo),
     }
 }
 
-/// Acompanhamento do pedido pelo link: status e estimativa (H68 CA2, CA4).
+/// Pedido como o cliente acompanha pelo link.
+#[derive(Debug, laravel::db::FromRow)]
+struct Acompanhamento {
+    uuid: laravel::str::Uuid,
+    numero: String,
+    situacao: String,
+    tipo_de_entrega: Option<String>,
+    status_entrega: Option<String>,
+    estimativa_minutos: Option<i32>,
+    total: i64,
+    pagamento_previsto: Option<String>,
+    troco_para_centavos: Option<i64>,
+    mesa: Option<String>,
+    created_at: laravel::time::Timestamp,
+}
+
+/// Acompanhamento do pedido pelo link: status e estimativa (H68 CA2, CA4). Quem escolheu Pix vê
+/// o QR Code da chave da loja com o valor do pedido até a loja dar o pedido como pago.
 pub async fn show(Params((loja, pedido)): Params<(String, String)>) -> laravel::Result<Page> {
     let public_id = loja;
     let loja = loja_publicada(&public_id).await?.ok_or_else(|| laravel::abort(404))?;
     let venda = em_loja(loja.id, async |tx| {
         laravel::db::query!(
             tx,
-            "SELECT numero, tipo_de_entrega, status_entrega, estimativa_minutos,
-                    (total_centavos + taxa_entrega_centavos)::int8, created_at
-             FROM vendas WHERE uuid::text = {pedido} AND canal IN ('cardapio', 'whatsapp')"
+            "SELECT uuid, numero, situacao, tipo_de_entrega, status_entrega, estimativa_minutos,
+                    (total_centavos + taxa_entrega_centavos)::int8 AS total, pagamento_previsto,
+                    troco_para_centavos, created_at,
+                    (SELECT m.nome FROM comandas c JOIN mesas m ON m.id = c.mesa_id WHERE c.id = comanda_id) AS mesa
+             FROM vendas WHERE uuid::text = {pedido} AND canal IN ('cardapio', 'whatsapp', 'mesa')"
         )
-        .select_as::<(
-            String,
-            Option<String>,
-            Option<String>,
-            Option<i32>,
-            i64,
-            laravel::time::Timestamp,
-        )>()
+        .select_as::<Acompanhamento>()
         .await
         .map(|linhas| linhas.into_iter().next())
     })
     .await?
     .ok_or_else(|| laravel::abort(404))?;
-    let (numero, tipo, status, estimativa, total, criado_em) = venda;
+    let pix = if venda.pagamento_previsto.as_deref() == Some("pix_chave") && venda.situacao == "pendente" {
+        pix_do_pedido(loja.id, venda.uuid, venda.total).await?
+    } else {
+        None
+    };
     Ok(inertia::render(
         "Cardapio/Pedido",
         json!({
             "loja": loja.nome,
             "link": format!("/cardapio/{public_id}"),
-            "numero": numero,
-            "tipo_de_entrega": tipo,
-            "status": status,
-            "estimativa_minutos": estimativa,
-            "total_centavos": total,
-            "criado_em": criado_em,
+            "numero": venda.numero,
+            "tipo_de_entrega": venda.tipo_de_entrega,
+            "status": venda.status_entrega,
+            "estimativa_minutos": venda.estimativa_minutos,
+            "total_centavos": venda.total,
+            "pagamento": venda.pagamento_previsto,
+            "troco_para_centavos": venda.troco_para_centavos,
+            "pago": venda.situacao == "paga",
+            "pix": pix,
+            "mesa": venda.mesa,
+            "criado_em": venda.created_at,
         }),
     ))
+}
+
+/// Copia e cola do Pix pela chave da loja, com o valor do pedido; nada quando a loja tirou a chave.
+async fn pix_do_pedido(loja: i64, venda: laravel::str::Uuid, valor: i64) -> laravel::Result<Option<String>> {
+    let pix = crate::http::handlers::chave_pix::pix_da_loja(loja)
+        .await?
+        .filter(|pix| pix.modo == "chave");
+    Ok(pix.and_then(|pix| {
+        Some(crate::pix::br_code(&crate::pix::Cobranca {
+            chave: pix.chave?,
+            recebedor: pix.recebedor?,
+            cidade: pix.cidade?,
+            valor_centavos: valor,
+            venda,
+        }))
+    }))
 }

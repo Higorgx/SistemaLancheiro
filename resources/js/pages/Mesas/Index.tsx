@@ -1,4 +1,7 @@
 import { Form, Head, Link, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+
+import { QrCode } from '@/components/qr-code';
 
 import { Aviso, Botao, CabecalhoPagina, Campo, Vazio, classesDeBotao } from '@/components/ui';
 import { reais } from '@/formatos';
@@ -9,10 +12,63 @@ interface Mesa {
     nome: string;
     ocupada: boolean;
     aberto_centavos: number;
+    codigo: string;
+}
+
+interface Props {
+    mesas: Mesa[];
+    pode_cadastrar: boolean;
+    /** Link do cardápio da loja; o QR da mesa leva a ele com o código da mesa. */
+    cardapio: string;
+    cardapio_publicado: boolean;
+}
+
+/** QR Codes das mesas para imprimir e colar: o cliente pede sentado e o pedido cai na comanda. */
+function QrCodesDasMesas({ mesas, cardapio, publicado }: { mesas: Mesa[]; cardapio: string; publicado: boolean }) {
+    const [aberto, setAberto] = useState(false);
+    return (
+        <section aria-labelledby="qr-das-mesas" className="mt-8 flex flex-col gap-3 print:mt-0">
+            <h2 id="qr-das-mesas" className="placa text-secao print:hidden">
+                QR Code das mesas
+            </h2>
+            <p className="max-w-prose text-apoio text-chapa-suave print:hidden">
+                Cole um em cada mesa. O cliente lê com a câmera, pede pelo cardápio e o pedido entra na comanda da mesa,
+                direto na cozinha. A conta é paga no fechamento da mesa.
+            </p>
+            {!publicado && (
+                <Aviso tom="atencao">
+                    <p>
+                        O cardápio digital está fora do ar. <Link href="/cardapio-digital">Publique o cardápio</Link>{' '}
+                        para os QR Codes funcionarem.
+                    </p>
+                </Aviso>
+            )}
+            <div className="flex flex-wrap gap-3 print:hidden">
+                <Botao onClick={() => setAberto((atual) => !atual)} aria-expanded={aberto}>
+                    {aberto ? 'Esconder QR Codes' : 'Ver QR Codes'}
+                </Botao>
+                {aberto && <Botao onClick={() => window.print()}>Imprimir</Botao>}
+            </div>
+            {aberto && (
+                <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 print:grid-cols-3">
+                    {mesas.map((mesa) => (
+                        <li
+                            key={mesa.id}
+                            className="flex break-inside-avoid flex-col items-center gap-2 rounded-ui border-[1.5px] border-linha bg-papel p-4"
+                        >
+                            <span className="placa text-secao">Mesa {mesa.nome}</span>
+                            <QrCode texto={`${cardapio}?mesa=${mesa.codigo}`} rotulo={`QR Code da mesa ${mesa.nome}`} />
+                            <span className="text-center text-apoio">Aponte a câmera e faça seu pedido</span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </section>
+    );
 }
 
 /** Mapa de mesas (H70): livre ou ocupada escrito, não só pela cor (docs/design.md). */
-export default function Mesas({ mesas, pode_cadastrar }: { mesas: Mesa[]; pode_cadastrar: boolean }) {
+export default function Mesas({ mesas, pode_cadastrar, cardapio, cardapio_publicado }: Props) {
     const erro = (usePage().props.errors as Record<string, string>).mesa;
     return (
         <>
@@ -53,6 +109,9 @@ export default function Mesas({ mesas, pode_cadastrar }: { mesas: Mesa[]; pode_c
                         </li>
                     ))}
                 </ul>
+            )}
+            {pode_cadastrar && mesas.length > 0 && (
+                <QrCodesDasMesas mesas={mesas} cardapio={cardapio} publicado={cardapio_publicado} />
             )}
             {pode_cadastrar && (
                 <Form

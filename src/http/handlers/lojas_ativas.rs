@@ -8,8 +8,9 @@ use crate::models::User;
 
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     let lojas = lojas_do_usuario(usuario.id).await?;
+    let administrador = crate::plataforma::eh_administrador(usuario.id).await?;
 
-    Ok(inertia::render("Lojas/Escolher", props! { lojas }))
+    Ok(inertia::render("Lojas/Escolher", props! { lojas, administrador }))
 }
 
 #[laravel::input]

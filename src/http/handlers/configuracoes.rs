@@ -28,6 +28,23 @@ impl ValidatesRequest for AlterarConfiguracao {
     }
 }
 
+/// Endereço do logo e do banner da loja, quando cadastrados.
+pub async fn imagens(loja: i64) -> laravel::Result<serde_json::Value> {
+    let (logo, banner) = em_loja(loja, async |tx| {
+        Ok(db::query!(
+            tx,
+            "SELECT '/storage/' || logo, '/storage/' || banner FROM configuracoes_loja"
+        )
+        .select_as::<(Option<String>, Option<String>)>()
+        .await?
+        .into_iter()
+        .next()
+        .unwrap_or((None, None)))
+    })
+    .await?;
+    Ok(json!({ "logo": logo, "banner": banner }))
+}
+
 pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
     exigir(usuario.id, Permissao::Configuracao).await?;
     let loja = loja_ativa()?;
@@ -48,6 +65,7 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
             "telefone": configuracao.telefone,
             "modelo": configuracao.modelo,
             "modulos": configuracao.modulos,
+            "imagens": imagens(loja).await?,
         }),
     ))
 }

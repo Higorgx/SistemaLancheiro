@@ -69,6 +69,47 @@ pub struct PedidoDoCliente {
     pub taxa_centavos: i64,
     /// Cliente abriu o cardápio pelo link do WhatsApp (`?origem=whatsapp`).
     pub pelo_whatsapp: bool,
+    /// Como o cliente vai pagar: "pix_chave", "dinheiro" ou "cartao". Na mesa, paga ao fechar a conta.
+    pub pagamento: Option<String>,
+    /// Código do QR Code da mesa, quando o cliente pede sentado (`tipo_de_entrega` "mesa").
+    pub mesa: Option<String>,
+    /// No dinheiro, a nota com que o cliente vai pagar, para a loja levar o troco.
+    pub troco_para_centavos: Option<i64>,
+}
+
+/// Mesa do QR Code com o código lido: (id, nome).
+pub async fn mesa_pelo_codigo(tx: &mut AnyTransaction<'_>, codigo: &str) -> laravel::Result<Option<(i64, String)>> {
+    Ok(
+        db::query!(tx, "SELECT id, nome FROM mesas WHERE codigo::text = {codigo}")
+            .select_as::<(i64, String)>()
+            .await?
+            .into_iter()
+            .next(),
+    )
+}
+
+/// Pedido feito sentado, pelo QR Code da mesa: entra na comanda da mesa (abre se estiver livre),
+/// como o lançamento do garçom. A conta é paga no fechamento da mesa.
+async fn pedido_da_mesa(
+    tx: &mut AnyTransaction<'_>,
+    loja: i64,
+    responsavel: i64,
+    pedido: &PedidoDoCliente,
+) -> laravel::Result<Result<(Uuid, String), String>> {
+    let mesa = match pedido.mesa.as_deref() {
+        Some(codigo) => mesa_pelo_codigo(tx, codigo).await?,
+        None => None,
+    };
+    let Some((mesa, _)) = mesa else {
+        return Ok(Err("Mesa não encontrada. Leia o QR Code da mesa de novo.".to_string()));
+    };
+    let comanda = crate::mesas::comanda_da_mesa(tx, loja, mesa, responsavel).await?;
+    let dados = json!({
+        "catalogo_versao": pedido.catalogo_versao,
+        "total_centavos": pedido.total_centavos,
+        "itens": pedido.itens,
+    });
+    crate::mesas::lancar_na_comanda(tx, loja, comanda, responsavel, dados).await
 }
 
 /// Quem responde pelo pedido sem login (cardápio, WhatsApp).
@@ -90,6 +131,9 @@ pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Re
         let Some(responsavel) = responsavel(tx).await? else {
             return Ok(Err("Loja sem responsável para receber pedidos.".to_string()));
         };
+        if pedido.tipo_de_entrega == "mesa" {
+            return pedido_da_mesa(tx, loja, responsavel, &pedido).await;
+        }
         let (tipo, taxa) = match pedido.tipo_de_entrega.as_str() {
             "retirada" => ("retirada", 0),
             "entrega" => {
@@ -117,6 +161,32 @@ pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Re
             }
             _ => return Ok(Err("Escolha entrega ou retirada.".to_string())),
         };
+        let pagamento = pedido.pagamento.as_deref().unwrap_or_default();
+        let troco = match pagamento {
+            "pix_chave" => {
+                let tem_chave = db::query!(
+                    tx,
+                    "SELECT EXISTS (SELECT 1 FROM chaves_pix WHERE modo = 'chave' AND chave IS NOT NULL)"
+                )
+                .scalar::<bool>()
+                .await?
+                .unwrap_or(false);
+                if !tem_chave {
+                    return Ok(Err(
+                        "Esta loja não recebe Pix pelo cardápio. Escolha outra forma.".to_string()
+                    ));
+                }
+                None
+            }
+            "cartao" => None,
+            "dinheiro" => match pedido.troco_para_centavos.filter(|nota| *nota > 0) {
+                Some(nota) if nota < pedido.total_centavos + taxa => {
+                    return Ok(Err("O troco precisa ser para um valor maior que o total.".to_string()));
+                }
+                nota => nota,
+            },
+            _ => return Ok(Err("Escolha como vai pagar.".to_string())),
+        };
         let dados = json!({
             "catalogo_versao": pedido.catalogo_versao,
             "total_centavos": pedido.total_centavos,
@@ -140,6 +210,7 @@ pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Re
             tx,
             "UPDATE vendas SET tipo_de_entrega = {tipo}, entrega = {endereco}::jsonb,
                     taxa_entrega_centavos = {taxa}, status_entrega = 'recebido',
+                    pagamento_previsto = {pagamento}, troco_para_centavos = {troco},
                     estimativa_minutos = (SELECT tempo_estimado_minutos FROM configuracoes_loja)
              WHERE uuid = {id}"
         )

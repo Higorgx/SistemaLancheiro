@@ -11,8 +11,9 @@
   Estados aceitos: "feita", "andamento", "pendente", "bloqueada", "adiada".
   O que ainda não existe fica como "pendente" ou texto vazio. Nunca invente número.
 -->
-<script id="dados" type="application/json">{
-  "atualizado_em": "09/12/2026 às 20:11",
+<script id="dados" type="application/json">
+{
+  "atualizado_em": "09/12/2026 às 20:55",
   "agora": {
     "titulo": "83 de 98 histórias feitas (85%). Fases 0 a 11 e 14 fechadas; H103 (Bluetooth) esperando seu teste.",
     "resumo": "Decisões do agente listadas para você aprovar (docs/decisoes-para-aprovar.md, 25 marcadas para revisar primeiro). Pendências reescritas em ordem de prioridade, com passo a passo; a fila abaixo é a mesma lista. Próximo: histórias que não esperam você."
@@ -1224,6 +1225,10 @@
   ],
   "registro": [
     {
+      "quando": "09/12 20:55",
+      "o_que": "Pedidos do usuário: administrador da plataforma (/plataforma), painel com caixa e vendas de verdade, cardápio redesenhado, foto e ingredientes do produto (cardápio e cozinha), pagamento no pedido do cardápio (Pix pela chave com QR, cartão, dinheiro com troco) e pedido pelo QR Code da mesa. 322 testes Rust passando."
+    },
+    {
       "quando": "09/12 20:11",
       "o_que": "Pesquisa de pagamentos, NFC-e, fiscal, contabilidade e hospedagem (docs/pesquisa-pagamentos-fiscal-hospedagem.md): Mercado Pago com OAuth, Asaas, Focus NFe, SLU no Simples, Oracle grátis no piloto. Plano P-01 a P-17. Conferência da assinatura do webhook do Mercado Pago com teste (preparação da H76)."
     },
@@ -1719,7 +1724,8 @@
     "texto": "testes automáticos passando (313 Rust, 4 deles do adaptador do Mercado Pago da outra sessão, ainda sem commit; 8 do serviço de WhatsApp, 107 de navegador) na suíte completa scripts/suite.sh de 09/12 às 19:46, em 283 s (navegador 205 s)."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
-}</script>
+}
+</script>
 
 <style>
 @font-face {

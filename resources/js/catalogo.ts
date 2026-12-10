@@ -15,6 +15,10 @@ export interface Produto {
     preco_centavos: number;
     disponivel: boolean;
     combo: boolean;
+    /** O que vai no produto, como a loja escreveu ("Pão, carne 150 g, queijo"). */
+    ingredientes?: string | null;
+    /** Foto do produto, quando a loja cadastrou. */
+    foto_url?: string | null;
 }
 
 export interface Opcao {

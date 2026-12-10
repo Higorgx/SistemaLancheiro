@@ -2,7 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Selo, Vazio } from '@/components/ui';
-import { dinheiro, reais } from '@/formatos';
+import { centavos, dinheiro, reais } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 
 export interface Categoria {
@@ -17,6 +17,9 @@ export interface Produto {
     preco_centavos: number;
     disponivel: boolean;
     combo: boolean;
+    /** Só vêm na tela de edição. */
+    ingredientes?: string | null;
+    foto_url?: string | null;
 }
 
 interface Props {
@@ -25,16 +28,7 @@ interface Props {
     pode_editar: boolean;
 }
 
-/** "25,90", "25.9" ou "25" viram centavos; texto que não é preço vira null (o servidor pede o preço). */
-export function centavos(texto: string): number | null {
-    const limpo = texto
-        .trim()
-        .replace(/\s|R\$/g, '')
-        .replace(/\.(?=\d{3}(\D|$))/g, '')
-        .replace(',', '.');
-    if (!/^\d+(\.\d{1,2})?$/.test(limpo)) return null;
-    return Math.round(Number(limpo) * 100);
-}
+export { centavos };
 
 const CLASSE_SELECT =
     'min-h-11 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa hover:border-chapa focus-visible:border-azulejo';
@@ -51,6 +45,7 @@ export function FormularioDoProduto({ produto, categorias }: FormularioProps) {
         preco: produto ? dinheiro(produto.preco_centavos) : '',
         disponivel: produto?.disponivel ?? true,
         combo: false,
+        ingredientes: produto?.ingredientes ?? '',
     });
     const enviar = (evento: FormEvent) => {
         evento.preventDefault();
@@ -60,8 +55,12 @@ export function FormularioDoProduto({ produto, categorias }: FormularioProps) {
             preco_centavos: centavos(dados.preco),
             disponivel: dados.disponivel,
             combo: dados.combo,
+            ingredientes: dados.ingredientes,
         }));
-        const opcoes = { preserveScroll: true, onSuccess: () => !produto && formulario.reset('nome', 'preco') };
+        const opcoes = {
+            preserveScroll: true,
+            onSuccess: () => !produto && formulario.reset('nome', 'preco', 'ingredientes'),
+        };
         if (produto) formulario.put(`/produtos/${produto.id}`, opcoes);
         else formulario.post('/produtos', opcoes);
     };
@@ -110,6 +109,21 @@ export function FormularioDoProduto({ produto, categorias }: FormularioProps) {
                 required
                 erro={erros.preco_centavos}
             />
+            <label className="flex flex-col gap-1">
+                <span className="font-semibold">O que vai (opcional)</span>
+                <textarea
+                    value={formulario.data.ingredientes}
+                    onChange={(evento) => formulario.setData('ingredientes', evento.target.value)}
+                    maxLength={300}
+                    rows={2}
+                    placeholder="Pão, carne 150 g, queijo, alface, tomate"
+                    aria-invalid={erros.ingredientes ? true : undefined}
+                    className="rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 py-2 text-corpo text-chapa placeholder:text-chapa-suave hover:border-chapa focus-visible:border-azulejo"
+                />
+                <span className={`text-apoio ${erros.ingredientes ? 'text-ketchup' : 'text-chapa-suave'}`}>
+                    {erros.ingredientes ?? 'Separe por vírgula. O cliente vê no cardápio e a cozinha no pedido.'}
+                </span>
+            </label>
             <label className="flex min-h-11 cursor-pointer items-center gap-3">
                 <input
                     type="checkbox"

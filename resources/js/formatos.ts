@@ -52,3 +52,14 @@ export function quantidadeNoCampo(milesimos: number): string {
 export function dia(texto: string): string {
     return texto.split('-').reverse().join('/');
 }
+
+/** "25,90", "25.9" ou "25" viram centavos; texto que não é preço vira null (o servidor pede o preço). */
+export function centavos(texto: string): number | null {
+    const limpo = texto
+        .trim()
+        .replace(/\s|R\$/g, '')
+        .replace(/\.(?=\d{3}(\D|$))/g, '')
+        .replace(',', '.');
+    if (!/^\d+(\.\d{1,2})?$/.test(limpo)) return null;
+    return Math.round(Number(limpo) * 100);
+}

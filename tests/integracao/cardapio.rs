@@ -6,7 +6,7 @@ use app::tenant::{em_loja, na_plataforma};
 use laravel::db;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
-use serde_json::json;
+use serde_json::{Value, json};
 
 async fn entrar(app: &Application, email: &str) -> TestResponse {
     app.post("/login")
@@ -163,6 +163,7 @@ fn pedido(versao: i64, produto: i64, preco: i64, opcoes: &[i64]) -> serde_json::
         "itens": [{ "produto_id": produto, "quantidade": 1, "preco_centavos": preco,
                     "observacao": "sem cebola", "opcoes": opcoes }],
         "tipo_de_entrega": "retirada",
+        "pagamento": "cartao",
     })
 }
 
@@ -291,5 +292,255 @@ async fn criacao_do_pedido_tem_limite_por_ip_e_por_loja(app: Application) -> lar
         .json(&pedido(versao, produto, preco, &[ponto]))
         .await
         .assert_status(429);
+    Ok(())
+}
+
+/// Pedido de retirada do X-Salada com a forma de pagamento e o troco dados.
+fn pedido_pagando(versao: i64, produto: i64, preco: i64, ponto: i64, pagamento: Value) -> Value {
+    let mut corpo = pedido(versao, produto, preco, &[ponto]);
+    corpo
+        .as_object_mut()
+        .unwrap()
+        .extend(pagamento.as_object().unwrap().clone());
+    corpo
+}
+
+async fn pagamento_gravado(loja: i64) -> laravel::Result<Vec<(Option<String>, Option<i64>)>> {
+    em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "SELECT pagamento_previsto, troco_para_centavos FROM vendas WHERE canal = 'cardapio' ORDER BY id"
+        )
+        .select_as::<(Option<String>, Option<i64>)>()
+        .await
+    })
+    .await
+}
+
+// O cliente diz como vai pagar: cartão e dinheiro sempre; Pix só com a chave da loja cadastrada.
+// Troco menor que o total é recusado.
+#[laravel::test]
+async fn cliente_escolhe_como_vai_pagar(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id, versao) = ze_publicado(&app).await?;
+    let (produto, preco, ponto) = x_salada(ze).await?;
+    let rota = format!("/cardapio/{public_id}/pedidos");
+    em_loja(ze, async |tx| db::query!(tx, "DELETE FROM chaves_pix").update().await).await?;
+    app.get(&format!("/cardapio/{public_id}"))
+        .await
+        .assert_inertia()
+        .equals("recebe_pix", false);
+
+    let mut sem_forma = pedido(versao, produto, preco, &[ponto]);
+    sem_forma.as_object_mut().unwrap().remove("pagamento");
+    app.post(&rota).json(&sem_forma).await.assert_invalid(&["pagamento"]);
+    app.post(&rota)
+        .json(&pedido_pagando(
+            versao,
+            produto,
+            preco,
+            ponto,
+            json!({ "pagamento": "pix_chave" }),
+        ))
+        .await
+        .assert_invalid(&["itens"])
+        .assert_json_path_where("errors.itens.0", |erro: String| erro.contains("não recebe Pix"));
+    app.post(&rota)
+        .json(&pedido_pagando(
+            versao,
+            produto,
+            preco,
+            ponto,
+            json!({ "pagamento": "dinheiro", "troco_para_centavos": preco - 1 }),
+        ))
+        .await
+        .assert_invalid(&["itens"])
+        .assert_json_path_where("errors.itens.0", |erro: String| erro.contains("troco"));
+    assert!(pagamento_gravado(ze).await?.is_empty());
+
+    app.post(&rota)
+        .json(&pedido_pagando(
+            versao,
+            produto,
+            preco,
+            ponto,
+            json!({ "pagamento": "dinheiro", "troco_para_centavos": 10_000 }),
+        ))
+        .await
+        .assert_redirect_contains(&format!("{rota}/"));
+    app.post(&rota)
+        .json(&pedido_pagando(
+            versao,
+            produto,
+            preco,
+            ponto,
+            json!({ "pagamento": "cartao" }),
+        ))
+        .await
+        .assert_redirect_contains(&format!("{rota}/"));
+    assert_eq!(
+        pagamento_gravado(ze).await?,
+        vec![
+            (Some("dinheiro".to_string()), Some(10_000)),
+            (Some("cartao".to_string()), None)
+        ]
+    );
+    Ok(())
+}
+
+// Com a chave da loja, quem escolheu Pix vê o copia e cola com o valor do pedido no acompanhamento.
+#[laravel::test]
+async fn pix_do_pedido_aparece_no_acompanhamento(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id, versao) = ze_publicado(&app).await?;
+    let (produto, preco, ponto) = x_salada(ze).await?;
+    em_loja(ze, async |tx| {
+        db::query!(tx, "DELETE FROM chaves_pix").update().await?;
+        db::query!(
+            tx,
+            "INSERT INTO chaves_pix (tenant_id, modo, tipo, chave, recebedor, cidade, created_at, updated_at)
+             VALUES ({ze}, 'chave', 'email', 'pix@lancheriadoze.test', 'Lancheria do Ze', 'Porto Alegre', now(), now())"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    app.get(&format!("/cardapio/{public_id}"))
+        .await
+        .assert_inertia()
+        .equals("recebe_pix", true);
+
+    let resposta = app
+        .post(&format!("/cardapio/{public_id}/pedidos"))
+        .json(&pedido_pagando(
+            versao,
+            produto,
+            preco,
+            ponto,
+            json!({ "pagamento": "pix_chave" }),
+        ))
+        .await;
+    let destino = resposta.header("location").expect("redireciona").to_string();
+    let pagina = app.get(&destino).await.assert_inertia();
+    let pagina = pagina.equals("pagamento", "pix_chave").equals("pago", false);
+    let codigo = pagina
+        .prop("pix")
+        .and_then(Value::as_str)
+        .expect("copia e cola")
+        .to_string();
+    let campos = app::pix::decodificar(&codigo).expect("BR Code válido");
+    assert_eq!(campos["26.01"], "pix@lancheriadoze.test");
+    assert_eq!(campos["54"], format!("{}.{:02}", preco / 100, preco % 100));
+    Ok(())
+}
+
+/// Liga ou desliga o módulo mesa da loja e devolve (id, código do QR) da mesa criada.
+async fn mesa_com_qr(loja: i64, modulo: bool) -> laravel::Result<(i64, String)> {
+    em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE configuracoes_loja SET modulos = modulos || jsonb_build_object('mesa', {modulo})"
+        )
+        .update()
+        .await?;
+        Ok(db::query!(
+            tx,
+            "INSERT INTO mesas (tenant_id, nome, created_at, updated_at) VALUES ({loja}, '7', now(), now())
+             RETURNING id, codigo::text"
+        )
+        .select_as::<(i64, String)>()
+        .await?
+        .remove(0))
+    })
+    .await
+}
+
+fn pedido_na_mesa(versao: i64, produto: i64, preco: i64, ponto: i64, codigo: &str) -> Value {
+    let mut corpo = pedido(versao, produto, preco, &[ponto]);
+    let corpo_mut = corpo.as_object_mut().unwrap();
+    corpo_mut.remove("pagamento");
+    corpo_mut.insert("tipo_de_entrega".into(), json!("mesa"));
+    corpo_mut.insert("mesa".into(), json!(codigo));
+    corpo
+}
+
+// Pelo QR Code da mesa o cliente pede sentado: o pedido abre a comanda da mesa (ou entra na aberta)
+// como lançamento do garçom, sem pedir pagamento. Código errado ou módulo desligado recusam.
+#[laravel::test]
+async fn pedido_pelo_qr_da_mesa_entra_na_comanda(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id, versao) = ze_publicado(&app).await?;
+    let (produto, preco, ponto) = x_salada(ze).await?;
+    let (mesa, codigo) = mesa_com_qr(ze, true).await?;
+    let rota = format!("/cardapio/{public_id}/pedidos");
+
+    app.get(&format!("/cardapio/{public_id}?mesa={codigo}"))
+        .await
+        .assert_inertia()
+        .equals("mesa.nome", "7")
+        .equals("mesa.codigo", codigo.as_str());
+    app.get(&format!(
+        "/cardapio/{public_id}?mesa=00000000-0000-0000-0000-000000000000"
+    ))
+    .await
+    .assert_inertia()
+    .equals("mesa", Value::Null);
+
+    app.post(&rota)
+        .json(&pedido_na_mesa(
+            versao,
+            produto,
+            preco,
+            ponto,
+            "00000000-0000-0000-0000-000000000000",
+        ))
+        .await
+        .assert_invalid(&["itens"]);
+    for _ in 0..2 {
+        let resposta = app
+            .post(&rota)
+            .json(&pedido_na_mesa(versao, produto, preco, ponto, &codigo))
+            .await;
+        let destino = resposta.header("location").expect("redireciona").to_string();
+        app.get(&destino).await.assert_inertia().equals("mesa", "7");
+    }
+    let (comandas, vendas) = em_loja(ze, async |tx| {
+        let comandas = db::query!(
+            tx,
+            "SELECT count(*) FROM comandas WHERE mesa_id = {mesa} AND fechada_em IS NULL"
+        )
+        .scalar::<i64>()
+        .await?
+        .unwrap_or_default();
+        let vendas = db::query!(
+            tx,
+            "SELECT count(*) FROM vendas v JOIN comandas c ON c.id = v.comanda_id
+             WHERE c.mesa_id = {mesa} AND v.canal = 'mesa' AND v.pagamento_previsto IS NULL"
+        )
+        .scalar::<i64>()
+        .await?
+        .unwrap_or_default();
+        Ok((comandas, vendas))
+    })
+    .await?;
+    assert_eq!((comandas, vendas), (1, 2));
+
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE configuracoes_loja SET modulos = modulos || jsonb_build_object('mesa', false)"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    app.post(&rota)
+        .json(&pedido_na_mesa(versao, produto, preco, ponto, &codigo))
+        .await
+        .assert_invalid(&["itens"]);
+    app.get(&format!("/cardapio/{public_id}?mesa={codigo}"))
+        .await
+        .assert_inertia()
+        .equals("mesa", Value::Null);
     Ok(())
 }

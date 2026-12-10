@@ -4,7 +4,7 @@ import { Vazio } from '@/components/ui';
 import { esquecerPaginasGuardadas } from '@/pwa';
 import type { Loja } from '@/types/inertia';
 
-export default function Escolher({ lojas }: { lojas: Loja[] }) {
+export default function Escolher({ lojas, administrador }: { lojas: Loja[]; administrador: boolean }) {
     const { auth } = usePage().props;
 
     return (
@@ -44,6 +44,14 @@ export default function Escolher({ lojas }: { lojas: Loja[] }) {
                         </li>
                     ))}
                 </ul>
+            )}
+            {administrador && (
+                <Link
+                    href="/plataforma"
+                    className="min-h-11 self-start font-semibold underline underline-offset-4 hover:text-chapa"
+                >
+                    Administração da plataforma
+                </Link>
             )}
             <Link
                 href="/lojas/nova"

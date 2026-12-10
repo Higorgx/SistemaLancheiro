@@ -31,7 +31,9 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
             tx,
             "SELECT v.id, v.numero, v.situacao, v.criada_no_aparelho_em,
                     coalesce((SELECT jsonb_agg(jsonb_build_object('nome', i.nome, 'quantidade', i.quantidade,
-                                               'observacao', i.observacao, 'opcoes', i.opcoes, 'inclui', i.inclui)
+                                               'observacao', i.observacao, 'opcoes', i.opcoes, 'inclui', i.inclui,
+                                               'ingredientes', (SELECT p.ingredientes FROM produtos p
+                                                                WHERE p.id = i.produto_id))
                                                ORDER BY i.ordem, i.id)
                               FROM itens_da_venda i WHERE i.venda_id = v.id), '[]') AS itens
              FROM vendas v

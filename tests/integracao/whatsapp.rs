@@ -205,7 +205,7 @@ async fn modo_link_manda_o_cardapio_e_o_pedido_entra_como_whatsapp(app: Applicat
         .json(&json!({
             "catalogo_versao": versao, "total_centavos": preco, "tipo_de_entrega": "retirada",
             "itens": [{ "produto_id": refri, "quantidade": 1, "preco_centavos": preco }],
-            "origem": "whatsapp",
+            "origem": "whatsapp", "pagamento": "cartao",
         }))
         .await
         .assert_redirect_contains(&format!("/cardapio/{public_id}/pedidos/"));
@@ -631,7 +631,7 @@ async fn telefone_do_cardapio_sem_conversa_nao_recebe_aviso(app: Application) ->
                 "catalogo_versao": versao, "total_centavos": preco, "tipo_de_entrega": "entrega",
                 "endereco": { "nome": "Outra pessoa", "telefone": "(51) 90000-1111", "logradouro": "Rua A",
                               "numero": "1", "bairro": "Centro", "cidade": "Porto Alegre", "referencia": "" },
-                "taxa_centavos": 500,
+                "taxa_centavos": 500, "pagamento": "cartao",
                 "itens": [{ "produto_id": refri, "quantidade": 1, "preco_centavos": preco }],
             }))
             .await

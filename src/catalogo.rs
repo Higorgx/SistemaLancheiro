@@ -148,6 +148,11 @@ pub struct Produto {
     pub preco_centavos: i64,
     pub disponivel: bool,
     pub combo: bool,
+    /// O que vai no produto, como a loja escreveu; o cardápio mostra embaixo do nome.
+    #[serde(default)]
+    pub ingredientes: Option<String>,
+    #[serde(default)]
+    pub foto_url: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -192,7 +197,9 @@ pub async fn atual(tx: &mut AnyTransaction<'_>, versao: i64) -> laravel::Result<
         .await?;
     let produtos = db::query!(
         tx,
-        "SELECT id, categoria_id, nome, preco_centavos, disponivel, combo FROM produtos ORDER BY nome, id"
+        "SELECT id, categoria_id, nome, preco_centavos, disponivel, combo, ingredientes,
+                '/storage/' || foto AS foto_url
+         FROM produtos ORDER BY nome, id"
     )
     .select_as::<Produto>()
     .await?;

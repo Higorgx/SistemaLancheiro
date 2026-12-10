@@ -36,3 +36,35 @@ async fn painel_traz_o_nome_da_loja_e_a_loja_vazia(app: Application) -> laravel:
 
     Ok(())
 }
+
+// O resumo de hoje conta o caixa aberto em qualquer aparelho da loja.
+#[laravel::test]
+async fn painel_mostra_o_caixa_aberto(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let sessao = app
+        .post("/login")
+        .form([
+            ("email", "proprietario@hamburgueriacentro.test"),
+            ("password", SENHA_DEMONSTRACAO),
+        ])
+        .await;
+    app.get("/")
+        .with_cookies_from(&sessao)
+        .await
+        .assert_inertia()
+        .equals("hoje.caixa_aberto", false);
+
+    app.post("/caixas")
+        .with_cookies_from(&sessao)
+        .json(&serde_json::json!({ "aparelho": "balcao", "valor_inicial_centavos": 10000 }))
+        .await;
+    app.get("/")
+        .with_cookies_from(&sessao)
+        .await
+        .assert_inertia()
+        .equals("hoje.caixa_aberto", true)
+        .equals("hoje.pedidos", 0)
+        .equals("hoje.vendas", 0);
+
+    Ok(())
+}

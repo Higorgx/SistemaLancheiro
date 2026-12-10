@@ -154,3 +154,7 @@ Exceções futuras:
 | 2026-12-09 | `/relatorios/vendas`, `/relatorios/margem-do-gerente` | Receita, CMV e margem para quem tem `lucro_ver` e para o Gerente liberado pelo Proprietário, com auditoria (D-95) | H89 |
 | 2026-12-09 | `/relatorios/exportacoes/{tipo}`, `/insumos` | CSV de vendas, caixa e contas para o contador (D-96); prop `exportar`; Contador lê o estoque | H90 |
 | 2026-12-09 | `/impressoras/teste-bluetooth` | Teste da impressora Bluetooth do aparelho (Web Serial e Web Bluetooth), com o ESC/POS gerado no navegador em três páginas de código; aviso no iPhone e no iPad e em navegador sem Bluetooth (D-68) | H103 |
+| 2026-12-09 | `/plataforma` | Administrador da plataforma vê todas as lojas; outros recebem 403; comando `admin:criar` | F15 (início) |
+| 2026-12-09 | `/produtos/{produto}/foto` | Foto do produto (POST troca, DELETE remove) e campo "O que vai"; cardápio e cozinha mostram | Pedido do usuário |
+| 2026-12-09 | `/cardapio/{loja}`, `/cardapio/{loja}/pedidos/{pedido}` | Forma de pagamento no pedido (Pix pela chave, cartão, dinheiro com troco) e QR Code do Pix no acompanhamento | Pedido do usuário |
+| 2026-12-09 | `/mesas`, `/cardapio/{loja}?mesa=<código>` | QR Code por mesa; o pedido feito sentado entra na comanda da mesa | Pedido do usuário |

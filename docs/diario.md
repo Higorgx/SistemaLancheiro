@@ -2,6 +2,17 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-09 — Pedidos do usuário: administrador, cardápio, pagamento, mesa, foto
+
+- Administrador da plataforma (início da F15): tabela `administradores_da_plataforma` (000053), só o comando `admin:criar <email> --senha` grava; `/plataforma` lista as lojas para o administrador e dá 403 para os outros; link em `/lojas`. Testes: `tests/integracao/plataforma.rs` (2).
+- Painel: "Caixa", "Vendas" e "Pedidos" de hoje vinham fixos em zero e fechado (ponytail da F1); agora leem `vendas` e `caixas` (hora de Brasília, sem canceladas e estornadas). Teste: `painel::painel_mostra_o_caixa_aberto`.
+- WhatsApp: o cofre grava a sessão uma de cada vez por loja (o pareamento gravava em paralelo e o `rename` do `.tmp` derrubava o serviço); teste no `servicos/whatsapp`. `npm run dev` sobe servidor, fila, agendador, reverb, WhatsApp e Vite; agendador e reverb reiniciam com o código.
+- Cardápio com cara de placa de preços: cabeçalho escuro com o nome grande, categorias presas com a atual marcada, linha com pontilhado até o preço, botão "+" que vira a quantidade no pedido, combo com o que inclui. Item sem opção soma na mesma linha. Carrinho em comanda sobre o fundo de balcão, escolhas em faixas tocáveis e "Confirmar" preso no rodapé.
+- Foto e ingredientes do produto (000054): campo "O que vai" e seção Foto na edição do produto (a foto é reduzida no aparelho para 1200 px antes de subir; disco `public`, `POST/DELETE /produtos/{produto}/foto`, troca apaga o arquivo antigo). O cardápio mostra os dois; a cozinha abre "O que vai" em cada item. Testes: `tests/integracao/fotos_de_produto.rs` (3), `cozinha` (+1 conferência).
+- Pagamento no pedido do cardápio (000055): Pix pela chave (só com chave cadastrada), cartão na maquininha ou dinheiro com "troco para"; troco menor que o total é recusado. O acompanhamento mostra o QR Code do Pix com o valor do pedido até a loja dar como pago; o painel de Entregas mostra como o cliente vai pagar e quanto de troco levar. Pix e cartão online com baixa automática continuam na F12. Testes: `cardapio::cliente_escolhe_como_vai_pagar`, `cardapio::pix_do_pedido_aparece_no_acompanhamento`, `e2e/cardapio.spec.ts` (confirmar só depois de escolher o pagamento).
+- Pedido pela mesa (000056): cada mesa tem um código aleatório; `/mesas` mostra e imprime os QR Codes (`/cardapio/{loja}?mesa=<código>`). O pedido feito sentado abre a comanda da mesa ou entra na aberta, como o lançamento do garçom (`mesas::lancar_na_comanda`, `mesas::comanda_da_mesa`), sem pedir pagamento; código errado ou módulo mesa desligado recusam. "Retirar na loja" virou "Retirar no balcão". Teste: `cardapio::pedido_pelo_qr_da_mesa_entra_na_comanda`.
+- Suíte Rust: 322 passando (64 de unidade, 258 de integração); navegador: cardápio, cozinha, delivery e mesas passando.
+
 ## 2026-12-09 — Pesquisa de fornecedores e preparação da Fase 12
 
 - Pesquisa de pagamentos, NFC-e, parecer fiscal e contábil, contabilidade e hospedagem em `docs/pesquisa-pagamentos-fiscal-hospedagem.md`, com plano de ação P-01 a P-17. Ligada a Q-03, Q-04, Q-05 e Q-07 (descoberta) e a PU-002 a PU-005. Achado que muda o produto: o Pix pela chave (D-23, modo 1) não atende RS, MT e GO, nem o CE a partir de 05/04/2027 (Parte 4B).

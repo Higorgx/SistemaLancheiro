@@ -11,6 +11,8 @@ interface ItemNaCozinha {
     observacao: string | null;
     opcoes: { nome: string; preco_centavos: number }[];
     inclui: string[];
+    /** Ingredientes atuais do produto, para conferir a montagem. */
+    ingredientes: string | null;
 }
 
 interface PedidoNaCozinha {
@@ -126,6 +128,22 @@ export default function Cozinha({ pedidos }: { pedidos: PedidoNaCozinha[] }) {
                                                             <li className="font-semibold">Obs.: {item.observacao}</li>
                                                         )}
                                                     </ul>
+                                                    {item.ingredientes && (
+                                                        <details className="pl-6">
+                                                            <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-azulejo">
+                                                                O que vai
+                                                            </summary>
+                                                            <ul className="flex list-disc flex-col pl-5">
+                                                                {item.ingredientes
+                                                                    .split(/[,\n]/)
+                                                                    .map((parte) => parte.trim())
+                                                                    .filter(Boolean)
+                                                                    .map((parte) => (
+                                                                        <li key={parte}>{parte}</li>
+                                                                    ))}
+                                                            </ul>
+                                                        </details>
+                                                    )}
                                                 </li>
                                             ))}
                                         </ul>

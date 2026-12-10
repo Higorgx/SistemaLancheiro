@@ -153,6 +153,16 @@ async fn venda_aceita_gera_comanda_e_aviso_no_canal_da_loja(app: Application) ->
 async fn fila_da_cozinha_do_mais_antigo_e_pronto_tira_da_fila(app: Application) -> laravel::Result<()> {
     app.seed(app::seeders::database).await;
     let ze = loja("Lancheria do Zé").await?;
+    // O detalhe do item mostra o que vai no lanche, como está no cadastro do produto.
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE produtos SET ingredientes = 'Pão, carne, queijo, salada' WHERE nome = 'X-Salada'"
+        )
+        .update()
+        .await
+    })
+    .await?;
     let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
     vender(
         &app,
@@ -180,7 +190,8 @@ async fn fila_da_cozinha_do_mais_antigo_e_pronto_tira_da_fila(app: Application) 
         .equals("pedidos.0.itens.0.nome", "X-Salada")
         .equals("pedidos.0.itens.0.quantidade", 2)
         .equals("pedidos.0.itens.0.observacao", "sem tomate")
-        .equals("pedidos.0.itens.0.opcoes.1.nome", "Bacon");
+        .equals("pedidos.0.itens.0.opcoes.1.nome", "Bacon")
+        .equals("pedidos.0.itens.0.ingredientes", "Pão, carne, queijo, salada");
     let primeiro = pagina.prop("pedidos.0.id").and_then(Value::as_i64).unwrap();
 
     app.put(&format!("/cozinha/{primeiro}/pronto"))

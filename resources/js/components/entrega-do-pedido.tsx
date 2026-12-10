@@ -31,6 +31,10 @@ export interface EscolhaDeEntrega {
     taxa_centavos: number | null;
 }
 
+/** Cada escolha é uma faixa inteira tocável; a marcada fica com borda escura e fundo de balcão. */
+export const OPCAO =
+    'flex min-h-14 cursor-pointer items-center gap-3 rounded-ui border-[1.5px] border-linha px-4 font-semibold has-[:checked]:border-chapa has-[:checked]:bg-balcao';
+
 const VAZIO: Endereco = { nome: '', telefone: '', logradouro: '', numero: '', bairro: '', cidade: '', referencia: '' };
 
 export function EntregaDoPedido({
@@ -114,12 +118,13 @@ export function EntregaDoPedido({
 
     return (
         <section aria-label="Entrega" className="flex flex-col gap-4">
-            <fieldset className="flex flex-wrap gap-4">
-                <legend className="mb-2 font-semibold">Como quer receber?</legend>
+            <fieldset className="flex flex-col gap-2">
+                <legend className="mb-2 text-produto font-bold">Como quer receber?</legend>
                 {entrega && (
-                    <label className="flex min-h-12 items-center gap-2">
+                    <label className={OPCAO}>
                         <input
                             type="radio"
+                            className="size-5 accent-chapa"
                             name={nomeDoGrupo}
                             checked={tipo === 'entrega'}
                             onChange={() => setTipo('entrega')}
@@ -127,17 +132,18 @@ export function EntregaDoPedido({
                         Entrega
                     </label>
                 )}
-                <label className="flex min-h-12 items-center gap-2">
+                <label className={OPCAO}>
                     <input
                         type="radio"
+                        className="size-5 accent-chapa"
                         name={nomeDoGrupo}
                         checked={tipo === 'retirada'}
                         onChange={() => setTipo('retirada')}
                     />
-                    Retirar na loja
+                    Retirar no balcão
                 </label>
             </fieldset>
-            <p className="text-chapa-suave">Tempo estimado: {regra.tempo_estimado_minutos} min.</p>
+            <p className="text-apoio text-chapa-suave">Tempo estimado: {regra.tempo_estimado_minutos} min.</p>
             {tipo === 'entrega' && (
                 <div className="flex flex-col gap-3">
                     <Campo rotulo="Seu nome" autoComplete="name" required {...campo('nome')} />
@@ -169,7 +175,7 @@ export function EntregaDoPedido({
                         </Botao>
                     )}
                     {taxa !== null && (
-                        <p className="text-lg font-semibold" aria-live="polite">
+                        <p className="text-produto font-semibold" aria-live="polite">
                             Taxa de entrega: <span className="numeros">{reais(taxa)}</span>
                         </p>
                     )}

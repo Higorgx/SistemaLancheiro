@@ -627,6 +627,8 @@ mod tests {
             preco_centavos: preco,
             disponivel,
             combo: false,
+            ingredientes: None,
+            foto_url: None,
         }
     }
 

@@ -31,6 +31,9 @@ struct Entrega {
     estimativa_minutos: Option<i32>,
     entregador_id: Option<i64>,
     criada_no_aparelho_em: Timestamp,
+    situacao: String,
+    pagamento_previsto: Option<String>,
+    troco_para_centavos: Option<i64>,
 }
 
 #[derive(Debug, Serialize, db::FromRow)]
@@ -47,7 +50,8 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         let entregas = db::query!(
             tx,
             "SELECT id, numero, canal, tipo_de_entrega, status_entrega, entrega, total_centavos::int8 AS total_centavos,
-                    taxa_entrega_centavos, estimativa_minutos, entregador_id, criada_no_aparelho_em
+                    taxa_entrega_centavos, estimativa_minutos, entregador_id, criada_no_aparelho_em,
+                    situacao, pagamento_previsto, troco_para_centavos
              FROM vendas
              WHERE tipo_de_entrega IS NOT NULL
                AND (status_entrega NOT IN ('entregue', 'retirado') OR updated_at > now() - interval '12 hours')

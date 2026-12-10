@@ -3,8 +3,9 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 import { Confirmacao } from '@/components/retorno';
-import { Aviso, Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Vazio } from '@/components/ui';
+import { Aviso, Botao, CabecalhoPagina, Campo, classesDeBotao, FocoNoPrimeiroErro, Vazio } from '@/components/ui';
 import { dinheiro, quantidadeNoCampo, reais } from '@/formatos';
+import { reduzir } from '@/imagem';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 import { centavos, FormularioDoProduto, type Categoria, type Produto } from '@/pages/Produtos/Index';
 
@@ -580,6 +581,80 @@ function SecaoDaFicha({
     );
 }
 
+function SecaoDaFoto({ produto }: { produto: Produto }) {
+    const [enviando, setEnviando] = useState(false);
+    const [erro, setErro] = useState<string | null>(null);
+
+    const enviar = async (arquivo: File | undefined) => {
+        if (!arquivo) return;
+        setErro(null);
+        setEnviando(true);
+        const foto = await reduzir(arquivo, 1200).catch(() => arquivo);
+        router.post(
+            `/produtos/${produto.id}/foto`,
+            { foto },
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                onError: (erros) => setErro(erros.foto ?? 'Não foi possível salvar a foto.'),
+                onFinish: () => setEnviando(false),
+            },
+        );
+    };
+
+    return (
+        <section aria-labelledby="foto-do-produto" className="flex flex-col gap-3">
+            <h2 id="foto-do-produto" className="placa text-secao">
+                Foto
+            </h2>
+            <div className="flex flex-wrap items-center gap-4 bg-papel p-5">
+                {produto.foto_url ? (
+                    <img
+                        src={produto.foto_url}
+                        alt={`Foto de ${produto.nome}`}
+                        width={120}
+                        height={120}
+                        className="size-30 rounded-ui object-cover"
+                    />
+                ) : (
+                    <p className="text-chapa-suave">Sem foto. Produto com foto chama mais atenção no cardápio.</p>
+                )}
+                <div className="flex flex-wrap gap-3">
+                    <label
+                        className={`${classesDeBotao()} cursor-pointer has-[:disabled]:opacity-60 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-azulejo`}
+                    >
+                        {enviando ? 'Enviando…' : produto.foto_url ? 'Trocar foto' : 'Escolher foto'}
+                        <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            className="sr-only"
+                            disabled={enviando}
+                            onChange={(evento) => {
+                                void enviar(evento.target.files?.[0]);
+                                evento.target.value = '';
+                            }}
+                        />
+                    </label>
+                    {produto.foto_url && (
+                        <Botao
+                            variante="destrutivo"
+                            disabled={enviando}
+                            onClick={() => router.delete(`/produtos/${produto.id}/foto`, { preserveScroll: true })}
+                        >
+                            Remover foto
+                        </Botao>
+                    )}
+                </div>
+                {erro && (
+                    <p role="alert" className="w-full text-apoio text-ketchup">
+                        {erro}
+                    </p>
+                )}
+            </div>
+        </section>
+    );
+}
+
 export default function EditarProduto({
     produto,
     categorias,
@@ -618,12 +693,13 @@ export default function EditarProduto({
                     </h2>
                     <div className="bg-papel p-5">
                         <FormularioDoProduto
-                            key={`${produto.nome}-${produto.preco_centavos}-${produto.disponivel}-${produto.categoria_id}`}
+                            key={`${produto.nome}-${produto.preco_centavos}-${produto.disponivel}-${produto.categoria_id}-${produto.ingredientes}`}
                             produto={produto}
                             categorias={categorias}
                         />
                     </div>
                 </section>
+                <SecaoDaFoto produto={produto} />
                 {produto.combo && (
                     <section aria-labelledby="itens-do-combo" className="flex flex-col gap-3">
                         <h2 id="itens-do-combo" className="placa text-secao">
