@@ -34,6 +34,7 @@ pub mod enderecos_da_loja;
 pub mod enderecos_de_cliente;
 pub mod entregadores;
 pub mod entregas;
+pub mod entregas_do_entregador;
 pub mod estacoes;
 pub mod estacoes_das_categorias;
 pub mod exportacoes_de_cliente;

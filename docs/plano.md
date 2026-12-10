@@ -1365,7 +1365,8 @@ Origem: relatório, Parte 4, item 16.
 Critérios de aceite:
   CA1. Ao escolher o entregador, a entrega ganha um link que abre sem login, com endereço, mapa, telefone, valor a cobrar e os botões "Saí" e "Entreguei".
   CA2. Os botões avançam o status como o operador faria; o link só vale para aquela entrega e para de funcionar depois de entregue.
-Estado: pendente.
+Testes automáticos: integração (`entregas.rs`, link sem login, etapa não pulada, link trocado com o entregador, terminado sem dados) e navegador (`e2e/delivery-pdv.spec.ts`, H142: link pelo WhatsApp do entregador, Saí e Entreguei em outra sessão sem login).
+Estado: feita. Migração 000070 (`vendas.link_do_entregador`). O link vai pelo WhatsApp do entregador (wa.me com o texto) ou é copiado; o endereço do link leva o identificador público da loja.
 
 #### H143 PDV no celular sem rodapé gigante
 Origem: relatório, Parte 2, item 7.

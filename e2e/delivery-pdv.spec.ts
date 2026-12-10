@@ -5,7 +5,7 @@ import { expect, test } from './base';
 
 import { abrirCaixa, lojaPropria, receberEmDinheiro } from './ajuda';
 
-test('H69, C-014, H108 e H113: entrega no PDV pede cliente e endereço e cobra a taxa; retirada não pede; acerto do entregador', async ({
+test('H69, C-014, H108, H113 e H142: entrega no PDV pede cliente e endereço e cobra a taxa; retirada não pede; link e acerto do entregador', async ({
     page,
 }) => {
     await lojaPropria(page);
@@ -29,6 +29,7 @@ test('H69, C-014, H108 e H113: entrega no PDV pede cliente e endereço e cobra a
     await page.getByRole('button', { name: 'Salvar entrega' }).click();
     await expect(page.getByText('Entrega salva.', { exact: true })).toBeVisible();
     await page.getByLabel('Nome do entregador').fill('Carlos Moto');
+    await page.getByLabel('Telefone', { exact: true }).fill('(51) 99999-0000');
     await page.getByRole('button', { name: 'Incluir entregador' }).click();
     await expect(page.getByRole('button', { name: 'Desativar Carlos Moto' })).toBeVisible();
 
@@ -82,9 +83,26 @@ test('H69, C-014, H108 e H113: entrega no PDV pede cliente e endereço e cobra a
     // H113: entregue, a entrega entra no acerto do dia do entregador com a taxa.
     await expect(page.getByRole('region', { name: 'Acerto do dia' })).toHaveCount(0);
     await daElisa.getByLabel('Entregador').selectOption({ label: 'Carlos Moto' });
-    for (const passo of ['Começar preparo', 'Saiu para entrega', 'Marcar entregue']) {
-        await daElisa.getByRole('button', { name: passo }).click();
-    }
+    await daElisa.getByRole('button', { name: 'Começar preparo' }).click();
+
+    // H142: o link vai ao WhatsApp do entregador; ele abre sem login e marca "Saí" e "Entreguei".
+    const paraOEntregador = daElisa.getByRole('link', { name: 'Mandar o link ao entregador' });
+    const mensagem = new URL((await paraOEntregador.getAttribute('href'))!);
+    expect(mensagem.pathname).toBe('/5551999990000');
+    const link = new URL(mensagem.searchParams.get('text')!.match(/https?:\S+/)![0]);
+    const rua = await page.context().browser()!.newContext();
+    const entregador = await rua.newPage();
+    await entregador.goto(link.pathname);
+    await expect(entregador.getByRole('heading', { name: /^Pedido / })).toBeVisible();
+    await expect(entregador.getByRole('link', { name: /Rua das Flores, 120/ })).toBeVisible();
+    await expect(entregador.getByRole('region', { name: 'Cobrança' })).toContainText('R$ 12,00');
+    await entregador.getByRole('button', { name: 'Saí' }).click();
+    await entregador.getByRole('button', { name: 'Entreguei' }).click();
+    await expect(entregador.getByText('Entrega concluída. Este link não vale mais.')).toBeVisible();
+    await expect(entregador.getByText(/Rua das Flores/)).toHaveCount(0);
+    await rua.close();
+
+    await page.reload();
     await expect(daElisa).toContainText('Entregue');
     const acerto = page.getByRole('region', { name: 'Acerto do dia' });
     await expect(acerto.getByRole('row', { name: /^Carlos Moto/ }).getByRole('cell')).toHaveText(['1', 'R$ 5,00']);

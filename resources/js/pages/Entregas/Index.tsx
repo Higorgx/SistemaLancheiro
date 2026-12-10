@@ -1,11 +1,12 @@
 import { Head, router, usePoll } from '@inertiajs/react';
+import { useState } from 'react';
 
 import { Botao, CabecalhoPagina, Comanda, Vazio } from '@/components/ui';
 import { hora, reais } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 import { BotaoDoSom, usePedidoNovo } from '@/pedido-novo';
 
-interface Endereco {
+export interface Endereco {
     nome: string;
     telefone: string;
     logradouro: string;
@@ -31,10 +32,17 @@ interface Entrega {
     /** Como o cliente do cardápio disse que vai pagar. */
     pagamento_previsto: 'pix_chave' | 'dinheiro' | 'cartao' | null;
     troco_para_centavos: number | null;
+    /** Link do entregador (H142), quando já tem entregador. */
+    link_do_entregador: string | null;
 }
 
 /** "Paga" ou como o cliente vai pagar, com o troco que a loja precisa levar. */
-function pagamento(entrega: Entrega): string | null {
+export function pagamento(
+    entrega: Pick<
+        Entrega,
+        'situacao' | 'pagamento_previsto' | 'troco_para_centavos' | 'total_centavos' | 'taxa_entrega_centavos'
+    >,
+): string | null {
     if (entrega.situacao === 'paga') return 'Paga';
     switch (entrega.pagamento_previsto) {
         case 'pix_chave':
@@ -54,7 +62,7 @@ function pagamento(entrega: Entrega): string | null {
 
 interface Props {
     entregas: Entrega[];
-    entregadores: { id: number; nome: string }[];
+    entregadores: { id: number; nome: string; telefone: string | null }[];
     acerto: { entregador: string; entregas: number; taxas_centavos: number }[];
 }
 
@@ -105,15 +113,44 @@ const PROXIMO: Record<string, Record<string, string>> = {
 };
 
 /** Endereço no mapa, para o entregador abrir no celular (H108). */
-function noMapa(endereco: Endereco): string {
+export function noMapa(endereco: Endereco): string {
     const texto = `${endereco.logradouro}, ${endereco.numero} - ${endereco.bairro}, ${endereco.cidade}`;
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(texto)}`;
 }
 
 /** Conversa no WhatsApp com o cliente: o número leva o 55 do Brasil. */
-function noWhatsApp(telefone: string): string {
+export function noWhatsApp(telefone: string, texto?: string): string {
     const digitos = telefone.replace(/\D/g, '');
-    return `https://wa.me/${digitos.length <= 11 ? `55${digitos}` : digitos}`;
+    const numero = digitos.length <= 11 ? `55${digitos}` : digitos;
+    return `https://wa.me/${numero}${texto ? `?text=${encodeURIComponent(texto)}` : ''}`;
+}
+
+/** O link vai ao entregador pelo WhatsApp dele; sem telefone cadastrado, o operador copia (H142). */
+function LinkDoEntregador({ entrega, telefone }: { entrega: Entrega; telefone: string | null | undefined }) {
+    const [copiado, setCopiado] = useState(false);
+    if (!entrega.link_do_entregador || entrega.status_entrega === 'entregue') return null;
+    const texto = `Pedido ${entrega.numero}: ${entrega.link_do_entregador}`;
+    return (
+        <p className="flex flex-wrap gap-x-4 gap-y-1">
+            {telefone && (
+                <a
+                    href={noWhatsApp(telefone, texto)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold underline"
+                >
+                    Mandar o link ao entregador
+                </a>
+            )}
+            <button
+                type="button"
+                className="font-semibold underline"
+                onClick={() => navigator.clipboard.writeText(entrega.link_do_entregador!).then(() => setCopiado(true))}
+            >
+                {copiado ? 'Link copiado' : 'Copiar o link do entregador'}
+            </button>
+        </p>
+    );
 }
 
 function mudar(venda: number, dados: { entregador_id?: number; avancar?: boolean }) {
@@ -222,6 +259,13 @@ export default function Entregas({ entregas, entregadores, acerto }: Props) {
                                             </select>
                                         </label>
                                     )}
+                                    <LinkDoEntregador
+                                        entrega={entrega}
+                                        telefone={
+                                            entregadores.find((entregador) => entregador.id === entrega.entregador_id)
+                                                ?.telefone
+                                        }
+                                    />
                                     {acao && (
                                         <Botao
                                             variante="principal"

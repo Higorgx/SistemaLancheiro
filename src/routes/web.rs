@@ -8,15 +8,15 @@ use crate::http::handlers::{
     compras, conclusoes_de_inventario, conexoes_do_whatsapp, conferencias_de_estoque, configuracao_de_entrega,
     configuracao_do_whatsapp, configuracoes, contas, convites, convites_aceitos, correcoes_de_venda,
     cotacoes_de_entrega, cozinha, descartes_de_impressao, despesas, documentos_ativos, enderecos_da_loja,
-    enderecos_de_cliente, entregadores, entregas, estacoes, estacoes_das_categorias, exportacoes_de_cliente,
-    exportacoes_do_periodo, faixas_de_distancia, fechamentos_de_caixa, fichas_tecnicas, fluxos_de_caixa, fornecedores,
-    fotos_de_produto, grupos_de_opcoes, imagens_da_loja, impressoes, impressoes_pix, impressoras, insumos, inventarios,
-    itens_do_combo, lancamentos, liberacoes_de_margem, liberacoes_de_mesa, lojas, lojas_ativas, lojas_da_plataforma,
-    mensagens_do_whatsapp, mesas, modelos_aplicados, novas_tentativas_de_impressao, ordem_das_categorias,
-    pagamentos_da_mesa, painel, pdv, pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos, perdas, perfis,
-    pontos_de_impressao, pre_contas, produtos, reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa,
-    relatorio_de_vendas, respostas_do_whatsapp, seguranca, senhas, separacao_por_estacao, sessions, sync_catalogo,
-    sync_eventos, taxas_por_bairro, tempos_de_entrega, tendencias, testes_bluetooth, usuarios, vendas,
+    enderecos_de_cliente, entregadores, entregas, entregas_do_entregador, estacoes, estacoes_das_categorias,
+    exportacoes_de_cliente, exportacoes_do_periodo, faixas_de_distancia, fechamentos_de_caixa, fichas_tecnicas,
+    fluxos_de_caixa, fornecedores, fotos_de_produto, grupos_de_opcoes, imagens_da_loja, impressoes, impressoes_pix,
+    impressoras, insumos, inventarios, itens_do_combo, lancamentos, liberacoes_de_margem, liberacoes_de_mesa, lojas,
+    lojas_ativas, lojas_da_plataforma, mensagens_do_whatsapp, mesas, modelos_aplicados, novas_tentativas_de_impressao,
+    ordem_das_categorias, pagamentos_da_mesa, painel, pdv, pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos,
+    perdas, perfis, pontos_de_impressao, pre_contas, produtos, reenvios_de_convite, regra_de_estoque, reimpressoes,
+    relatorio_de_caixa, relatorio_de_vendas, respostas_do_whatsapp, seguranca, senhas, separacao_por_estacao, sessions,
+    sync_catalogo, sync_eventos, taxas_por_bairro, tempos_de_entrega, tendencias, testes_bluetooth, usuarios, vendas,
 };
 use crate::http::middleware::{exigir_loja, limitar_webhook_por_loja};
 
@@ -43,6 +43,12 @@ pub fn routes(route: &mut Router) {
         .middleware(limitar_webhook_por_loja)
         // ponytail: teto por IP alto, só contra varredura de lojas; o serviço local divide este teto.
         .middleware(Throttle::per_minute(1_200).bucket("webhook-whatsapp-ip"));
+
+    // Link do entregador, sem login: o segredo vale para uma entrega só (H142).
+    route.get("/entregador/{loja}/{entrega}", entregas_do_entregador::show);
+    route
+        .put("/entregador/{loja}/{entrega}", entregas_do_entregador::update)
+        .middleware(Throttle::per_minute(30).bucket("entregador"));
 
     // Aceite do convite: quem aceita pode ainda não ter conta (H20).
     route.get("/convites/{loja}/{segredo}", convites_aceitos::show);

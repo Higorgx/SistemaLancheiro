@@ -687,3 +687,125 @@ async fn entrega_do_pdv_cobra_a_taxa(app: Application) -> laravel::Result<()> {
     assert_eq!((taxa, situacao.as_str()), (600, "paga"));
     Ok(())
 }
+
+// H142: o entregador abre o link sem login e marca "Saí" e "Entreguei". Trocar de entregador troca
+// o link; depois de entregue, o link não mostra mais o pedido.
+#[laravel::test]
+async fn entregador_avanca_a_entrega_pelo_link(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id) = ze().await?;
+    let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    regra(&app, &dono, regra_fixa(500)).await.assert_redirect();
+    let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
+    for nome in ["Carlos Moto", "Bia Bike"] {
+        app.post("/entregadores")
+            .with_cookies_from(&gerente)
+            .header("referer", "/entrega")
+            .json(&json!({ "nome": nome, "telefone": "11988887777" }))
+            .await
+            .assert_redirect();
+    }
+    let entregador = async |nome: &str| {
+        let nome = nome.to_string();
+        em_loja(ze, async |tx| {
+            db::query!(tx, "SELECT id FROM entregadores WHERE nome = {nome}")
+                .scalar::<i64>()
+                .await
+        })
+        .await
+        .unwrap()
+        .unwrap()
+    };
+    let corpo = pedido(
+        &app,
+        ze,
+        &public_id,
+        json!({ "tipo_de_entrega": "entrega", "endereco": endereco("Centro"), "taxa_centavos": 500 }),
+    )
+    .await?;
+    enviar(&app, &public_id, &corpo).await.assert_redirect();
+
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    let venda = app
+        .get("/entregas")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .equals("entregas.0.link_do_entregador", Value::Null)
+        .prop("entregas.0.id")
+        .and_then(Value::as_i64)
+        .unwrap();
+    let escolher = async |id: i64| {
+        app.put(&format!("/entregas/{venda}"))
+            .with_cookies_from(&vendedor)
+            .header("referer", "/entregas")
+            .json(&json!({ "entregador_id": id }))
+            .await
+            .assert_redirect();
+        let link = app
+            .get("/entregas")
+            .with_cookies_from(&vendedor)
+            .await
+            .assert_inertia()
+            .prop("entregas.0.link_do_entregador")
+            .and_then(|link| link.as_str().map(str::to_string))
+            .unwrap();
+        let caminho = &link[link.find("/entregador/").unwrap()..];
+        assert!(caminho.starts_with(&format!("/entregador/{public_id}/")));
+        caminho.to_string()
+    };
+    let status = async || {
+        em_loja(ze, async |tx| {
+            db::query!(tx, "SELECT status_entrega FROM vendas WHERE id = {venda}")
+                .scalar::<String>()
+                .await
+        })
+        .await
+        .unwrap()
+        .unwrap()
+    };
+    let passo = async |link: &str, acao: &str| {
+        app.put(link)
+            .header("referer", link)
+            .json(&json!({ "acao": acao }))
+            .await
+    };
+
+    let do_carlos = escolher(entregador("Carlos Moto").await).await;
+    // O mesmo entregador de novo não troca o link.
+    assert_eq!(escolher(entregador("Carlos Moto").await).await, do_carlos);
+    app.get(&do_carlos)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Entregador/Show")
+        .equals("terminou", false)
+        .equals("entrega.entrega.bairro", "Centro")
+        .equals("entrega.entrega.telefone", "11999990000");
+
+    // "Entreguei" antes de sair não pula etapa; "Saí" duas vezes não marca entregue.
+    passo(&do_carlos, "entregue").await.assert_redirect_to(&do_carlos);
+    assert_eq!(status().await, "recebido");
+    passo(&do_carlos, "saiu").await.assert_redirect_to(&do_carlos);
+    passo(&do_carlos, "saiu").await.assert_redirect_to(&do_carlos);
+    assert_eq!(status().await, "saiu_para_entrega");
+    passo(&do_carlos, "voltei").await.assert_invalid(&["acao"]);
+
+    // Outro entregador: o link do Carlos para de valer.
+    let da_bia = escolher(entregador("Bia Bike").await).await;
+    assert_ne!(da_bia, do_carlos);
+    app.get(&do_carlos).await.assert_not_found();
+    passo(&do_carlos, "entregue").await.assert_not_found();
+
+    passo(&da_bia, "entregue").await.assert_redirect_to(&da_bia);
+    assert_eq!(status().await, "entregue");
+    let terminada = app.get(&da_bia).await.assert_inertia();
+    let terminada = terminada.equals("terminou", true);
+    assert!(terminada.prop("entrega").is_none());
+
+    // Link inventado ou de outra loja: nada.
+    app.get(&format!("/entregador/{public_id}/00000000-0000-4000-8000-000000000000"))
+        .await
+        .assert_not_found();
+    Ok(())
+}
