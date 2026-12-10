@@ -56,9 +56,17 @@ pub async fn lancar_na_comanda(
         Ok(criada) => criada,
         Err(motivo) => return Ok(Err(motivo)),
     };
-    laravel::db::query!(tx, "UPDATE vendas SET comanda_id = {comanda} WHERE uuid = {id}")
-        .update()
-        .await?;
+    // Taxa de serviço (H125): a porcentagem da loja sobre a venda, salvo se o cliente recusou.
+    laravel::db::query!(
+        tx,
+        "UPDATE vendas v SET comanda_id = {comanda},
+                taxa_servico_centavos = CASE WHEN c.sem_taxa_de_servico THEN 0
+                                             ELSE round(v.total_centavos * l.taxa_de_servico_percentual / 100) END
+         FROM comandas c, configuracoes_loja l
+         WHERE v.uuid = {id} AND c.id = {comanda}"
+    )
+    .update()
+    .await?;
     Ok(Ok((id, numero)))
 }
 
@@ -113,7 +121,8 @@ pub async fn pagar(
     crate::tenant::em_loja(loja, async |tx| {
         let em_aberto = db::query!(
             tx,
-            "SELECT v.id, v.total_centavos - coalesce((SELECT sum(p.valor_centavos) FROM pagamentos p
+            "SELECT v.id, v.total_centavos + v.taxa_servico_centavos
+                          - coalesce((SELECT sum(p.valor_centavos) FROM pagamentos p
                                                        WHERE p.venda_id = v.id AND p.revertido_em IS NULL), 0)
              FROM vendas v JOIN comandas c ON c.id = v.comanda_id
              WHERE c.mesa_id = {mesa} AND c.fechada_em IS NULL AND v.situacao = 'pendente'

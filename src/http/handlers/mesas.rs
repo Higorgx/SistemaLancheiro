@@ -50,6 +50,17 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     })
     .await?;
     let pode_cadastrar = exigir(usuario.id, Permissao::VendedoresGerenciar).await.is_ok();
+    // Só quem configura a loja vê e muda a taxa de serviço (H125 CA1).
+    let taxa_de_servico = if exigir(usuario.id, Permissao::Configuracao).await.is_ok() {
+        em_loja(loja, async |tx| {
+            db::query!(tx, "SELECT taxa_de_servico_percentual::float8 FROM configuracoes_loja")
+                .scalar::<f64>()
+                .await
+        })
+        .await?
+    } else {
+        None
+    };
     let public_id = na_plataforma(async |_| Loja::find(loja).await)
         .await?
         .ok_or_else(|| laravel::abort(404))?
@@ -72,6 +83,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
             "pode_cadastrar": pode_cadastrar,
             "cardapio": cardapio,
             "cardapio_publicado": cardapio_publicado,
+            "taxa_de_servico": taxa_de_servico,
         }),
     ))
 }
@@ -116,8 +128,11 @@ struct Comanda {
     /// Itens das vendas ainda não pagas nem desfeitas, com a venda de cada um.
     #[db(json)]
     itens: serde_json::Value,
+    /// Itens mais a taxa de serviço.
     total_centavos: i64,
     pago_centavos: i64,
+    taxa_servico_centavos: i64,
+    sem_taxa_de_servico: bool,
 }
 
 /// Mesa aberta (H71 a H73): comandas da mesa e das pessoas, itens lançados e o que falta pagar.
@@ -125,7 +140,7 @@ pub async fn show(usuario: Authenticated<User>, Params(mesa): Params<i64>) -> la
     exigir(usuario.id, Permissao::VendasCriar).await?;
     let loja = loja_ativa()?;
     exigir_modulo(loja).await?;
-    let (nome, comandas) = em_loja(loja, async |tx| {
+    let (nome, comandas, percentual) = em_loja(loja, async |tx| {
         let nome = db::query!(tx, "SELECT nome FROM mesas WHERE id = {mesa}")
             .scalar::<String>()
             .await?
@@ -138,17 +153,25 @@ pub async fn show(usuario: Authenticated<User>, Params(mesa): Params<i64>) -> la
                                   'observacao', i.observacao) ORDER BY v.id, i.ordem)
                               FROM vendas v JOIN itens_da_venda i ON i.venda_id = v.id
                               WHERE v.comanda_id = c.id AND v.situacao IN ('pendente', 'paga')), '[]') AS itens,
-                    coalesce((SELECT sum(v.total_centavos) FROM vendas v
+                    coalesce((SELECT sum(v.total_centavos + v.taxa_servico_centavos) FROM vendas v
                               WHERE v.comanda_id = c.id AND v.situacao IN ('pendente', 'paga')), 0)::int8
                         AS total_centavos,
                     coalesce((SELECT sum(p.valor_centavos) FROM pagamentos p JOIN vendas v ON v.id = p.venda_id
-                              WHERE v.comanda_id = c.id AND p.revertido_em IS NULL), 0)::int8 AS pago_centavos
+                              WHERE v.comanda_id = c.id AND p.revertido_em IS NULL), 0)::int8 AS pago_centavos,
+                    coalesce((SELECT sum(v.taxa_servico_centavos) FROM vendas v
+                              WHERE v.comanda_id = c.id AND v.situacao IN ('pendente', 'paga')), 0)::int8
+                        AS taxa_servico_centavos,
+                    c.sem_taxa_de_servico
              FROM comandas c WHERE c.mesa_id = {mesa} AND c.fechada_em IS NULL
              ORDER BY c.pessoa IS NOT NULL, c.id"
         )
         .select_as::<Comanda>()
         .await?;
-        Ok((nome, comandas))
+        let percentual = db::query!(tx, "SELECT taxa_de_servico_percentual::float8 FROM configuracoes_loja")
+            .scalar::<f64>()
+            .await?
+            .unwrap_or_default();
+        Ok((nome, comandas, percentual))
     })
     .await?;
     if comandas.is_empty() {
@@ -157,6 +180,11 @@ pub async fn show(usuario: Authenticated<User>, Params(mesa): Params<i64>) -> la
     let catalogo = crate::cardapio::catalogo_publico(loja).await?;
     Ok(inertia::render(
         "Mesas/Show",
-        json!({ "mesa": { "id": mesa, "nome": nome }, "comandas": comandas, "catalogo": catalogo }),
+        json!({
+            "mesa": { "id": mesa, "nome": nome },
+            "comandas": comandas,
+            "catalogo": catalogo,
+            "taxa_de_servico_percentual": percentual,
+        }),
     ))
 }

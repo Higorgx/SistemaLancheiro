@@ -515,3 +515,105 @@ async fn mesa_sem_pendencia_e_liberada(app: Application) -> laravel::Result<()> 
     assert_eq!(mesa_do_mapa(mapa.prop("mesas").unwrap(), "5")["ocupada"], true);
     Ok(())
 }
+
+// H125: o dono liga a taxa de serviço e escolhe a porcentagem; ela entra na conta da mesa; se o
+// cliente não aceitar, sai daquela conta (antes de receber) e pode voltar.
+#[laravel::test]
+async fn taxa_de_servico_entra_na_conta_e_o_cliente_pode_recusar(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    let taxa = async |sessao: &TestResponse, percentual: f64| {
+        app.put("/mesas/taxa-de-servico")
+            .with_cookies_from(sessao)
+            .header("referer", "/mesas")
+            .json(&json!({ "percentual": percentual }))
+            .await
+    };
+    let (_, mesa, comanda) = mesa_aberta(&app, &vendedor).await?;
+    taxa(&vendedor, 10.0).await.assert_forbidden();
+    taxa(&dono, 31.0).await.assert_invalid(&["percentual"]);
+    taxa(&dono, 10.0).await.assert_redirect_to("/mesas");
+    app.get("/mesas")
+        .with_cookies_from(&dono)
+        .await
+        .assert_inertia()
+        .equals("taxa_de_servico", 10.0);
+    app.get("/mesas")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .equals("taxa_de_servico", Value::Null);
+
+    let (versao, produto, preco, ponto) = x_salada(&app, &vendedor, mesa).await;
+    let servico = (preco as f64 * 0.1).round() as i64;
+    lancar(&app, &vendedor, comanda, versao, produto, preco, &[ponto])
+        .await
+        .assert_redirect();
+    let conta = async || {
+        app.get(&format!("/mesas/{mesa}"))
+            .with_cookies_from(&vendedor)
+            .await
+            .assert_inertia()
+            .prop("comandas.0")
+            .cloned()
+            .unwrap()
+    };
+    let com_taxa = conta().await;
+    assert_eq!(
+        (
+            com_taxa["taxa_servico_centavos"].as_i64(),
+            com_taxa["total_centavos"].as_i64()
+        ),
+        (Some(servico), Some(preco + servico))
+    );
+
+    // O cliente não aceita: a taxa sai, e o que for lançado depois também vem sem.
+    let recusa = format!("/comandas/{comanda}/recusa-da-taxa");
+    app.post(&recusa)
+        .with_cookies_from(&vendedor)
+        .header("referer", &format!("/mesas/{mesa}"))
+        .await
+        .assert_redirect_to(&format!("/mesas/{mesa}"));
+    lancar(&app, &vendedor, comanda, versao, produto, preco, &[ponto])
+        .await
+        .assert_redirect();
+    let sem_taxa = conta().await;
+    assert_eq!(
+        (
+            sem_taxa["sem_taxa_de_servico"].as_bool(),
+            sem_taxa["total_centavos"].as_i64()
+        ),
+        (Some(true), Some(2 * preco))
+    );
+    // Mudou de ideia: a taxa volta nas duas vendas.
+    app.delete(&recusa)
+        .with_cookies_from(&vendedor)
+        .header("referer", &format!("/mesas/{mesa}"))
+        .await
+        .assert_redirect();
+    assert_eq!(conta().await["total_centavos"].as_i64(), Some(2 * (preco + servico)));
+
+    // Com pagamento feito, a taxa não muda; a conta fecha com a taxa.
+    app.post("/caixas")
+        .with_cookies_from(&vendedor)
+        .json(&json!({ "aparelho": "M5X1", "valor_inicial_centavos": 10000 }))
+        .await
+        .assert_redirect();
+    let pagar = async |valor: i64| {
+        app.post(&format!("/mesas/{mesa}/pagamentos"))
+            .with_cookies_from(&vendedor)
+            .header("referer", &format!("/mesas/{mesa}"))
+            .json(&json!({ "aparelho": "M5X1", "forma": "cartao", "valor_centavos": valor,
+                           "cartao_tipo": "debito", "bandeira": "Visa" }))
+            .await
+    };
+    pagar(preco).await.assert_redirect_contains(&format!("/mesas/{mesa}"));
+    app.post(&recusa)
+        .with_cookies_from(&vendedor)
+        .header("referer", &format!("/mesas/{mesa}"))
+        .await
+        .assert_invalid(&["comanda"]);
+    pagar(2 * (preco + servico) - preco).await.assert_redirect_to("/mesas");
+    Ok(())
+}

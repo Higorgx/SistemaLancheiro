@@ -15,9 +15,10 @@ use crate::http::handlers::{
     liberacoes_de_margem, liberacoes_de_mesa, lojas, lojas_ativas, lojas_da_plataforma, mensagens_do_whatsapp, mesas,
     modelos_aplicados, novas_tentativas_de_impressao, ordem_das_categorias, pagamentos_da_mesa, painel,
     pausas_do_cardapio, pdv, pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos, perdas, perfis,
-    pontos_de_impressao, pre_contas, produtos, reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa,
-    relatorio_de_vendas, respostas_do_whatsapp, seguranca, senhas, separacao_por_estacao, sessions, sync_catalogo,
-    sync_eventos, taxas_por_bairro, tempos_de_entrega, tendencias, testes_bluetooth, usuarios, vendas,
+    pontos_de_impressao, pre_contas, produtos, recusas_da_taxa, reenvios_de_convite, regra_de_estoque, reimpressoes,
+    relatorio_de_caixa, relatorio_de_vendas, respostas_do_whatsapp, seguranca, senhas, separacao_por_estacao, sessions,
+    sync_catalogo, sync_eventos, taxa_de_servico, taxas_por_bairro, tempos_de_entrega, tendencias, testes_bluetooth,
+    usuarios, vendas,
 };
 use crate::http::middleware::{exigir_loja, limitar_webhook_por_loja};
 
@@ -146,6 +147,9 @@ pub fn routes(route: &mut Router) {
             route.post("/mesas/{mesa}/pre-conta", pre_contas::store);
             route.post("/mesas/{mesa}/liberacao", liberacoes_de_mesa::store);
             route.delete("/mesas/{mesa}/chamado", chamados_da_mesa::destroy);
+            route.put("/mesas/taxa-de-servico", taxa_de_servico::update);
+            route.post("/comandas/{comanda}/recusa-da-taxa", recusas_da_taxa::store);
+            route.delete("/comandas/{comanda}/recusa-da-taxa", recusas_da_taxa::destroy);
             route.post("/comandas/{comanda}/lancamentos", lancamentos::store);
             route.get("/entregas", entregas::index);
             route.put("/entregas/{venda}", entregas::update);

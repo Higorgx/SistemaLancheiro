@@ -1426,7 +1426,8 @@ Critérios de aceite:
   CA1. O dono liga ou desliga a taxa de serviço e escolhe a porcentagem.
   CA2. A conta da mesa mostra a taxa separada e soma ao total; o pagamento cobra itens mais taxa.
   CA3. Se o cliente não aceitar, o operador tira a taxa daquela conta, e o total volta aos itens.
-Estado: pendente.
+Testes automáticos: integração (`mesas.rs`, vendedor não configura, acima de 30% recusado, taxa na venda e na conta, recusa vale para o que vier depois, volta a cobrar, com pagamento não muda, conta fecha com a taxa) e navegador (`e2e/mesas.spec.ts`, H125).
+Estado: feita. Migração 000062: porcentagem na loja (0 a 30, zero desliga), `vendas.taxa_servico_centavos` calculada ao lançar e `comandas.sem_taxa_de_servico`. O pagamento soma a taxa como soma a taxa de entrega; a pré-conta mostra a taxa como opcional. Recusar ou voltar só antes do primeiro pagamento da comanda. Dividir por item soma só os itens; a taxa fica no que falta.
 
 ## Trilhas transversais
 - Integrações externas: adaptadores com provedor falso (H13, H74); provedores reais dependem de PU-002, PU-003, PU-004.

@@ -44,6 +44,8 @@ function Chamado({ mesa }: { mesa: Mesa }) {
 }
 
 interface Props {
+    /** Porcentagem da taxa de serviço; só para quem configura a loja (H125). */
+    taxa_de_servico: number | null;
     mesas: Mesa[];
     pode_cadastrar: boolean;
     /** Link do cardápio da loja; o QR da mesa leva a ele com o código da mesa. */
@@ -96,8 +98,38 @@ function QrCodesDasMesas({ mesas, cardapio, publicado }: { mesas: Mesa[]; cardap
     );
 }
 
+/** Taxa de serviço da mesa (H125): o dono liga e escolhe a porcentagem; zero desliga. */
+function TaxaDeServico({ percentual }: { percentual: number }) {
+    return (
+        <Form
+            action="/mesas/taxa-de-servico"
+            method="put"
+            options={{ preserveScroll: true }}
+            transform={(dados) => ({ percentual: Number(String(dados.percentual).replace(',', '.')) || 0 })}
+            aria-label="Taxa de serviço"
+            className="mt-8 flex flex-wrap items-end gap-3"
+        >
+            {({ errors, processing }) => (
+                <>
+                    <Campo
+                        rotulo="Taxa de serviço (%)"
+                        name="percentual"
+                        inputMode="decimal"
+                        defaultValue={String(percentual).replace('.', ',')}
+                        ajuda="Zero desliga. Opcional para o cliente: o garçom tira da conta se ele não aceitar. Acima de 10% pode ser tributada."
+                        erro={errors.percentual}
+                    />
+                    <Botao type="submit" disabled={processing}>
+                        Salvar taxa
+                    </Botao>
+                </>
+            )}
+        </Form>
+    );
+}
+
 /** Mapa de mesas (H70): livre ou ocupada escrito, não só pela cor (docs/design.md). */
-export default function Mesas({ mesas, pode_cadastrar, cardapio, cardapio_publicado }: Props) {
+export default function Mesas({ mesas, pode_cadastrar, cardapio, cardapio_publicado, taxa_de_servico }: Props) {
     const { props } = usePage();
     const erro = (props.errors as Record<string, string>).mesa;
     // ponytail: sem tempo real, o chamado aparece em até 15 s.
@@ -147,6 +179,7 @@ export default function Mesas({ mesas, pode_cadastrar, cardapio, cardapio_public
             {pode_cadastrar && mesas.length > 0 && (
                 <QrCodesDasMesas mesas={mesas} cardapio={cardapio} publicado={cardapio_publicado} />
             )}
+            {taxa_de_servico !== null && <TaxaDeServico percentual={taxa_de_servico} />}
             {pode_cadastrar && (
                 <Form
                     action="/mesas"

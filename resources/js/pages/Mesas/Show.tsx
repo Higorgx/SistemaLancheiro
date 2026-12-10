@@ -22,14 +22,50 @@ export interface ComandaDaMesa {
     id: number;
     pessoa: string | null;
     itens: ItemLancado[];
+    /** Itens mais a taxa de serviço. */
     total_centavos: number;
     pago_centavos: number;
+    taxa_servico_centavos: number;
+    /** O cliente não aceitou a taxa de serviço (H125). */
+    sem_taxa_de_servico: boolean;
 }
 
 interface Props {
     mesa: { id: number; nome: string };
     comandas: ComandaDaMesa[];
     catalogo: Catalogo;
+    taxa_de_servico_percentual: number;
+}
+
+const porcento = (valor: number) => `${valor.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
+
+/** Taxa de serviço da comanda (H125): separada dos itens e recusável pelo cliente. */
+function TaxaDeServico({ comanda, percentual }: { comanda: ComandaDaMesa; percentual: number }) {
+    const rota = `/comandas/${comanda.id}/recusa-da-taxa`;
+    const opcoes = { preserveScroll: true };
+    if (comanda.sem_taxa_de_servico) {
+        return (
+            <p className="flex flex-wrap items-center justify-between gap-2 text-chapa-suave">
+                Sem taxa de serviço: o cliente não aceitou.
+                <Botao onClick={() => router.delete(rota, opcoes)}>Cobrar a taxa</Botao>
+            </p>
+        );
+    }
+    return (
+        <div className="flex flex-col gap-2 border-t border-linha pt-2">
+            <p className="flex justify-between gap-3">
+                <span>Taxa de serviço ({porcento(percentual)}, opcional)</span>
+                <span className="numeros">{dinheiro(comanda.taxa_servico_centavos)}</span>
+            </p>
+            <Botao
+                className="self-start"
+                aria-label={`O cliente não aceita a taxa de serviço: ${nomeDaComanda(comanda)}`}
+                onClick={() => router.post(rota, {}, opcoes)}
+            >
+                Cliente não aceita a taxa
+            </Botao>
+        </div>
+    );
 }
 
 interface AEnviar extends ItemMontado {
@@ -41,7 +77,7 @@ let proximaChave = 1;
 const nomeDaComanda = (comanda: ComandaDaMesa) => comanda.pessoa ?? 'Mesa';
 
 /** Mesa aberta no celular do garçom (H71, H72): lança itens com opções na comanda da mesa ou da pessoa. */
-export default function Mesa({ mesa, comandas, catalogo }: Props) {
+export default function Mesa({ mesa, comandas, catalogo, taxa_de_servico_percentual: percentual }: Props) {
     const [comandaId, setComandaId] = useState(comandas[0].id);
     const [aEnviar, setAEnviar] = useState<AEnviar[]>([]);
     const [montando, setMontando] = useState<Produto | null>(null);
@@ -214,9 +250,16 @@ export default function Mesa({ mesa, comandas, catalogo }: Props) {
                                 <span className="numeros">{dinheiro(item.preco_centavos * item.quantidade)}</span>
                             </p>
                         ))}
+                        {(percentual > 0 || outra.taxa_servico_centavos > 0 || outra.sem_taxa_de_servico) &&
+                            outra.itens.length > 0 && <TaxaDeServico comanda={outra} percentual={percentual} />}
                     </Comanda>
                 ))}
 
+                {erros.comanda && (
+                    <Aviso tom="erro">
+                        <p>{erros.comanda}</p>
+                    </Aviso>
+                )}
                 <ContaDaMesa mesa={mesa.id} comandas={comandas} erro={erros.valor_centavos} />
 
                 <Botao

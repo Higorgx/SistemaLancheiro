@@ -103,7 +103,7 @@ pub async fn registrar(
     let uuid = pagamento.venda;
     let venda = db::query!(
         tx,
-        "SELECT id, numero, total_centavos + taxa_entrega_centavos AS total_centavos, situacao FROM vendas
+        "SELECT id, numero, total_centavos + taxa_entrega_centavos + taxa_servico_centavos AS total_centavos, situacao FROM vendas
          WHERE uuid = {uuid} FOR UPDATE"
     )
     .select()
@@ -267,7 +267,7 @@ pub async fn confirmar_pix(
     let uuid = pedido.venda;
     let venda = db::query!(
         tx,
-        "SELECT id, numero, total_centavos + taxa_entrega_centavos AS total_centavos FROM vendas
+        "SELECT id, numero, total_centavos + taxa_entrega_centavos + taxa_servico_centavos AS total_centavos FROM vendas
          WHERE uuid = {uuid} FOR UPDATE"
     )
     .select()

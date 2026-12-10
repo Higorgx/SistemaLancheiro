@@ -29,24 +29,29 @@ pub async fn store(usuario: Authenticated<User>, Params(mesa): Params<i64>) -> l
                     coalesce((SELECT string_agg(i.quantidade || 'x ' || i.nome, E'\\n' ORDER BY v.id, i.ordem)
                               FROM vendas v JOIN itens_da_venda i ON i.venda_id = v.id
                               WHERE v.comanda_id = c.id AND v.situacao IN ('pendente', 'paga')), '') AS itens,
-                    coalesce((SELECT sum(v.total_centavos) FROM vendas v
+                    coalesce((SELECT sum(v.total_centavos + v.taxa_servico_centavos) FROM vendas v
                               WHERE v.comanda_id = c.id AND v.situacao IN ('pendente', 'paga')), 0)::int8 AS total,
                     coalesce((SELECT sum(p.valor_centavos) FROM pagamentos p JOIN vendas v ON v.id = p.venda_id
-                              WHERE v.comanda_id = c.id AND p.revertido_em IS NULL), 0)::int8 AS pago
+                              WHERE v.comanda_id = c.id AND p.revertido_em IS NULL), 0)::int8 AS pago,
+                    coalesce((SELECT sum(v.taxa_servico_centavos) FROM vendas v
+                              WHERE v.comanda_id = c.id AND v.situacao IN ('pendente', 'paga')), 0)::int8 AS taxa
              FROM comandas c WHERE c.mesa_id = {mesa} AND c.fechada_em IS NULL
              ORDER BY c.pessoa IS NOT NULL, c.id"
         )
-        .select_as::<(Option<String>, String, i64, i64)>()
+        .select_as::<(Option<String>, String, i64, i64, i64)>()
         .await?;
         if comandas.is_empty() {
             return Err(laravel::abort(404));
         }
         let mut linhas = vec![format!("PRÉ-CONTA - Mesa {nome}")];
         let (mut total, mut pago) = (0, 0);
-        for (pessoa, itens, da_comanda, pago_da_comanda) in &comandas {
+        for (pessoa, itens, da_comanda, pago_da_comanda, taxa) in &comandas {
             linhas.push(format!("-- {}", identificacao(&nome, pessoa.as_deref())));
             if !itens.is_empty() {
                 linhas.push(itens.clone());
+            }
+            if *taxa > 0 {
+                linhas.push(format!("Taxa de serviço (opcional): {}", reais(*taxa)));
             }
             linhas.push(format!("Subtotal: {}", reais(*da_comanda)));
             total += da_comanda;
