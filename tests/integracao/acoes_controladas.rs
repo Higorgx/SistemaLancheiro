@@ -41,6 +41,7 @@ async fn na_auditoria_da_loja(loja: i64) -> laravel::Result<Vec<String>> {
 // um conforme o papel, com motivo, nas duas auditorias.
 #[laravel::test]
 async fn estender_suspender_e_reativar_conforme_o_papel(app: Application) -> laravel::Result<()> {
+    let fila = laravel::mail::fake();
     let dona = comum::criar_usuario_com_senha("Rita", "rita@lanche.test").await?;
     let loja = app::lojas::criar_para(&dona, "Lanche da Rita", Modelo::SoDelivery)
         .await?
@@ -67,6 +68,12 @@ async fn estender_suspender_e_reativar_conforme_o_papel(app: Application) -> lar
         .await
         .assert_invalid(&["dias"]);
     assert_eq!(estado(loja).await?, ("teste".into(), 20));
+    // A dona fica sabendo por e-mail, além da auditoria (D-112).
+    fila.assert_queued_where::<app::plataforma::AvisoDaPlataforma>(|aviso| {
+        aviso.has_to("rita@lanche.test")
+            && aviso.mailable().loja == "Lanche da Rita"
+            && aviso.mailable().texto == "Teste grátis estendido em 20 dias: Pediu mais tempo"
+    });
 
     let suspensao = format!("{ficha}/suspensao");
     app.post(&suspensao)

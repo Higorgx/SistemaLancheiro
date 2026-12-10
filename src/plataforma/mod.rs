@@ -111,17 +111,47 @@ pub async fn auditar(
 /// Registro na auditoria da loja do que a plataforma fez nela, para o dono ver no histórico.
 pub async fn avisar_a_loja(loja: i64, usuario_id: u64, acao: &str, texto: &str) -> laravel::Result<()> {
     let usuario_id = usuario_id as i64;
-    crate::tenant::em_loja(loja, async |tx| {
+    let (nome, emails) = crate::tenant::em_loja(loja, async |tx| {
         db::query!(
             tx,
             "INSERT INTO auditorias (tenant_id, acao, usuario_id, autorizador_id, motivo, created_at, updated_at)
              VALUES ({loja}, {acao}, {usuario_id}, {usuario_id}, {texto}, now(), now())"
         )
         .statement()
-        .await
+        .await?;
+        let nome = db::query!(tx, "SELECT nome FROM lojas WHERE id = {loja}")
+            .scalar::<String>()
+            .await?
+            .unwrap_or_default();
+        let emails = db::query!(
+            tx,
+            "SELECT u.email FROM vinculos_loja_usuario v
+             JOIN perfis p ON p.id = v.perfil_id JOIN users u ON u.id = v.usuario_id
+             WHERE p.chave = 'proprietario' AND v.ativo AND NOT u.tecnico ORDER BY u.email"
+        )
+        .select_as::<(String,)>()
+        .await?;
+        Ok((nome, emails))
     })
     .await?;
+    // O dono fica sabendo também por e-mail (D-112), pela fila e depois de gravar.
+    for (email,) in emails {
+        laravel::mail::to(&email)
+            .queue(AvisoDaPlataforma {
+                loja: nome.clone(),
+                texto: texto.to_string(),
+            })
+            .await?;
+    }
     Ok(())
+}
+
+/// E-mail ao Proprietário quando a equipe da plataforma age sobre a loja.
+#[derive(laravel::mail::Mailable)]
+#[mail(subject = "Aviso do Lancheiro sobre a {loja}")]
+pub struct AvisoDaPlataforma {
+    pub loja: String,
+    pub texto: String,
 }
 
 #[derive(db::FromRow)]

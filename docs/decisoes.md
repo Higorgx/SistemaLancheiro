@@ -1349,3 +1349,10 @@ Decisão:
 - Aceitar convite com uma conta que tem segundo fator pede o código antes de entrar (problema conhecido da D-116).
 
 Afeta comportamento visível? Sim: chamado de mesa livre recusado com "Mesa fechada. Peça ao garçom para abrir a mesa."; o Contador não vê clientes sumidos em Tendências; o acerto do entregador da madrugada inclui a noite; convite de conta com segundo fator pede o código.
+
+## D-118 [D] Aviso ao dono por e-mail nas ações da plataforma; segundo fator na hora da ação fica fora (2026-12-10)
+Contexto: a D-112 deixou para depois o aviso ao dono por e-mail e WhatsApp e o segundo fator pedido de novo na hora da ação. A loja não tem tela de auditoria: o registro só aparecia para a plataforma.
+
+Decisão: toda ação da equipe que chega à loja (estender teste, suspender, reativar, pagamento por fora e sessão de suporte) manda e-mail pela fila a cada Proprietário ativo, com o mesmo texto da auditoria (`AvisoDaPlataforma`). O WhatsApp não entra: o número é da loja, e mandar a ela mesma não avisa ninguém. O segundo fator na hora da ação fica fora: a equipe já entra com ele, e o código usado no login não vale de novo, então pedir outro logo depois obrigaria a esperar o próximo código a cada ação. Volta se houver equipe com mais de uma pessoa em máquina compartilhada.
+
+Afeta comportamento visível? Sim: o Proprietário recebe "Aviso do Lancheiro sobre a {loja}" a cada ação da plataforma. O envio real segue desligado por padrão (`LANCHEIRO_EMAIL_REAL`).

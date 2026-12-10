@@ -1,0 +1,8 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Aviso do Lancheiro sobre a {{ loja }}</h1>
+    <p>{{ texto }}</p>
+    <p>A ação fica registrada na auditoria da loja. Se não reconhece este aviso, fale com o suporte do Lancheiro.</p>
+{% endblock %}
