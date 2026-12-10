@@ -1319,3 +1319,17 @@ Afeta comportamento visível? Sim: área "Comunicados" no painel (dono) e faixa 
 
 ## D-115 [D] Regras da plataforma no banco, para valer dentro da transação da loja (acerto da D-107, 2026-12-10)
 Decisão: o JSON das regras (interruptor geral, exceções vigentes, plano e estado da assinatura) sai do Rust e vira a função `regras_da_loja(loja)` (migração 000088), que o painel usa pelo papel da plataforma. A loja só executa `regras_da_loja_atual()`, presa à loja da transação; ninguém mais executa (revogado de PUBLIC). Com isso, `whatsapp::modo`, que roda dentro da transação da loja (venda, fila de envio, webhook, cardápio), passa a respeitar plano, exceção, interruptor e suspensão, sem abrir outra conexão. A tela do WhatsApp mostra o módulo desligado quando o plano não inclui. Fecha a pendência anotada na D-107. O serviço de WhatsApp no ar não muda: as lojas existentes estão no teste do Completo, que inclui WhatsApp.
+
+## D-116 [D] Acertos da revisão independente da Fase 22 (2026-12-10)
+Decisão: a revisão achou falhas reais, todas corrigidas com teste:
+- Loja restrita: a conferência de estoque do PDV (`/estoque/conferencia`) entra na lista da operação, para o PDV não travar.
+- Sessão de suporte: além de clientes, entregas e exportação, fecha PDV e sincronização (lista de clientes e segredo do agente), WhatsApp (telefones e segredo do webhook) e Assinatura (valores). A sessão acaba na hora se a pessoa sai da equipe ou perde o papel. O suporte não vê preço nem cobranças na ficha da loja.
+- Suspensão manual segura o estado: pagamento confirmado pelo provedor não a desfaz; só "Reativar" (`assinaturas.suspensa_manualmente`, migração 000091).
+- Reativação manual perdoa as cobranças vencidas até a data dela (`assinaturas.atraso_perdoado_ate`): o próximo aviso da mesma cobrança não põe a loja de volta em atraso. Cobrança que vencer depois conta normalmente.
+- Régua das 4 h só muda o estado que leu (sem corrida com o webhook) e não mexe em suspensão manual. Recalcular sem pagamento não apaga o início do atraso.
+- Exceções: bloqueio vigente ganha de liberação mais nova. Loja cancelada também perde as funcionalidades.
+- Pagamento por fora aparece no histórico da loja. Incluir na equipe não serve para trocar papel de quem já está, nem o próprio.
+- Lojas paradas na visão geral ignoram suspensas e canceladas e contam dias pelo fuso de São Paulo.
+Ficam como problemas conhecidos: aviso do provedor que falhou no tratamento não se reprocessa (entra com o Asaas de verdade, H159) e aceitar convite entra sem pedir o segundo fator (vem de antes da fase).
+
+Afeta comportamento visível? Sim: na sessão de suporte, PDV, WhatsApp e Assinatura não abrem; na ficha, o suporte não vê valores; o histórico da loja mostra o pagamento registrado pela plataforma.
