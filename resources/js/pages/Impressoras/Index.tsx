@@ -365,11 +365,18 @@ function CozinhaPorEstacao({ impressoras, estacoes, categorias, separar_por_esta
             { preserveScroll: true },
         );
     return (
-        <section aria-labelledby="cozinha-por-estacao" className="flex flex-col gap-4">
-            <h2 id="cozinha-por-estacao" className="text-produto font-bold">
+        <section
+            aria-labelledby="cozinha-por-estacao"
+            className="grid grid-cols-1 gap-x-8 gap-y-4 lg:col-span-2 lg:grid-cols-2"
+        >
+            <h2 id="cozinha-por-estacao" className="text-produto font-bold lg:col-span-2">
                 Cozinha por estação
             </h2>
-            <form onSubmit={salvarSeparacao} aria-label="Separação por estação" className="flex flex-col gap-2">
+            <form
+                onSubmit={salvarSeparacao}
+                aria-label="Separação por estação"
+                className="flex flex-col gap-2 self-start"
+            >
                 <label className="flex min-h-11 cursor-pointer items-center gap-3">
                     <input
                         type="checkbox"
@@ -392,37 +399,39 @@ function CozinhaPorEstacao({ impressoras, estacoes, categorias, separar_por_esta
                     Salvar separação
                 </Botao>
             </form>
-            {estacoes.map((estacao) => (
-                <FormularioDaEstacao
-                    key={`${estacao.id}-${estacao.nome}-${estacao.impressora_id}-${estacao.padrao}`}
-                    estacao={estacao}
-                    impressoras={impressoras}
-                />
-            ))}
-            <FormularioDaEstacao impressoras={impressoras} />
-            {estacoes.length > 0 && (
-                <div className="flex flex-col gap-2">
-                    <h3 className="font-semibold">Estação de cada categoria</h3>
-                    {categorias.map((categoria) => (
-                        <label key={categoria.id} className="flex items-center justify-between gap-3">
-                            <span>{categoria.nome}</span>
-                            <select
-                                aria-label={`Estação de ${categoria.nome}`}
-                                value={String(categoria.estacao_id ?? '')}
-                                onChange={(evento) => ligarCategoria(categoria.id, evento.target.value)}
-                                className={classeDoSelect}
-                            >
-                                <option value="">Estação padrão</option>
-                                {estacoes.map((estacao) => (
-                                    <option key={estacao.id} value={estacao.id}>
-                                        {estacao.nome}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                    ))}
-                </div>
-            )}
+            <div className="flex flex-col gap-4">
+                {estacoes.map((estacao) => (
+                    <FormularioDaEstacao
+                        key={`${estacao.id}-${estacao.nome}-${estacao.impressora_id}-${estacao.padrao}`}
+                        estacao={estacao}
+                        impressoras={impressoras}
+                    />
+                ))}
+                <FormularioDaEstacao impressoras={impressoras} />
+                {estacoes.length > 0 && (
+                    <div className="flex flex-col gap-2">
+                        <h3 className="font-semibold">Estação de cada categoria</h3>
+                        {categorias.map((categoria) => (
+                            <label key={categoria.id} className="flex items-center justify-between gap-3">
+                                <span>{categoria.nome}</span>
+                                <select
+                                    aria-label={`Estação de ${categoria.nome}`}
+                                    value={String(categoria.estacao_id ?? '')}
+                                    onChange={(evento) => ligarCategoria(categoria.id, evento.target.value)}
+                                    className={classeDoSelect}
+                                >
+                                    <option value="">Estação padrão</option>
+                                    {estacoes.map((estacao) => (
+                                        <option key={estacao.id} value={estacao.id}>
+                                            {estacao.nome}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                        ))}
+                    </div>
+                )}
+            </div>
         </section>
     );
 }
@@ -540,51 +549,54 @@ export default function Impressoras(props: Props) {
                 </Link>
             </p>
             <div className="grid max-w-5xl grid-cols-1 gap-8 lg:grid-cols-2">
-                <section aria-labelledby="impressoras-da-loja" className="flex flex-col gap-4">
-                    <h2 id="impressoras-da-loja" className="text-produto font-bold">
-                        Impressoras da loja
-                    </h2>
-                    {impressoras.length === 0 ? (
-                        <Vazio titulo="Nenhuma impressora cadastrada.">
-                            Cadastre a térmica do caixa e a da cozinha para ligar cada uma ao seu ponto.
-                        </Vazio>
-                    ) : (
-                        <ul className="flex flex-col gap-3">
-                            {impressoras.map((impressora) =>
-                                editando === impressora.id ? (
-                                    <li key={impressora.id} className="rounded-ui bg-papel p-4">
-                                        <FormularioDaImpressora
-                                            impressora={impressora}
-                                            aoTerminar={() => setEditando(null)}
-                                        />
-                                    </li>
-                                ) : (
-                                    <li
-                                        key={impressora.id}
-                                        className="flex items-center justify-between gap-3 rounded-ui bg-papel p-4"
-                                    >
-                                        <span className="flex min-w-0 flex-col">
-                                            <span className="font-semibold">{impressora.nome}</span>
-                                            <span className="text-apoio break-all text-chapa-suave">
-                                                {impressora.conexao === 'usb' ? 'USB' : 'Rede'}, {impressora.endereco},{' '}
-                                                {impressora.largura_mm} mm
-                                            </span>
-                                        </span>
-                                        <Botao
-                                            aria-label={`Editar ${impressora.nome}`}
-                                            onClick={() => setEditando(impressora.id)}
+                <div className="flex flex-col gap-8 self-start">
+                    <section aria-labelledby="impressoras-da-loja" className="flex flex-col gap-4">
+                        <h2 id="impressoras-da-loja" className="text-produto font-bold">
+                            Impressoras da loja
+                        </h2>
+                        {impressoras.length === 0 ? (
+                            <Vazio titulo="Nenhuma impressora cadastrada.">
+                                Cadastre a térmica do caixa e a da cozinha para ligar cada uma ao seu ponto.
+                            </Vazio>
+                        ) : (
+                            <ul className="flex flex-col gap-3">
+                                {impressoras.map((impressora) =>
+                                    editando === impressora.id ? (
+                                        <li key={impressora.id} className="rounded-ui bg-papel p-4">
+                                            <FormularioDaImpressora
+                                                impressora={impressora}
+                                                aoTerminar={() => setEditando(null)}
+                                            />
+                                        </li>
+                                    ) : (
+                                        <li
+                                            key={impressora.id}
+                                            className="flex items-center justify-between gap-3 rounded-ui bg-papel p-4"
                                         >
-                                            Editar
-                                        </Botao>
-                                    </li>
-                                ),
-                            )}
-                        </ul>
-                    )}
-                    <div className="rounded-ui bg-papel p-4">
-                        <FormularioDaImpressora />
-                    </div>
-                </section>
+                                            <span className="flex min-w-0 flex-col">
+                                                <span className="font-semibold">{impressora.nome}</span>
+                                                <span className="text-apoio break-all text-chapa-suave">
+                                                    {impressora.conexao === 'usb' ? 'USB' : 'Rede'},{' '}
+                                                    {impressora.endereco}, {impressora.largura_mm} mm
+                                                </span>
+                                            </span>
+                                            <Botao
+                                                aria-label={`Editar ${impressora.nome}`}
+                                                onClick={() => setEditando(impressora.id)}
+                                            >
+                                                Editar
+                                            </Botao>
+                                        </li>
+                                    ),
+                                )}
+                            </ul>
+                        )}
+                        <div className="rounded-ui bg-papel p-4">
+                            <FormularioDaImpressora />
+                        </div>
+                    </section>
+                    <ProgramaDeImpressao agentes={props.agentes} segredo={props.segredo_do_agente} />
+                </div>
                 <div className="flex flex-col gap-8 self-start">
                     <section className="rounded-ui bg-papel p-4">
                         <Pontos key={JSON.stringify(pontos)} {...props} />
@@ -596,9 +608,8 @@ export default function Impressoras(props: Props) {
                             futuros={props.documentos_futuros}
                         />
                     </section>
-                    <CozinhaPorEstacao key={String(props.separar_por_estacao)} {...props} />
-                    <ProgramaDeImpressao agentes={props.agentes} segredo={props.segredo_do_agente} />
                 </div>
+                <CozinhaPorEstacao key={String(props.separar_por_estacao)} {...props} />
             </div>
         </>
     );
