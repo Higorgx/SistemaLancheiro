@@ -625,6 +625,81 @@ async fn resposta_automatica_manda_o_link_uma_vez(app: Application) -> laravel::
     Ok(())
 }
 
+// Loja fechada ou pausada: a resposta não convida a pedir; diz quando abre, o horário da semana e
+// manda o cardápio só para ver (pedido do usuário, 2026-12-10).
+#[laravel::test]
+async fn resposta_automatica_com_a_loja_fechada_mostra_o_horario(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id, segredo) = ze_no_modo("qrcode").await?;
+    let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    app.put("/whatsapp/resposta")
+        .with_cookies_from(&dono)
+        .json(&json!({ "ligada": true, "texto": "Oi! Peça por aqui:" }))
+        .await
+        .assert_redirect();
+    let link = format!("/cardapio/{public_id}?origem=whatsapp");
+    let escrever = async |id: &str, telefone: &str| {
+        let mensagem = json!({ "tipo": "mensagem", "id": id, "telefone": telefone, "texto": "Oi" });
+        webhook_qrcode(&app, &public_id, &mensagem, &segredo).await.assert_ok();
+        fila(ze).await.unwrap().last().unwrap().2.clone()
+    };
+
+    // Horário só daqui a três dias: fechada agora, com a semana na mensagem.
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE configuracoes_loja SET abertura = 'automatica', pausado_ate = NULL,
+                    horarios = jsonb_build_array(jsonb_build_object(
+                        'dia', ((extract(dow FROM now() AT TIME ZONE 'America/Sao_Paulo')::int + 3) % 7),
+                        'abre', '18:00', 'fecha', '23:00'))"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    let fechada = escrever("F1", "5551900000001").await;
+    assert!(fechada.starts_with("Olá! Estamos fechados agora. Abre "), "{fechada}");
+    assert!(
+        fechada.contains(" às 18:00.\n\nHorário de funcionamento:\n"),
+        "{fechada}"
+    );
+    assert!(fechada.contains(": 18:00 às 23:00\n\nVeja o cardápio: "), "{fechada}");
+    assert!(
+        fechada.ends_with(&link) && !fechada.contains("Peça por aqui"),
+        "{fechada}"
+    );
+
+    // Pausada até retomar.
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE configuracoes_loja SET horarios = '[]', pausado_ate = 'infinity'"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    let pausada = escrever("F2", "5551900000002").await;
+    assert!(
+        pausada.starts_with("Olá! Os pedidos estão pausados agora.\n\nVeja o cardápio: "),
+        "{pausada}"
+    );
+
+    // Aberta: a resposta de sempre, com o convite da loja.
+    em_loja(ze, async |tx| {
+        db::query!(tx, "UPDATE configuracoes_loja SET pausado_ate = NULL")
+            .update()
+            .await
+    })
+    .await?;
+    let aberta = escrever("F3", "5551900000003").await;
+    assert!(
+        aberta.starts_with("Oi! Peça por aqui: ") && aberta.ends_with(&link),
+        "{aberta}"
+    );
+    Ok(())
+}
+
 // H98 CA2 e CA3: o aviso de status vai só para o telefone do próprio pedido, que chegou pelo
 // WhatsApp; número que não escreveu não recebe nada, nem com o número de um pedido.
 #[laravel::test]

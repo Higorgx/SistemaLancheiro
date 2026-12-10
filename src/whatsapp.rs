@@ -204,14 +204,12 @@ pub async fn registrar_mensagem(loja: i64, link_do_cardapio: &str, mensagem: Men
         .scalar::<String>()
         .await?;
         if let Some(resposta) = resposta {
-            enfileirar(
-                tx,
-                &telefone,
-                &format!("{resposta} {link_do_cardapio}"),
-                "resposta",
-                None,
-            )
-            .await?;
+            // Fechada ou pausada, não convida a pedir: diz quando abre e manda o cardápio para ver.
+            let texto = match crate::funcionamento::resposta_fechada(tx, link_do_cardapio).await? {
+                Some(fechada) => fechada,
+                None => format!("{resposta} {link_do_cardapio}"),
+            };
+            enfileirar(tx, &telefone, &texto, "resposta", None).await?;
         }
         Ok(())
     })

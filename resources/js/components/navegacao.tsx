@@ -487,9 +487,10 @@ export function Navegacao({ recolhido = false, local }: { recolhido?: boolean; l
     );
 }
 
-/** Encerra a sessão e apaga a cópia do PDV guardada no aparelho. */
+/** Encerra a sessão e apaga a cópia do PDV guardada no aparelho. Os avisos fechados voltam no próximo login. */
 function sair() {
     void esquecerPaginasGuardadas();
+    sessionStorage.removeItem('comunicados-fechados');
     router.post('/logout');
 }
 

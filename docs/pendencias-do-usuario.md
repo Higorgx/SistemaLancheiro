@@ -172,21 +172,14 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
 - **O que trava:** nada. Os perfis já têm limite de desconto, mas o PDV vende sem desconto.
 - **Passo a passo:** responda "desconto entra na fase X" ou "desconto fica fora do MVP".
 
-### 18. PU-027 — Taxa de serviço da mesa
-
-- **Estado:** respondida em 2026-12-09: o dono liga ou desliga e escolhe a porcentagem; o cliente pode recusar, e a taxa sai daquela conta. Vira a H125 na Fase 20.
-- **O que você faz:** decide se a conta da mesa cobra taxa de serviço e de quanto (o padrão é 10%, opcional para o cliente).
-- **O que trava:** só a taxa de serviço na Fase 20. A pesquisa fiscal recomenda limitar a 10%: acima disso vira receita tributada (`docs/pesquisa-pagamentos-fiscal-hospedagem.md`, item 6).
-- **Resposta esperada:** "sem taxa", ou "taxa de X%, opcional" ou "taxa de X%, obrigatória".
-
-### 19. PU-011 — Pasta `laravel-rust-prova/` no Git
+### 18. PU-011 — Pasta `laravel-rust-prova/` no Git
 
 - **Estado:** pendente.
 - **O que você faz:** decide se a pasta sai do repositório.
 - **O que trava:** nada. Ela está versionada desde o commit `728d901`, embora o combinado fosse mantê-la fora.
 - **Passo a passo:** responda "tira" (o agente remove num commit novo, sem reescrever histórico) ou "deixa".
 
-### 20. PU-010 — Papel `lancheiro_dev` no PostgreSQL da máquina
+### 19. PU-010 — Papel `lancheiro_dev` no PostgreSQL da máquina
 
 - **Estado:** pendente.
 - **O que você faz:** nada, se o PostgreSQL em container serve.
@@ -195,7 +188,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   1. Corrija a senha do papel: `ALTER ROLE lancheiro_dev PASSWORD '…';`.
   2. Troque as URLs do banco no `.env` para a porta 5432.
 
-### 21. PU-007, PU-008 e PU-009 — Sem internet em aparelho real
+### 20. PU-007, PU-008 e PU-009 — Sem internet em aparelho real
 
 - **Estado:** pendente.
 - **O que você faz:** testa o PDV sem internet num aparelho da loja.
@@ -205,7 +198,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   2. PU-008: com uma versão nova publicada, confira o aviso de atualização com a fila vazia e com venda pendente.
   3. PU-009: venda sem internet no aparelho da loja, religue e confira a sincronização.
 
-### 22. PU-013 — Tempo real em produção e hospedagem
+### 21. PU-013 — Tempo real em produção e hospedagem
 
 - **Estado:** adiada pelo usuário.
 - **O que você faz:** decide a D-05 (tempo real) e a hospedagem (Q-07).

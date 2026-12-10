@@ -1356,3 +1356,24 @@ Contexto: a D-112 deixou para depois o aviso ao dono por e-mail e WhatsApp e o s
 Decisão: toda ação da equipe que chega à loja (estender teste, suspender, reativar, pagamento por fora e sessão de suporte) manda e-mail pela fila a cada Proprietário ativo, com o mesmo texto da auditoria (`AvisoDaPlataforma`). O WhatsApp não entra: o número é da loja, e mandar a ela mesma não avisa ninguém. O segundo fator na hora da ação fica fora: a equipe já entra com ele, e o código usado no login não vale de novo, então pedir outro logo depois obrigaria a esperar o próximo código a cada ação. Volta se houver equipe com mais de uma pessoa em máquina compartilhada.
 
 Afeta comportamento visível? Sim: o Proprietário recebe "Aviso do Lancheiro sobre a {loja}" a cada ação da plataforma. O envio real segue desligado por padrão (`LANCHEIRO_EMAIL_REAL`).
+
+## D-119 [U] Taxa de serviço da mesa opcional, com porcentagem do dono (2026-12-09, PU-027)
+Contexto: a PU-027 perguntava se a conta da mesa cobra taxa de serviço e de quanto.
+
+Decisão: resposta do usuário em 2026-12-09. O dono liga ou desliga a taxa e escolhe a porcentagem. O cliente pode recusar, e a taxa sai daquela conta. Virou a H125 na Fase 20; a venda guarda a porcentagem do lançamento (migração 000092).
+
+Afeta comportamento visível? Sim: a conta da mesa mostra a taxa e o botão de tirar.
+
+## D-120 [U] Resposta automática do WhatsApp com a loja fechada (2026-12-10)
+Contexto: pedido do usuário. Com a loja fechada ou pausada, a resposta automática convidava a pedir pelo cardápio, que recusa o pedido.
+
+Decisão: fechada ou pausada, a resposta diz o estado, quando abre, o horário da semana (dias iguais seguidos juntos, como "Terça a sexta: 18:00 às 23:00") e o link do cardápio só para ver. Com abertura manual, sem horário. Aberta, a resposta continua a mesma.
+
+Afeta comportamento visível? Sim: o cliente que escreve fora do horário recebe o horário em vez do convite a pedir.
+
+## D-121 [U] Aviso da plataforma pode ser fechado (2026-12-10)
+Contexto: pedido do usuário. A faixa "Aviso do Lancheiro" (H158) ficava fixa no topo da retaguarda.
+
+Decisão: a faixa tem um X. Fechar esconde o aviso nesta aba; ele volta ao abrir o sistema de novo ou entrar depois de sair. Nada vai ao servidor: a lista de fechados fica no `sessionStorage`.
+
+Afeta comportamento visível? Sim: cada pessoa fecha o aviso para si, e ele volta na próxima entrada.

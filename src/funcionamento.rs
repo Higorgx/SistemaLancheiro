@@ -63,6 +63,83 @@ pub fn aberto(horarios: &[Horario], dia: u8, minuto: u16) -> Funcionamento {
     Funcionamento { aberto: false, texto }
 }
 
+/// Horário da semana em linhas para o cliente, de segunda a domingo, juntando dias iguais seguidos:
+/// "Terça a sexta: 18:00 às 23:00". Sem horário, nenhuma linha.
+pub fn semana(horarios: &[Horario]) -> Vec<String> {
+    let do_dia = |dia: u8| {
+        let mut periodos: Vec<&Horario> = horarios.iter().filter(|horario| horario.dia == dia).collect();
+        periodos.sort_by_key(|horario| minutos(&horario.abre));
+        periodos
+            .iter()
+            .map(|horario| format!("{} às {}", horario.abre, horario.fecha))
+            .collect::<Vec<_>>()
+            .join(" e ")
+    };
+    // Segunda primeiro: é como a loja fala da semana.
+    let dias: Vec<(u8, String)> = [1, 2, 3, 4, 5, 6, 0]
+        .into_iter()
+        .map(|dia| (dia, do_dia(dia)))
+        .collect();
+    let mut linhas = Vec::new();
+    let mut inicio = 0;
+    while inicio < dias.len() {
+        let mut fim = inicio;
+        while fim + 1 < dias.len() && dias[fim + 1].1 == dias[inicio].1 {
+            fim += 1;
+        }
+        if !dias[inicio].1.is_empty() {
+            let (primeiro, ultimo) = (DIAS[dias[inicio].0 as usize], DIAS[dias[fim].0 as usize]);
+            let quando = match fim - inicio {
+                0 => primeiro.to_string(),
+                1 => format!("{primeiro} e {ultimo}"),
+                _ => format!("{primeiro} a {ultimo}"),
+            };
+            let mut letras = quando.chars();
+            let quando: String = letras
+                .next()
+                .into_iter()
+                .flat_map(char::to_uppercase)
+                .chain(letras)
+                .collect();
+            linhas.push(format!("{quando}: {}", dias[inicio].1));
+        }
+        inicio = fim + 1;
+    }
+    linhas
+}
+
+/// Resposta automática do WhatsApp com a loja fechada ou pausada: quando volta, o horário da semana
+/// e o link só para ver o cardápio, que não deixa pedir fechado. Aberta: nenhuma.
+pub async fn resposta_fechada(tx: &mut AnyTransaction<'_>, link: &str) -> laravel::Result<Option<String>> {
+    let situacao = agora(tx).await?;
+    if situacao.aberto {
+        return Ok(None);
+    }
+    let agora = if situacao.texto.starts_with("Pedidos pausados") {
+        situacao
+            .texto
+            .replacen("Pedidos pausados", "Os pedidos estão pausados agora", 1)
+    } else {
+        situacao.texto.replacen("Fechado", "Estamos fechados agora", 1)
+    };
+    let mut texto = format!("Olá! {agora}.");
+    let horarios = db::query!(
+        tx,
+        "SELECT horarios::text FROM configuracoes_loja WHERE abertura <> 'manual'"
+    )
+    .scalar::<String>()
+    .await?;
+    let linhas = match horarios {
+        Some(horarios) => semana(&serde_json::from_str::<Vec<Horario>>(&horarios)?),
+        None => Vec::new(),
+    };
+    if !linhas.is_empty() {
+        texto.push_str(&format!("\n\nHorário de funcionamento:\n{}", linhas.join("\n")));
+    }
+    texto.push_str(&format!("\n\nVeja o cardápio: {link}"));
+    Ok(Some(texto))
+}
+
 /// Situação da loja agora: a pausa vale antes de tudo; no modo manual (H180) vale o botão, no
 /// automático, o horário.
 pub async fn agora(tx: &mut AnyTransaction<'_>) -> laravel::Result<Funcionamento> {
@@ -135,6 +212,32 @@ mod tests {
             aberto(&semana, 3, ONZE_DA_NOITE + 30).texto,
             "Fechado. Abre terça às 18:00"
         );
+    }
+
+    #[test]
+    fn semana_junta_dias_iguais_seguidos() {
+        let semana_toda = [
+            h(2, "18:00", "23:00"),
+            h(3, "18:00", "23:00"),
+            h(4, "18:00", "23:00"),
+            h(5, "18:00", "23:00"),
+            h(6, "11:00", "15:00"),
+            h(6, "18:00", "01:00"),
+            h(0, "18:00", "01:00"),
+        ];
+        assert_eq!(
+            semana(&semana_toda),
+            [
+                "Terça a sexta: 18:00 às 23:00",
+                "Sábado: 11:00 às 15:00 e 18:00 às 01:00",
+                "Domingo: 18:00 às 01:00",
+            ]
+        );
+        assert_eq!(
+            semana(&[h(6, "18:00", "23:00"), h(0, "18:00", "23:00")]),
+            ["Sábado e domingo: 18:00 às 23:00"]
+        );
+        assert!(semana(&[]).is_empty());
     }
 
     #[test]
