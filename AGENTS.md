@@ -71,3 +71,14 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `testing-laravel-rust-apps` — Writing feature tests, database/factory/seeder setup, faking subsystems, and testing jobs and scheduled code directly.
 - `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
 - `upgrading-laravel-rust` — Upgrading `laravel-rust` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.
+
+## Cobrar do usuário (pedido dele, 2026-12-09)
+
+A pesquisa fiscal e de pagamentos está pronta (`docs/pesquisa-pagamentos-fiscal-hospedagem.md`, partes 1 a 5, incluindo a tributária). O que falta é do usuário, e ele pediu para ser cobrado: ao começar uma conversa ou ao entregar uma fase, lembre-o destas pendências enquanto estiverem abertas em `docs/pendencias-do-usuario.md`:
+
+- PU-005: levar ao contador as perguntas da Parte 4E (trava a NFC-e real e o arquivo do contador).
+- PU-002: conta de teste na Focus NFe (Fase 13, NFC-e).
+- PU-003: aplicação de teste no Mercado Pago (Fase 12, Pix com confirmação automática).
+- PU-004: conta sandbox no Asaas (Fase 15, cobrança da assinatura das lojas).
+
+Até lá, essas integrações ficam no provedor falso. Quando o usuário resolver uma, marque como feita em `docs/pendencias-do-usuario.md` e tire a linha daqui.

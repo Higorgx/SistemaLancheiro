@@ -9,6 +9,7 @@ Em andamento: nenhuma fase. Fases 0 a 11 e 14 fechadas com as tags `fase-0` a `f
 Bloqueios: nenhum
 - D-07 não está bloqueada: prova offline 3/3 e atualização adiada 3/3 (`docs/provas/service-worker.md`).
 - D-05 (tempo real em produção) segue [A], adiada pelo usuário; desenvolvimento usa Reverb local.
+Cobrar do usuário (pedido dele): PU-005 (contador, Parte 4E da pesquisa fiscal), PU-002 (Focus NFe), PU-003 (Mercado Pago), PU-004 (Asaas). A pesquisa está pronta; F12, F13 e F15 esperam isso.
 Aguardando do usuário: ver `docs/pendencias-do-usuario.md` (nenhuma pendência bloqueia as Fases 0 a 11 e 14)
 
 Ambiente desta máquina:
