@@ -32,7 +32,7 @@ def progresso():
     planejadas, adiadas, absorvidas, fase_adiada, fase_absorvida = [], set(), set(), False, False
     for linha in (RAIZ / "docs" / "plano.md").read_text(encoding="utf-8").splitlines():
         if linha.startswith("## "):
-            fase_adiada = "(adiada" in linha
+            fase_adiada = "(adiada" in linha or "(espera o usuário" in linha
             # Fase absorvida por outra: as histórias foram feitas com outros números.
             fase_absorvida = "(absorvida" in linha
         historia = re.match(r"#### (H\d+)\b", linha)

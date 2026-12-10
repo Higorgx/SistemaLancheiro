@@ -1043,7 +1043,7 @@ Critérios de aceite:
 Testes automáticos: unidade (limites), integração CA1 a CA5, com o serviço de WhatsApp falso.
 Feito quando: definição de feito + commit `H98: respostas e avisos de WhatsApp (RF-17)`.
 
-## Fase F12 — Pix e link de pagamento em sandbox (adiada: Q-04)
+## Fase F12 — Pix e link de pagamento em sandbox (espera o usuário: conta de teste no Mercado Pago, PU-003)
 Objetivo: cobrança Pix/link com reconciliação idempotente (RF-11, modo 2 da RN-15). A interface e o provedor falso já existem pela H13. Cadastrar ou alterar credenciais do provedor segue a RN-16, com o mesmo fluxo da H100 (só Proprietário, senha de novo, auditoria mascarada, e-mail aos proprietários).
 O que os testes automáticos não cobrem: sandbox real do provedor.
 Concluída quando: Q-04 resolvida, histórias feitas com sandbox, tag `fase-12`.
@@ -1069,7 +1069,7 @@ Critérios de aceite: CA1. Expirado ou rejeitado não baixa; operador é avisado
 Testes automáticos: integração.
 Feito quando: definição de feito + commit `H77: falha de pagamento (RF-11)`.
 
-## Fase F13 — NFC-e em sandbox (adiada: Q-03 e Q-08)
+## Fase F13 — NFC-e em sandbox (espera o usuário: contador, PU-005, e conta de teste na Focus NFe, PU-002; D-97)
 Objetivo: emissão fiscal por adaptador (RF-14, RF-24 CA5). Interface e provedor falso pela H13.
 Concluída quando: Q-03 resolvida para sandbox, histórias feitas, tag `fase-13`.
 
@@ -1573,7 +1573,7 @@ Critérios de aceite: CA1. Dono da plataforma publica aviso para todas as lojas 
 #### H159 Asaas real (depende da PU-004)
 Critérios de aceite: CA1. Cliente e assinatura criados no sandbox do Asaas; webhook real conferido; conciliação diária.
 
-## Fase F23 — iFood por integração direta (adiada: depende do CNPJ do usuário; D-100)
+## Fase F23 — iFood por integração direta (espera o usuário: CNPJ e conta profissional no iFood; D-100)
 Objetivo: pedidos do iFood entram no Lancheiro como canal, sem intermediário. **Depende de CNPJ do usuário** e vem depois da F13 (fiscal).
 Requisitos levantados (2026-12-10): homologação só com conta profissional (CNPJ); módulos obrigatórios Order e Events; app pronto antes de pedir (o iFood testa o app inteiro); polling de `/events:polling` a cada 30 segundos (mantém a loja aberta no iFood) e acknowledgment só depois de gravar; confirmação assíncrona (202); cancelamento com os motivos do iFood; mostrar bandeira, troco, cupom e quem paga, observações, código de retirada e CPF/CNPJ da nota; deduplicar eventos. Sem prazo oficial de homologação e sem tabela pública de preço da API: perguntar no portal do desenvolvedor.
 
