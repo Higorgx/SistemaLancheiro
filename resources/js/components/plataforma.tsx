@@ -18,7 +18,34 @@ export interface Registro {
 const ACOES: Record<string, string> = {
     equipe_incluir: 'Incluiu na equipe',
     equipe_alterar: 'Alterou acesso na equipe',
+    plano_criar: 'Criou plano',
+    plano_alterar: 'Alterou plano',
+    funcionalidade_desligar: 'Desligou para todas as lojas',
+    funcionalidade_religar: 'Religou para todas as lojas',
+    excecao_criar: 'Criou exceção',
 };
+
+/** Estado da assinatura com o nome que a equipe lê (H152 a H154). */
+export const ESTADOS: Record<string, string> = {
+    teste: 'Teste grátis',
+    ativa: 'Ativa',
+    em_atraso: 'Em atraso',
+    restrita: 'Restrita',
+    suspensa: 'Suspensa',
+    cancelada: 'Cancelada',
+};
+
+export interface ItemDoCatalogo {
+    chave: string;
+    nome: string;
+}
+
+export interface Catalogo {
+    funcionalidades: ItemDoCatalogo[];
+    limites: ItemDoCatalogo[];
+}
+
+export const CAMPO_ESCOLHA = 'min-h-11 rounded-ui border-[1.5px] border-linha bg-papel px-3 focus-visible:border-chapa';
 
 export type Faixa = 'boa' | 'atencao' | 'risco';
 

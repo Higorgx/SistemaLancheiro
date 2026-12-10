@@ -29,6 +29,8 @@ interface Props {
     telefone: string | null;
     modelo: string;
     modulos: Modulos;
+    /** Módulos que o plano, uma exceção ou a plataforma bloqueiam, com o motivo (H152). */
+    bloqueios: Partial<Record<keyof Modulos, string>>;
     imagens: { logo: string | null; banner: string | null };
     endereco: Endereco | null;
     localizada: boolean;
@@ -158,6 +160,7 @@ export default function Configuracoes({
     telefone,
     modelo,
     modulos,
+    bloqueios,
     imagens,
     endereco,
     localizada,
@@ -246,11 +249,16 @@ export default function Configuracoes({
                     <legend className="mb-2 font-semibold">Módulos ligados</legend>
                     <div className="grid gap-2 sm:grid-cols-2">
                         {(Object.keys(MODULOS) as (keyof Modulos)[]).map((chave) => (
-                            <label key={chave} className="flex min-h-12 cursor-pointer items-center gap-3">
+                            <label
+                                key={chave}
+                                className="flex min-h-12 cursor-pointer items-center gap-3 has-disabled:cursor-not-allowed"
+                            >
                                 <input
                                     type="checkbox"
                                     name={`modulos.${chave}`}
-                                    checked={formulario.data.modulos[chave]}
+                                    disabled={Boolean(bloqueios[chave])}
+                                    aria-describedby={bloqueios[chave] ? `bloqueio-${chave}` : undefined}
+                                    checked={formulario.data.modulos[chave] && !bloqueios[chave]}
                                     onChange={(evento) =>
                                         formulario.setData('modulos', {
                                             ...formulario.data.modulos,
@@ -259,7 +267,14 @@ export default function Configuracoes({
                                     }
                                     className="size-5 accent-(--color-chapa)"
                                 />
-                                {MODULOS[chave]}
+                                <span className="flex flex-col">
+                                    {MODULOS[chave]}
+                                    {bloqueios[chave] && (
+                                        <span id={`bloqueio-${chave}`} className="text-apoio text-chapa-suave">
+                                            {bloqueios[chave]}
+                                        </span>
+                                    )}
+                                </span>
                             </label>
                         ))}
                     </div>

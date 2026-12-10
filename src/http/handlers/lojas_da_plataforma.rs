@@ -4,6 +4,7 @@ use laravel::prelude::Params;
 
 use crate::models::User;
 use crate::plataforma;
+use crate::plataforma::funcionalidades::{FUNCIONALIDADES, LIMITES};
 
 /// Lojas de toda a plataforma com a saúde tirada do retrato de uso (H150, H151).
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
@@ -16,5 +17,9 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
 pub async fn show(usuario: Authenticated<User>, Params(loja): Params<i64>) -> laravel::Result<Page> {
     plataforma::exigir_administrador(usuario.id).await?;
     let ficha = plataforma::ficha(loja).await?;
-    Ok(inertia::render("Plataforma/Loja", props! { ficha }))
+    let catalogo = serde_json::json!({
+        "funcionalidades": FUNCIONALIDADES.map(|(chave, nome)| serde_json::json!({ "chave": chave, "nome": nome })),
+        "limites": LIMITES.map(|(chave, nome)| serde_json::json!({ "chave": chave, "nome": nome })),
+    });
+    Ok(inertia::render("Plataforma/Loja", props! { ficha, catalogo }))
 }

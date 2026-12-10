@@ -8,6 +8,8 @@ use serde_json::Value;
 
 use crate::tenant::na_plataforma;
 
+pub mod funcionalidades;
+pub mod planos;
 pub mod uso;
 
 /// Papel na equipe da plataforma (H150).
@@ -65,6 +67,16 @@ pub async fn exigir(usuario_id: u64, permitidos: &[Papel]) -> laravel::Result<Pa
     }
 }
 
+/// Autorização de input: 403 para quem não tem um dos papéis.
+pub async fn autorizar(request: &laravel::http::Request, permitidos: &[Papel]) -> laravel::Result<bool> {
+    let usuario = request
+        .user::<crate::models::User>()
+        .await?
+        .ok_or_else(|| laravel::abort(401))?;
+    exigir(usuario.id, permitidos).await?;
+    Ok(true)
+}
+
 /// Recusa com 403 quem não é da equipe, qualquer que seja o papel.
 pub async fn exigir_administrador(usuario_id: u64) -> laravel::Result<()> {
     exigir(usuario_id, &Papel::TODOS).await.map(|_| ())
@@ -103,6 +115,8 @@ struct LinhaDaLoja {
     impressoes_com_falha: i64,
     #[db(json)]
     pedidos_por_dia: Vec<i64>,
+    plano: Option<String>,
+    estado: Option<String>,
 }
 
 /// Loja como a equipe da plataforma vê: só números do retrato de uso (H151).
@@ -115,6 +129,8 @@ pub struct LojaDaPlataforma {
     pub cidade: Option<String>,
     pub ultimo_pedido: Option<String>,
     pub saude: uso::Saude,
+    pub plano: Option<String>,
+    pub estado: Option<String>,
 }
 
 /// Todas as lojas (ou só uma), da mais nova para a mais antiga, com pessoas de acesso ativo e a
@@ -133,8 +149,11 @@ pub async fn lojas(so: Option<i64>) -> laravel::Result<Vec<LojaDaPlataforma>> {
                     coalesce(r.impressoes_com_falha, 0)::bigint AS impressoes_com_falha,
                     (SELECT jsonb_agg(coalesce(u.pedidos, 0) ORDER BY d)
                      FROM generate_series((SELECT dia FROM hoje) - 34, (SELECT dia FROM hoje), interval '1 day') d
-                     LEFT JOIN uso_das_lojas u ON u.loja_id = l.id AND u.dia = d::date) AS pedidos_por_dia
+                     LEFT JOIN uso_das_lojas u ON u.loja_id = l.id AND u.dia = d::date) AS pedidos_por_dia,
+                    p.nome AS plano, a.estado
              FROM lojas l
+             LEFT JOIN assinaturas a ON a.loja_id = l.id
+             LEFT JOIN planos p ON p.id = a.plano_id
              LEFT JOIN LATERAL (SELECT * FROM uso_das_lojas u WHERE u.loja_id = l.id ORDER BY u.dia DESC LIMIT 1) r ON true
              WHERE {so}::bigint IS NULL OR l.id = {so}
              ORDER BY l.created_at DESC, l.id DESC"
@@ -155,6 +174,8 @@ pub async fn lojas(so: Option<i64>) -> laravel::Result<Vec<LojaDaPlataforma>> {
                 pessoas: linha.pessoas,
                 cidade: linha.cidade,
                 ultimo_pedido: linha.ultimo_pedido,
+                plano: linha.plano,
+                estado: linha.estado,
             }
         })
         .collect())
@@ -187,10 +208,22 @@ pub struct Integracoes {
     pub retratada_em: String,
 }
 
-/// Ficha da loja (H151 CA3): dados, pessoas, uso dos 30 dias, integrações e histórico de ações.
+/// Assinatura como a ficha mostra (H152, H153).
+#[derive(Debug, Serialize, db::FromRow)]
+pub struct AssinaturaDaLoja {
+    pub plano: String,
+    pub preco_centavos: i64,
+    pub estado: String,
+    pub teste_ate: Option<String>,
+    pub vencimento: Option<String>,
+}
+
+/// Ficha da loja (H151 CA3): dados, plano, pessoas, uso dos 30 dias, integrações e histórico.
 #[derive(Debug, Serialize)]
 pub struct Ficha {
     pub loja: LojaDaPlataforma,
+    pub assinatura: Option<AssinaturaDaLoja>,
+    pub excecoes: Vec<planos::ExcecaoVigente>,
     pub pessoas: Vec<PessoaDaLoja>,
     pub uso: Vec<DiaDeUso>,
     pub integracoes: Option<Integracoes>,
@@ -201,7 +234,7 @@ pub async fn ficha(loja: i64) -> laravel::Result<Ficha> {
     let Some(dados) = lojas(Some(loja)).await?.pop() else {
         return Err(laravel::abort(404));
     };
-    let (pessoas, uso, integracoes) = na_plataforma(async |tx| {
+    let (pessoas, uso, integracoes, assinatura) = na_plataforma(async |tx| {
         let pessoas = db::query!(
             tx,
             "SELECT u.name AS nome, u.email, p.nome AS perfil, v.ativo
@@ -233,11 +266,23 @@ pub async fn ficha(loja: i64) -> laravel::Result<Ficha> {
         .select_as::<Integracoes>()
         .await?
         .pop();
-        Ok((pessoas, uso, integracoes))
+        let assinatura = db::query!(
+            tx,
+            "SELECT p.nome AS plano, p.preco_centavos::bigint, a.estado,
+                    to_char(a.teste_ate AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY') AS teste_ate,
+                    to_char(a.vencimento, 'DD/MM/YYYY') AS vencimento
+             FROM assinaturas a JOIN planos p ON p.id = a.plano_id WHERE a.loja_id = {loja}"
+        )
+        .select_as::<AssinaturaDaLoja>()
+        .await?
+        .pop();
+        Ok((pessoas, uso, integracoes, assinatura))
     })
     .await?;
     Ok(Ficha {
         loja: dados,
+        assinatura,
+        excecoes: planos::excecoes(loja).await?,
         pessoas,
         uso,
         integracoes,

@@ -111,12 +111,15 @@ pub async fn autorizar(request: &laravel::http::Request, permissao: Permissao) -
     Ok(true)
 }
 
-/// Módulos ligados na loja; loja sem configuração tem tudo desligado.
+/// Módulos ligados na loja: a escolha do dono, desligada onde a plataforma bloqueia (plano,
+/// exceção, interruptor geral ou assinatura suspensa; H152). Loja sem configuração tem tudo
+/// desligado.
 pub async fn modulos(loja: i64) -> laravel::Result<crate::models::Modulos> {
-    Ok(
-        em_loja(loja, async |_| crate::models::ConfiguracaoLoja::query().first().await)
-            .await?
-            .map(|configuracao| configuracao.modulos)
-            .unwrap_or_default(),
-    )
+    let escolhidos = em_loja(loja, async |_| crate::models::ConfiguracaoLoja::query().first().await)
+        .await?
+        .map(|configuracao| configuracao.modulos)
+        .unwrap_or_default();
+    crate::plataforma::funcionalidades::regras(loja)
+        .await?
+        .aplicar(escolhidos)
 }

@@ -88,6 +88,20 @@ pub async fn update(
         invalid!(perfil_id => "Escolha um perfil desta loja.");
     };
     let (perfil_id, ativo) = (novo_perfil.id, alteracao.ativo);
+    // Reativar conta como pessoa nova no limite do plano (H152 CA3); quem já está ativo não conta.
+    let ja_ativo = em_loja(loja, async |tx| {
+        db::query!(tx, "SELECT ativo FROM vinculos_loja_usuario WHERE id = {vinculo_id}")
+            .scalar::<bool>()
+            .await
+    })
+    .await?
+    .unwrap_or(false);
+    if ativo
+        && !ja_ativo
+        && let Some(motivo) = crate::plataforma::funcionalidades::vaga_para_pessoa(loja).await?
+    {
+        invalid!(ativo => motivo);
+    }
 
     let resultado = em_loja(loja, async |tx| {
         let atual = db::query!(

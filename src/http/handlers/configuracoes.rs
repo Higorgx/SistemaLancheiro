@@ -75,6 +75,8 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
             "telefone": configuracao.telefone,
             "modelo": configuracao.modelo,
             "modulos": configuracao.modulos,
+            // O que a plataforma bloqueia aparece com o motivo, não some (H152).
+            "bloqueios": crate::plataforma::funcionalidades::regras(loja).await?.bloqueios(),
             "imagens": imagens(loja).await?,
             "endereco": endereco.0.map(|texto| serde_json::from_str::<serde_json::Value>(&texto)).transpose()?,
             "localizada": endereco.1,

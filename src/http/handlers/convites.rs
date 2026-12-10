@@ -11,6 +11,7 @@ use crate::convites::{self, perfil_da_loja};
 use crate::http::handlers::usuarios;
 use crate::models::{Loja, User};
 use crate::permissoes::Permissao;
+use crate::plataforma::funcionalidades::vaga_para_pessoa;
 use crate::tenant::na_plataforma;
 
 #[laravel::input]
@@ -44,6 +45,9 @@ pub async fn store(usuario: Authenticated<User>, Valid(novo): Valid<NovoConvite>
         .unwrap_or_default();
     if !usuarios::pode_convidar_para(&permissoes, &perfil) {
         return Err(laravel::abort(403));
+    }
+    if let Some(motivo) = vaga_para_pessoa(loja_id).await? {
+        invalid!(email => motivo);
     }
 
     let loja = na_plataforma(async |_| Loja::find(loja_id).await)

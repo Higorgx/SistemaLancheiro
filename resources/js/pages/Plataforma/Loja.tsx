@@ -1,8 +1,17 @@
-import { Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 import { type ReactNode, useState } from 'react';
 
-import { type Registro, type Saude, SeloDeSaude, TabelaDeAuditoria } from '@/components/plataforma';
-import { CabecalhoPagina, Selo, Vazio } from '@/components/ui';
+import {
+    CAMPO_ESCOLHA,
+    type Catalogo,
+    ESTADOS,
+    type Registro,
+    type Saude,
+    SeloDeSaude,
+    TabelaDeAuditoria,
+} from '@/components/plataforma';
+import { Botao, CabecalhoPagina, Campo, Selo, Vazio } from '@/components/ui';
+import { reais } from '@/formatos';
 import { naPlataforma } from '@/layouts/Plataforma';
 
 interface DiaDeUso {
@@ -29,6 +38,22 @@ interface Ficha {
         retratada_em: string;
     } | null;
     historico: Registro[];
+    assinatura: {
+        plano: string;
+        preco_centavos: number;
+        estado: string;
+        teste_ate: string | null;
+        vencimento: string | null;
+    } | null;
+    excecoes: {
+        id: number;
+        chave: string;
+        liga: boolean | null;
+        limite: number | null;
+        motivo: string;
+        pessoa: string;
+        ate: string;
+    }[];
 }
 
 const CANAIS: Record<string, string> = {
@@ -149,8 +174,73 @@ function Secao({ id, titulo, children }: { id: string; titulo: string; children:
     );
 }
 
-export default function Loja({ ficha }: { ficha: Ficha }) {
-    const { loja, integracoes } = ficha;
+/** Exceção com prazo (H152 CA4): o suporte só libera, por até 7 dias. */
+function NovaExcecao({ loja, catalogo }: { loja: number; catalogo: Catalogo }) {
+    const suporte = usePage().props.auth.plataforma === 'suporte';
+    const [efeito, setEfeito] = useState('liga');
+    const itens = efeito === 'limite' ? catalogo.limites : catalogo.funcionalidades;
+    return (
+        <Form
+            action={`/plataforma/lojas/${loja}/excecoes`}
+            method="post"
+            resetOnSuccess
+            options={{ preserveScroll: true }}
+            className="flex flex-col gap-3 rounded-ui bg-papel p-4"
+        >
+            {({ errors, processing }) => (
+                <>
+                    <label className="flex flex-col gap-1">
+                        <span className="font-semibold">O que fazer</span>
+                        <select
+                            name="efeito"
+                            value={efeito}
+                            onChange={(evento) => setEfeito(evento.target.value)}
+                            className={CAMPO_ESCOLHA}
+                        >
+                            <option value="liga">Liberar</option>
+                            {!suporte && <option value="desliga">Bloquear</option>}
+                            {!suporte && <option value="limite">Mudar limite</option>}
+                        </select>
+                    </label>
+                    <label className="flex flex-col gap-1">
+                        <span className="font-semibold">{efeito === 'limite' ? 'Limite' : 'Funcionalidade'}</span>
+                        <select name="chave" className={CAMPO_ESCOLHA}>
+                            {itens.map((item) => (
+                                <option key={item.chave} value={item.chave}>
+                                    {item.nome}
+                                </option>
+                            ))}
+                        </select>
+                        {errors.chave && <span className="text-apoio text-ketchup">{errors.chave}</span>}
+                    </label>
+                    {efeito === 'limite' && (
+                        <Campo rotulo="Novo limite" name="limite" type="number" min={0} required erro={errors.limite} />
+                    )}
+                    <Campo
+                        rotulo="Por quantos dias"
+                        name="dias"
+                        type="number"
+                        min={1}
+                        max={suporte ? 7 : 365}
+                        defaultValue={7}
+                        required
+                        erro={errors.dias}
+                    />
+                    <Campo rotulo="Motivo" name="motivo" required maxLength={300} erro={errors.motivo} />
+                    <Botao type="submit" disabled={processing} className="self-start">
+                        Registrar exceção
+                    </Botao>
+                </>
+            )}
+        </Form>
+    );
+}
+
+export default function Loja({ ficha, catalogo }: { ficha: Ficha; catalogo: Catalogo }) {
+    const { loja, integracoes, assinatura } = ficha;
+    const papel = usePage().props.auth.plataforma;
+    const nomeDo = (chave: string) =>
+        [...catalogo.funcionalidades, ...catalogo.limites].find((item) => item.chave === chave)?.nome ?? chave;
     return (
         <>
             <Head title={loja.nome} />
@@ -232,7 +322,60 @@ export default function Loja({ ficha }: { ficha: Ficha }) {
                         )}
                     </Secao>
                     <Secao id="plano" titulo="Plano e assinatura">
-                        <p className="text-chapa-suave">Aparecem aqui quando a cobrança das lojas estiver ligada.</p>
+                        {assinatura ? (
+                            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+                                <dt className="font-semibold">Plano</dt>
+                                <dd>
+                                    {assinatura.plano} ·{' '}
+                                    <span className="numeros">{reais(assinatura.preco_centavos)}</span>
+                                </dd>
+                                <dt className="font-semibold">Estado</dt>
+                                <dd>{ESTADOS[assinatura.estado] ?? assinatura.estado}</dd>
+                                {assinatura.teste_ate && assinatura.estado === 'teste' && (
+                                    <>
+                                        <dt className="font-semibold">Teste até</dt>
+                                        <dd className="numeros">{assinatura.teste_ate}</dd>
+                                    </>
+                                )}
+                                {assinatura.vencimento && (
+                                    <>
+                                        <dt className="font-semibold">Vencimento</dt>
+                                        <dd className="numeros">{assinatura.vencimento}</dd>
+                                    </>
+                                )}
+                            </dl>
+                        ) : (
+                            <p className="text-chapa-suave">Sem assinatura: a loja usa tudo, sem limite.</p>
+                        )}
+                    </Secao>
+                    <Secao id="excecoes" titulo="Exceções">
+                        {ficha.excecoes.length === 0 ? (
+                            <p className="text-chapa-suave">Nenhuma exceção vigente.</p>
+                        ) : (
+                            <ul className="flex flex-col divide-y divide-linha">
+                                {ficha.excecoes.map((excecao) => (
+                                    <li key={excecao.id} className="flex flex-col gap-1 py-2">
+                                        <span className="font-semibold">
+                                            {excecao.limite !== null
+                                                ? `${nomeDo(excecao.chave)}: limite ${excecao.limite}`
+                                                : `${nomeDo(excecao.chave)} ${excecao.liga ? 'liberada' : 'bloqueada'}`}
+                                        </span>
+                                        <span className="text-apoio text-chapa-suave">
+                                            Até <span className="numeros">{excecao.ate}</span>, por {excecao.pessoa}:{' '}
+                                            {excecao.motivo}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                        {(papel === 'dono' || papel === 'suporte') && (
+                            <details>
+                                <summary className="min-h-11 cursor-pointer content-center font-semibold">
+                                    Nova exceção
+                                </summary>
+                                <NovaExcecao loja={loja.id} catalogo={catalogo} />
+                            </details>
+                        )}
                     </Secao>
                 </div>
             </div>

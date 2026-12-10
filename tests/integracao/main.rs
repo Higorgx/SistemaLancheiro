@@ -54,6 +54,7 @@ mod perfis;
 mod permissoes;
 mod pix_impresso;
 mod pix_pela_chave;
+mod planos;
 mod plataforma;
 mod produtos;
 mod projeto;

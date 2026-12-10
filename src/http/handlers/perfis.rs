@@ -9,7 +9,7 @@ use laravel::validation::{ValidatesRequest, invalid};
 use serde::Serialize;
 
 use crate::acesso::{autorizar, exigir, loja_ativa};
-use crate::models::{ConfiguracaoLoja, User};
+use crate::models::User;
 use crate::permissoes::{self, Permissao, personalizaveis};
 use crate::tenant::em_loja;
 
@@ -46,9 +46,7 @@ struct PerfilDaLoja {
 }
 
 async fn modulo_ligado(loja: i64) -> laravel::Result<bool> {
-    Ok(em_loja(loja, async |_| ConfiguracaoLoja::query().first().await)
-        .await?
-        .is_some_and(|configuracao| configuracao.modulos.perfis_personalizados))
+    Ok(crate::acesso::modulos(loja).await?.perfis_personalizados)
 }
 
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {

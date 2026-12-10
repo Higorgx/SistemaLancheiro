@@ -173,6 +173,7 @@ pub enum Recusa {
     Invalido,
     Vencido,
     Usado,
+    LimiteDoPlano,
 }
 
 impl Recusa {
@@ -181,6 +182,7 @@ impl Recusa {
             Recusa::Invalido => "Este convite não existe. Confira o link ou peça um convite novo.",
             Recusa::Vencido => "Este convite venceu. Peça um convite novo a quem convidou você.",
             Recusa::Usado => "Este convite já foi usado. Entre com a sua conta.",
+            Recusa::LimiteDoPlano => "A loja chegou ao limite de pessoas do plano. Fale com quem convidou você.",
         }
     }
 }
@@ -265,6 +267,12 @@ pub async fn criar_conta(nome: &str, email: &str, senha: &Password) -> laravel::
 pub async fn aceitar(convite: &ConviteAberto, usuario: &User) -> laravel::Result<Result<(), Recusa>> {
     let (id, perfil_id, usuario_id) = (convite.id, convite.perfil_id, usuario.id as i64);
     let loja = convite.loja_id;
+    if crate::plataforma::funcionalidades::vaga_para_pessoa(loja)
+        .await?
+        .is_some()
+    {
+        return Ok(Err(Recusa::LimiteDoPlano));
+    }
     em_loja(loja, async |tx| {
         let marcados = db::query!(
             tx,

@@ -1,7 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 
-import { FAIXAS, type Faixa, faixaDa, type Saude, SeloDeSaude } from '@/components/plataforma';
+import { CAMPO_ESCOLHA, ESTADOS, FAIXAS, type Faixa, faixaDa, type Saude, SeloDeSaude } from '@/components/plataforma';
 import { CabecalhoPagina, Vazio } from '@/components/ui';
 import { naPlataforma } from '@/layouts/Plataforma';
 
@@ -13,9 +13,9 @@ interface LojaDaPlataforma {
     cidade: string | null;
     ultimo_pedido: string | null;
     saude: Saude;
+    plano: string | null;
+    estado: string | null;
 }
-
-const CAMPO = 'min-h-11 rounded-ui border-[1.5px] border-linha bg-papel px-3 focus-visible:border-chapa';
 
 const semAcento = (texto: string) =>
     texto
@@ -26,11 +26,16 @@ const semAcento = (texto: string) =>
 export default function Lojas({ lojas }: { lojas: LojaDaPlataforma[] }) {
     const [busca, setBusca] = useState('');
     const [faixa, setFaixa] = useState<Faixa | ''>('');
+    const [plano, setPlano] = useState('');
+    const [estado, setEstado] = useState('');
+    const planos = [...new Set(lojas.map((loja) => loja.plano).filter((nome): nome is string => Boolean(nome)))];
     const termo = semAcento(busca.trim());
     const visiveis = lojas.filter(
         (loja) =>
             (!termo || semAcento(`${loja.nome} ${loja.cidade ?? ''}`).includes(termo)) &&
-            (!faixa || faixaDa(loja.saude) === faixa),
+            (!faixa || faixaDa(loja.saude) === faixa) &&
+            (!plano || loja.plano === plano) &&
+            (!estado || loja.estado === estado),
     );
 
     return (
@@ -52,7 +57,7 @@ export default function Lojas({ lojas }: { lojas: LojaDaPlataforma[] }) {
                                 value={busca}
                                 onChange={(evento) => setBusca(evento.target.value)}
                                 placeholder="Nome ou cidade"
-                                className={CAMPO}
+                                className={CAMPO_ESCOLHA}
                             />
                         </label>
                         <label className="flex flex-col gap-1">
@@ -60,12 +65,42 @@ export default function Lojas({ lojas }: { lojas: LojaDaPlataforma[] }) {
                             <select
                                 value={faixa}
                                 onChange={(evento) => setFaixa(evento.target.value as Faixa | '')}
-                                className={CAMPO}
+                                className={CAMPO_ESCOLHA}
                             >
                                 <option value="">Todas</option>
                                 {(Object.keys(FAIXAS) as Faixa[]).map((chave) => (
                                     <option key={chave} value={chave}>
                                         {FAIXAS[chave].nome}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <label className="flex flex-col gap-1">
+                            <span className="font-semibold">Plano</span>
+                            <select
+                                value={plano}
+                                onChange={(evento) => setPlano(evento.target.value)}
+                                className={CAMPO_ESCOLHA}
+                            >
+                                <option value="">Todos</option>
+                                {planos.map((nome) => (
+                                    <option key={nome} value={nome}>
+                                        {nome}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <label className="flex flex-col gap-1">
+                            <span className="font-semibold">Assinatura</span>
+                            <select
+                                value={estado}
+                                onChange={(evento) => setEstado(evento.target.value)}
+                                className={CAMPO_ESCOLHA}
+                            >
+                                <option value="">Todas</option>
+                                {Object.entries(ESTADOS).map(([chave, nome]) => (
+                                    <option key={chave} value={chave}>
+                                        {nome}
                                     </option>
                                 ))}
                             </select>
@@ -78,7 +113,7 @@ export default function Lojas({ lojas }: { lojas: LojaDaPlataforma[] }) {
                         <Vazio titulo="Nenhuma loja com esse filtro." />
                     ) : (
                         <div className="overflow-x-auto">
-                            <table className="w-full min-w-[48rem] text-left">
+                            <table className="w-full min-w-[56rem] text-left">
                                 <caption className="sr-only">
                                     Lojas cadastradas, da mais nova para a mais antiga
                                 </caption>
@@ -89,6 +124,9 @@ export default function Lojas({ lojas }: { lojas: LojaDaPlataforma[] }) {
                                         </th>
                                         <th scope="col" className="px-2 py-3 font-semibold">
                                             Cidade
+                                        </th>
+                                        <th scope="col" className="px-2 py-3 font-semibold">
+                                            Plano
                                         </th>
                                         <th scope="col" className="px-2 py-3 font-semibold">
                                             Último pedido
@@ -116,6 +154,14 @@ export default function Lojas({ lojas }: { lojas: LojaDaPlataforma[] }) {
                                                 </Link>
                                             </td>
                                             <td className="px-2 py-3">{loja.cidade ?? '—'}</td>
+                                            <td className="px-2 py-3">
+                                                {loja.plano ?? '—'}
+                                                {loja.estado && (
+                                                    <span className="block text-apoio text-chapa-suave">
+                                                        {ESTADOS[loja.estado] ?? loja.estado}
+                                                    </span>
+                                                )}
+                                            </td>
                                             <td className="numeros px-2 py-3 whitespace-nowrap">
                                                 {loja.ultimo_pedido ?? 'Nenhum'}
                                             </td>
