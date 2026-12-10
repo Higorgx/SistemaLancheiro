@@ -3,7 +3,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Toast from '@radix-ui/react-toast';
 import { CircleAlert, CircleCheck, X } from 'lucide-react';
-import { useSyncExternalStore, type ReactNode } from 'react';
+import { useRef, useSyncExternalStore, type ReactNode } from 'react';
 
 import { Botao } from '@/components/ui';
 
@@ -87,6 +87,24 @@ interface ConfirmacaoProps {
     variante?: 'confirmar-destrutivo' | 'principal';
 }
 
+/**
+ * Diálogo aberto sem Dialog.Trigger: o Radix não sabe a quem devolver o foco ao fechar, e ele cairia no
+ * corpo da página. Devolve a quem tinha o foco quando o diálogo abriu.
+ */
+export function useFocoDeVolta() {
+    const origem = useRef<HTMLElement | null>(null);
+    return {
+        onOpenAutoFocus: () => {
+            origem.current = document.activeElement as HTMLElement | null;
+        },
+        onCloseAutoFocus: (evento: Event) => {
+            if (!origem.current?.isConnected) return;
+            evento.preventDefault();
+            origem.current.focus();
+        },
+    };
+}
+
 /** Confirmação de ação destrutiva: o foco começa no botão seguro (docs/design.md, 14). */
 export function Confirmacao({
     aberta,
@@ -98,11 +116,13 @@ export function Confirmacao({
     aoConfirmar,
     variante = 'confirmar-destrutivo',
 }: ConfirmacaoProps) {
+    const foco = useFocoDeVolta();
     return (
         <Dialog.Root open={aberta} onOpenChange={aoMudar}>
             <Dialog.Portal>
                 <Dialog.Overlay className="fixed inset-0 z-40 bg-trilho/60 data-[state=closed]:animate-fundo-sai data-[state=open]:animate-fundo-entra" />
                 <Dialog.Content
+                    {...foco}
                     role="alertdialog"
                     className="fixed top-1/2 left-1/2 z-50 flex w-[min(32rem,calc(100vw-2rem))] -translate-1/2 flex-col gap-4 rounded-ui bg-elevada p-6 text-chapa ring-1 ring-linha data-[state=closed]:animate-sai data-[state=open]:animate-entra"
                 >

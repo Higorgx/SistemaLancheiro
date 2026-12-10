@@ -143,7 +143,8 @@ export function TempoDeEntrega({
                 </p>
             </fieldset>
 
-            <div className="overflow-x-auto">
+            {/* relative: o rótulo sr-only da coluna, absoluto, rolava a página inteira no celular. */}
+            <div className="relative overflow-x-auto">
                 <table className="numeros w-full text-right">
                     <caption className="sr-only">Deslocamento de ida por faixa de distância</caption>
                     <thead>
@@ -269,7 +270,7 @@ export function TempoDeEntrega({
             </fieldset>
 
             <div className="flex flex-wrap gap-3">
-                <Botao type="submit" variante="principal" disabled={formulario.processing || invalida}>
+                <Botao type="submit" disabled={formulario.processing || invalida}>
                     Salvar alterações
                 </Botao>
                 <Botao type="button" onClick={restaurar}>

@@ -75,7 +75,10 @@ export default function Login() {
                             >
                                 {processing ? 'Entrando…' : 'Entrar'}
                             </Botao>
-                            <Link href="/esqueci-a-senha" className="self-start font-semibold underline">
+                            <Link
+                                href="/esqueci-a-senha"
+                                className="inline-flex min-h-11 items-center self-start font-semibold underline"
+                            >
                                 Esqueci minha senha
                             </Link>
                         </>

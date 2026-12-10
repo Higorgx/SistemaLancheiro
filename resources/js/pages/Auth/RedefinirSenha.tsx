@@ -68,7 +68,7 @@ export default function RedefinirSenha({ token, email, valido }: { token: string
                         </Link>
                     </div>
                 )}
-                <Link href="/login" className="font-semibold underline">
+                <Link href="/login" className="inline-flex min-h-11 items-center self-start font-semibold underline">
                     Voltar para o login
                 </Link>
             </main>

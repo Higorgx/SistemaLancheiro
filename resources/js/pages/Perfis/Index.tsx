@@ -79,7 +79,10 @@ export default function Perfis({ perfis, personalizaveis, modulo_ligado }: Props
                         <Aviso
                             tom="atencao"
                             acao={
-                                <Link href="/configuracoes" className="font-semibold underline">
+                                <Link
+                                    href="/configuracoes"
+                                    className="inline-flex min-h-11 items-center font-semibold underline"
+                                >
                                     Abrir configurações
                                 </Link>
                             }

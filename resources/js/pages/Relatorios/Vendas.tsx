@@ -72,7 +72,7 @@ export default function RelatorioDeVendas({
                                 key={tipo}
                                 href={`/relatorios/exportacoes/${tipo}?de=${periodo.de}&ate=${periodo.ate}`}
                                 download
-                                className="underline underline-offset-4"
+                                className="inline-flex min-h-11 items-center underline underline-offset-4"
                             >
                                 {{ vendas: 'Vendas', caixa: 'Fechamentos de caixa', contas: 'Contas' }[tipo]}
                             </a>

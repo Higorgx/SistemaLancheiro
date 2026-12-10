@@ -672,7 +672,8 @@ export function MenuDaPessoa() {
                         {iniciais(usuario.nome)}
                     </span>
                     <span className="max-w-40 truncate max-md:sr-only">{usuario.nome}</span>
-                    <ChevronDown aria-hidden className="size-4" />
+                    {/* No celular a barra não cabe em 360 px com a seta; o avatar já parece botão. */}
+                    <ChevronDown aria-hidden className="size-4 max-md:hidden" />
                 </Menu.Trigger>
                 <Menu.Portal>
                     <Menu.Content align="end" sideOffset={6} className={CONTEUDO_SUSPENSO}>

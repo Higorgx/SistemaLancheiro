@@ -92,7 +92,7 @@ export default function Codigo({ pode_lembrar }: { pode_lembrar: boolean }) {
                     </Link>
                     . O código do e-mail vale por 5 minutos; a resposta do suporte chega em 3 a 5 dias úteis.
                 </p>
-                <Link href="/login" className="self-start font-semibold underline">
+                <Link href="/login" className="inline-flex min-h-11 items-center self-start font-semibold underline">
                     Voltar para o login
                 </Link>
             </main>

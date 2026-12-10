@@ -4,6 +4,7 @@ import { Printer } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useEffect, useState } from 'react';
 
+import { useFocoDeVolta } from '@/components/retorno';
 import { Botao, Campo, FocoNoPrimeiroErro } from '@/components/ui';
 
 export interface DocumentoComFalha {
@@ -16,6 +17,7 @@ export interface DocumentoComFalha {
 
 /** Descarte com Gerente ou Proprietário autorizando na hora e motivo (H45 CA2, RN-09). */
 function Descarte({ documento, aoFechar }: { documento: DocumentoComFalha; aoFechar: () => void }) {
+    const foco = useFocoDeVolta();
     const formulario = useForm({ email: '', senha: '', motivo: '' });
     const enviar = (evento: FormEvent) => {
         evento.preventDefault();
@@ -25,7 +27,10 @@ function Descarte({ documento, aoFechar }: { documento: DocumentoComFalha; aoFec
         <Dialog.Root open onOpenChange={(aberta) => !aberta && aoFechar()}>
             <Dialog.Portal>
                 <Dialog.Overlay className="fixed inset-0 z-40 bg-trilho/60" />
-                <Dialog.Content className="fixed top-1/2 left-1/2 z-50 flex w-[min(32rem,calc(100vw-2rem))] -translate-1/2 flex-col gap-4 rounded-ui bg-elevada p-6 text-chapa ring-1 ring-linha">
+                <Dialog.Content
+                    {...foco}
+                    className="fixed top-1/2 left-1/2 z-50 flex w-[min(32rem,calc(100vw-2rem))] -translate-1/2 flex-col gap-4 rounded-ui bg-elevada p-6 text-chapa ring-1 ring-linha"
+                >
                     <Dialog.Title className="placa text-secao">Descartar {documento.titulo}?</Dialog.Title>
                     <Dialog.Description>
                         O documento sai da fila sem imprimir. Gerente ou Proprietário autoriza agora, e o motivo fica na

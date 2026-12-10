@@ -174,7 +174,7 @@ export default function EsqueciASenha() {
                     </Form>
                 </details>
 
-                <Link href="/login" className="font-semibold underline">
+                <Link href="/login" className="inline-flex min-h-11 items-center self-start font-semibold underline">
                     Voltar para o login
                 </Link>
             </main>

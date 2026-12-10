@@ -36,7 +36,7 @@ export default function Retaguarda({ children }: { children: ReactNode }) {
     return (
         <Moldura>
             <div className="flex min-h-dvh flex-col">
-                <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-linha bg-papel pr-2 pl-2 lg:pr-4">
+                <header className="sticky top-0 z-30 flex h-14 items-center gap-1 border-b border-linha bg-papel pr-2 pl-2 sm:gap-2 lg:pr-4">
                     <button
                         type="button"
                         aria-label="Menu"
@@ -44,18 +44,22 @@ export default function Retaguarda({ children }: { children: ReactNode }) {
                         aria-controls={larga ? 'menu-lateral' : 'gaveta'}
                         title={larga ? (recolhido ? 'Abrir o menu' : 'Recolher o menu') : 'Abrir o menu'}
                         onClick={() => (larga ? alternarRecolhido() : setGaveta(true))}
-                        className="pressiona inline-flex size-11 items-center justify-center rounded-ui text-chapa hover:bg-balcao"
+                        className="pressiona inline-flex size-11 shrink-0 items-center justify-center rounded-ui text-chapa hover:bg-balcao"
                     >
                         <IconeMenu aria-hidden className="size-5" />
                     </button>
-                    <Link href="/" translate="no" className="placa px-2 text-secao text-chapa">
+                    <Link
+                        href="/"
+                        translate="no"
+                        className="placa inline-flex min-h-11 items-center px-1 text-secao text-chapa sm:px-2"
+                    >
                         Lancheiro
                     </Link>
                     <span aria-hidden className="mx-1 hidden h-6 w-px bg-linha md:block" />
                     <div className="hidden min-w-0 md:block">
                         <SeletorDeLoja />
                     </div>
-                    <div className="ml-auto flex items-center gap-2 lg:gap-3">
+                    <div className="ml-auto flex items-center gap-1 sm:gap-2 lg:gap-3">
                         <IndicadorConexao />
                         <div className="hidden md:block">
                             <EscolhaDeTema local="barra" />

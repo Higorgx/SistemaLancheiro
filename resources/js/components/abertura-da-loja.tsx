@@ -112,7 +112,7 @@ export function EstadoDaLoja() {
             <Menu.Root>
                 <Menu.Trigger
                     data-funcionamento={rotulo.toLowerCase()}
-                    className={`pressiona inline-flex min-h-11 items-center gap-2 rounded-ui px-3 font-semibold ring-1 ring-linha ${cor}`}
+                    className={`pressiona inline-flex min-h-11 items-center gap-2 rounded-ui px-2 font-semibold ring-1 sm:px-3 ring-linha ${cor}`}
                 >
                     <span className="sr-only">Loja: </span>
                     {rotulo}
@@ -235,7 +235,7 @@ function HorarioDeFuncionamento({ inicial }: { inicial: Horario[] }) {
                         )}
                         <button
                             type="button"
-                            className="self-start font-semibold underline"
+                            className="inline-flex min-h-11 items-center self-start font-semibold underline"
                             onClick={() => setHorarios((atuais) => [...atuais, { dia, abre: '18:00', fecha: '23:00' }])}
                         >
                             Incluir horário de {nome.toLowerCase()}
@@ -245,7 +245,6 @@ function HorarioDeFuncionamento({ inicial }: { inicial: Horario[] }) {
             </ul>
             {erros.horarios && <p className="text-ketchup">{erros.horarios}</p>}
             <Botao
-                variante="principal"
                 className="self-start"
                 disabled={salvando}
                 onClick={() =>

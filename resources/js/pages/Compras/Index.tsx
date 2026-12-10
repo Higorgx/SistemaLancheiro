@@ -313,7 +313,7 @@ export default function Compras({
                             acao={
                                 <Link
                                     href={fornecedores.length === 0 ? '/fornecedores' : '/insumos'}
-                                    className="underline underline-offset-4"
+                                    className="inline-flex min-h-11 items-center underline underline-offset-4"
                                 >
                                     {fornecedores.length === 0 ? 'Ir para Fornecedores' : 'Ir para Insumos'}
                                 </Link>
