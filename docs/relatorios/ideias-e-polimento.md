@@ -112,6 +112,78 @@ Ficaram de fora:
 - Fiado: fora do MVP (RN-10).
 - Pix integrado, NFC-e, assinatura e iFood: já adiados.
 
+## Parte 4 — Pesquisa de concorrentes (2026-12-09)
+
+Pesquisa na web, só leitura: sites oficiais, páginas de planos, Reclame Aqui e lojas de apps. **[F]** é fato com fonte; **[O]** é opinião. Preços conferidos em 09/12/2026.
+
+### Achados que mudam prioridade
+
+- **QR da mesa aceita pedido com a mesa livre.** `src/cardapio.rs` (`pedido_da_mesa`) abre a comanda só com o código do QR. Quem fotografou o QR manda pedido para a cozinha de casa. A Goomer só aceita pedido com a mesa aberta pela casa e bloqueia depois do fechamento [F]. Passado à sessão que fez o QR da mesa.
+- **O PDV sem internet é argumento de venda.** A Saipos caiu no país inteiro em 29/05 e em 12/06/2026 (Dia dos Namorados), com pedido duplicado e perdido, e depois prometeu contingência offline [F] ([Reclame Aqui](https://www.reclameaqui.com.br/saipos/falha-grave-da-saipos-no-dia-dos-namorados-causou-prejuizos-financeiros-perda-de-clientes-e-caos-operacional_EVJJ1MkDJ3EqRKhU/)).
+- **NFC-e em SP.** O SAT acabou em 01/01/2026; a NFC-e é obrigatória no varejo paulista [F]. Pesa contra deixar a F13 adiada por muito tempo; o MEI provavelmente fica dispensado na venda a pessoa física, a confirmar com o contador (PU-005) [O].
+
+### Concorrentes
+
+| Concorrente | Entrada | Foco | Diferenciais |
+|---|---|---|---|
+| Saipos | R$ 240,79/mês | PDV e delivery | Integradora do iFood; app de garçom e de entregador; suporte 24/7 anunciado |
+| Anota AI (iFood) | R$ 99,99/mês até 150 pedidos | Delivery por WhatsApp | Robô no WhatsApp; recupera pedido abandonado; anúncios |
+| Consumer | Grátis até 200 pedidos/mês; 12x R$ 49,90 por ano | PDV | Estoque, ficha técnica e fiado no grátis; NFC-e e balança |
+| MenuDino | Grátis até 30 pedidos/mês | Cardápio e delivery | Cashback; pedido agendado; taxa por CEP ou área |
+| Goomer | Grátis até 30 pedidos; R$ 99,90/mês | Mesa e delivery | Tablet e totem; chamar garçom; promoção agendada; horário por produto |
+| Cardápio Web | R$ 169,99 a R$ 269,99/mês | Delivery e mesa | Fiado; módulos à parte (fiscal, totem, TEF); taxa de serviço com produto isento |
+| Neemo (Linx) | R$ 129/mês + implantação (fonte de terceiros) | Delivery com app próprio | App com a marca da loja; domínio próprio |
+| Delivery Much | 12% de comissão | Marketplace no interior | Franquia por cidade; entrega opcional |
+| Linx Degust, Colibri | Sob consulta | PDV de redes | Painel de senha; totem; PDV sem internet (Colibri) |
+| Stone/Ton | Sem mensalidade | Pagamento | Catálogo na maquininha, com ficha impressa, sem internet |
+| Brendi | A partir de R$ 120 | Delivery próprio | Cashback; CRM de clientes inativos |
+
+Fontes: [Saipos](https://saipos.com/planos-e-precos), [Anota AI](https://anota.ai/), [Consumer](https://www.consumer.com.br/), [MenuDino](https://loja.consumer.com.br/home/compare-menudino), [Goomer](https://goomer.com.br/blog/conheca-os-planos-da-goomer), [Cardápio Web](https://ajuda.cardapioweb.com/boas-vindas/planos-funcionalidades-e-modulos-adicionais), [Colibri](https://colibri.com.br/solucoes), [Ton](https://www.ton.com.br/catalogo-na-maquininha), [Brendi](https://brendi.com.br/nossos-planos).
+
+### Funcionalidades dos concorrentes que faltam aqui
+
+Ordenadas pela frequência nos concorrentes e pelo valor para a lanchonete pequena [O]. As que já estão nas Partes 1 a 3 ficaram de fora.
+
+| # | Funcionalidade | Quem tem | O que resolve | Esforço |
+|---|---|---|---|---|
+| 1 | QR da mesa só com a mesa aberta pela casa | Goomer | Pedido de trote pelo QR fotografado | P |
+| 2 | Taxa de serviço (10%) opcional na mesa, com produto isento e relatório para repasse | Cardápio Web, Food Sistemas | Garçom soma à mão; a lei da gorjeta exige repasse | P |
+| 3 | Transferir itens ou a mesa e juntar mesas | Consumer, SisFood, GrandChef | Item na mesa errada obriga a cancelar e lançar de novo | M |
+| 4 | Chamar garçom e pedir a conta pelo QR | Goomer | Cliente acenando no salão cheio | P |
+| 5 | Painel de senha na TV ("pedido pronto") | Colibri, Linx | Gritar o nome no balcão; usa o "Pronto" da cozinha | P |
+| 6 | Pedido mínimo do delivery | Cardápio Web | Entrega de R$ 8 que dá prejuízo | P |
+| 7 | Avisos no cardápio e pergunta própria no checkout | Cardápio Web, MenuDino | "Hoje sem entrega no centro"; "CPF na nota?" | P |
+| 8 | Etiquetas ("mais pedido", "novo") e sugestão no carrinho | Goomer | Aumenta o ticket médio | P a M |
+| 9 | Horário por produto e preço promocional agendado | Goomer | Ligar e desligar à mão todo dia | M |
+| 10 | Modo totem no navegador (tablet comum) | Goomer, Consumer, Cardápio Web | Fila no balcão no pico | M |
+| 11 | Importar o cardápio de planilha | Saipos, MeuCardápio.ai | Implantação lenta, 4ª reclamação mais comum | M |
+| 12 | Receita líquida: taxa da maquininha por forma e bandeira | SisFood, Brendi | "Vendi R$ 2.000" não é o que cai na conta | P a M |
+| 13 | Venda por ficha (uma ficha impressa por item) | Ton, SisFood | Festa, quermesse e retirada separada no interior | P a M |
+| 14 | Prévia do link do cardápio (Open Graph) e guia para o Google | MenuDino, Anota AI | Link sem prévia no WhatsApp; loja fora do Google | P |
+| 15 | Relatório por bairro de entrega | Saipos | Onde a taxa não cobre o custo | P |
+| 16 | Link do entregador com "saí" e "entreguei" (sem GPS ao vivo) | Saipos, Consumer | Operador avança o status pelo entregador | M |
+| 17 | Maquininha integrada (TEF ou POS) | Cardápio Web, Consumer, Stone Connect | Valor digitado duas vezes e diferença no caixa | G |
+
+Os mais frequentes nos concorrentes já estão aqui ou esperam decisão: cupom e fidelidade (espera PU-016), iFood (adiado), fiado (fora do MVP), pedido agendado, avaliação e pausa do cardápio (Parte 3).
+
+### As 5 reclamações mais comuns e como ficamos
+
+1. **Sistema fora do ar no pico, com pedido perdido ou duplicado** (Saipos, Cardápio Web, Consumer). O PDV funciona sem internet e a sincronização não duplica. Falta: monitoramento com alerta e uma página de status; cardápio, mesa e WhatsApp dependem do servidor.
+2. **Dificuldade para cancelar, multa e cobrança depois de cancelar** (Saipos, Anota AI, Goomer). Para a F15: cancelar pelo painel em 2 cliques, sem multa; aviso antes de renovar; ao cancelar, o cardápio sai do ar com "loja não recebe pedidos".
+3. **Suporte ausente ou só robô, sem fim de semana** (Cardápio Web, Consumer, Anota AI). Um desenvolvedor só não sustenta 24/7: diagnóstico na própria tela (impressora, WhatsApp, internet) com o que fazer, e plantão de sexta a domingo à noite [O].
+4. **Implantação malfeita: impressora, cardápio e fiscal** (Saipos, Cardápio Web). Temos modelo pronto e primeiros passos. Falta importar o cardápio e "imprimir teste" nos primeiros passos.
+5. **Robô de WhatsApp que leva ao banimento do número** (Anota AI, Cardápio Web). O desenho atual evita: sem envio em massa, limite por minuto e janela de 24 h (D-66). Manter.
+
+### O que não copiar [O]
+
+- App próprio nas lojas de aplicativos: o PWA resolve.
+- Robô com IA anotando pedido, disparo em massa, SMS e recuperação de carrinho: custo, erro de preço e risco de banimento.
+- Roteirização e GPS ao vivo: grande para loja com 1 a 3 motoboys; o link simples do entregador basta.
+- Pacote de anúncios, hardware próprio, domínio próprio por loja, tradução do cardápio e hub de vários marketplaces.
+- Modelo comercial com cobrança por pedido excedente, multa de fidelidade e anual que não se cancela.
+
+Lacunas: sem preço oficial atual da Neemo, Linx, Colibri e dos planos pagos do MenuDino.
+
 ## Como escolher
 
 Diga os números ("Parte 1: 1, 2, 3; Parte 2: 1 a 5") e cada escolha vira história no plano, com critério de aceite e teste, um commit por história.
