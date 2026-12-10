@@ -208,6 +208,57 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   2. Com a loja piloto rodando, medir o RNF-14 (pedido na cozinha em menos de 1 s).
   3. Com lojas pagantes, migrar para a Magalu Cloud, cerca de R$ 225 por mês (P-14, Parte 5 da pesquisa).
 
+### 22. PU-031 — Cozinha e Entregas com um status só
+
+- **Estado:** pendente.
+- **Contexto:** o "Pronto" da cozinha grava `pronta_em`, mas Entregas tem o próprio "Começar preparo / Em preparo". O pedido pronto na cozinha continua "Recebido" em Entregas, e o dono marca duas vezes (`docs/relatorios/usabilidade.md`, revisão de sentido, nota 3).
+- **O que falta você responder:** o "Pronto" da cozinha avança a entrega para "Pronto", e Entregas perde o "Começar preparo"? Recomendação: sim, a cozinha manda no preparo e Entregas começa em "Pronto para sair".
+- **O que trava:** nada. Hoje funciona, só com retrabalho.
+
+### 23. PU-032 — Compra paga na hora no Fluxo de caixa
+
+- **Estado:** pendente.
+- **Contexto:** compra "Pago agora" não vira conta nem baixa; só a compra a prazo entra no Fluxo de caixa. O saldo aparece maior do que o dinheiro que sobrou.
+- **O que falta você responder:** a compra paga na hora entra como saída no Fluxo de caixa, na data da compra? Recomendação: sim, como conta já paga.
+- **O que trava:** nada, mas o saldo do Fluxo de caixa fica errado para quem compra à vista.
+
+### 24. PU-033 — Um controle só para Entrega e Cardápio digital
+
+- **Estado:** pendente.
+- **Contexto:** o módulo Entrega fica ligado em Configurações enquanto a tela Entrega diz "Não faço entrega". O mesmo vale para o módulo Cardápio digital com o cardápio fora do ar. Também: "Modelo da loja", no fim de Configurações, desfaz os módulos do topo.
+- **O que falta você responder:** fica um controle só? Se sim, qual manda: o módulo em Configurações ou a própria tela? Recomendação: a própria tela, e o módulo só esconde o menu.
+- **O que trava:** nada.
+
+### 25. PU-034 — "Marcar retirado" e o selo "Aberta"
+
+- **Estado:** pendente.
+- **Contexto:** "Marcar retirado" existe no Caixa e em Entregas. O selo "Aberta" da barra aparece ao lado de um caixa fechado, e "Aberto agora" aparece com o cardápio fora do ar.
+- **O que falta você responder:** (1) "Marcar retirado" fica só em um lugar? Qual? (2) O selo passa a dizer "Loja aberta" e o caixa mostra o próprio estado? Recomendação: (1) só em Entregas, que é onde o pedido está; (2) sim.
+- **O que trava:** nada.
+
+### 26. PU-035 — Preço no cardápio público sem "R$"
+
+- **Estado:** pendente.
+- **Contexto:** o cardápio público mostra "39,00", estilo cardápio impresso. O `docs/design.md` pede "R$" sempre.
+- **O que falta você responder:** o cardápio público é a exceção, ou ganha "R$"?
+- **O que trava:** nada.
+
+### 27. PU-036 — Perguntas antigas da conta e do WhatsApp
+
+- **Estado:** pendente.
+- **O que falta você responder:**
+  1. O botão "Enviar de novo" do código de entrada espera 30 s (sua preferência) ou 60 s (hoje, em `Auth/Codigo.tsx`)?
+  2. Quem redefine a senha pelo e-mail perde também a verificação em duas etapas?
+  3. Desde a D-127, "Pedidos pendentes" do WhatsApp não recebe mais nada. A tela já esconde a lista vazia. Apagar a lista e o código dela (H119)?
+- **O que trava:** nada.
+
+### 28. PU-037 — Memória da máquina
+
+- **Estado:** pendente.
+- **Contexto:** em 10/12, às 16h, a máquina ficou com 1,1 GB livres de 31 GB. O Claude Code derrubou o servidor da porta 8000, o reverb e o serviço do WhatsApp. Quem ocupava eram os processos `ng` e `esbuild` de outro projeto Angular (cerca de 13 GB, um aberto há quase 2 dias), mais duas suítes E2E ao mesmo tempo.
+- **O que você faz:** fecha os `ng serve` que não estiver usando e pede ao agente "religa o sistema".
+- **O que trava:** o sistema local está desligado até lá.
+
 ## Pendências fechadas
 
 | Id | Pendência | Como fechou |
