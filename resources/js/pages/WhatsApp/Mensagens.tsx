@@ -80,8 +80,10 @@ function ConversaAberta({ conversa }: { conversa: Conversa }) {
                 {conversa.mensagens.map((mensagem) => (
                     <li
                         key={`${mensagem.de}-${mensagem.id}`}
-                        className={`flex max-w-[85%] flex-col gap-1 rounded-ui px-3 py-2 ${
-                            mensagem.de === 'loja' ? 'self-end bg-balcao' : 'self-start bg-papel'
+                        className={`flex max-w-[85%] flex-col gap-1 rounded-ui border px-3 py-2 ${
+                            mensagem.de === 'loja'
+                                ? 'self-end border-linha bg-balcao'
+                                : 'self-start border-linha bg-papel'
                         }`}
                     >
                         <span className="text-apoio text-chapa-suave">

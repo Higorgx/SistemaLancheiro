@@ -72,16 +72,13 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
 - `upgrading-laravel-rust` — Upgrading `laravel-rust` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.
 
-## Cobrar do usuário (pedido dele, 2026-12-09)
+## Cobrar do usuário ao iniciar
 
-A pesquisa fiscal e de pagamentos está pronta (`docs/pesquisa-pagamentos-fiscal-hospedagem.md`, partes 1 a 5, incluindo a tributária). O que falta é do usuário, e ele pediu para ser cobrado: ao começar uma conversa ou ao entregar uma fase, lembre-o destas pendências enquanto estiverem abertas em `docs/pendencias-do-usuario.md`:
+Pedido do usuário (2026-12-10). No começo de cada sessão, antes de qualquer trabalho, leia `docs/pendencias-do-usuario.md` e lembre o usuário, em até cinco linhas, das decisões em aberto mais importantes. Hoje a primeira da lista é a decisão do módulo próprio de NFC-e (`docs/modulo-fiscal-proprio.md`, PU-028). Depois do lembrete, siga o trabalho sem esperar resposta. Quando o usuário decidir um item, tire-o do lembrete e de `docs/pendencias-do-usuario.md` e registre a decisão em `docs/decisoes.md`.
 
-- PU-005: levar ao contador as perguntas da Parte 4E (trava a NFC-e real e o arquivo do contador).
-- PU-002: conta de teste na Focus NFe (Fase 13, NFC-e).
-- PU-003: aplicação de teste no Mercado Pago (Fase 12, Pix com confirmação automática).
-- PU-004: conta sandbox no Asaas (Fase 15, cobrança da assinatura das lojas).
+Outras pendências que travam fases: PU-005 (contador), PU-002 (Focus NFe), PU-003 (Mercado Pago), PU-004 (Asaas), PU-029 (escolhas do painel da plataforma) e PU-030 (hospedagem).
 
-Até lá, essas integrações ficam no provedor falso. Quando o usuário resolver uma, marque como feita em `docs/pendencias-do-usuario.md` e tire a linha daqui.
+Regra permanente (D-104): nenhum código, credencial ou configuração de outro projeto do usuário, ou de empresa onde ele trabalha, entra no Lancheiro.
 
 ## Retomar o trabalho
 

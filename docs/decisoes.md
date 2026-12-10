@@ -1185,3 +1185,80 @@ Alternativas:
 Afeta comportamento visível? Sim: "Exportar em CSV" no relatório de vendas.
 Aprovada pelo usuário em 2026-12-10.
 
+
+## D-97 [D] Fiscal começa por intermediário (decisão do usuário, 2026-12-10)
+Contexto: a NFC-e pode sair por um intermediário (Focus NFe) ou por emissão própria direto na SEFAZ-SP. A Nuvem Fiscal encerrou o serviço em 31/07/2026.
+
+Decisão: a F13 usa um intermediário, atrás do adaptador que já existe (`src/adapters/fiscal.rs`), começando pela Focus NFe. A emissão própria direto na SEFAZ-SP fica como evolução futura, sem história agora, e a decisão de fazê-la está em aberto em `docs/modulo-fiscal-proprio.md`.
+
+Alternativas:
+- Emissão própria já: depende de CNPJ credenciado para testar e de assinatura de XML em Rust ainda não provada.
+
+Afeta comportamento visível? Não agora.
+Decidida pelo usuário em 2026-12-10.
+
+## D-98 [D] Fiscal fora do plano Balcão; adicional pago nos outros (decisão do usuário, 2026-12-10)
+Contexto: o fiscal custa por nota (R$ 62,90 a R$ 117,90 por loja por mês na Focus NFe, conforme o movimento).
+
+Decisão: o fiscal não entra no plano Balcão (decisão do usuário). Pela conta de `docs/custo-e-preco.md`, a recomendação é vendê-lo como adicional pago ("Nota fiscal", R$ 119 por mês com 1.000 NFC-e e R$ 0,10 por nota a mais) nos planos Delivery e Completo, em vez de incluí-lo no Completo. Preço final ainda é do usuário.
+
+Alternativas:
+- Incluir no Completo: a loja de maior movimento consome quase metade da sobra do plano.
+
+Afeta comportamento visível? Sim: o fiscal aparece como adicional no painel da plataforma e na tela de planos.
+Decidida pelo usuário em 2026-12-10 (fora do Balcão); adicional pago é recomendação a confirmar.
+
+## D-99 [D] Cotação fiscal: preço por CNPJ ou pela conta (pedido do usuário, 2026-12-10)
+Decisão: Focus NFe no Retail (por CNPJ, uma assinatura por loja na conta da plataforma) até umas 10 lojas; acima disso, Retail+ (pela conta, CNPJ ilimitado, notas somadas). Nuvem Fiscal descartada: encerrada em 31/07/2026. Tabela completa em `docs/custo-e-preco.md`, seção 3.
+
+Afeta comportamento visível? Não.
+
+## D-100 [D] iFood por integração direta, como fase nova depois do fiscal (decisão do usuário, 2026-12-10)
+Contexto: a API oficial do iFood (módulos Merchant, Order e Events) exige homologação com conta profissional (CNPJ). O app precisa estar pronto, o iFood testa o app inteiro e o polling de eventos roda a cada 30 segundos para manter a loja aberta. Não há tabela pública de preço da API nem prazo oficial de homologação.
+
+Decisão: integração direta pela API oficial, sem intermediário, como a fase F23 depois da F13 (fiscal). **Depende de o usuário ter CNPJ.** Os requisitos estão em `docs/plano.md`, F23.
+
+Afeta comportamento visível? Sim, quando a fase acontecer: pedidos do iFood entram no PDV e na cozinha.
+Decidida pelo usuário em 2026-12-10.
+
+## D-101 [D] WhatsApp sem mudança (decisão do usuário, 2026-12-10)
+Decisão: o serviço por QR Code com Baileys continua (D-17). A API oficial segue como modo opcional da loja.
+
+Decidida pelo usuário em 2026-12-10.
+
+## D-102 [D] Hospedagem: São Paulo, com backup diário fora do servidor (pedido do usuário, 2026-12-10)
+Contexto: o usuário pediu a comparação de VPS barata fora do Brasil com opções em São Paulo, em reais, com IOF, e backup diário do banco fora do servidor no custo. A conta está em `docs/custo-e-preco.md`, seção 5.
+
+Decisão proposta:
+- Piloto sem receita: Oracle Always Free em São Paulo.
+- Primeiras lojas pagantes: Hostinger KVM 2 em São Paulo (R$ 42,99 a R$ 77,99, em reais).
+- Escala: Magalu Cloud.
+- Sempre com `pg_dump` diário num armazenamento fora do servidor (Cloudflare R2, grátis até 10 GB) e restauração testada todo mês.
+
+Fora do Brasil (Contabo, a partir de R$ 28,59, ou Hetzner, a partir de R$ 59,72) é mais barato, mas traz câmbio e IOF, uns 200 ms de latência e transferência internacional de dados pela LGPD.
+
+Afeta comportamento visível? Não.
+A aprovar pelo usuário.
+
+## D-103 [D] Painel do administrador da plataforma com as recomendações da pesquisa (pedido do usuário, 2026-12-10)
+Contexto: o usuário pediu o painel (`docs/pesquisa-painel-da-plataforma.md`) e mandou implementar. As decisões da seção 13 da pesquisa não foram respondidas, salvo o fiscal fora do Balcão (D-98).
+
+Decisão: implementar com as recomendações da pesquisa, todas marcadas para revisão:
+- planos Balcão R$ 119, Delivery R$ 189 e Completo R$ 279;
+- teste de 14 dias no Completo, sem cartão;
+- régua de 7 dias até restrita, 14 até suspensa, 60 até cancelada e 90 até encerrada;
+- cardápio público fora do ar só na suspensa;
+- faturamento da loja não guardado na plataforma;
+- escrita do suporte só com autorização do dono, ou emergência confirmada pelo dono da plataforma com aviso ao dono da loja;
+- sem revenda por enquanto.
+
+Tudo isso é configuração da plataforma ou dado de plano, para mudar sem código.
+
+Afeta comportamento visível? Sim: o painel `/plataforma` inteiro e a faixa de assinatura na retaguarda das lojas.
+A revisar pelo usuário.
+
+## D-104 [D] Nada de outro projeto entra no Lancheiro (regra permanente do usuário, 2026-12-10)
+Decisão: nenhum código, credencial ou configuração de outro projeto do usuário, ou de empresa onde ele trabalha, entra no Lancheiro.
+
+Afeta comportamento visível? Não. Vale para todo agente e toda história.
+Decidida pelo usuário em 2026-12-10.

@@ -1,6 +1,6 @@
 # Pendências do usuário
 
-Atualizado em: 2026-12-09
+Atualizado em: 2026-12-10
 
 O que depende do usuário, em ordem de prioridade. O agente segue no que não depende destes itens. O painel (`dashboard/index.html`, "O que falta no sistema") mostra o que falta no produto e cita as pendências de que cada item depende; arrumação de máquina e de repositório fica só aqui.
 
@@ -8,7 +8,26 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
 
 ## Pendências abertas
 
-### 1. PU-018 — Tornar privado o repositório do GitHub
+### 1. PU-028 — Decidir sobre o módulo próprio de NFC-e
+
+- **Estado:** pendente. **Primeira do lembrete.**
+- **O que você faz:** decide se o Lancheiro terá emissão própria de NFC-e direto na SEFAZ-SP (`docs/modulo-fiscal-proprio.md`). Enquanto isso, vale a D-97: intermediário.
+- **O que falta você responder:** (1) se tem experiência com emissão fiscal para assumir a manutenção; (2) quando terá CNPJ com certificado A1 para testar.
+- **O que trava:** só a evolução do fiscal. A F13 com intermediário não espera isto.
+
+### 2. PU-029 — Revisar as escolhas do painel da plataforma
+
+- **Estado:** pendente.
+- **O que você faz:** revisa a D-103 (`docs/decisoes.md`) e a seção 13 de `docs/pesquisa-painel-da-plataforma.md`: preços e conteúdo dos planos, teste grátis, régua da inadimplência, faturamento no painel, escrita do suporte e revenda.
+- **O que trava:** nada. O painel (F22) é feito com as recomendações, e tudo é configuração que muda sem código.
+
+### 3. PU-030 — Aprovar a hospedagem
+
+- **Estado:** pendente.
+- **O que você faz:** aprova ou muda a D-102 (`docs/custo-e-preco.md`, seção 5): Oracle grátis no piloto, Hostinger em São Paulo nas primeiras lojas, backup diário no Cloudflare R2.
+- **O que trava:** a publicação para a primeira loja de verdade.
+
+### 4. PU-018 — Tornar privado o repositório do GitHub
 
 - **Estado:** pendente.
 - **O que você faz:** muda a visibilidade do repositório para privado.
@@ -18,7 +37,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   2. Vá em Settings, no fim da página, "Danger Zone".
   3. Clique em "Change visibility", escolha "Make private" e confirme.
 
-### 2. PU-019 — Teste manual do caixa e do cardápio
+### 5. PU-019 — Teste manual do caixa e do cardápio
 
 - **Estado:** pendente.
 - **O que você faz:** usa o sistema como um operador, uma vez, do começo ao fim.
@@ -32,7 +51,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   6. Em Cardápio digital, copie o link da loja. No celular, abra o link (troque `localhost` pelo IP acima) e faça um pedido.
   7. Anote o que estranhou e mande ao agente.
 
-### 3. PU-020 — Revisar as decisões tomadas pelo agente
+### 6. PU-020 — Revisar as decisões tomadas pelo agente
 
 - **Estado:** parcial. As 26 sensíveis foram respondidas em 2026-12-10 (21 aprovadas; 5 mudanças viraram a F21, H145 a H149). Restam 37 técnicas, sem marca, sem pressa.
 - **O que você faz:** lê `docs/decisoes-para-aprovar.md` e aprova ou muda cada decisão.
@@ -42,7 +61,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   2. Responda "aprovo D-xx" ou "mudo D-xx para …".
   3. O agente passa as aprovadas a [D] e transforma as mudanças em história com teste.
 
-### 4. PU-021 — Confirmar a impressão de teste na impressora Bluetooth
+### 7. PU-021 — Confirmar a impressão de teste na impressora Bluetooth
 
 - **Estado:** pendente.
 - **O que você faz:** imprime o cupom de teste numa impressora Bluetooth real e diz qual página de código saiu com acento.
@@ -54,7 +73,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   4. Conecte pela serial (Bluetooth clássico) ou pelo BLE e imprima nas três páginas de código.
   5. Diga ao agente: qual conexão funcionou, qual página saiu com acento certo, se o QR Code e o corte saíram.
 
-### 5. PU-003 — Conta de teste de Pix (Fase 12)
+### 8. PU-003 — Conta de teste de Pix (Fase 12)
 
 - **Estado:** pendente.
 - **O que você faz:** cria a aplicação de teste no Mercado Pago (recomendação da P-02 em `docs/pesquisa-pagamentos-fiscal-hospedagem.md`).
@@ -65,7 +84,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   3. Gere as credenciais de teste e as contas de teste (vendedor e comprador).
   4. Grave as credenciais no `.env` (nunca no Git) e avise o agente.
 
-### 6. PU-005 — Conversa com o contador
+### 9. PU-005 — Conversa com o contador
 
 - **Estado:** pendente.
 - **O que você faz:** leva ao contador as perguntas da Parte 4E de `docs/pesquisa-pagamentos-fiscal-hospedagem.md`.
@@ -76,7 +95,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   3. Pergunte em que formato ele quer receber vendas e caixa.
   4. Mande as respostas ao agente.
 
-### 7. PU-026 — Abrir a empresa antes da primeira loja pagante
+### 10. PU-026 — Abrir a empresa antes da primeira loja pagante
 
 - **Estado:** pendente.
 - **O que você faz:** abre a empresa dona do Lancheiro e contrata um contador.
@@ -86,7 +105,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   2. Abra uma SLU no Simples, em Araras, pela VRE da JUCESP: cerca de R$ 219, CNAE 6203-1/00 e 6311-9/00.
   3. Com o CNPJ, abra a conta Asaas de produção e ligue a NFS-e automática (P-12).
 
-### 8. PU-002 — Conta de teste no provedor fiscal (Fase 13)
+### 11. PU-002 — Conta de teste no provedor fiscal (Fase 13)
 
 - **Estado:** pendente.
 - **O que você faz:** abre conta de teste na Focus NFe (recomendação da P-11 da pesquisa).
@@ -96,7 +115,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   2. Abra a conta só com a loja piloto.
   3. Grave o token de homologação no `.env` e avise o agente.
 
-### 9. PU-004 — Provedor de cobrança da assinatura (Fase 15)
+### 12. PU-004 — Provedor de cobrança da assinatura (Fase 15)
 
 - **Estado:** pendente.
 - **O que você faz:** abre conta sandbox no Asaas (recomendação da P-03 da pesquisa).
@@ -106,7 +125,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   2. Gere a chave de API em Integrações.
   3. Grave no `.env` e avise o agente.
 
-### 10. PU-012 — Impressora térmica para teste
+### 13. PU-012 — Impressora térmica para teste
 
 - **Estado:** pendente.
 - **O que você faz:** consegue uma impressora ESC/POS de 58 ou 80 mm, USB ou rede.
@@ -116,7 +135,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   2. Rode o agente (`cargo run --example agente_impressao`) com o código de pareamento da tela Impressoras.
   3. Imprima uma comanda e diga ao agente o resultado.
 
-### 11. PU-014 — Celular com número de teste para o WhatsApp
+### 14. PU-014 — Celular com número de teste para o WhatsApp
 
 - **Estado:** pendente.
 - **O que você faz:** fornece um celular com um número que pode ser usado em teste.
@@ -126,7 +145,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   2. Leia o QR com o celular de teste (WhatsApp, Aparelhos conectados).
   3. Mande uma mensagem para o número e faça um pedido pelo cardápio.
 
-### 12. PU-015 — E-mail de produção
+### 15. PU-015 — E-mail de produção
 
 - **Estado:** parcial. A chave do Resend fica no `.env`, fora do Git (decisão de 2026-12-09). A conta está em modo de teste: só entrega ao seu e-mail. O envio real só liga com `LANCHEIRO_EMAIL_REAL=sim`.
 - **O que você faz:** escolhe entre verificar um domínio no Resend ou usar o Gmail com senha de app. O Hotmail não serve (a Microsoft desligou o login por senha no SMTP).
@@ -136,7 +155,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   2. Ou Gmail: ative a verificação em duas etapas e crie uma senha de app.
   3. Grave no `.env` e teste com `cargo run -- email:teste <endereço>`.
 
-### 13. PU-022 — Máquina livre durante a suíte
+### 16. PU-022 — Máquina livre durante a suíte
 
 - **Estado:** pendente.
 - **O que você faz:** reduz a carga da máquina enquanto a suíte roda.
@@ -146,28 +165,28 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   2. Pare os servidores NestJS em `--watch` que não estiver usando.
   3. Avise o agente para medir de novo.
 
-### 14. PU-016 — Desconto no PDV
+### 17. PU-016 — Desconto no PDV
 
 - **Estado:** pendente.
 - **O que você faz:** decide se o desconto na venda entra e em qual fase.
 - **O que trava:** nada. Os perfis já têm limite de desconto, mas o PDV vende sem desconto.
 - **Passo a passo:** responda "desconto entra na fase X" ou "desconto fica fora do MVP".
 
-### 15. PU-027 — Taxa de serviço da mesa
+### 18. PU-027 — Taxa de serviço da mesa
 
 - **Estado:** respondida em 2026-12-09: o dono liga ou desliga e escolhe a porcentagem; o cliente pode recusar, e a taxa sai daquela conta. Vira a H125 na Fase 20.
 - **O que você faz:** decide se a conta da mesa cobra taxa de serviço e de quanto (o padrão é 10%, opcional para o cliente).
 - **O que trava:** só a taxa de serviço na Fase 20. A pesquisa fiscal recomenda limitar a 10%: acima disso vira receita tributada (`docs/pesquisa-pagamentos-fiscal-hospedagem.md`, item 6).
 - **Resposta esperada:** "sem taxa", ou "taxa de X%, opcional" ou "taxa de X%, obrigatória".
 
-### 16. PU-011 — Pasta `laravel-rust-prova/` no Git
+### 19. PU-011 — Pasta `laravel-rust-prova/` no Git
 
 - **Estado:** pendente.
 - **O que você faz:** decide se a pasta sai do repositório.
 - **O que trava:** nada. Ela está versionada desde o commit `728d901`, embora o combinado fosse mantê-la fora.
 - **Passo a passo:** responda "tira" (o agente remove num commit novo, sem reescrever histórico) ou "deixa".
 
-### 17. PU-010 — Papel `lancheiro_dev` no PostgreSQL da máquina
+### 20. PU-010 — Papel `lancheiro_dev` no PostgreSQL da máquina
 
 - **Estado:** pendente.
 - **O que você faz:** nada, se o PostgreSQL em container serve.
@@ -176,7 +195,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   1. Corrija a senha do papel: `ALTER ROLE lancheiro_dev PASSWORD '…';`.
   2. Troque as URLs do banco no `.env` para a porta 5432.
 
-### 18. PU-007, PU-008 e PU-009 — Sem internet em aparelho real
+### 21. PU-007, PU-008 e PU-009 — Sem internet em aparelho real
 
 - **Estado:** pendente.
 - **O que você faz:** testa o PDV sem internet num aparelho da loja.
@@ -186,7 +205,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   2. PU-008: com uma versão nova publicada, confira o aviso de atualização com a fila vazia e com venda pendente.
   3. PU-009: venda sem internet no aparelho da loja, religue e confira a sincronização.
 
-### 19. PU-013 — Tempo real em produção e hospedagem
+### 22. PU-013 — Tempo real em produção e hospedagem
 
 - **Estado:** adiada pelo usuário.
 - **O que você faz:** decide a D-05 (tempo real) e a hospedagem (Q-07).

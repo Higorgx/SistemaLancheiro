@@ -47,13 +47,15 @@ Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de
 | F12 | Pix e link de pagamento em sandbox | H75–H77 | Cobrança Pix/link com baixa automática | Adiada (Q-04) |
 | F13 | NFC-e em sandbox | H78–H83 | Emissão, cancelamento, contingência e inutilização | Adiada (Q-03, Q-08) |
 | F14 | Financeiro e relatórios | H84–H90 | Contas, fluxo e relatórios por perfil | Feita (tag fase-14, relatório em docs/relatorios/fase-14.md) |
-| F15 | Administração SaaS e assinatura | H91–H94 | Planos, teste grátis, suspensão e suporte | Adiada (Q-05) |
+| F15 | Administração SaaS e assinatura | H91–H94 | Planos, teste grátis, suspensão e suporte | Absorvida pela F22 (pedido do usuário, 2026-12-10) |
 | F16 | Polimento e ligações entre telas (pedido do usuário, 2026-12-09) | H104–H111 | PDV mais rápido, conversas do WhatsApp com cadastro rápido, busca, cozinha com som e atraso | Feita |
 | F17 | Números que ajudam a decidir e operação do dia (pedido do usuário, 2026-12-09) | H112–H114 | Painel comparado, acerto do entregador, compra preenchida pelo estoque baixo | Feita |
 | F18 | Sem sair da tela: PDV, compras e WhatsApp (pedido do usuário, 2026-12-09) | H115–H119 | Caixa e cliente abertos no PDV, compra a prazo, fornecedor com histórico, pedido do WhatsApp no PDV | Feita |
 | F19 | Balcão, cozinha e entrega (pedido do usuário, 2026-12-09) | H140–H144 | Desfazer o pronto, painel de senha, link do entregador, PDV no celular, duração do estoque | Feita |
 | F20 | Cardápio digital: funcionamento e mesa (pedido do usuário, 2026-12-09) | H120–H125 | Horário e pausa, pedido mínimo, chamar o garçom, prévia do link, pedir de novo, taxa de serviço | Feita |
 | F21 | Decisões sensíveis respondidas (Q&A com o usuário, 2026-12-10) | H145–H149 | RLS no login, aviso da chave Pix, pessoa "Cardápio online" e limites, conta ligada ao fornecedor, status do pedido a quem já falou com a loja | Em andamento |
+| F22 | Painel da plataforma (pedido do usuário, 2026-12-10) | H150–H159 | Equipe com papéis, lojas com retrato de uso, planos e funcionalidades, assinatura com teste, inadimplência, suporte auditado, ações controladas, métricas, comunicados; Asaas real depois da PU-004 | Em andamento |
+| F23 | iFood por integração direta (D-100) | H160–H165 | Pedidos do iFood entram no PDV e na cozinha; status volta ao iFood | Planejada, depois da F13; depende de CNPJ do usuário |
 
 Ordem de execução combinada com o usuário: F0 a F11, depois F14. F12, F13 e F15 ficam planejadas e adiadas; a interface dos adaptadores e os provedores falsos entram na H13.
 
@@ -1525,3 +1527,49 @@ Testes automáticos: integração com a fila do WhatsApp.
 | C-012 | Fase 7 (H51) | Venda cancelada ou estornada continua na fila da cozinha até ser marcada como pronta. O RF-24 não pede tirar da fila; decidir com a operação da cozinha se ela some ou aparece riscada | Resolvida no fechamento da F9 (D-58) |
 | C-013 | H59 CA3 (parcial) | Sem internet, o PDV ainda não mostra desativados o desconto acima do limite, o link de pagamento, o Pix com confirmação automática e a NFC-e, porque nenhum existe. O Pix pela chave continua funcionando sem internet (D-23). Cada história que criar uma dessas ações desativa a ação sem internet, com o motivo, e ganha o teste de navegador; a H59 só vira feita depois das quatro (D-53) | F12 (link e Pix automático), F13 (NFC-e); desconto sem história (PU-016) |
 | C-014 | H69 | Entrega lançada no PDV não cobra taxa: o total da venda e os pagamentos ainda não levam taxa de entrega. O cardápio digital já mostra e grava a taxa (`vendas.taxa_entrega_centavos`) | Resolvida no fechamento da F10 (D-62): o PDV calcula a taxa pela regra da loja ou o operador digita; o pagamento cobre itens e taxa (`entregas.rs::entrega_do_pdv_cobra_a_taxa`, `e2e/delivery-pdv.spec.ts`) |
+
+## Fase F22 — Painel da plataforma (pedido do usuário, 2026-12-10)
+Objetivo: o administrador da plataforma vê e administra todas as lojas, os planos e as assinaturas, com ações controladas e auditadas (RF-22; desenho em `docs/pesquisa-painel-da-plataforma.md`; escolhas na D-103). Absorve H91 a H94 da F15.
+Concluída quando: H150 a H158 feitas; H159 espera a PU-004.
+
+#### H150 Equipe da plataforma com papéis e painel próprio
+Critérios de aceite: CA1. Pessoa da equipe tem papel (dono da plataforma, financeiro, suporte); sem segundo fator ligado, o `/plataforma` não abre. CA2. O painel tem moldura própria, com menu das áreas. CA3. O dono da plataforma convida, muda papel e desativa; tudo vai para a auditoria da plataforma, que não pode ser alterada nem apagada.
+
+#### H151 Lojas com retrato de uso e ficha da loja
+Critérios de aceite: CA1. Lista com busca e filtro por estado e plano, último pedido e saúde. CA2. Retrato de uso por loja e dia gravado por trabalho agendado, só com números, sem dado de cliente. CA3. Ficha da loja com plano, assinatura, uso e histórico de ações.
+
+#### H152 Planos com funcionalidades e limites (H91)
+Critérios de aceite: CA1. Dono da plataforma cria e altera planos com funcionalidades e limites. CA2. `acesso::pode` resolve interruptor geral, exceção com prazo, plano, estado da assinatura e escolha do dono, nessa ordem. CA3. Limite de pessoas é conferido no servidor. CA4. Exceção por loja tem motivo, autor e prazo.
+
+#### H153 Assinatura com teste grátis e provedor falso (H92)
+Critérios de aceite: CA1. Loja nova começa em teste de 14 dias no plano Completo. CA2. Trocar plano passa pelo adaptador de cobrança (provedor falso nos testes). CA3. Webhook de cobrança conferido por token, idempotente pelo id do evento.
+
+#### H154 Inadimplência, suspensão e reativação (H93)
+Critérios de aceite: CA1. Em atraso mostra faixa; restrita deixa a retaguarda só leitura e o PDV vendendo; suspensa só na troca do dia. CA2. Pagamento confirmado reativa na hora. CA3. Nenhum dado é apagado.
+
+#### H155 Sessão de suporte auditada (H94)
+Critérios de aceite: CA1. Sessão de suporte define a loja, o motivo e dura 30 minutos, só leitura. CA2. Escrita recusada no servidor em modo leitura. CA3. Registro na auditoria da plataforma e na da loja; faixa visível em toda tela.
+
+#### H156 Ações controladas
+Critérios de aceite: CA1. Estender teste, liberar funcionalidade por prazo, suspender e reativar manualmente e registrar pagamento por fora, cada uma conforme o papel, com motivo e auditoria.
+
+#### H157 Visão geral com métricas
+Critérios de aceite: CA1. Lojas por estado, receita mensal recorrente, testes que viraram pagantes, lojas paradas e inadimplência, calculados a partir das assinaturas e do retrato de uso.
+
+#### H158 Comunicados
+Critérios de aceite: CA1. Dono da plataforma publica aviso para todas as lojas ou por plano, com início e fim; aparece como faixa na retaguarda.
+
+#### H159 Asaas real (depende da PU-004)
+Critérios de aceite: CA1. Cliente e assinatura criados no sandbox do Asaas; webhook real conferido; conciliação diária.
+
+## Fase F23 — iFood por integração direta (D-100, planejada)
+Objetivo: pedidos do iFood entram no Lancheiro como canal, sem intermediário. **Depende de CNPJ do usuário** e vem depois da F13 (fiscal).
+Requisitos levantados (2026-12-10): homologação só com conta profissional (CNPJ); módulos obrigatórios Order e Events; app pronto antes de pedir (o iFood testa o app inteiro); polling de `/events:polling` a cada 30 segundos (mantém a loja aberta no iFood) e acknowledgment só depois de gravar; confirmação assíncrona (202); cancelamento com os motivos do iFood; mostrar bandeira, troco, cupom e quem paga, observações, código de retirada e CPF/CNPJ da nota; deduplicar eventos. Sem prazo oficial de homologação e sem tabela pública de preço da API: perguntar no portal do desenvolvedor.
+
+#### H160 Conta e credenciais do iFood por loja, com provedor falso
+#### H161 Polling de eventos e acknowledgment, com deduplicação
+#### H162 Pedido do iFood vira venda no PDV e na cozinha, com pagamento, cupom e observações
+#### H163 Confirmar, preparar, pronto e despachar refletidos no iFood
+#### H164 Cancelamento com os motivos do iFood
+#### H165 Homologação no portal do iFood (depende de CNPJ)
+
