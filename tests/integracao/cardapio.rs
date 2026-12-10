@@ -738,3 +738,27 @@ async fn mesa_chama_o_garcom_pelo_qr(app: Application) -> laravel::Result<()> {
     chamar("garcom", &codigo).await.assert_not_found();
     Ok(())
 }
+
+// H123: o link do cardápio mostra nome, situação e imagem da loja na prévia do WhatsApp.
+#[laravel::test]
+async fn link_do_cardapio_tem_previa_com_nome_e_imagem(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id, _) = ze_publicado(&app).await?;
+    app.get(&format!("/cardapio/{public_id}"))
+        .await
+        .assert_ok()
+        .assert_see(r#"property="og:title" content="Lancheria do Zé">"#)
+        .assert_see("Cardápio digital de Lancheria do Zé: peça pelo link.");
+
+    em_loja(ze, async |tx| {
+        db::query!(tx, "UPDATE configuracoes_loja SET banner = 'lojas/ze/banner.jpg'")
+            .update()
+            .await
+    })
+    .await?;
+    app.get(&format!("/cardapio/{public_id}"))
+        .await
+        .assert_see("/storage/lojas/ze/banner.jpg")
+        .assert_see(r#"property="og:image" content="http://localhost:8000/storage/lojas/ze/banner.jpg""#);
+    Ok(())
+}

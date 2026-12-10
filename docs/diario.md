@@ -2,6 +2,11 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-10 — H123: prévia do link do cardápio
+
+- `/cardapio/{loja}` chama `head::merge`: título "Cardápio — loja", `og:title` com o nome da loja, descrição com a situação agora ("Aberto agora", "Fechado. Abre…") e `og:image` com o banner, senão o logo, senão a primeira foto de produto. O framework torna a imagem absoluta com `APP_URL`; sem imagem nenhuma, a prévia sai só com texto (o ícone SVG não serve ao WhatsApp).
+- Teste: `cardapio::link_do_cardapio_tem_previa_com_nome_e_imagem`.
+
 ## 2026-12-10 — H145: isolamento também no login (D-25)
 
 - Migração 000072: RLS em `users` para o papel de loja. Com loja ativa, só aparece quem tem vínculo nela (inclusive o hash da senha); sem loja ativa (guard de sessão do framework) aparecem todos, porque o login procura pelo e-mail. A política chama `lancheiro_pessoa_visivel(id)` em plpgsql: com `CASE` em SQL o planejador avaliava a política dos vínculos sem loja ativa e falhava.

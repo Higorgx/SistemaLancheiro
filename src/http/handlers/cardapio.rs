@@ -2,6 +2,7 @@
 //! loja para o cliente ver a taxa antes de confirmar (H67).
 
 use laravel::db;
+use laravel::head::{self, Head, OgImage};
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 use serde_json::json;
@@ -63,6 +64,23 @@ pub async fn show(Params(loja): Params<String>, Query(na): Query<NaMesa>) -> lar
         Ok((regra, minimo, tempo, bairros, pix, funcionamento))
     })
     .await?;
+    let imagens = crate::http::handlers::configuracoes::imagens(loja.id).await?;
+    // Prévia do link no WhatsApp e nas redes (H123): nome, situação agora e a melhor imagem que houver.
+    let imagem = [&imagens["banner"], &imagens["logo"]]
+        .into_iter()
+        .find_map(|imagem| imagem.as_str().map(str::to_string))
+        .or_else(|| catalogo.produtos.iter().find_map(|produto| produto.foto_url.clone()));
+    let mut previa = Head::new()
+        .title(format!("Cardápio — {}", loja.nome))
+        .og_title(&loja.nome)
+        .description(format!(
+            "Cardápio digital de {}: peça pelo link. {}.",
+            loja.nome, funcionamento.texto
+        ));
+    if let Some(imagem) = imagem {
+        previa = previa.og_image(OgImage::new(&imagem).alt(&loja.nome));
+    }
+    head::merge(previa);
     Ok(inertia::render(
         "Cardapio/Show",
         json!({
@@ -74,7 +92,7 @@ pub async fn show(Params(loja): Params<String>, Query(na): Query<NaMesa>) -> lar
             "mesa": mesa,
             // A mesa é aberta pelo garçom: o horário e a pausa não valem para ela (H120).
             "funcionamento": funcionamento,
-            "imagens": crate::http::handlers::configuracoes::imagens(loja.id).await?,
+            "imagens": imagens,
         }),
     ))
 }
