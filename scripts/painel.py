@@ -29,19 +29,24 @@ SUBSTITUIVEIS = {"agora", "como_testar", "testes", "trabalho", "etapas", "fila"}
 
 def progresso():
     """Histórias do plano feitas (com commit "HNN:"), no total e sem as fases adiadas."""
-    planejadas, adiadas, fase_adiada = [], set(), False
+    planejadas, adiadas, absorvidas, fase_adiada, fase_absorvida = [], set(), set(), False, False
     for linha in (RAIZ / "docs" / "plano.md").read_text(encoding="utf-8").splitlines():
         if linha.startswith("## "):
             fase_adiada = "(adiada" in linha
+            # Fase absorvida por outra: as histórias foram feitas com outros números.
+            fase_absorvida = "(absorvida" in linha
         historia = re.match(r"#### (H\d+)\b", linha)
         if historia:
             planejadas.append(historia.group(1))
+            if fase_absorvida:
+                absorvidas.add(historia.group(1))
+                continue
             # Fase adiada ou história marcada "(depende ...)": espera o usuário, não o agente.
             if fase_adiada or "(depende" in linha:
                 adiadas.add(historia.group(1))
 
     assuntos = subprocess.run(["git", "log", "--format=%s"], cwd=RAIZ, capture_output=True, text=True, check=True).stdout
-    feitas = set()
+    feitas = set(absorvidas)
     for assunto in assuntos.splitlines():
         # "H06: ...", "H65 e H66: ...", "H104 a H111: ..."
         cabeca = re.match(r"((?:H\d+(?:, | e | a |\s)*)+):", assunto)

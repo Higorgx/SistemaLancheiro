@@ -1174,7 +1174,7 @@ Critérios de aceite:
 Testes automáticos: integração CA1 a CA3.
 Feito quando: definição de feito + commit `H90: exportação e estoque (RF-21)`.
 
-## Fase F15 — Administração SaaS e assinatura (adiada: Q-05)
+## Fase F15 — Administração SaaS e assinatura (absorvida pela F22: H91 na H152, H92 na H153, H93 na H154, H94 na H155)
 Objetivo: planos, assinatura, suspensão e suporte (RF-22). Usa a conexão de plataforma (D-10).
 Concluída quando: Q-05 resolvida, histórias feitas, tag `fase-15`.
 
