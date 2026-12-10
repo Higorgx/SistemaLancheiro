@@ -1285,7 +1285,8 @@ Origem: relatório, Parte 1, item 10.
 Critérios de aceite:
   CA1. Entregas mostra, por entregador, quantas entregas do dia e a soma das taxas.
   CA2. Entregas canceladas ou estornadas ficam fora.
-Estado: pendente.
+Testes automáticos: integração (`entregas.rs`, acerto com a entregue e sem a cancelada) e navegador (`e2e/delivery-pdv.spec.ts`, H113: entregue entra no acerto com a taxa).
+Estado: feita. Conta só as entregas marcadas como entregues hoje.
 
 #### H114 Estoque baixo leva à compra preenchida
 Origem: relatório, Parte 1, item 7.

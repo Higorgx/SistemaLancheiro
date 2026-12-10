@@ -291,6 +291,7 @@ async fn entrega_exige_endereco_completo_e_retirada_nao(app: Application) -> lar
 }
 
 // H68 CA2 a CA4: estimativa ao operador e ao cliente, entregador associado e status pelo link.
+// H113: acerto do entregador no fim do dia.
 #[laravel::test]
 async fn entrega_anda_do_recebido_ao_entregue(app: Application) -> laravel::Result<()> {
     app.seed(app::seeders::database).await;
@@ -387,6 +388,27 @@ async fn entrega_anda_do_recebido_ao_entregue(app: Application) -> laravel::Resu
             .assert_redirect();
     }
     app.get(&link).await.assert_inertia().equals("status", "retirado");
+
+    // H113: o acerto do dia soma as entregas feitas por entregador; retirada e cancelada ficam fora.
+    app.get("/entregas")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .has_count("acerto", 1)
+        .equals("acerto.0.entregador", "Carlos Moto")
+        .equals("acerto.0.entregas", 1)
+        .equals("acerto.0.taxas_centavos", 500);
+    em_loja(ze, async |tx| {
+        db::query!(tx, "UPDATE vendas SET situacao = 'cancelada' WHERE id = {venda}")
+            .statement()
+            .await
+    })
+    .await?;
+    app.get("/entregas")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .has_count("acerto", 0);
     Ok(())
 }
 

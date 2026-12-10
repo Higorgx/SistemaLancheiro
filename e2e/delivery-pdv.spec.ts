@@ -5,7 +5,9 @@ import { expect, test } from './base';
 
 import { abrirCaixa, lojaPropria, receberEmDinheiro } from './ajuda';
 
-test('H69 e C-014: entrega no PDV pede cliente e endereço e cobra a taxa; retirada não pede', async ({ page }) => {
+test('H69, C-014, H108 e H113: entrega no PDV pede cliente e endereço e cobra a taxa; retirada não pede; acerto do entregador', async ({
+    page,
+}) => {
     await lojaPropria(page);
     await page.goto('/clientes');
     const novo = page.getByRole('region', { name: 'Novo cliente' });
@@ -26,6 +28,9 @@ test('H69 e C-014: entrega no PDV pede cliente e endereço e cobra a taxa; retir
     await page.getByLabel('Taxa fixa (R$)').fill('5,00');
     await page.getByRole('button', { name: 'Salvar entrega' }).click();
     await expect(page.getByText('Entrega salva.', { exact: true })).toBeVisible();
+    await page.getByLabel('Nome do entregador').fill('Carlos Moto');
+    await page.getByRole('button', { name: 'Incluir entregador' }).click();
+    await expect(page.getByRole('button', { name: 'Desativar Carlos Moto' })).toBeVisible();
 
     await abrirCaixa(page);
     await page.goto('/pdv');
@@ -73,4 +78,14 @@ test('H69 e C-014: entrega no PDV pede cliente e endereço e cobra a taxa; retir
         'href',
         'https://wa.me/5551987654321',
     );
+
+    // H113: entregue, a entrega entra no acerto do dia do entregador com a taxa.
+    await expect(page.getByRole('region', { name: 'Acerto do dia' })).toHaveCount(0);
+    await daElisa.getByLabel('Entregador').selectOption({ label: 'Carlos Moto' });
+    for (const passo of ['Começar preparo', 'Saiu para entrega', 'Marcar entregue']) {
+        await daElisa.getByRole('button', { name: passo }).click();
+    }
+    await expect(daElisa).toContainText('Entregue');
+    const acerto = page.getByRole('region', { name: 'Acerto do dia' });
+    await expect(acerto.getByRole('row', { name: /^Carlos Moto/ }).getByRole('cell')).toHaveText(['1', 'R$ 5,00']);
 });

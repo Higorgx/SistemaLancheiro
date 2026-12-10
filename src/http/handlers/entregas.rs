@@ -42,10 +42,18 @@ struct Entregador {
     nome: String,
 }
 
+/// Acerto do fim do dia (H113): entregas feitas hoje por entregador e a soma das taxas.
+#[derive(Debug, Serialize, db::FromRow)]
+struct Acerto {
+    entregador: String,
+    entregas: i64,
+    taxas_centavos: i64,
+}
+
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     exigir(usuario.id, Permissao::VendasCriar).await?;
     let loja = loja_ativa()?;
-    let (entregas, entregadores) = em_loja(loja, async |tx| {
+    let (entregas, entregadores, acerto) = em_loja(loja, async |tx| {
         // Em andamento e as terminadas nas últimas 12 horas, mais novas primeiro.
         let entregas = db::query!(
             tx,
@@ -63,12 +71,24 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         let entregadores = db::query!(tx, "SELECT id, nome FROM entregadores WHERE ativo ORDER BY lower(nome)")
             .select_as::<Entregador>()
             .await?;
-        Ok((entregas, entregadores))
+        let acerto = db::query!(
+            tx,
+            "SELECT e.nome AS entregador, count(*) AS entregas, sum(v.taxa_entrega_centavos)::int8 AS taxas_centavos
+             FROM vendas v JOIN entregadores e ON e.id = v.entregador_id
+             WHERE v.status_entrega = 'entregue'
+               AND v.situacao NOT IN ('cancelada', 'estornada')
+               AND (v.criada_no_aparelho_em AT TIME ZONE 'America/Sao_Paulo')::date
+                   = (now() AT TIME ZONE 'America/Sao_Paulo')::date
+             GROUP BY e.id, e.nome ORDER BY lower(e.nome)"
+        )
+        .select_as::<Acerto>()
+        .await?;
+        Ok((entregas, entregadores, acerto))
     })
     .await?;
     Ok(inertia::render(
         "Entregas/Index",
-        json!({ "entregas": entregas, "entregadores": entregadores }),
+        json!({ "entregas": entregas, "entregadores": entregadores, "acerto": acerto }),
     ))
 }
 

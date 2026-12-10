@@ -55,6 +55,40 @@ function pagamento(entrega: Entrega): string | null {
 interface Props {
     entregas: Entrega[];
     entregadores: { id: number; nome: string }[];
+    acerto: { entregador: string; entregas: number; taxas_centavos: number }[];
+}
+
+/** Acerto do fim do dia (H113): o que cada entregador levou hoje e quanto somam as taxas. */
+function Acerto({ acerto }: { acerto: Props['acerto'] }) {
+    if (acerto.length === 0) return null;
+    return (
+        <section aria-labelledby="acerto" className="mt-8 flex max-w-xl flex-col gap-2">
+            <h2 id="acerto" className="placa text-secao">
+                Acerto do dia
+            </h2>
+            <p className="text-chapa-suave">Entregas feitas hoje, sem as canceladas.</p>
+            <table className="w-full">
+                <thead>
+                    <tr className="border-b border-linha text-left text-apoio text-chapa-suave">
+                        <th className="py-2 font-semibold">Entregador</th>
+                        <th className="py-2 text-right font-semibold">Entregas</th>
+                        <th className="py-2 text-right font-semibold">Taxas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {acerto.map((linha) => (
+                        <tr key={linha.entregador} className="border-b border-linha">
+                            <th scope="row" className="py-2 text-left font-semibold">
+                                {linha.entregador}
+                            </th>
+                            <td className="numeros py-2 text-right">{linha.entregas}</td>
+                            <td className="numeros py-2 text-right">{reais(linha.taxas_centavos)}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </section>
+    );
 }
 
 const STATUS: Record<string, string> = {
@@ -87,7 +121,7 @@ function mudar(venda: number, dados: { entregador_id?: number; avancar?: boolean
 }
 
 /** Entregas e retiradas (H68, UC-07): endereço, estimativa, entregador e status. Atualiza a cada 20 s. */
-export default function Entregas({ entregas, entregadores }: Props) {
+export default function Entregas({ entregas, entregadores, acerto }: Props) {
     usePoll(20_000);
     const { novos, som, alternarSom } = usePedidoNovo(entregas.map((entrega) => entrega.id));
     return (
@@ -202,6 +236,7 @@ export default function Entregas({ entregas, entregadores }: Props) {
                     })}
                 </ul>
             )}
+            <Acerto acerto={acerto} />
         </>
     );
 }
