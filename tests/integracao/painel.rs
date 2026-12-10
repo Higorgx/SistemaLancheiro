@@ -104,8 +104,18 @@ async fn painel_lista_os_pedidos_de_hoje(app: Application) -> laravel::Result<()
         .has_count("ultimos", 0);
 
     let vendas = [
-        (&vendedor, "0195f4a0-0000-7000-8000-0000000005a1", "A1B2-0031", "2 minutes"),
-        (&gerente, "0195f4a0-0000-7000-8000-0000000005a2", "C3D4-0031", "1 minute"),
+        (
+            &vendedor,
+            "0195f4a0-0000-7000-8000-0000000005a1",
+            "A1B2-0031",
+            "2 minutes",
+        ),
+        (
+            &gerente,
+            "0195f4a0-0000-7000-8000-0000000005a2",
+            "C3D4-0031",
+            "1 minute",
+        ),
         (&gerente, "0195f4a0-0000-7000-8000-0000000005a3", "C3D4-0030", ""),
     ];
     for (sessao, uuid, numero, _) in &vendas {

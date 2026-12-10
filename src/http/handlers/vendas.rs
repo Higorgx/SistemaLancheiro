@@ -106,9 +106,12 @@ async fn pagina(usuario: Authenticated<User>, busca: Busca, escolhida: Option<i6
     let autoriza_sozinho = perfil_na_loja(loja, usuario_id)
         .await?
         .is_some_and(|perfil| perfil.opera_qualquer_caixa());
-    let termo = busca.busca.as_deref().map(str::trim).filter(|termo| !termo.is_empty()).map(|termo| {
-        termo.chars().take(60).collect::<String>()
-    });
+    let termo = busca
+        .busca
+        .as_deref()
+        .map(str::trim)
+        .filter(|termo| !termo.is_empty())
+        .map(|termo| termo.chars().take(60).collect::<String>());
     let digitos = termo
         .as_deref()
         .map(|termo| termo.chars().filter(char::is_ascii_digit).collect::<String>())

@@ -125,6 +125,7 @@ test('H87 e H88: venda e fechamento de caixa nos relatórios do período', async
     await fechar.getByLabel('Dinheiro na gaveta (R$)').fill('7,00');
     await fechar.getByLabel('Comprovantes de cartão (R$)').fill('0');
     await fechar.getByRole('button', { name: 'Fechar caixa' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Fechar o caixa' }).click();
     await expect(avisos(page)).toContainText('Caixa fechado, sem diferença.');
 
     await page.goto('/relatorios/vendas');

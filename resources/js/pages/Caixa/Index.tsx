@@ -2,7 +2,7 @@ import { Head, router, usePage, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useEffect, useState } from 'react';
 
-import { avisar } from '@/components/retorno';
+import { avisar, Confirmacao } from '@/components/retorno';
 import { Aviso, Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro } from '@/components/ui';
 import { useOnline } from '@/conexao';
 import { prefixoDoAparelho, proximaSequencia, registrarEvento, usePendentes } from '@/fila';
@@ -38,9 +38,11 @@ function Movimentar({ aparelho }: { aparelho: string }) {
     const [valor, setValor] = useState('');
     const [motivo, setMotivo] = useState('');
     const [erros, setErros] = useState<Record<string, string>>({});
+    const [salvando, setSalvando] = useState(false);
 
     const registrar = async (evento: FormEvent) => {
         evento.preventDefault();
+        if (salvando) return;
         const loja = props.auth.loja?.id;
         const usuario = props.auth.usuario?.id;
         const centavosInformados = centavos(valor);
@@ -50,17 +52,22 @@ function Movimentar({ aparelho }: { aparelho: string }) {
         setErros(novos);
         if (Object.keys(novos).length > 0 || loja === undefined || usuario === undefined) return;
 
-        await registrarEvento({
-            id: crypto.randomUUID(),
-            loja,
-            usuario,
-            tipo: 'movimento_caixa',
-            aparelho,
-            sequencia: proximaSequencia(),
-            estado: 'pendente',
-            criado_em: new Date().toISOString(),
-            dados: { tipo, valor_centavos: centavosInformados, motivo: motivo.trim() },
-        });
+        setSalvando(true);
+        try {
+            await registrarEvento({
+                id: crypto.randomUUID(),
+                loja,
+                usuario,
+                tipo: 'movimento_caixa',
+                aparelho,
+                sequencia: proximaSequencia(),
+                estado: 'pendente',
+                criado_em: new Date().toISOString(),
+                dados: { tipo, valor_centavos: centavosInformados, motivo: motivo.trim() },
+            });
+        } finally {
+            setSalvando(false);
+        }
         setValor('');
         setMotivo('');
         avisar(`${NOME[tipo]} de ${reais(centavosInformados ?? 0)} registrad${tipo === 'sangria' ? 'a' : 'o'}.`);
@@ -110,7 +117,7 @@ function Movimentar({ aparelho }: { aparelho: string }) {
                 placeholder="Ex.: depósito no banco"
                 erro={erros.motivo}
             />
-            <Botao type="submit" className="min-h-14 self-start">
+            <Botao type="submit" className="min-h-14 self-start" disabled={salvando}>
                 Registrar {NOME[tipo].toLowerCase()}
             </Botao>
         </form>
@@ -200,10 +207,17 @@ function diferenca(conferido: number | null, registrado: number): string {
     return valor > 0 ? `Sobra ${reais(valor)}` : `Falta ${reais(-valor)}`;
 }
 
+/** Falta em vermelho, sobra em amarelo (H111 CA2); o texto diz qual é, a cor só reforça. */
+function corDaDiferenca(conferido: number | null, registrado: number): string {
+    if (conferido === null || conferido === registrado) return '';
+    return conferido < registrado ? 'text-ketchup' : 'text-mostarda-escura';
+}
+
 /** Fechamento (H39): conferido por forma ao lado do registrado; só com a fila do aparelho vazia. */
 function Fechar({ caixa, registrado, pendentes }: { caixa: number; registrado: Registrado; pendentes: number }) {
     const online = useOnline();
     const formulario = useForm({ dinheiro: '', cartao: '', pix_chave: '', justificativa: '' });
+    const [conferindo, setConferindo] = useState(false);
     const erros = formulario.errors as Record<string, string>;
     const pix = registrado.pix_chave;
     const linhas = [
@@ -220,21 +234,32 @@ function Fechar({ caixa, registrado, pendentes }: { caixa: number; registrado: R
               ]
             : []),
     ] as const;
+    const conferido = (campo: (typeof linhas)[number]['campo']) => centavos(formulario.data[campo]);
+    const temDiferenca = linhas.some((linha) => {
+        const valor = conferido(linha.campo);
+        return valor !== null && valor !== linha.registrado;
+    });
 
-    const fechar = (evento: FormEvent) => {
+    // Fechar não tem volta: antes, o resumo do conferido e da diferença (H111 CA1).
+    const conferir = (evento: FormEvent) => {
         evento.preventDefault();
+        setConferindo(true);
+    };
+
+    const fechar = () => {
+        setConferindo(false);
         formulario.transform((dados) => ({
             dinheiro_conferido_centavos: centavos(dados.dinheiro),
             cartao_conferido_centavos: centavos(dados.cartao),
             pix_chave_conferido_centavos: pix.teve_pix ? centavos(dados.pix_chave) : null,
             pendentes,
-            justificativa: dados.justificativa,
+            justificativa: temDiferenca ? dados.justificativa : '',
         }));
         formulario.post(`/caixas/${caixa}/fechamento`, { preserveScroll: true });
     };
 
     return (
-        <form onSubmit={fechar} aria-label="Fechar caixa" className="flex max-w-md flex-col gap-4">
+        <form onSubmit={conferir} aria-label="Fechar caixa" className="flex max-w-md flex-col gap-4">
             <h2 className="text-produto font-bold">Fechar caixa</h2>
             <FocoNoPrimeiroErro erros={erros} />
             {!online && <Aviso tom="atencao">Sem internet: o caixa só fecha com conexão.</Aviso>}
@@ -272,20 +297,22 @@ function Fechar({ caixa, registrado, pendentes }: { caixa: number; registrado: R
                         <span>
                             Registrado: <span className="numeros font-semibold">{reais(linha.registrado)}</span>
                         </span>
-                        <span className="font-semibold">
-                            {diferenca(centavos(formulario.data[linha.campo]), linha.registrado)}
+                        <span className={`font-semibold ${corDaDiferenca(conferido(linha.campo), linha.registrado)}`}>
+                            {diferenca(conferido(linha.campo), linha.registrado)}
                         </span>
                     </p>
                 </div>
             ))}
-            <Campo
-                rotulo="Justificativa da diferença"
-                value={formulario.data.justificativa}
-                onChange={(evento) => formulario.setData('justificativa', evento.target.value)}
-                maxLength={280}
-                autoComplete="off"
-                erro={erros.justificativa}
-            />
+            {temDiferenca && (
+                <Campo
+                    rotulo="Justificativa da diferença"
+                    value={formulario.data.justificativa}
+                    onChange={(evento) => formulario.setData('justificativa', evento.target.value)}
+                    maxLength={280}
+                    autoComplete="off"
+                    erro={erros.justificativa}
+                />
+            )}
             <Botao
                 type="submit"
                 variante="principal"
@@ -294,6 +321,31 @@ function Fechar({ caixa, registrado, pendentes }: { caixa: number; registrado: R
             >
                 Fechar caixa
             </Botao>
+            <Confirmacao
+                aberta={conferindo}
+                aoMudar={setConferindo}
+                titulo="Fechar o caixa?"
+                confirmar="Fechar o caixa"
+                cancelar="Voltar e conferir"
+                aoConfirmar={fechar}
+            >
+                <dl aria-label="Resumo do fechamento" className="flex flex-col gap-2">
+                    {linhas.map((linha) => (
+                        <div key={linha.campo} className="flex flex-wrap justify-between gap-x-4">
+                            <dt>{linha.rotulo.replace(' (R$)', '')}</dt>
+                            <dd className="numeros">
+                                {reais(conferido(linha.campo) ?? 0)} de {reais(linha.registrado)} ·{' '}
+                                <span
+                                    className={`font-semibold ${corDaDiferenca(conferido(linha.campo), linha.registrado)}`}
+                                >
+                                    {diferenca(conferido(linha.campo), linha.registrado)}
+                                </span>
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
+                <p className="mt-3">Depois de fechado, o caixa não reabre.</p>
+            </Confirmacao>
         </form>
     );
 }

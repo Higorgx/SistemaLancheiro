@@ -152,10 +152,26 @@ test('H39: fecha o caixa com o conferido por forma e a diferença; com fila no a
     await expect(fechar).toContainText('Registrado: R$ 20,00');
     await fechar.getByLabel('Dinheiro na gaveta (R$)').fill('19,00');
     await expect(fechar).toContainText('Falta R$ 1,00');
+    // H111 CA2: falta em vermelho; a justificativa só aparece com diferença.
+    await expect(fechar.getByText('Falta R$ 1,00')).toHaveClass(/text-ketchup/);
     await fechar.getByLabel('Comprovantes de cartão (R$)').fill('0');
     await expect(fechar).toContainText('Sem diferença');
+    await fechar.getByLabel('Dinheiro na gaveta (R$)').fill('20,00');
+    await expect(fechar.getByLabel('Justificativa da diferença')).toHaveCount(0);
+    await fechar.getByLabel('Dinheiro na gaveta (R$)').fill('21,00');
+    await expect(fechar.getByText('Sobra R$ 1,00')).toHaveClass(/text-mostarda-escura/);
+    await fechar.getByLabel('Dinheiro na gaveta (R$)').fill('19,00');
     await fechar.getByLabel('Justificativa da diferença').fill('Moeda perdida');
+
+    // H111 CA1: fechar pede confirmação com o resumo; voltar não fecha.
     await botao.click();
+    const confirmacao = page.getByRole('alertdialog', { name: 'Fechar o caixa?' });
+    await expect(confirmacao.getByRole('definition').first()).toHaveText('R$ 19,00 de R$ 20,00 · Falta R$ 1,00');
+    await confirmacao.getByRole('button', { name: 'Voltar e conferir' }).click();
+    await expect(confirmacao).toHaveCount(0);
+    await expect(fechar).toBeVisible();
+    await botao.click();
+    await confirmacao.getByRole('button', { name: 'Fechar o caixa' }).click();
     await expect(page.getByRole('region', { name: /^Avisos/ })).toContainText('Caixa fechado. Faltaram R$ 1,00.');
     await expect(page.getByRole('button', { name: 'Abrir caixa' })).toBeVisible();
 });

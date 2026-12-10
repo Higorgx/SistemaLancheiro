@@ -226,10 +226,21 @@ async fn vendas_buscam_por_numero_cliente_telefone_e_dia(app: Application) -> la
     }
     // A venda do gerente não aparece para o vendedor, nem na busca.
     let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
-    comum::vender(&app, &gerente, ze, "0195f4a0-0000-7000-8000-0000000006a3", "C3D4-0001", Some(ana)).await;
+    comum::vender(
+        &app,
+        &gerente,
+        ze,
+        "0195f4a0-0000-7000-8000-0000000006a3",
+        "C3D4-0001",
+        Some(ana),
+    )
+    .await;
 
     let buscar = async |sessao: &TestResponse, consulta: &str| {
-        app.get(&format!("/vendas{consulta}")).with_cookies_from(sessao).await.assert_inertia()
+        app.get(&format!("/vendas{consulta}"))
+            .with_cookies_from(sessao)
+            .await
+            .assert_inertia()
     };
     buscar(&vendedor, "?busca=ana")
         .await
@@ -252,7 +263,10 @@ async fn vendas_buscam_por_numero_cliente_telefone_e_dia(app: Application) -> la
     buscar(&vendedor, "?dia=2026-12-08").await.has_count("vendas", 2);
     buscar(&vendedor, "?dia=2026-12-07").await.has_count("vendas", 0);
     // Data inválida não filtra nem dá erro.
-    buscar(&vendedor, "?dia=ontem").await.has_count("vendas", 2).equals("filtro.dia", Value::Null);
+    buscar(&vendedor, "?dia=ontem")
+        .await
+        .has_count("vendas", 2)
+        .equals("filtro.dia", Value::Null);
     buscar(&gerente, "?busca=ana").await.has_count("vendas", 2);
     Ok(())
 }

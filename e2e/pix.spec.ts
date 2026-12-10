@@ -217,5 +217,6 @@ test('H102: Pix pela chave confirmado na hora ou depois no Caixa, destacado e co
     await fechamento.getByLabel('Comprovantes de cartão (R$)').fill('0');
     await campoPix.fill('14,00');
     await fechamento.getByRole('button', { name: 'Fechar caixa' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Fechar o caixa' }).click();
     await expect(page.getByText('Caixa fechado, sem diferença.', { exact: true })).toBeVisible();
 });

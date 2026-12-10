@@ -1265,7 +1265,8 @@ Origem: relatório, Parte 2, item 19.
 Critérios de aceite:
   CA1. Fechar o caixa pede confirmação com o resumo do conferido e da diferença.
   CA2. Falta aparece em vermelho e sobra em amarelo; a justificativa só aparece com diferença.
-Estado: pendente.
+Testes automáticos: navegador (`e2e/caixa.spec.ts`, H39 com H111: cores, justificativa só com diferença, confirmação com resumo e "Voltar e conferir"; `financeiro.spec.ts` e `pix.spec.ts` confirmam o fechamento).
+Estado: feita. Também: "Registrar sangria/suprimento" fica desativado enquanto grava no aparelho (relatório, Parte 2, item 19).
 
 ## Trilhas transversais
 - Integrações externas: adaptadores com provedor falso (H13, H74); provedores reais dependem de PU-002, PU-003, PU-004.
