@@ -157,7 +157,7 @@ Ao iniciar ou retomar uma sessão: leia `status.md`, depois `gates.md`, depois a
 
 Mantenha `dashboard/index.html` no repositório: uma página HTML estática, sem dependências externas, que o usuário abre no navegador para ver o andamento sem ler Markdown. No fluxo de origem, era por ela que o autor acompanhava o trabalho.
 
-Conteúdo: fase atual e percentual de histórias concluídas; lista de fases e histórias com estado (feita, em andamento, por fazer, bloqueada) e os critérios de aceite de cada uma ao expandir; estado dos gates; últimas ações; erros e correções (de `erros.md`); decisões tomadas sem consulta; o que se espera do usuário, em destaque (por exemplo, "Aguardando seu teste da fase 2").
+Conteúdo: no topo, uma barra grande de 0 a 100% com o número de histórias feitas sobre as planejadas (e, se houver fases esperando o usuário, o percentual sem elas), calculada pelo script a partir do `plano.md` e do `git log` (commits `HXX:`), nunca escrita à mão: no piloto, o percentual escrito no título sumiu quando o título mudou; fase atual; lista de fases e histórias com estado (feita, em andamento, por fazer, bloqueada) e os critérios de aceite de cada uma ao expandir; estado dos gates; últimas ações; erros e correções (de `erros.md`); decisões tomadas sem consulta; o que se espera do usuário, em destaque (por exemplo, "Aguardando seu teste da fase 2").
 
 Regras:
 
