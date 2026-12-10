@@ -11,12 +11,11 @@
   Estados aceitos: "feita", "andamento", "pendente", "bloqueada", "adiada".
   O que ainda não existe fica como "pendente" ou texto vazio. Nunca invente número.
 -->
-<script id="dados" type="application/json">
-{
-  "atualizado_em": "09/12/2026 às 21:13",
+<script id="dados" type="application/json">{
+  "atualizado_em": "09/12/2026 às 21:42",
   "agora": {
-    "titulo": "83 de 98 histórias do plano feitas (85%), mais os pedidos de hoje: cardápio novo, pagamento no pedido, pedido pela mesa, foto, logo e banner.",
-    "resumo": "Commits 6cf484d e ed55814 (H104, PDV mais rápido). Passada visual feita: produtos com foto, logo da loja no topo. A outra sessão faz o relatório de ideias e polimento: PDV, busca em Vendas e Clientes e conversas do WhatsApp (nome do perfil, agrupar por cliente, salvar cliente)."
+    "titulo": "Fase 16 feita: polimento e ligações entre telas (H104 a H111), pedido do relatório de ideias.",
+    "resumo": "PDV mais rápido; conversas do WhatsApp por número com cadastro rápido; busca em Vendas e Clientes; entregas com mapa e WhatsApp; cozinha com som e atraso; painel com os pedidos de hoje; fechamento do caixa com confirmação. Um commit por história (H106+H107 e H108+H109 juntas, mesmos arquivos)."
   },
   "etapas": [
     {
@@ -552,6 +551,36 @@
         "nome": "Passada visual no sistema",
         "estado": "feita",
         "detalhe": "Lista de produtos com foto e o que vai; logo da loja no topo; barra de rolagem fina no menu."
+      },
+      {
+        "nome": "H104 PDV mais rápido",
+        "estado": "feita",
+        "detalhe": "Enter coloca o primeiro da busca, − e + na linha, troco ao vivo, F9 conclui, desfazer o cancelamento."
+      },
+      {
+        "nome": "H105 Conversas do WhatsApp por número",
+        "estado": "feita",
+        "detalhe": "Uma conversa por telefone com nome do perfil; salvar cliente na hora liga as mensagens."
+      },
+      {
+        "nome": "H106 e H107 Busca e ligações",
+        "estado": "feita",
+        "detalhe": "Vendas buscam por número, cliente, telefone e dia; cliente leva à venda, ao PDV e à conversa."
+      },
+      {
+        "nome": "H108 e H109 Entregas e cozinha",
+        "estado": "feita",
+        "detalhe": "Endereço abre o mapa, telefone abre o WhatsApp; pedido novo bipa e brilha; espera muda de cor aos 10 e 20 min."
+      },
+      {
+        "nome": "H110 Painel com os pedidos de hoje",
+        "estado": "feita",
+        "detalhe": "Lista com link para a venda; primeiros passos somem na primeira venda e cada passo leva à tela."
+      },
+      {
+        "nome": "H111 Fechamento do caixa sem susto",
+        "estado": "feita",
+        "detalhe": "Confirmação com resumo; falta em vermelho, sobra em amarelo; justificativa só com diferença."
       }
     ]
   },
@@ -676,6 +705,13 @@
       "cobre": "RF-22",
       "estado": "adiada",
       "detalhe": "Recomendado: Asaas, com NFS-e da mensalidade junto (pesquisa, Parte 2). Espera a conta sandbox (PU-004) e a empresa aberta."
+    },
+    {
+      "numero": 16,
+      "nome": "Polimento e ligações entre telas",
+      "cobre": "Relatório de ideias (Partes 1 a 4)",
+      "estado": "feita",
+      "detalhe": "H104 a H111, pedido do usuário em 09/12. Commits ed55814 a 8c03db2."
     }
   ],
   "requisitos": [
@@ -1260,6 +1296,18 @@
   ],
   "registro": [
     {
+      "quando": "09/12 21:41",
+      "o_que": "H110 e H111: painel com os pedidos de hoje e primeiros passos com link; fechamento do caixa com confirmação e diferença em cor. Fase 16 completa. Suíte das 21:45: Rust, tipos, lint, WhatsApp e build passaram; navegador parado por falta de memória na máquina."
+    },
+    {
+      "quando": "09/12 21:30",
+      "o_que": "H106 a H109: busca em Vendas e Clientes, cliente ligado à venda, ao PDV e ao WhatsApp; entregas com mapa e WhatsApp; cozinha com som, destaque e atraso."
+    },
+    {
+      "quando": "09/12 21:20",
+      "o_que": "H104 e H105: PDV mais rápido; conversas do WhatsApp agrupadas por número com cadastro rápido do cliente."
+    },
+    {
       "quando": "09/12 20:55",
       "o_que": "Pedidos do usuário: administrador da plataforma (/plataforma), painel com caixa e vendas de verdade, cardápio redesenhado, foto e ingredientes do produto (cardápio e cozinha), pagamento no pedido do cardápio (Pix pela chave com QR, cartão, dinheiro com troco) e pedido pelo QR Code da mesa. 322 testes Rust passando."
     },
@@ -1755,12 +1803,11 @@
     }
   ],
   "testes": {
-    "passando": 439,
-    "texto": "testes automáticos passando (323 Rust: 64 de unidade e 259 de integração; 9 do serviço de WhatsApp; 107 de navegador na última suíte completa de 09/12 às 19:46). Hoje às 21:00 rodaram de novo os Rust, os do WhatsApp e os de navegador de cardápio, cozinha, delivery e mesas."
+    "passando": 442,
+    "texto": "testes automáticos passando (326 Rust: 64 de unidade e 262 de integração; 9 do serviço de WhatsApp; 107 de navegador na última suíte completa de 09/12 às 19:46). Às 21:45 a suíte nova passou até o build; a etapa de navegador foi parada pelo sistema por falta de memória. Os testes de navegador de painel, caixa, financeiro, Pix e sem internet rodaram à parte e passaram."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
-}
-</script>
+}</script>
 
 <style>
 @font-face {
