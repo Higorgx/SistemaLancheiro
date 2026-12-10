@@ -13,7 +13,7 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "10/12/2026 às 09:52",
+  "atualizado_em": "10/12/2026 às 10:08",
   "agora": {
     "titulo": "Fases 16 a 22 fechadas, com revisão, relatório e tag. O que falta espera você: Asaas, iFood, Pix automático e nota fiscal.",
     "resumo": "O fechamento das Fases 16 a 21 saiu em 10/12: duas revisões independentes acharam 13 defeitos, todos corrigidos. O mais grave deixava alguém de fora virar vendedor de outra loja pela pessoa \"Cardápio online\". Também: taxa de serviço na liberação da mesa, acerto do entregador da madrugada e o Contador sem nome e telefone de clientes em Tendências (D-117). Aceitar convite com segundo fator agora pede o código. As 7 histórias que faltam no plano dependem de você: H159 (conta no Asaas) e H160 a H165 (iFood, com CNPJ). Uma decisão de dados pessoais segue sem resposta: D-43 (endereço opcional no cadastro do cliente)."
@@ -1693,9 +1693,23 @@
       "nome": "Aviso da plataforma fecha no X e volta na próxima entrada",
       "aprovada": true,
       "detalhe": "Pedido do usuário em 10/12."
+    },
+    {
+      "id": "D-122",
+      "nome": "Entrega por distância conta do pino da loja no mapa do endereço",
+      "aprovada": true,
+      "detalhe": "Pedido do usuário em 10/12; Leaflet + OpenStreetMap."
     }
   ],
   "registro": [
+    {
+      "quando": "10/12 10:08",
+      "o_que": "Endereço da loja com mapa: CEP preenche, número põe o pino, arrasta ou toca para acertar. Entrega por distância conta do pino, sem latitude digitada (D-122). Commit c2b5cae."
+    },
+    {
+      "quando": "10/12 10:08",
+      "o_que": "Impressoras rearranjada: equipamento à esquerda, o que sai onde à direita, estações na largura toda. X do aviso da plataforma na ponta da linha."
+    },
     {
       "quando": "10/12 09:52",
       "o_que": "Loja fechada ou pausada: a resposta automática do WhatsApp diz quando abre, o horário da semana e manda o cardápio só para ver (D-120). Commit 13e4726."
@@ -1807,14 +1821,6 @@
     {
       "quando": "10/12 00:50",
       "o_que": "H147: pedido sem login fica com a pessoa \"Cardápio online\"; a loja escolhe os limites de pedido (5 a 30 por aparelho, 10 a 120 na loja). H146 já existia desde a H100. Suíte de integração inteira: 280 passaram."
-    },
-    {
-      "quando": "10/12 00:37",
-      "o_que": "H124: \"Pedir de novo\" no acompanhamento do pedido do cardápio; sai o que ficou indisponível, com aviso. Fase 20 feita."
-    },
-    {
-      "quando": "10/12 00:34",
-      "o_que": "H123: link do cardápio com prévia no WhatsApp (nome da loja, aberto ou fechado agora, banner ou logo)."
     }
   ],
   "fila": [
