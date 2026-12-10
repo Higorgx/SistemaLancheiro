@@ -66,6 +66,8 @@ declare module '@inertiajs/core' {
                 modulos: Record<string, boolean> | null;
                 /** Estado do WhatsApp por QR Code; nulo nos outros modos (H97). */
                 whatsapp: 'desconectado' | 'conectando' | 'qrcode' | 'conectado' | 'reconectando' | null;
+                /** Papel na equipe da plataforma (H150); nulo para quem não é da equipe. */
+                plataforma: 'dono' | 'financeiro' | 'suporte' | null;
             };
             status: string | null;
         };

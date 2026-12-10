@@ -4,7 +4,7 @@ use laravel::inertia::{self, Page, props};
 use crate::models::User;
 use crate::plataforma;
 
-/// Lojas de toda a plataforma, só para o administrador (início da F15).
+/// Lojas de toda a plataforma, para a equipe (H150; a H151 acrescenta uso e ficha).
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     plataforma::exigir_administrador(usuario.id).await?;
     let lojas = plataforma::lojas().await?;

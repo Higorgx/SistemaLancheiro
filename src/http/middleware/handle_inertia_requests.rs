@@ -15,7 +15,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let usuario: Option<User> = request.user().await?;
         let Some(usuario) = usuario else {
             return Ok(props! {
-                auth => json!({ "usuario": null, "loja": null, "logo": null, "lojas": [], "perfil": null, "permissoes": [], "caixa": null, "modulos": null, "whatsapp": null }),
+                auth => json!({ "usuario": null, "loja": null, "logo": null, "lojas": [], "perfil": null, "permissoes": [], "caixa": null, "modulos": null, "whatsapp": null, "plataforma": null }),
                 status => status,
             });
         };
@@ -50,6 +50,9 @@ impl inertia::Middleware for HandleInertiaRequests {
             None => serde_json::Value::Null,
         };
 
+        // Papel na equipe da plataforma (H150): mostra o painel no menu; as rotas conferem de novo.
+        let plataforma = crate::plataforma::papel(usuario.id).await?;
+
         Ok(props! {
             auth => json!({
                 "usuario": { "id": usuario.id, "nome": usuario.name, "email": usuario.email },
@@ -62,6 +65,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 "caixa": caixa,
                 "modulos": modulos,
                 "whatsapp": whatsapp,
+                "plataforma": plataforma,
             }),
             status => status,
         })

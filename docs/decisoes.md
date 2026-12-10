@@ -1262,3 +1262,9 @@ Decisão: nenhum código, credencial ou configuração de outro projeto do usuá
 
 Afeta comportamento visível? Não. Vale para todo agente e toda história.
 Decidida pelo usuário em 2026-12-10.
+
+## D-105 [D] Equipe da plataforma: três papéis, segundo fator obrigatório e auditoria só de inserção (H150, 2026-12-10)
+Decisão: quem administra a plataforma tem um de três papéis: dono da plataforma (tudo, inclusive equipe e auditoria), financeiro (assinaturas e cobranças) e suporte (lojas, uso e sessão de suporte só leitura). O painel só abre com o segundo fator ligado; sem ele, a pessoa cai em `/plataforma/seguranca`, que reaproveita a tela de segurança da retaguarda. Desativar tira o acesso na hora e guarda o histórico; ninguém muda o próprio acesso, para o último dono não se trancar fora. Toda ação de equipe exige motivo e grava em `auditoria_da_plataforma`, que o papel da aplicação só lê e insere.
+
+Afeta comportamento visível? Sim: o painel ganhou moldura própria (barra escura do trilho) e as áreas Lojas, Equipe e Auditoria.
+Aplica a D-103 (recomendações da pesquisa do painel).

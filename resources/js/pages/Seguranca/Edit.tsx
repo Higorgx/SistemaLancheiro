@@ -1,16 +1,23 @@
 import { Form, Head } from '@inertiajs/react';
+import type { ReactElement } from 'react';
 
 import { QrCode } from '@/components/qr-code';
 import { Aviso, Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro } from '@/components/ui';
+import { naPlataforma } from '@/layouts/Plataforma';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 
-type Props = { ativo: true } | { ativo: false; segredo: string; uri: string };
+type Props = { acao: string; plataforma: boolean } & ({ ativo: true } | { ativo: false; segredo: string; uri: string });
 
 export default function Seguranca(props: Props) {
     return (
         <>
             <Head title="Segurança" />
             <CabecalhoPagina titulo="Segurança" />
+            {props.plataforma && !props.ativo && (
+                <Aviso tom="atencao">
+                    <p>O painel da plataforma só abre com o segundo fator ligado. Ative abaixo para continuar.</p>
+                </Aviso>
+            )}
             <section aria-labelledby="segundo-fator" className="flex max-w-xl flex-col gap-4">
                 <h2 id="segundo-fator" className="placa text-secao">
                     Segundo fator no login
@@ -43,11 +50,7 @@ export default function Seguranca(props: Props) {
                             </li>
                             <li>Digite abaixo o código que o aplicativo mostrar.</li>
                         </ol>
-                        <Form
-                            action="/seguranca/segundo-fator"
-                            method="post"
-                            className="flex flex-col gap-4 bg-papel p-5"
-                        >
+                        <Form action={props.acao} method="post" className="flex flex-col gap-4 bg-papel p-5">
                             {({ errors, processing }) => (
                                 <>
                                     <FocoNoPrimeiroErro erros={errors} />
@@ -80,4 +83,5 @@ export default function Seguranca(props: Props) {
     );
 }
 
-Seguranca.layout = naRetaguarda;
+Seguranca.layout = (pagina: ReactElement<Props>) =>
+    pagina.props.plataforma ? naPlataforma(pagina) : naRetaguarda(pagina);
