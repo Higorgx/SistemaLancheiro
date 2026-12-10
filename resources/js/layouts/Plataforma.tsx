@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChartColumn, ClipboardList, Layers, Store, Users, type LucideIcon } from 'lucide-react';
+import { ChartColumn, ClipboardList, Layers, Megaphone, Store, Users, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { EscolhaDeTema, MenuDaPessoa } from '@/components/navegacao';
@@ -23,6 +23,7 @@ const AREAS: Area[] = [
     },
     { href: '/plataforma', rotulo: 'Lojas', icone: Store, papeis: ['dono', 'financeiro', 'suporte'] },
     { href: '/plataforma/planos', rotulo: 'Planos', icone: Layers, papeis: ['dono'] },
+    { href: '/plataforma/comunicados', rotulo: 'Comunicados', icone: Megaphone, papeis: ['dono'] },
     { href: '/plataforma/equipe', rotulo: 'Equipe', icone: Users, papeis: ['dono'] },
     { href: '/plataforma/auditoria', rotulo: 'Auditoria', icone: ClipboardList, papeis: ['dono'] },
 ];

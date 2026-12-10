@@ -68,6 +68,8 @@ declare module '@inertiajs/core' {
                 whatsapp: 'desconectado' | 'conectando' | 'qrcode' | 'conectado' | 'reconectando' | null;
                 /** Papel na equipe da plataforma (H150); nulo para quem não é da equipe. */
                 plataforma: 'dono' | 'financeiro' | 'suporte' | null;
+                /** Comunicados da plataforma no ar para a loja (H158). */
+                comunicados: { id: number; texto: string }[];
                 /** Sessão de suporte em andamento (H155): faixa com a loja e a hora do fim. */
                 suporte: { loja: string; ate: string } | null;
                 /** Situação da assinatura da loja e a faixa do topo (H154); nulo fora de loja ou sem assinatura. */

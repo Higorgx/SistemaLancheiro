@@ -16,7 +16,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let usuario: Option<User> = request.user().await?;
         let Some(usuario) = usuario else {
             return Ok(props! {
-                auth => json!({ "usuario": null, "loja": null, "logo": null, "lojas": [], "perfil": null, "permissoes": [], "caixa": null, "modulos": null, "whatsapp": null, "plataforma": null, "funcionamento": null, "assinatura": null, "suporte": null }),
+                auth => json!({ "usuario": null, "loja": null, "logo": null, "lojas": [], "perfil": null, "permissoes": [], "caixa": null, "modulos": null, "whatsapp": null, "plataforma": null, "funcionamento": null, "assinatura": null, "suporte": null, "comunicados": [] }),
                 status => status,
             });
         };
@@ -89,6 +89,12 @@ impl inertia::Middleware for HandleInertiaRequests {
             None => None,
         };
 
+        // Comunicados da plataforma no ar para a loja (H158).
+        let comunicados = match loja {
+            Some(loja) => crate::plataforma::comunicados::da_loja(loja.id).await?,
+            None => Vec::new(),
+        };
+
         // Papel na equipe da plataforma (H150): mostra o painel no menu; as rotas conferem de novo.
         let plataforma = crate::plataforma::papel(usuario.id).await?;
 
@@ -107,6 +113,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 "plataforma": plataforma,
                 "funcionamento": funcionamento,
                 "assinatura": assinatura,
+                "comunicados": comunicados,
                 "suporte": suporte.map(|suporte| json!({ "loja": suporte.loja.nome, "ate": suporte.ate })),
             }),
             status => status,

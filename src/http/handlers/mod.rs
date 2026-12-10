@@ -20,6 +20,7 @@ pub mod codigos_de_login;
 pub mod codigos_de_pareamento;
 pub mod comandas;
 pub mod compras;
+pub mod comunicados_da_plataforma;
 pub mod conclusoes_de_inventario;
 pub mod conexoes_do_whatsapp;
 pub mod conferencias_de_estoque;

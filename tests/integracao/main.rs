@@ -19,6 +19,7 @@ mod clientes;
 mod combos;
 mod compras;
 mod comum;
+mod comunicados;
 mod configuracoes;
 mod conflitos_de_sincronizacao;
 mod contador;

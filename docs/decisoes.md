@@ -1311,3 +1311,8 @@ Afeta comportamento visível? Sim: na seção Plano da ficha, conforme o papel: 
 Decisão: `/plataforma/visao-geral` mostra lojas por estado (com atalho para a lista filtrada), receita mensal recorrente (soma do preço do plano das lojas ativas, em atraso ou restritas), testes que viraram pagantes (lojas com alguma mensalidade paga contra as que passaram do teste sem pagar), cancelamentos do mês, lojas paradas (sem pedido há 3 dias ou mais, pelo retrato de uso), inadimplência por idade (1 a 7, 8 a 14, 15 a 30 e mais de 30 dias, com valor parado) e avisos do provedor que chegaram com erro. O suporte vê as contagens; receita e valores vêm nulos do servidor. Sem histórico mês a mês nem variação da receita: precisa de foto diária das assinaturas, que entra quando houver loja pagante de verdade.
 
 Afeta comportamento visível? Sim: nova área "Visão geral" no menu do painel.
+
+## D-114 [D] Comunicados da plataforma em faixa na retaguarda (H158, 2026-12-10)
+Decisão: só o dono da plataforma publica (`/plataforma/comunicados`), com texto de até 300 caracteres, para todas as lojas ou para as de um plano, com início e fim no fuso de São Paulo (fim depois do início e no futuro). A loja vê como faixa azul "Aviso do Lancheiro" no topo da retaguarda enquanto o comunicado está no ar; a tela de operação (PDV, cozinha) não mostra, para não atrapalhar o atendimento. Tirar do ar antes do fim encerra na hora. Publicar e encerrar vão para a auditoria da plataforma. A faixa não se fecha; sem leitura confirmada por loja.
+
+Afeta comportamento visível? Sim: área "Comunicados" no painel (dono) e faixa na retaguarda das lojas.
