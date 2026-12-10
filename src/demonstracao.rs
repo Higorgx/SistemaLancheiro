@@ -46,16 +46,18 @@ pub async fn popular(tx: &mut AnyTransaction<'_>, loja: i64, usuario: i64, dias:
     .statement()
     .await?;
 
+    // Nome único dentro da loja: o 7 percorre os 30 nomes, e cada volta completa troca o sobrenome
+    // (30 × 20 combinações para 400 clientes). Antes, a combinação se repetia a cada 60 clientes.
     db::query!(
         tx,
         "INSERT INTO clientes (tenant_id, nome, telefone, created_at, updated_at)
          SELECT {loja},
                 (ARRAY['Ana','Bruno','Carla','Diego','Eduarda','Felipe','Gabriela','Henrique','Isabela','João',
                        'Larissa','Marcos','Natália','Otávio','Paula','Rafael','Sabrina','Tiago','Vanessa','William',
-                       'Aline','Caio','Débora','Fábio','Helena','Igor','Juliana','Lucas','Mariana','Pedro'])[1 + (i * 7) % 30]
+                       'Aline','Caio','Débora','Fábio','Helena','Igor','Juliana','Lucas','Mariana','Pedro'])[1 + ((i - 1) * 7) % 30]
                 || ' ' ||
                 (ARRAY['Silva','Souza','Oliveira','Santos','Lima','Pereira','Costa','Rodrigues','Almeida','Nunes',
-                       'Carvalho','Gomes','Martins','Rocha','Ribeiro','Barbosa','Moraes','Teixeira','Freitas','Dias'])[1 + (i * 13) % 20],
+                       'Carvalho','Gomes','Martins','Rocha','Ribeiro','Barbosa','Moraes','Teixeira','Freitas','Dias'])[1 + ((i - 1) / 30 * 13) % 20],
                 '51900' || lpad(i::text, 6, '0'), now(), now()
          FROM generate_series(1, 400) i"
     )

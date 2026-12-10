@@ -51,6 +51,21 @@ async fn tendencias_mostram_sacadas_e_o_demo_sai_inteiro(app: Application) -> la
     })
     .await?;
     assert!(vendas_de_demonstracao(ze).await? > 500);
+    let nomes_repetidos = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "SELECT count(*) FROM (SELECT nome FROM clientes WHERE telefone LIKE '51900%'
+                                   GROUP BY nome HAVING count(*) > 1) repetidos"
+        )
+        .scalar::<i64>()
+        .await
+    })
+    .await?;
+    assert_eq!(
+        nomes_repetidos,
+        Some(0),
+        "cliente de demonstração com nome repetido na loja"
+    );
 
     let pagina = app
         .get("/relatorios/tendencias")
