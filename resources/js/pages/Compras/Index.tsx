@@ -14,7 +14,7 @@ interface ItemDaCompra {
     custo_unitario_centavos: number;
 }
 
-interface Compra {
+export interface Compra {
     id: number;
     fornecedor: string;
     usuario: string;
@@ -233,6 +233,47 @@ function NovaCompra({ fornecedores, insumos }: { fornecedores: Opcao[]; insumos:
     );
 }
 
+/** Compras recebidas, com os itens e a conta da compra a prazo (Compras e página do fornecedor, H118). */
+export function ListaDeCompras({ compras }: { compras: Compra[] }) {
+    return (
+        <ul className="flex flex-col bg-papel">
+            {compras.map((compra) => (
+                <li
+                    key={compra.id}
+                    id={`compra-${compra.id}`}
+                    className="flex flex-col gap-2 border-b border-linha px-4 py-3 last:border-b-0"
+                >
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                        <span className="font-semibold break-words">{compra.fornecedor}</span>
+                        <span className="numeros font-semibold">{reais(compra.total_centavos)}</span>
+                    </div>
+                    <p className="text-apoio text-chapa-suave">
+                        {`${data(compra.recebida_em)} às ${hora(compra.recebida_em)}, por ${compra.usuario}`}
+                    </p>
+                    {compra.conta_id && compra.vencimento && (
+                        <p className="text-apoio">
+                            A prazo, vence <span className="numeros">{dia(compra.vencimento)}</span>.{' '}
+                            <Link href={`/contas#conta-${compra.conta_id}`} className="font-semibold underline">
+                                Ver a conta a pagar
+                            </Link>
+                        </p>
+                    )}
+                    <ul className="flex flex-col gap-1 text-apoio">
+                        {compra.itens.map((item, indice) => (
+                            <li key={indice} className="flex flex-wrap justify-between gap-x-4">
+                                <span>{item.insumo}</span>
+                                <span className="numeros text-chapa-suave">
+                                    {`${quantidade(item.quantidade_milesimos, item.unidade)} a ${reais(item.custo_unitario_centavos)}/${item.unidade}`}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
 export default function Compras({
     compras,
     fornecedores,
@@ -259,44 +300,7 @@ export default function Compras({
                             Registre a mercadoria quando ela chegar, com a quantidade e o custo de cada item.
                         </Vazio>
                     ) : (
-                        <ul className="flex flex-col bg-papel">
-                            {compras.map((compra) => (
-                                <li
-                                    key={compra.id}
-                                    id={`compra-${compra.id}`}
-                                    className="flex flex-col gap-2 border-b border-linha px-4 py-3 last:border-b-0"
-                                >
-                                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                                        <span className="font-semibold break-words">{compra.fornecedor}</span>
-                                        <span className="numeros font-semibold">{reais(compra.total_centavos)}</span>
-                                    </div>
-                                    <p className="text-apoio text-chapa-suave">
-                                        {`${data(compra.recebida_em)} às ${hora(compra.recebida_em)}, por ${compra.usuario}`}
-                                    </p>
-                                    {compra.conta_id && compra.vencimento && (
-                                        <p className="text-apoio">
-                                            A prazo, vence <span className="numeros">{dia(compra.vencimento)}</span>.{' '}
-                                            <Link
-                                                href={`/contas#conta-${compra.conta_id}`}
-                                                className="font-semibold underline"
-                                            >
-                                                Ver a conta a pagar
-                                            </Link>
-                                        </p>
-                                    )}
-                                    <ul className="flex flex-col gap-1 text-apoio">
-                                        {compra.itens.map((item, indice) => (
-                                            <li key={indice} className="flex flex-wrap justify-between gap-x-4">
-                                                <span>{item.insumo}</span>
-                                                <span className="numeros text-chapa-suave">
-                                                    {`${quantidade(item.quantidade_milesimos, item.unidade)} a ${reais(item.custo_unitario_centavos)}/${item.unidade}`}
-                                                </span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </li>
-                            ))}
-                        </ul>
+                        <ListaDeCompras compras={compras} />
                     )}
                 </section>
                 <section aria-labelledby="nova-compra" className="flex flex-col gap-3">

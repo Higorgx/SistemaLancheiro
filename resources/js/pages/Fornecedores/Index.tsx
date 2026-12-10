@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 
 import { Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Vazio } from '@/components/ui';
 import { documento } from '@/formatos';
@@ -99,7 +99,12 @@ export default function Fornecedores({ fornecedores }: { fornecedores: Fornecedo
                                     className="flex flex-col gap-2 border-b border-linha px-4 py-3 last:border-b-0"
                                 >
                                     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                                        <span className="font-semibold break-words">{fornecedor.nome}</span>
+                                        <Link
+                                            href={`/fornecedores/${fornecedor.id}`}
+                                            className="font-semibold break-words underline"
+                                        >
+                                            {fornecedor.nome}
+                                        </Link>
                                         <span className="flex flex-wrap gap-x-4 text-chapa-suave">
                                             {fornecedor.documento && (
                                                 <span className="numeros">{documento(fornecedor.documento)}</span>

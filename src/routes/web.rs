@@ -168,6 +168,7 @@ pub fn routes(route: &mut Router) {
             route.post("/estoque/conferencia", conferencias_de_estoque::store);
             route.get("/fornecedores", fornecedores::index);
             route.post("/fornecedores", fornecedores::store);
+            route.get("/fornecedores/{fornecedor}", fornecedores::show);
             route.put("/fornecedores/{fornecedor}", fornecedores::update);
             route.get("/compras", compras::index);
             route.post("/compras", compras::store);

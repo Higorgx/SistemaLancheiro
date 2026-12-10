@@ -11,6 +11,7 @@ use serde::Serialize;
 
 use crate::acesso::{autorizar, exigir, loja_ativa};
 use crate::clientes::validar_documento;
+use crate::http::handlers::compras;
 use crate::models::User;
 use crate::permissoes::Permissao;
 use crate::tenant::em_loja;
@@ -57,6 +58,58 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     })
     .await?;
     Ok(inertia::render("Fornecedores/Index", props! { fornecedores }))
+}
+
+/// Último custo pago por insumo a este fornecedor e o da compra anterior (H118 CA2).
+#[derive(Debug, Serialize, db::FromRow)]
+pub struct CustoDoInsumo {
+    pub insumo: String,
+    pub unidade: String,
+    pub ultimo_centavos: i64,
+    pub anterior_centavos: Option<i64>,
+    pub ultima_em: laravel::time::Timestamp,
+}
+
+/// Página do fornecedor (H118): os dados, as compras dele e o custo de cada insumo.
+pub async fn show(usuario: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Page> {
+    exigir(usuario.id, Permissao::EstoqueEditar).await?;
+    let encontrado = em_loja(loja_ativa()?, async |tx| {
+        let fornecedor = db::query!(
+            tx,
+            "SELECT id, nome, documento, contato FROM fornecedores WHERE id = {id}"
+        )
+        .select_as::<Fornecedor>()
+        .await?
+        .into_iter()
+        .next();
+        let Some(fornecedor) = fornecedor else { return Ok(None) };
+        let compras = compras::recebidas(tx, Some(id)).await?;
+        let custos = db::query!(
+            tx,
+            "WITH pagos AS (
+                 SELECT i.insumo_id, i.custo_unitario_centavos AS custo, c.created_at,
+                        row_number() OVER (PARTITION BY i.insumo_id ORDER BY c.created_at DESC, i.id DESC) AS n
+                 FROM itens_da_compra i JOIN compras c ON c.id = i.compra_id
+                 WHERE c.fornecedor_id = {id})
+             SELECT s.nome AS insumo, s.unidade,
+                    max(p.custo) FILTER (WHERE p.n = 1) AS ultimo_centavos,
+                    max(p.custo) FILTER (WHERE p.n = 2) AS anterior_centavos,
+                    max(p.created_at) FILTER (WHERE p.n = 1) AS ultima_em
+             FROM pagos p JOIN insumos s ON s.id = p.insumo_id
+             WHERE p.n <= 2 GROUP BY s.id, s.nome, s.unidade ORDER BY lower(s.nome), s.id"
+        )
+        .select_as::<CustoDoInsumo>()
+        .await?;
+        Ok(Some((fornecedor, compras, custos)))
+    })
+    .await?;
+    let Some((fornecedor, compras, custos)) = encontrado else {
+        laravel::abort!(404);
+    };
+    Ok(inertia::render(
+        "Fornecedores/Show",
+        props! { fornecedor, compras, custos },
+    ))
 }
 
 /// Nome, documento só com dígitos e contato, já conferidos.

@@ -363,3 +363,49 @@ async fn compra_a_prazo_lanca_a_conta_a_pagar(app: Application) -> laravel::Resu
     .assert_invalid(&["vencimento"]);
     Ok(())
 }
+
+// H118: a página do fornecedor lista as compras dele e o último custo de cada insumo com o da compra
+// anterior; fornecedor de outra loja responde 404.
+#[laravel::test]
+async fn fornecedor_mostra_as_compras_e_o_custo_por_insumo(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let ze = loja("Lancheria do Zé").await?;
+    let (fornecedor, carne, pao) = (
+        criar(ze, "fornecedor").await?,
+        criar(ze, "carne").await?,
+        criar(ze, "pao").await?,
+    );
+    let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
+    for (insumo, custo) in [(carne, 3000), (pao, 80), (carne, 3300)] {
+        comprar(
+            &app,
+            &gerente,
+            json!({ "fornecedor_id": fornecedor,
+                    "itens": [{ "insumo_id": insumo, "quantidade": "1", "custo_unitario_centavos": custo }] }),
+        )
+        .await
+        .assert_redirect_to("/compras");
+    }
+
+    app.get(&format!("/fornecedores/{fornecedor}"))
+        .with_cookies_from(&gerente)
+        .await
+        .assert_inertia()
+        .component("Fornecedores/Show")
+        .equals("fornecedor.nome", "Açougue do Bairro")
+        .has_count("compras", 3)
+        .equals("compras.0.total_centavos", 3300)
+        .has_count("custos", 2)
+        .equals("custos.0.insumo", "Carne moída")
+        .equals("custos.0.ultimo_centavos", 3300)
+        .equals("custos.0.anterior_centavos", 3000)
+        .equals("custos.1.insumo", "Pão")
+        .equals("custos.1.anterior_centavos", Value::Null);
+
+    let centro = entrar(&app, "gerente@hamburgueriacentro.test").await;
+    app.get(&format!("/fornecedores/{fornecedor}"))
+        .with_cookies_from(&centro)
+        .await
+        .assert_not_found();
+    Ok(())
+}

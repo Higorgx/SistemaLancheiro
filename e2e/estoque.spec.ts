@@ -331,7 +331,7 @@ test('H58: mínimo avisa na retaguarda e a loja escolhe bloquear ou avisar a ven
     await expect(page.getByRole('region', { name: 'Insumos da loja' })).toContainText('Saldo-2 un');
 });
 
-test('H114 e H117: o aviso de estoque baixo leva à compra com o que falta já na lista; a prazo vira conta a pagar', async ({
+test('H114 e H117: o aviso de estoque baixo leva à compra com o que falta já na lista; a prazo vira conta a pagar; o fornecedor mostra a compra (H118)', async ({
     page,
 }) => {
     await lojaPropria(page);
@@ -378,6 +378,15 @@ test('H114 e H117: o aviso de estoque baixo leva à compra com o que falta já n
     await expect(conta).toContainText('R$ 18,00');
     await conta.getByRole('link', { name: 'Compra de Distribuidora Sul' }).click();
     await expect(page).toHaveURL(/\/compras#compra-\d+$/);
+
+    // H118: a página do fornecedor mostra a compra e o custo de cada insumo.
+    await page.goto('/fornecedores');
+    await page.getByRole('link', { name: 'Distribuidora Sul' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Distribuidora Sul' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Compras' })).toContainText('A prazo, vence 10/01/2027.');
+    await expect(
+        page.getByRole('region', { name: 'Custo por insumo' }).getByRole('row', { name: /^Lata/ }),
+    ).toContainText(/R\$ 3,00\/un.*Primeira compra/);
 
     await page.goto('/insumos');
     await expect(page.getByRole('status').filter({ hasText: 'Abaixo do mínimo' })).toHaveCount(0);

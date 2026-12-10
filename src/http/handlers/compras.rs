@@ -3,7 +3,7 @@
 //! recalcula o custo médio ponderado, tudo numa transação. Proprietário e Gerente (D-48).
 
 use laravel::auth::Authenticated;
-use laravel::db;
+use laravel::db::{self, AnyTransaction};
 use laravel::http::Request;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
@@ -83,28 +83,34 @@ impl ValidatesRequest for NovaCompra {
     }
 }
 
+/// As 50 compras mais novas, de um fornecedor ou de todos (Compras e a página do fornecedor, H118).
+pub async fn recebidas(tx: &mut AnyTransaction<'_>, fornecedor: Option<i64>) -> laravel::Result<Vec<Compra>> {
+    db::query!(
+        tx,
+        "SELECT c.id, f.nome AS fornecedor, u.name AS usuario, c.created_at AS recebida_em,
+                (SELECT round(sum(i.quantidade * i.custo_unitario_centavos))::bigint
+                 FROM itens_da_compra i WHERE i.compra_id = c.id) AS total_centavos,
+                (SELECT json_agg(json_build_object(
+                            'insumo', s.nome, 'unidade', s.unidade,
+                            'quantidade_milesimos', (i.quantidade * 1000)::bigint,
+                            'custo_unitario_centavos', i.custo_unitario_centavos) ORDER BY i.id)
+                 FROM itens_da_compra i JOIN insumos s ON s.id = i.insumo_id
+                 WHERE i.compra_id = c.id) AS itens,
+                k.id AS conta_id, k.vencimento::text AS vencimento
+         FROM compras c JOIN fornecedores f ON f.id = c.fornecedor_id JOIN users u ON u.id = c.usuario_id
+         LEFT JOIN contas k ON k.compra_id = c.id
+         WHERE {fornecedor}::bigint IS NULL OR c.fornecedor_id = {fornecedor}
+         ORDER BY c.created_at DESC, c.id DESC LIMIT 50"
+    )
+    .select_as::<Compra>()
+    .await
+}
+
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     exigir(usuario.id, Permissao::EstoqueEditar).await?;
     let loja = loja_ativa()?;
     let (compras, fornecedores, insumos) = em_loja(loja, async |tx| {
-        let compras = db::query!(
-            tx,
-            "SELECT c.id, f.nome AS fornecedor, u.name AS usuario, c.created_at AS recebida_em,
-                    (SELECT round(sum(i.quantidade * i.custo_unitario_centavos))::bigint
-                     FROM itens_da_compra i WHERE i.compra_id = c.id) AS total_centavos,
-                    (SELECT json_agg(json_build_object(
-                                'insumo', s.nome, 'unidade', s.unidade,
-                                'quantidade_milesimos', (i.quantidade * 1000)::bigint,
-                                'custo_unitario_centavos', i.custo_unitario_centavos) ORDER BY i.id)
-                     FROM itens_da_compra i JOIN insumos s ON s.id = i.insumo_id
-                     WHERE i.compra_id = c.id) AS itens,
-                    k.id AS conta_id, k.vencimento::text AS vencimento
-             FROM compras c JOIN fornecedores f ON f.id = c.fornecedor_id JOIN users u ON u.id = c.usuario_id
-             LEFT JOIN contas k ON k.compra_id = c.id
-             ORDER BY c.created_at DESC, c.id DESC LIMIT 50"
-        )
-        .select_as::<Compra>()
-        .await?;
+        let compras = recebidas(tx, None).await?;
         let fornecedores = db::query!(tx, "SELECT id, nome FROM fornecedores ORDER BY lower(nome), id")
             .select_as::<Opcao>()
             .await?;

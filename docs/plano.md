@@ -1329,7 +1329,8 @@ Origem: relatório, Parte 1, item 11.
 Critérios de aceite:
   CA1. A página do fornecedor lista as compras dele, da mais nova para a mais antiga.
   CA2. Mostra o último custo pago por insumo e a variação contra a compra anterior.
-Estado: pendente.
+Testes automáticos: integração (`compras.rs`, compras do fornecedor, último custo e anterior, 404 em outra loja) e navegador (`e2e/estoque.spec.ts`, H114 e H117 com H118: da lista de fornecedores à página com a compra e o custo).
+Estado: feita.
 
 #### H119 Pedido do WhatsApp lançado no PDV
 Origem: relatório, Parte 1, item 8.
