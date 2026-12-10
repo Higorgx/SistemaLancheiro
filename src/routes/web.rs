@@ -21,7 +21,7 @@ use crate::http::handlers::{
     reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa, relatorio_de_vendas,
     respostas_do_whatsapp, segundo_fator_da_plataforma, seguranca, senhas, separacao_por_estacao, sessions,
     sessoes_de_suporte, suspensoes_da_loja, sync_catalogo, sync_eventos, taxa_de_servico, taxas_por_bairro,
-    telefones_do_cliente, tempos_de_entrega, tendencias, testes_bluetooth, usuarios, vendas,
+    telefones_do_cliente, tempos_de_entrega, tendencias, testes_bluetooth, usuarios, vendas, visao_geral_da_plataforma,
 };
 use crate::http::middleware::{exigir_loja, exigir_plataforma, limitar_webhook_por_loja};
 
@@ -77,6 +77,7 @@ pub fn routes(route: &mut Router) {
         route.post("/plataforma/seguranca", segundo_fator_da_plataforma::store);
         route.middleware(exigir_plataforma).group(|route| {
             route.get("/plataforma", lojas_da_plataforma::index);
+            route.get("/plataforma/visao-geral", visao_geral_da_plataforma::index);
             route.get("/plataforma/lojas/{loja}", lojas_da_plataforma::show);
             route.post("/plataforma/lojas/{loja}/excecoes", excecoes_da_loja::store);
             route.put("/plataforma/lojas/{loja}/plano", planos_da_loja::update);

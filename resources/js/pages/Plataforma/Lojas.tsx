@@ -27,7 +27,10 @@ export default function Lojas({ lojas }: { lojas: LojaDaPlataforma[] }) {
     const [busca, setBusca] = useState('');
     const [faixa, setFaixa] = useState<Faixa | ''>('');
     const [plano, setPlano] = useState('');
-    const [estado, setEstado] = useState('');
+    // A visão geral leva direto às lojas de um estado (H157).
+    const [estado, setEstado] = useState(() =>
+        typeof window === 'undefined' ? '' : (new URLSearchParams(window.location.search).get('estado') ?? ''),
+    );
     const planos = [...new Set(lojas.map((loja) => loja.plano).filter((nome): nome is string => Boolean(nome)))];
     const termo = semAcento(busca.trim());
     const visiveis = lojas.filter(

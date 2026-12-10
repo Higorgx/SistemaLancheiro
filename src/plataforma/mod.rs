@@ -11,6 +11,7 @@ use crate::tenant::na_plataforma;
 pub mod acoes;
 pub mod assinaturas;
 pub mod funcionalidades;
+pub mod metricas;
 pub mod planos;
 pub mod suporte;
 pub mod uso;

@@ -115,3 +115,4 @@ pub mod tendencias;
 pub mod testes_bluetooth;
 pub mod usuarios;
 pub mod vendas;
+pub mod visao_geral_da_plataforma;
