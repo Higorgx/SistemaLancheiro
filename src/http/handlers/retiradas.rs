@@ -62,15 +62,15 @@ pub async fn store(
     let usuario = usuario.id as i64;
     let qualquer_caixa = opera_qualquer_caixa(loja, usuario).await?;
     let aparelho = dados.aparelho.clone();
-    let numero = em_loja(loja, async |tx| {
-        let Some((numero, situacao)) = db::query!(
+    let (numero, na_mesa) = em_loja(loja, async |tx| {
+        let Some((numero, situacao, na_mesa)) = db::query!(
             tx,
-            "SELECT numero, situacao FROM vendas
-             WHERE id = {venda} AND tipo_de_entrega = 'retirada' AND levar_na_mesa IS NULL
-               AND status_entrega <> 'retirado'
+            "SELECT numero, situacao, levar_na_mesa IS NOT NULL FROM vendas
+             WHERE id = {venda} AND tipo_de_entrega = 'retirada'
+               AND (status_entrega <> 'retirado' OR levar_na_mesa IS NOT NULL)
              FOR UPDATE"
         )
-        .select_as::<(String, String)>()
+        .select_as::<(String, String, bool)>()
         .await?
         .into_iter()
         .next() else {
@@ -90,15 +90,23 @@ pub async fn store(
             }
             _ => invalid!(forma => format!("O pedido {numero} foi {situacao}.")),
         }
-        db::query!(
-            tx,
-            "UPDATE vendas SET status_entrega = 'retirado', updated_at = now() WHERE id = {venda}"
-        )
-        .update()
-        .await?;
-        Ok(numero)
+        // Levar na mesa: o Caixa só recebe; o garçom marca "Entregue na mesa" (D-128).
+        if !na_mesa {
+            db::query!(
+                tx,
+                "UPDATE vendas SET status_entrega = 'retirado', updated_at = now() WHERE id = {venda}"
+            )
+            .update()
+            .await?;
+        }
+        Ok((numero, na_mesa))
     })
     .await?;
-    inertia::flash("aviso", format!("Pedido {numero} retirado."))?;
+    let aviso = if na_mesa {
+        format!("Pedido {numero} recebido.")
+    } else {
+        format!("Pedido {numero} retirado.")
+    };
+    inertia::flash("aviso", aviso)?;
     Ok(redirect!(caixas::index))
 }

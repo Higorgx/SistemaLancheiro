@@ -370,6 +370,7 @@ function Retiradas({ retiradas }: { retiradas: PedidoAReceber[] }) {
                                 <span className="text-produto font-bold">
                                     Pedido {retirada.numero}
                                     {retirada.nome && ` · ${retirada.nome}`}
+                                    {retirada.levar_na_mesa && ` · levar na mesa ${retirada.levar_na_mesa}`}
                                 </span>
                                 <span className={retirada.pronto ? 'font-semibold text-alface' : 'text-chapa-suave'}>
                                     {retirada.pronto ? 'Pronto' : 'Em preparo'}
@@ -379,7 +380,13 @@ function Retiradas({ retiradas }: { retiradas: PedidoAReceber[] }) {
                             <ReceberPedido
                                 acao={`/retiradas/${retirada.id}`}
                                 pedido={retirada}
-                                rotulo={retirada.falta_centavos > 0 ? 'Receber e marcar retirado' : 'Marcar retirado'}
+                                rotulo={
+                                    retirada.levar_na_mesa
+                                        ? 'Receber'
+                                        : retirada.falta_centavos > 0
+                                          ? 'Receber e marcar retirado'
+                                          : 'Marcar retirado'
+                                }
                             />
                         </li>
                     ))}

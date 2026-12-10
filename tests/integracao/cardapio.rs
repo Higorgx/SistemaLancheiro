@@ -922,6 +922,27 @@ async fn levar_na_mesa_so_pelo_qr_do_balcao(app: Application) -> laravel::Result
     })
     .await?;
     assert_eq!(guardada.as_deref(), Some("7"));
+
+    // D-128: o pedido aparece na mesa 7, em Mesas; o Caixa recebe e o garçom marca a entrega.
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    let mesas = app.get("/mesas").with_cookies_from(&vendedor).await.assert_inertia();
+    mesas.has_count("mesas.0.para_levar", 1);
+    let venda = mesas.prop("mesas.0.para_levar.0.id").and_then(Value::as_i64).unwrap();
+    app.get("/caixa")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .equals("retiradas.0.levar_na_mesa", "7");
+    app.post(&format!("/entregas-na-mesa/{venda}"))
+        .with_cookies_from(&vendedor)
+        .header("referer", "/mesas")
+        .await
+        .assert_redirect();
+    app.get("/mesas")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .has_count("mesas.0.para_levar", 0);
     Ok(())
 }
 

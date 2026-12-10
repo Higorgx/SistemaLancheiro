@@ -10,7 +10,7 @@ use crate::http::handlers::{
     conferencias_de_estoque, configuracao_de_entrega, configuracao_do_whatsapp, configuracoes, contas, convites,
     convites_aceitos, correcoes_de_venda, cotacoes_de_entrega, cozinha, descartes_de_impressao, despesas,
     documentos_ativos, enderecos_da_loja, enderecos_de_cliente, entregadores, entregas, entregas_do_entregador,
-    equipe_da_plataforma, estacoes, estacoes_das_categorias, eventos_de_cobranca, excecoes_da_loja,
+    entregas_na_mesa, equipe_da_plataforma, estacoes, estacoes_das_categorias, eventos_de_cobranca, excecoes_da_loja,
     exportacoes_de_cliente, exportacoes_do_periodo, extensoes_de_teste, faixas_de_distancia, fechamentos_de_caixa,
     fichas_tecnicas, fluxos_de_caixa, fornecedores, fotos_de_produto, grupos_de_opcoes, horarios_do_cardapio,
     imagens_da_loja, impressoes, impressoes_pix, impressoras, insumos, inventarios, itens_do_combo, lancamentos,
@@ -210,6 +210,7 @@ pub fn routes(route: &mut Router) {
             route.post("/mesas/{mesa}/pre-conta", pre_contas::store);
             route.post("/mesas/{mesa}/liberacao", liberacoes_de_mesa::store);
             route.delete("/mesas/{mesa}/chamado", chamados_da_mesa::destroy);
+            route.post("/entregas-na-mesa/{venda}", entregas_na_mesa::store);
             route.post("/comandas/{comanda}/recusa-da-taxa", recusas_da_taxa::store);
             route.delete("/comandas/{comanda}/recusa-da-taxa", recusas_da_taxa::destroy);
             route.post("/comandas/{comanda}/lancamentos", lancamentos::store);

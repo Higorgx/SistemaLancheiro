@@ -26,6 +26,9 @@ struct Mesa {
     codigo: String,
     /// Chamado aberto pelo QR (H122): "garcom" ou "conta".
     chamado: Option<String>,
+    /// Pedidos do QR do balcão para levar nesta mesa (D-128), ainda não entregues.
+    #[db(json)]
+    para_levar: serde_json::Value,
 }
 
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
@@ -43,7 +46,15 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
                         AS aberto_centavos,
                     m.codigo::text AS codigo,
                     (SELECT ch.tipo FROM chamados_da_mesa ch
-                     WHERE ch.mesa_id = m.id AND ch.atendido_em IS NULL) AS chamado
+                     WHERE ch.mesa_id = m.id AND ch.atendido_em IS NULL) AS chamado,
+                    coalesce((SELECT jsonb_agg(jsonb_build_object('id', v.id, 'numero', v.numero,
+                                                                  'pronto', v.pronta_em IS NOT NULL)
+                                               ORDER BY v.id)
+                              FROM vendas v
+                              WHERE lower(btrim(v.levar_na_mesa)) = lower(btrim(m.nome))
+                                AND v.status_entrega <> 'retirado'
+                                AND v.situacao NOT IN ('cancelada', 'estornada')
+                                AND v.criada_no_aparelho_em > now() - interval '12 hours'), '[]') AS para_levar
              FROM mesas m ORDER BY length(m.nome), m.nome"
         )
         .select_as::<Mesa>()

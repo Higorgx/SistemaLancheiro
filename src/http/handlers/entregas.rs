@@ -110,7 +110,7 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
                              - coalesce((SELECT sum(p.valor_centavos) FROM pagamentos p
                                          WHERE p.venda_id = v.id AND p.revertido_em IS NULL), 0), 0)::int8
                         AS falta_centavos,
-                    v.pagamento_previsto, v.troco_para_centavos, true AS pronto
+                    v.pagamento_previsto, v.troco_para_centavos, true AS pronto, NULL::text AS levar_na_mesa
              FROM vendas v LEFT JOIN entregadores e ON e.id = v.entregador_id
              WHERE v.tipo_de_entrega = 'entrega' AND v.status_entrega = 'entregue' AND v.situacao = 'pendente'
              ORDER BY lower(e.nome), v.entregue_em, v.id"

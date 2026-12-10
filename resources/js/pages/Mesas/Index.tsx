@@ -16,6 +16,31 @@ interface Mesa {
     codigo: string;
     /** Chamado aberto pelo QR (H122). */
     chamado: 'garcom' | 'conta' | null;
+    /** Pedidos do QR do balcão para levar nesta mesa (D-128). */
+    para_levar: { id: number; numero: string; pronto: boolean }[];
+}
+
+/** Pedido pago no balcão que o garçom leva até a mesa (D-128); não entra na comanda. */
+function ParaLevar({ mesa }: { mesa: Mesa }) {
+    if (mesa.para_levar.length === 0) return null;
+    return (
+        <ul aria-label={`Levar na mesa ${mesa.nome}`} className="flex flex-col gap-2">
+            {mesa.para_levar.map((pedido) => (
+                <li key={pedido.id} className="flex flex-col gap-1 rounded-ui border-[1.5px] border-azulejo p-2">
+                    <span className="font-semibold">
+                        Levar pedido {pedido.numero}
+                        {pedido.pronto ? ': pronto' : ': em preparo'}
+                    </span>
+                    <Botao
+                        variante={pedido.pronto ? 'principal' : undefined}
+                        onClick={() => router.post(`/entregas-na-mesa/${pedido.id}`, {}, { preserveScroll: true })}
+                    >
+                        Entregue na mesa
+                    </Botao>
+                </li>
+            ))}
+        </ul>
+    );
 }
 
 const SO_AS_MESAS = { only: ['mesas'] };
@@ -124,6 +149,7 @@ export default function Mesas({ mesas, pode_cadastrar, cardapio, cardapio_public
                             <span className="placa text-secao">{mesa.nome}</span>
                             <span className="font-semibold">{mesa.ocupada ? 'Ocupada' : 'Livre'}</span>
                             <Chamado mesa={mesa} />
+                            <ParaLevar mesa={mesa} />
                             {mesa.ocupada ? (
                                 <>
                                     <span className="numeros text-chapa-suave">{reais(mesa.aberto_centavos)}</span>

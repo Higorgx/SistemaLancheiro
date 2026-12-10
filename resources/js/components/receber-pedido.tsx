@@ -17,6 +17,8 @@ export interface PedidoAReceber {
     pagamento_previsto: 'pix_chave' | 'dinheiro' | 'cartao' | null;
     troco_para_centavos: number | null;
     pronto: boolean;
+    /** Pedido do QR do balcão que o garçom leva até a mesa (D-128). */
+    levar_na_mesa: string | null;
 }
 
 type Forma = 'dinheiro' | 'cartao' | 'pix_chave';

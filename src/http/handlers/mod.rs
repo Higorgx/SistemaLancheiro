@@ -43,6 +43,7 @@ pub mod enderecos_de_cliente;
 pub mod entregadores;
 pub mod entregas;
 pub mod entregas_do_entregador;
+pub mod entregas_na_mesa;
 pub mod equipe_da_plataforma;
 pub mod estacoes;
 pub mod estacoes_das_categorias;

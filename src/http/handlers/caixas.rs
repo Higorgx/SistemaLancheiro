@@ -81,6 +81,7 @@ pub struct PedidoAReceber {
     pub pagamento_previsto: Option<String>,
     pub troco_para_centavos: Option<i64>,
     pub pronto: bool,
+    pub levar_na_mesa: Option<String>,
 }
 
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
@@ -125,10 +126,13 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
                              - coalesce((SELECT sum(p.valor_centavos) FROM pagamentos p
                                          WHERE p.venda_id = v.id AND p.revertido_em IS NULL), 0), 0)::int8
                         AS falta_centavos,
-                    v.pagamento_previsto, v.troco_para_centavos, v.pronta_em IS NOT NULL AS pronto
+                    v.pagamento_previsto, v.troco_para_centavos, v.pronta_em IS NOT NULL AS pronto,
+                    v.levar_na_mesa
              FROM vendas v LEFT JOIN clientes cl ON cl.id = v.cliente_id
-             WHERE v.tipo_de_entrega = 'retirada' AND v.levar_na_mesa IS NULL
-               AND v.status_entrega <> 'retirado' AND v.situacao NOT IN ('cancelada', 'estornada')
+             WHERE v.tipo_de_entrega = 'retirada' AND v.situacao NOT IN ('cancelada', 'estornada')
+               -- Levar na mesa: o Caixa só recebe; quem marca a entrega é o garçom, em Mesas (D-128).
+               AND CASE WHEN v.levar_na_mesa IS NULL THEN v.status_entrega <> 'retirado'
+                        ELSE v.situacao = 'pendente' END
                AND v.criada_no_aparelho_em > now() - interval '24 hours'
              ORDER BY v.pronta_em NULLS LAST, v.id"
         )
