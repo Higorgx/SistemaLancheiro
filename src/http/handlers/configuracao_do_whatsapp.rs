@@ -37,13 +37,14 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
         .ok_or_else(|| laravel::abort(404))?
         .public_id;
     let (modo, segredo, modulo, mut estado, resposta, pendentes) = em_loja(loja, async |tx| {
-        let (modo, segredo, modulo, estado, resposta_ligada, resposta_texto) = db::query!(
+        let (modo, segredo, modulo, estado, resposta_ligada, resposta_texto, resposta_fechada) = db::query!(
             tx,
             "SELECT whatsapp_modo, whatsapp_segredo, coalesce((modulos ->> 'whatsapp')::boolean, false),
-                    whatsapp_estado, whatsapp_resposta_automatica, whatsapp_resposta_texto
+                    whatsapp_estado, whatsapp_resposta_automatica, whatsapp_resposta_texto,
+                    whatsapp_resposta_fechada
              FROM configuracoes_loja"
         )
-        .select_as::<(String, String, bool, String, bool, Option<String>)>()
+        .select_as::<(String, String, bool, String, bool, Option<String>, Option<String>)>()
         .await?
         .into_iter()
         .next()
@@ -62,7 +63,7 @@ pub async fn edit(usuario: Authenticated<User>) -> laravel::Result<Page> {
         )
         .scalar::<serde_json::Value>()
         .await?;
-        let resposta = json!({ "ligada": resposta_ligada, "texto": resposta_texto });
+        let resposta = json!({ "ligada": resposta_ligada, "texto": resposta_texto, "fechada": resposta_fechada });
         Ok((modo, segredo, modulo, estado, resposta, pendentes))
     })
     .await?;

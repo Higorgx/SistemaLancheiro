@@ -109,24 +109,40 @@ pub fn semana(horarios: &[Horario]) -> Vec<String> {
 }
 
 /// Resposta automática do WhatsApp com a loja fechada ou pausada: quando abre, o convite para olhar o
-/// cardápio (que não deixa pedir fechado) e o horário da semana. Aberta: nenhuma.
+/// cardápio (que não deixa pedir fechado) e o horário da semana. Aberta: nenhuma. Fechada, vale o
+/// texto da loja, se houver, com `{quando}` trocado por quando abre ("hoje às 18:00").
 pub async fn resposta_fechada(tx: &mut AnyTransaction<'_>, link: &str) -> laravel::Result<Option<String>> {
     let situacao = agora(tx).await?;
     if situacao.aberto {
         return Ok(None);
     }
+    let personalizada = db::query!(
+        tx,
+        "SELECT whatsapp_resposta_fechada FROM configuracoes_loja WHERE whatsapp_resposta_fechada IS NOT NULL"
+    )
+    .scalar::<String>()
+    .await?;
     // "Fechado. Abre hoje às 18:00" vira "Estamos fechados agora. Abrimos hoje às 18:00".
-    let quando = match situacao.texto.strip_prefix("Pedidos pausados") {
-        Some(resto) => match resto.strip_prefix(". Voltam às ") {
-            Some(hora) => format!("Os pedidos estão pausados agora e voltam às {hora}"),
-            None => "Os pedidos estão pausados agora".to_string(),
-        },
-        None => match situacao.texto.strip_prefix("Fechado. Abre ") {
-            Some(abre) => format!("Estamos fechados agora. Abrimos {abre}"),
-            None => "Estamos fechados agora".to_string(),
-        },
+    let pausa = situacao.texto.strip_prefix("Pedidos pausados");
+    let abre = situacao.texto.strip_prefix("Fechado. Abre ");
+    let mut texto = match (pausa, personalizada) {
+        (Some(resto), _) => {
+            let volta = resto
+                .strip_prefix(". Voltam às ")
+                .map(|hora| format!(" e voltam às {hora}"))
+                .unwrap_or_default();
+            format!("Olá! Os pedidos estão pausados agora{volta}, mas você já pode olhar nosso cardápio: {link}")
+        }
+        // Texto da loja antes do link, como a resposta de loja aberta.
+        (None, Some(propria)) => format!(
+            "{} {link}",
+            propria.replace("{quando}", abre.unwrap_or("em breve")).trim_end()
+        ),
+        (None, None) => {
+            let quando = abre.map(|abre| format!(". Abrimos {abre}")).unwrap_or_default();
+            format!("Olá! Estamos fechados agora{quando}, mas você já pode olhar nosso cardápio: {link}")
+        }
     };
-    let mut texto = format!("Olá! {quando}, mas você já pode olhar nosso cardápio: {link}");
     let horarios = db::query!(
         tx,
         "SELECT horarios::text FROM configuracoes_loja WHERE abertura <> 'manual'"

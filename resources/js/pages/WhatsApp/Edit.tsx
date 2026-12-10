@@ -27,7 +27,7 @@ interface Props {
     qr: string | null;
     servico_fora: boolean;
     aviso: string;
-    resposta: { ligada: boolean; texto: string | null };
+    resposta: { ligada: boolean; texto: string | null; fechada: string | null };
 }
 
 const ESTADOS: Record<string, string> = {
@@ -129,7 +129,11 @@ const MODOS: { valor: Modo; nome: string; apoio: string }[] = [
 
 /** Resposta automática com o link do cardápio (H98 CA1): uma por número a cada 12 horas. */
 function RespostaAutomatica({ resposta }: { resposta: Props['resposta'] }) {
-    const formulario = useForm({ ligada: resposta.ligada, texto: resposta.texto ?? '' });
+    const formulario = useForm({
+        ligada: resposta.ligada,
+        texto: resposta.texto ?? '',
+        fechada: resposta.fechada ?? '',
+    });
     return (
         <form
             className="flex flex-col gap-3"
@@ -153,6 +157,15 @@ function RespostaAutomatica({ resposta }: { resposta: Props['resposta'] }) {
                 placeholder="Olá! Faça seu pedido pelo nosso cardápio:"
                 maxLength={300}
                 erro={formulario.errors.texto}
+            />
+            <Campo
+                rotulo="Texto com a loja fechada"
+                value={formulario.data.fechada}
+                onChange={(evento) => formulario.setData('fechada', evento.target.value)}
+                placeholder="Olá! Estamos fechados agora. Abrimos {quando}, mas você já pode olhar nosso cardápio:"
+                ajuda="{quando} vira a hora que a loja abre, como “hoje às 18:00”. O link e o horário da semana vão no fim. Em branco, vale o texto de exemplo."
+                maxLength={300}
+                erro={formulario.errors.fechada}
             />
             <Botao type="submit" className="self-start" disabled={formulario.processing}>
                 Salvar resposta automática

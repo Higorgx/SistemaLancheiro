@@ -672,7 +672,26 @@ async fn resposta_automatica_com_a_loja_fechada_mostra_o_horario(app: Applicatio
         "{fechada}"
     );
 
-    // Pausada até retomar.
+    // Texto da loja: `{quando}` vira quando abre, e o link vem depois.
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE configuracoes_loja
+             SET whatsapp_resposta_fechada = 'Fechadinho! Voltamos {{quando}}. Espia o cardápio:'"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    let propria = escrever("F4", "5551900000004").await;
+    assert!(propria.starts_with("Fechadinho! Voltamos "), "{propria}");
+    assert!(
+        propria.contains(" às 18:00. Espia o cardápio: http")
+            && propria.contains(&format!("{link}\n\nHorário de funcionamento:\n")),
+        "{propria}"
+    );
+
+    // Pausada até retomar: a pausa usa sempre o texto padrão.
     em_loja(ze, async |tx| {
         db::query!(
             tx,
