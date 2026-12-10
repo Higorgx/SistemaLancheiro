@@ -1416,12 +1416,12 @@ Estado: feita. Migração 000061 (`chamados_da_mesa`, RLS e um aberto por mesa p
 #### H123 Prévia do link do cardápio
 Critérios de aceite:
   CA1. /cardapio/{loja} manda no HTML do servidor og:title, og:description e og:image (capa ou logo, endereço absoluto).
-Estado: pendente.
+Estado: feita (commit 8140699).
 
 #### H124 Pedir de novo
 Critérios de aceite:
   CA1. O acompanhamento do pedido tem "Pedir de novo", que põe os mesmos itens no carrinho, tira os indisponíveis e diz quais saíram.
-Estado: pendente.
+Estado: feita (commit afee6ad).
 
 #### H125 Taxa de serviço da mesa
 Origem: PU-027, respondida pelo usuário em 2026-12-09 ("parametrizável; o dono configura a porcentagem; cancelável se o cliente não aceitar").

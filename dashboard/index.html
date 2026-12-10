@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "10/12/2026 às 08:09",
+  "atualizado_em": "10/12/2026 às 08:36",
   "agora": {
-    "titulo": "Fase 22 (painel da plataforma) fechada, com tag; a H159 espera o Asaas. Fases 16 a 21 feitas. Próximo: fechamento das Fases 16 a 21.",
-    "resumo": "Você respondeu as decisões sensíveis em 10/12; as mudanças viraram a Fase 21 (H145 a H149), já feita. Também saíram a H170 (até 3 telefones por cliente) e a taxa de serviço em Configurações. A Fase 22 (painel da plataforma) foi fechada, com revisão e tag: equipe, lojas, planos, assinatura, inadimplência, suporte auditado, ações controladas, visão geral e comunicados; a H159 espera sua conta no Asaas. A H180 (abertura da loja automática ou manual) também saiu. Falta o fechamento das Fases 16 a 21. Pix automático e nota fiscal esperam você. Uma decisão de dados pessoais ficou sem resposta: D-43 (endereço opcional no cadastro do cliente)."
+    "titulo": "Fases 16 a 22 fechadas, com revisão, relatório e tag. O que falta espera você: Asaas, iFood, Pix automático e nota fiscal.",
+    "resumo": "O fechamento das Fases 16 a 21 saiu em 10/12: duas revisões independentes acharam 13 defeitos, todos corrigidos. O mais grave deixava alguém de fora virar vendedor de outra loja pela pessoa \"Cardápio online\". Também: taxa de serviço na liberação da mesa, acerto do entregador da madrugada e o Contador sem nome e telefone de clientes em Tendências (D-117). Aceitar convite com segundo fator agora pede o código. As 7 histórias que faltam no plano dependem de você: H159 (conta no Asaas) e H160 a H165 (iFood, com CNPJ). Uma decisão de dados pessoais segue sem resposta: D-43 (endereço opcional no cadastro do cliente)."
   },
   "etapas": [
     {
@@ -47,7 +47,7 @@
     {
       "nome": "Programação",
       "estado": "andamento",
-      "obs": "Fases 0 a 11, 14 e 22 fechadas (H159 espera o Asaas); 16 a 21 feitas, sem fechamento; 12 e 13 esperam você; 23 (iFood) planejada"
+      "obs": "Fases 0 a 11, 14 e 16 a 22 fechadas (H159 espera o Asaas); 12 e 13 esperam você; 23 (iFood) espera o CNPJ"
     }
   ],
   "trabalho": {
@@ -770,7 +770,7 @@
     "endereco": "http://localhost:8000",
     "usuario": "proprietario@lancheriadoze.test",
     "senha": "lancheiro123",
-    "relatorio": "docs/relatorios/ (Fases 0 a 11 e 14); as Fases 16 a 21 ainda não têm relatório",
+    "relatorio": "docs/relatorios/ (Fases 0 a 11, 14 e 16 a 22)",
     "vazio_titulo": "",
     "vazio_texto": ""
   },
@@ -892,42 +892,42 @@
       "nome": "Polimento e ligações entre telas",
       "cobre": "Relatório de ideias (Partes 1 a 4)",
       "estado": "feita",
-      "detalhe": "H104 a H111, pedido do usuário em 09/12. Commits ed55814 a 8c03db2. Falta o fechamento: revisão independente, suíte completa, relatório e tag."
+      "detalhe": "H104 a H111; revisão independente com as Fases 16 a 21 (13 achados corrigidos, D-117), suíte completa, relatório e tag fase-16."
     },
     {
       "numero": 17,
       "nome": "Números que ajudam a decidir e operação do dia",
       "cobre": "Relatório de ideias (Partes 1 e 3)",
       "estado": "feita",
-      "detalhe": "H112 a H114. Commits 6b2d879, 6e9a427 e dd789bd. Falta o fechamento: revisão independente, suíte completa, relatório e tag."
+      "detalhe": "H112 a H114; revisão independente com as Fases 16 a 21 (13 achados corrigidos, D-117), suíte completa, relatório e tag fase-17."
     },
     {
       "numero": 18,
       "nome": "Sem sair da tela: PDV, compras e WhatsApp",
       "cobre": "Relatório de ideias (Partes 1 e 2)",
       "estado": "feita",
-      "detalhe": "H115 a H119. Commits 72171dc a 268ff69. Migrações 000065 e 000066. Falta o fechamento: revisão independente, suíte completa, relatório e tag."
+      "detalhe": "H115 a H119; revisão independente com as Fases 16 a 21 (13 achados corrigidos, D-117), suíte completa, relatório e tag fase-18."
     },
     {
       "numero": 19,
       "nome": "Balcão, cozinha e entrega",
       "cobre": "Relatório de ideias (Partes 2, 3 e 4)",
       "estado": "feita",
-      "detalhe": "H140 a H144. Commits e4453e1 a 495e45a. Migrações 000070 e 000071. Falta o fechamento: revisão independente, suíte completa, relatório e tag."
+      "detalhe": "H140 a H144; revisão independente com as Fases 16 a 21 (13 achados corrigidos, D-117), suíte completa, relatório e tag fase-19."
     },
     {
       "numero": 20,
       "nome": "Cardápio digital: funcionamento e mesa",
       "cobre": "Lote do cardápio (pedido do usuário)",
       "estado": "feita",
-      "detalhe": "H120 a H125. H120 bb7f4ab, H121 6576e8a, H122 851e7a2, H125 aec03ed (migrações 000060 a 000062), H123 8140699, H124 afee6ad. Falta o fechamento: revisão independente, suíte completa, relatório e tag."
+      "detalhe": "H120 a H125; revisão independente com as Fases 16 a 21 (13 achados corrigidos, D-117), suíte completa, relatório e tag fase-20."
     },
     {
       "numero": 21,
       "nome": "Decisões sensíveis respondidas",
       "cobre": "Q&A com o usuário (10/12)",
       "estado": "feita",
-      "detalhe": "H145 a H149: RLS no login (antes do resto), e-mail ao dono na troca da chave Pix, pessoa \"Cardápio online\" e limites configuráveis, conta ligada ao fornecedor, status do pedido do cardápio a quem já falou com a loja. H145 c9735d3 (migração 000072), H146 já existia (H100), H147 e2d1ad9 (migração 000073), H148 6108f59 (migração 000074), H149 ace6085 (migração 000075). Falta o fechamento."
+      "detalhe": "H145 a H149; revisão independente com as Fases 16 a 21 (13 achados corrigidos, D-117), suíte completa, relatório e tag fase-21."
     },
     {
       "numero": 22,
@@ -941,7 +941,7 @@
       "nome": "iFood por integração direta",
       "cobre": "D-100",
       "estado": "planejada",
-      "detalhe": "H160 a H165. Depois da F13 (fiscal). Depende de CNPJ do usuário para a homologação."
+      "detalhe": "H160 a H165. Espera o CNPJ e a conta profissional no iFood; sem iFood simulado (pedido do usuário em 10/12)."
     }
   ],
   "requisitos": [
@@ -1604,6 +1604,10 @@
   ],
   "registro": [
     {
+      "quando": "10/12 08:36",
+      "o_que": "Fases 16 a 21 fechadas: duas revisões independentes, 13 defeitos corrigidos (D-117, 6452d0c), entre eles alguém de fora virar vendedor pela pessoa \"Cardápio online\"; suíte completa; relatórios e tags fase-16 a fase-21. Convite de conta com segundo fator agora pede o código."
+    },
+    {
       "quando": "10/12 03:24",
       "o_que": "Fase 22 fechada: revisão independente com 14 achados corrigidos (D-116), suíte completa e tag fase-22. H159 espera a conta no Asaas."
     },
@@ -1718,56 +1722,14 @@
     {
       "quando": "09/12 23:05",
       "o_que": "H121: pedido mínimo na entrega do cardápio."
-    },
-    {
-      "quando": "09/12 23:02",
-      "o_que": "H120: horário de funcionamento e pausa de pedidos no cardápio. Fase 20 começada."
-    },
-    {
-      "quando": "09/12 22:55",
-      "o_que": "H144: quanto dura o estoque e compra para 7 dias. Fase 19 feita."
-    },
-    {
-      "quando": "09/12 22:53",
-      "o_que": "Painel: \"Na sua fila\" virou \"O que falta no sistema\": só funcionalidades que faltam ou não foram validadas, com a dependência de cada uma."
-    },
-    {
-      "quando": "09/12 22:50",
-      "o_que": "H143: PDV no celular com rodapé de uma linha."
-    },
-    {
-      "quando": "09/12 22:45",
-      "o_que": "H142: link do entregador com \"Saí\" e \"Entreguei\"."
-    },
-    {
-      "quando": "09/12 22:38",
-      "o_que": "H141: painel de senha na TV."
-    },
-    {
-      "quando": "09/12 22:34",
-      "o_que": "H140: desfazer o \"Pronto\" da cozinha."
-    },
-    {
-      "quando": "09/12 22:28",
-      "o_que": "H115 a H119: caixa e cliente novo sem sair do PDV, compra a prazo com conta a pagar, página do fornecedor e pedido pendente do WhatsApp lançado no PDV. Fase 18 completa. Testes de navegador da fase passaram em lote (H97 falha porque o serviço real do WhatsApp está ligado na porta 3456)."
-    },
-    {
-      "quando": "09/12 22:26",
-      "o_que": "Endereço da loja obrigatório no cadastro e em Criar outra loja, editável na Configuração; CEP pelo ViaCEP e localização pelo OpenStreetMap. Testes de integração (338 Rust) e de navegador do cadastro, configuração e Pix passando."
     }
   ],
   "fila": [
     {
-      "pedido": "Fase 22: painel da plataforma",
-      "estado": "andamento",
-      "trava": "Fase 22 fechada (tag fase-22). Falta só a H159 (Asaas de verdade), que espera a sua conta no Asaas (PU-004).",
-      "como": "Escolhas da pesquisa aplicadas (D-103); revise quando puder (PU-029)."
-    },
-    {
-      "pedido": "Fechamento das Fases 16 a 21",
+      "pedido": "Asaas de verdade (H159)",
       "estado": "pendente",
-      "trava": "Revisão independente, suíte completa, relatório com roteiro de teste e tag de cada fase. As 24 histórias (H104 a H119 e H140 a H144) ainda não passaram pela revisão que achou defeito real em todas as fases anteriores.",
-      "como": "Nada de você. É do agente, junto com o fechamento da Fase 20."
+      "trava": "Cobrança das mensalidades pelo Asaas: cliente e assinatura no sandbox, webhook real e conciliação diária. Hoje a cobrança passa pelo provedor falso.",
+      "como": "Conta sandbox no Asaas (PU-004)."
     },
     {
       "pedido": "Pix com confirmação automática (Fase 12: H75 a H77)",
@@ -1780,12 +1742,6 @@
       "estado": "adiada",
       "trava": "Dados fiscais e certificado por loja, emissão com XML guardado, rejeição, cancelamento, contingência e inutilização. Também o cupom fiscal impresso (H42, parcial).",
       "como": "Conversa com o contador sobre as perguntas da Parte 4E da pesquisa (PU-005) e conta de teste na Focus NFe (PU-002)."
-    },
-    {
-      "pedido": "Assinatura das lojas e administração da plataforma (Fase 15: H91 a H94)",
-      "estado": "andamento",
-      "trava": "Absorvida pela Fase 22: planos, teste grátis e assinatura com provedor falso já feitos (H152 e H153); falta inadimplência, suporte auditado e o Asaas de verdade.",
-      "como": "Conta sandbox no Asaas (PU-004) para a H159."
     },
     {
       "pedido": "Desconto no PDV",
@@ -1810,11 +1766,17 @@
       "estado": "pendente",
       "trava": "Ninguém usou o sistema de ponta a ponta. As 26 decisões sensíveis já foram respondidas; restam 37 decisões técnicas, sem marca de dinheiro, permissão, dados pessoais ou isolamento, sem pressa.",
       "como": "Roteiro de caixa e cardápio (PU-019). As decisões técnicas, quando quiser (PU-020, parcial)."
+    },
+    {
+      "pedido": "iFood por integração direta (Fase 23: H160 a H165)",
+      "estado": "pendente",
+      "trava": "Pedido do iFood vira venda no PDV e na cozinha, com confirmação, preparo, despacho e cancelamento refletidos no iFood. Não começa com iFood simulado (seu pedido em 10/12).",
+      "como": "CNPJ e conta profissional no portal do desenvolvedor do iFood."
     }
   ],
   "testes": {
-    "passando": 487,
-    "texto": "testes automáticos escritos: 371 Rust, 107 de navegador e 9 do serviço de WhatsApp. A última suíte completa de integração (280 testes, 10/12) passou; depois dela, cada história rodou os próprios testes. A suíte completa das Fases 16 a 21, com navegador, ainda não rodou."
+    "passando": 525,
+    "texto": "testes automáticos: 394 Rust (87 de unidade e 307 de integração), 122 de navegador e 9 do serviço de WhatsApp. Suíte completa no fechamento das Fases 16 a 21 (10/12 08:15); depois das correções, Rust inteiro e os 10 arquivos de navegador das telas mexidas. O H97 do WhatsApp falha nesta máquina porque o serviço real fica no ar."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos.",
   "progresso": {

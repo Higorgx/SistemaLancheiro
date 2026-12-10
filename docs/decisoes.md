@@ -1333,3 +1333,19 @@ Decisão: a revisão achou falhas reais, todas corrigidas com teste:
 Ficam como problemas conhecidos: aviso do provedor que falhou no tratamento não se reprocessa (entra com o Asaas de verdade, H159) e aceitar convite entra sem pedir o segundo fator (vem de antes da fase).
 
 Afeta comportamento visível? Sim: na sessão de suporte, PDV, WhatsApp e Assinatura não abrem; na ficha, o suporte não vê valores; o histórico da loja mostra o pagamento registrado pela plataforma.
+
+## D-117 [D] Acertos da revisão independente das Fases 16 a 21 (2026-12-10)
+Contexto: duas revisões sem o contexto da implementação, uma das Fases 16 a 18 e outra das Fases 19 a 21, acharam 13 defeitos. Todos foram corrigidos (commit 6452d0c).
+
+Decisão:
+- A pessoa técnica "Cardápio online" nasce com e-mail sorteado. Conta de gente nunca vira técnica, e conta técnica não abre loja nem tem perfil numa sessão. Antes, quem cadastrasse o e-mail previsível da pessoa técnica virava vendedor da loja no primeiro pedido do cardápio.
+- Taxa de serviço: liberar a mesa cobra a taxa que falta; a recusa da taxa espera o pagamento em curso; a venda guarda a porcentagem de quando foi lançada (migração 000092); acompanhamento do pedido e lista de Mesas somam a taxa.
+- Chamar o garçom pelo QR só com a mesa aberta pela casa, como o pedido pela mesa.
+- Tendências mostram os clientes sumidos só a quem atende cliente; o Contador vê o relatório sem nome e telefone (D-42).
+- O acerto do entregador conta pela hora da entrega (migração 000093), e o dia do acerto vira às 5 h, para a loja que fecha de madrugada acertar a noite inteira.
+- Desfazer o cancelamento no PDV volta o pedido inteiro, com cliente, entrega e pedido do WhatsApp; produto com opções vindo do WhatsApp monta todas as unidades.
+- Excluir os dados do cliente (LGPD) solta as mensagens do WhatsApp dele; o PDV escolhe o cliente do pedido do WhatsApp pela mesma regra da conversa.
+- Em Contas, os links para a compra e o fornecedor só aparecem para quem mexe no estoque.
+- Aceitar convite com uma conta que tem segundo fator pede o código antes de entrar (problema conhecido da D-116).
+
+Afeta comportamento visível? Sim: chamado de mesa livre recusado com "Mesa fechada. Peça ao garçom para abrir a mesa."; o Contador não vê clientes sumidos em Tendências; o acerto do entregador da madrugada inclui a noite; convite de conta com segundo fator pede o código.
