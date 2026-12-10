@@ -102,6 +102,18 @@ pub async fn index(usuario: Authenticated<User>, Query(consulta): Query<DoWhatsA
     })
     .await?;
     let whatsapp = em_loja(loja, async |tx| crate::whatsapp::modo(tx).await).await? != "desligado";
+    // Loja fechada não vende (pedido do usuário). Vai a regra, não o resultado: sem internet, o
+    // aparelho confere o horário pelo próprio relógio.
+    let abertura = em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "SELECT jsonb_build_object('modo', abertura, 'aberta_agora', aberta_agora, 'horarios', horarios)
+             FROM configuracoes_loja"
+        )
+        .scalar::<serde_json::Value>()
+        .await
+    })
+    .await?;
     // Regra da taxa de entrega (C-014): o PDV calcula sem internet pela taxa fixa ou pelo bairro.
     let entrega = em_loja(loja, async |tx| {
         db::query!(
@@ -143,6 +155,6 @@ pub async fn index(usuario: Authenticated<User>, Query(consulta): Query<DoWhatsA
     };
     Ok(inertia::render(
         "PDV/Index",
-        props! { caixas_abertos, pix, pode_cadastrar_pix, impressoes_com_falha, clientes, regra_de_estoque, agente_local, whatsapp, entrega, pedido_whatsapp },
+        props! { caixas_abertos, pix, pode_cadastrar_pix, impressoes_com_falha, clientes, regra_de_estoque, agente_local, whatsapp, entrega, pedido_whatsapp, abertura },
     ))
 }

@@ -42,6 +42,13 @@ export default function Codigo() {
                         </>
                     )}
                 </Form>
+                <p className="max-w-md">
+                    Perdeu o aplicativo?{' '}
+                    <Link href="/esqueci-a-senha#suporte" className="font-semibold underline">
+                        Peça ajuda ao suporte
+                    </Link>
+                    . A resposta chega em 3 a 5 dias úteis.
+                </p>
                 <Link href="/login" className="font-semibold underline">
                     Voltar para o login
                 </Link>

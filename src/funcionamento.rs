@@ -140,6 +140,29 @@ pub async fn resposta_fechada(tx: &mut AnyTransaction<'_>, link: &str) -> larave
     Ok(Some(texto))
 }
 
+/// Aberta para vender no balcão e abrir mesa: vale o botão (modo manual) ou o horário. A pausa só
+/// segura os pedidos do cardápio.
+pub async fn aberta_para_vender(tx: &mut AnyTransaction<'_>) -> laravel::Result<bool> {
+    let linha = db::query!(
+        tx,
+        "SELECT horarios::text, abertura = 'manual', aberta_agora, extract(dow FROM agora)::int4,
+                (extract(hour FROM agora) * 60 + extract(minute FROM agora))::int4
+         FROM configuracoes_loja, (SELECT now() AT TIME ZONE 'America/Sao_Paulo' AS agora) a"
+    )
+    .select_as::<(String, bool, bool, i32, i32)>()
+    .await?
+    .into_iter()
+    .next();
+    let Some((horarios, manual, aberta_agora, dia, minuto)) = linha else {
+        return Ok(true);
+    };
+    if manual {
+        return Ok(aberta_agora);
+    }
+    let horarios: Vec<Horario> = serde_json::from_str(&horarios)?;
+    Ok(aberto(&horarios, dia as u8, minuto as u16).aberto)
+}
+
 /// Situação da loja agora: a pausa vale antes de tudo; no modo manual (H180) vale o botão, no
 /// automático, o horário.
 pub async fn agora(tx: &mut AnyTransaction<'_>) -> laravel::Result<Funcionamento> {

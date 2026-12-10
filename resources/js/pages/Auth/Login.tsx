@@ -7,7 +7,7 @@ import { esquecerPaginasGuardadas } from '@/pwa';
 /** A placa da entrada: a marca em letra de placa de preços, como no balcão (docs/design.md, 1). */
 export function Placa() {
     return (
-        <div className="flex flex-col justify-end gap-6 bg-trilho px-6 pt-16 pb-8 text-trilho-texto lg:p-12">
+        <div className="flex flex-col justify-end gap-6 bg-trilho px-6 pt-16 pb-8 text-trilho-texto lg:sticky lg:top-0 lg:h-dvh lg:p-12">
             <p translate="no" className="placa text-[clamp(3.5rem,9vw,7.5rem)] leading-[0.9]">
                 Lancheiro
             </p>
@@ -62,6 +62,9 @@ export default function Login() {
                             >
                                 {processing ? 'Entrando…' : 'Entrar'}
                             </Botao>
+                            <Link href="/esqueci-a-senha" className="self-start font-semibold underline">
+                                Esqueci minha senha
+                            </Link>
                         </>
                     )}
                 </Form>

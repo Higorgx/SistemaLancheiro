@@ -1,0 +1,10 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Troque sua senha</h1>
+    <p>Olá, {{ nome }}. Recebemos um pedido para trocar a senha da sua conta no Lancheiro.</p>
+    {{ mail.button("Trocar a senha", url) }}
+    <p>O link vale por 60 minutos e só pode ser usado uma vez. Trocar a senha encerra a conta em todos os aparelhos.</p>
+    <p>Se não foi você, ignore este e-mail: a senha atual continua valendo.</p>
+{% endblock %}

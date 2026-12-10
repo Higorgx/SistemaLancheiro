@@ -16,12 +16,13 @@ use crate::http::handlers::{
     impressoes, impressoes_pix, impressoras, insumos, inventarios, itens_do_combo, lancamentos, liberacoes_de_margem,
     liberacoes_de_mesa, limites_do_cardapio, lojas, lojas_ativas, lojas_da_plataforma, mensagens_do_whatsapp, mesas,
     modelos_aplicados, novas_tentativas_de_impressao, ordem_das_categorias, pagamentos_da_mesa, pagamentos_por_fora,
-    painel, pausas_do_cardapio, pdv, pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos, perdas, perfis,
-    planos_da_loja, planos_da_plataforma, pontos_de_impressao, pre_contas, produtos, reativacoes_da_loja,
-    recusas_da_taxa, reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa, relatorio_de_vendas,
-    respostas_do_whatsapp, segundo_fator_da_plataforma, seguranca, senhas, separacao_por_estacao, sessions,
-    sessoes_de_suporte, suspensoes_da_loja, sync_catalogo, sync_eventos, taxa_de_servico, taxas_por_bairro,
-    telefones_do_cliente, tempos_de_entrega, tendencias, testes_bluetooth, usuarios, vendas, visao_geral_da_plataforma,
+    painel, pausas_do_cardapio, pdv, pedidos_de_ajuda, pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos,
+    perdas, perfis, planos_da_loja, planos_da_plataforma, pontos_de_impressao, pre_contas, produtos,
+    reativacoes_da_loja, recusas_da_taxa, reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa,
+    relatorio_de_vendas, respostas_do_whatsapp, segundo_fator_da_plataforma, seguranca, senhas, senhas_esquecidas,
+    senhas_pelo_segundo_fator, senhas_redefinidas, separacao_por_estacao, sessions, sessoes_de_suporte,
+    suspensoes_da_loja, sync_catalogo, sync_eventos, taxa_de_servico, taxas_por_bairro, telefones_do_cliente,
+    tempos_de_entrega, tendencias, testes_bluetooth, usuarios, vendas, visao_geral_da_plataforma,
 };
 use crate::http::middleware::{exigir_loja, exigir_plataforma, limitar_webhook_por_loja};
 
@@ -33,6 +34,19 @@ pub fn routes(route: &mut Router) {
         route.post("/login/codigo", codigos_de_login::store);
         route.get("/cadastro", cadastro::create);
         route.post("/cadastro", cadastro::store);
+        // Esqueci minha senha: link por e-mail, código do segundo fator ou pedido ao suporte.
+        route.get("/esqueci-a-senha", senhas_esquecidas::create);
+        route
+            .post("/esqueci-a-senha", senhas_esquecidas::store)
+            .middleware(Throttle::per_minute(5).bucket("esqueci-a-senha"));
+        route
+            .post("/esqueci-a-senha/codigo", senhas_pelo_segundo_fator::store)
+            .middleware(Throttle::per_minute(10).bucket("senha-pelo-codigo"));
+        route
+            .post("/pedidos-de-ajuda", pedidos_de_ajuda::store)
+            .middleware(Throttle::per_hour(5).bucket("pedido-de-ajuda"));
+        route.get("/redefinir-senha/{token}", senhas_redefinidas::show);
+        route.post("/redefinir-senha", senhas_redefinidas::store);
     });
 
     // Cardápio digital público, sem login (H64).

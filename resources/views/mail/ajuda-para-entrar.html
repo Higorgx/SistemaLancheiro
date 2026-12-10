@@ -1,0 +1,10 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Pedido de ajuda para entrar</h1>
+    <p><strong>Nome:</strong> {{ nome }}</p>
+    <p><strong>Contato:</strong> {{ contato }}</p>
+    <p>{{ mensagem }}</p>
+    <p>A pessoa diz que não tem acesso ao e-mail nem ao aplicativo do segundo fator. Confirme a identidade antes de mexer na conta. O prazo prometido é de 3 a 5 dias úteis.</p>
+{% endblock %}

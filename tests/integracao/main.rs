@@ -66,6 +66,7 @@ mod projeto;
 mod reimpressao;
 mod relatorio_de_vendas;
 mod segundo_fator;
+mod senhas_esquecidas;
 mod servicos_externos;
 mod sincronizacao;
 mod suporte;

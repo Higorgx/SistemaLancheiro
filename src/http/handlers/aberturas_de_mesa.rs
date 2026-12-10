@@ -17,6 +17,10 @@ pub async fn store(usuario: Authenticated<User>, Params(mesa): Params<i64>) -> l
     exigir(usuario.id, Permissao::VendasCriar).await?;
     let loja = loja_ativa()?;
     exigir_modulo(loja).await?;
+    // Loja fechada não recebe cliente novo; a mesa já aberta segue até fechar a conta.
+    if !em_loja(loja, async |tx| crate::funcionamento::aberta_para_vender(tx).await).await? {
+        invalid!(mesa => "Loja fechada. Abra a loja para receber cliente na mesa.");
+    }
     let quem = usuario.id as i64;
     let aberta = em_loja(loja, async |tx| {
         let existe = db::query!(tx, "SELECT count(*) FROM mesas WHERE id = {mesa}")

@@ -111,6 +111,21 @@ async fn mesa_ocupada_nao_abre_de_novo_e_modulo_desligado_recusa(app: Applicatio
             .header("referer", "/mesas")
             .await
     };
+    // Loja fechada não recebe cliente novo na mesa.
+    let fechar_a_loja = async |aberta: bool| {
+        em_loja(ze, async |tx| {
+            db::query!(
+                tx,
+                "UPDATE configuracoes_loja SET abertura = 'manual', aberta_agora = {aberta}"
+            )
+            .update()
+            .await
+        })
+        .await
+    };
+    fechar_a_loja(false).await?;
+    abrir().await.assert_invalid(&["mesa"]);
+    fechar_a_loja(true).await?;
     abrir().await.assert_redirect();
     abrir().await.assert_invalid(&["mesa"]);
     let abertas = em_loja(ze, async |tx| {

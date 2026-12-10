@@ -1,4 +1,5 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { abertaParaVender, type Abertura } from '@/abertura';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { MessageSquare, Minus, Plus, Search, X } from 'lucide-react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -241,6 +242,8 @@ interface Props {
     entrega: RegraDaEntrega;
     /** `?whatsapp=ID`: pedido pendente do WhatsApp a conferir e lançar (H119). */
     pedido_whatsapp: PedidoDoWhatsApp | null;
+    /** Regra de abertura: loja fechada não vende, nem sem internet. */
+    abertura: Abertura | null;
 }
 
 interface PedidoDoWhatsApp {
@@ -366,6 +369,31 @@ function NovoCliente({
     );
 }
 
+/** Loja fechada: no modo manual, abre ali mesmo; no automático, diz onde mudar. */
+function LojaFechada({ modo }: { modo: Abertura['modo'] }) {
+    const online = useOnline();
+    return (
+        <div className="flex flex-col gap-2 rounded-ui bg-balcao p-3">
+            <p role="alert" className="font-semibold text-ketchup">
+                Loja fechada: não dá para vender agora.
+            </p>
+            {modo === 'manual' ? (
+                <Botao
+                    className="self-start"
+                    disabled={!online}
+                    onClick={() => router.post('/abertura', {}, { preserveScroll: true, preserveState: true })}
+                >
+                    {online ? 'Abrir a loja' : 'Abrir a loja pede internet'}
+                </Botao>
+            ) : (
+                <p className="text-apoio text-chapa-suave">
+                    A loja abre pelos horários. Para vender fora deles, escolha abertura manual em Configurações.
+                </p>
+            )}
+        </div>
+    );
+}
+
 /**
  * Caixa fechado: abre ali mesmo, com o valor inicial, e volta ao PDV com o pedido montado (H115).
  * Abrir o caixa pede internet; sem ela, o botão diz por quê.
@@ -423,6 +451,7 @@ export default function PDV({
     whatsapp,
     entrega,
     pedido_whatsapp: pedidoWhatsApp,
+    abertura,
 }: Props) {
     const campoDoCliente = useId();
     const campoDoEndereco = useId();
@@ -554,7 +583,15 @@ export default function PDV({
     const [conferindo, setConferindo] = useState(false);
     // No limite sem sincronizar, novas vendas param até a fila subir (H60).
     const noLimite = useLimiteSemInternet().situacao === 'bloqueio';
+    // Confere a abertura a cada 30 segundos: o horário vira com a tela parada.
+    const [relogio, setRelogio] = useState(() => new Date());
+    useEffect(() => {
+        const intervalo = setInterval(() => setRelogio(new Date()), 30_000);
+        return () => clearInterval(intervalo);
+    }, []);
+    const lojaAberta = abertaParaVender(abertura, relogio);
     const podeReceber =
+        lojaAberta &&
         conferidos.length > 0 &&
         !temIndisponivel &&
         caixaAberto &&
@@ -1225,7 +1262,10 @@ export default function PDV({
                                 Tire os itens indisponíveis para receber.
                             </p>
                         )}
-                        {!caixaAberto && <AbrirCaixaAqui aparelho={aparelho} temItens={itens.length > 0} />}
+                        {!lojaAberta && abertura && <LojaFechada modo={abertura.modo} />}
+                        {lojaAberta && !caixaAberto && (
+                            <AbrirCaixaAqui aparelho={aparelho} temItens={itens.length > 0} />
+                        )}
                     </Comanda>
                 </div>
             </div>
