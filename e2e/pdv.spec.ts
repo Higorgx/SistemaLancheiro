@@ -174,7 +174,7 @@ test('H33: confirmar grava a venda no aparelho com UUID e número do aparelho, e
     await expect(page.getByText('0 vendas a sincronizar')).toBeVisible();
 });
 
-test('H34: a cozinha, no tema escuro, mostra os pedidos do mais antigo para o mais novo e "Pronto" tira da fila', async ({
+test('H34 e H140: a cozinha, no tema escuro, mostra os pedidos do mais antigo para o mais novo; "Pronto" tira da fila e pode ser desfeito', async ({
     page,
 }) => {
     await entrar(page, USUARIOS.vendedorZe);
@@ -220,6 +220,14 @@ test('H34: a cozinha, no tema escuro, mostra os pedidos do mais antigo para o ma
     await primeiro.getByRole('button', { name: 'Pronto' }).click();
     await expect(primeiro).toBeHidden();
     await expect(segundo).toBeVisible();
+
+    // H140: pronto por engano volta para a fila, no mesmo lugar.
+    const sairam = page.getByRole('region', { name: 'Acabaram de sair' });
+    await sairam.getByRole('button', { name: `Voltar o pedido ${numeros[0]} para a fila` }).click();
+    await expect(primeiro).toBeVisible();
+    await expect(sairam).toHaveCount(0);
+    const deNovo = await fila.getByRole('region').evaluateAll((pedidos) => pedidos.map((pedido) => pedido.ariaLabel));
+    expect(deNovo.indexOf(`Pedido ${numeros[0]}`)).toBeLessThan(deNovo.indexOf(`Pedido ${numeros[1]}`));
 });
 
 /** O dono liga ou desliga "Disponível para venda" de um produto pela tela de produto. */

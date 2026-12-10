@@ -34,3 +34,25 @@ pub async fn update(usuario: Authenticated<User>, Params(id): Params<i64>) -> la
 
     Ok(redirect!(cozinha::index))
 }
+
+/// Desfaz o "Pronto" (H140): o pedido volta para a fila, na ordem de chegada, só nos primeiros
+/// minutos. O aviso de pronto já enviado ao cliente pelo WhatsApp não volta.
+pub async fn destroy(usuario: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Redirect> {
+    exigir(usuario.id, Permissao::VendasCriar).await?;
+    let loja = loja_ativa()?;
+    let minutos = cozinha::MINUTOS_PARA_DESFAZER;
+    let voltou = em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE vendas SET pronta_em = NULL, updated_at = now()
+             WHERE id = {id} AND pronta_em > now() - make_interval(mins => {minutos}::int)"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    if voltou == 0 {
+        laravel::abort!(404);
+    }
+    Ok(redirect!(cozinha::index))
+}

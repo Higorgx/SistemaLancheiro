@@ -27,11 +27,23 @@ pub struct PedidoNaCozinha {
     itens: serde_json::Value,
 }
 
+/// Pronto há pouco (H140): volta para a fila enquanto estiver aqui.
+#[derive(Debug, Serialize, db::FromRow)]
+pub struct AcabouDeSair {
+    id: i64,
+    numero: String,
+    para: Option<String>,
+    pronta_em: Timestamp,
+}
+
+/// Quanto tempo o "Pronto" pode ser desfeito.
+pub const MINUTOS_PARA_DESFAZER: i64 = 5;
+
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     exigir(usuario.id, Permissao::VendasCriar).await?;
     let loja = loja_ativa()?;
-    let pedidos = em_loja(loja, async |tx| {
-        db::query!(
+    let (pedidos, recentes) = em_loja(loja, async |tx| {
+        let pedidos = db::query!(
             tx,
             "SELECT v.id, v.numero, v.situacao, v.criada_no_aparelho_em,
                     CASE WHEN v.comanda_id IS NOT NULL THEN 'mesa'
@@ -50,9 +62,20 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
              ORDER BY v.criada_no_aparelho_em, v.id"
         )
         .select_as::<PedidoNaCozinha>()
-        .await
+        .await?;
+        let minutos = MINUTOS_PARA_DESFAZER;
+        let recentes = db::query!(
+            tx,
+            "SELECT v.id, v.numero, coalesce(v.entrega ->> 'nome', cl.nome) AS para, v.pronta_em
+             FROM vendas v LEFT JOIN clientes cl ON cl.id = v.cliente_id
+             WHERE v.pronta_em > now() - make_interval(mins => {minutos}::int)
+             ORDER BY v.pronta_em DESC, v.id DESC"
+        )
+        .select_as::<AcabouDeSair>()
+        .await?;
+        Ok((pedidos, recentes))
     })
     .await?;
 
-    Ok(inertia::render("Cozinha/Index", props! { pedidos }))
+    Ok(inertia::render("Cozinha/Index", props! { pedidos, recentes }))
 }

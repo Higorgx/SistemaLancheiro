@@ -212,6 +212,43 @@ async fn fila_da_cozinha_do_mais_antigo_e_pronto_tira_da_fila(app: Application) 
         .await
         .assert_not_found();
 
+    // H140: o pronto fica em "Acabaram de sair" e volta para a fila na ordem de chegada.
+    app.get("/cozinha")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .has_count("recentes", 1)
+        .equals("recentes.0.numero", "A1B2-0001");
+    app.delete(&format!("/cozinha/{primeiro}/pronto"))
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_redirect_to("/cozinha");
+    app.get("/cozinha")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .has_count("pedidos", 2)
+        .equals("pedidos.0.numero", "A1B2-0001")
+        .has_count("recentes", 0);
+    // Depois de 5 minutos, o pronto não volta mais.
+    app.put(&format!("/cozinha/{primeiro}/pronto"))
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_redirect_to("/cozinha");
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE vendas SET pronta_em = now() - interval '6 minutes' WHERE id = {primeiro}"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    app.delete(&format!("/cozinha/{primeiro}/pronto"))
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_not_found();
+
     Ok(())
 }
 

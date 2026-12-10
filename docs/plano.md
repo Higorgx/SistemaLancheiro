@@ -51,6 +51,7 @@ Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de
 | F16 | Polimento e ligações entre telas (pedido do usuário, 2026-12-09) | H104–H111 | PDV mais rápido, conversas do WhatsApp com cadastro rápido, busca, cozinha com som e atraso | Feita |
 | F17 | Números que ajudam a decidir e operação do dia (pedido do usuário, 2026-12-09) | H112–H114 | Painel comparado, acerto do entregador, compra preenchida pelo estoque baixo | Feita |
 | F18 | Sem sair da tela: PDV, compras e WhatsApp (pedido do usuário, 2026-12-09) | H115–H119 | Caixa e cliente abertos no PDV, compra a prazo, fornecedor com histórico, pedido do WhatsApp no PDV | Feita |
+| F19 | Balcão, cozinha e entrega (pedido do usuário, 2026-12-09) | H140–H144 | Desfazer o pronto, painel de senha, link do entregador, PDV no celular, duração do estoque | Em andamento |
 
 Ordem de execução combinada com o usuário: F0 a F11, depois F14. F12, F13 e F15 ficam planejadas e adiadas; a interface dos adaptadores e os provedores falsos entram na H13.
 
@@ -1339,6 +1340,45 @@ Critérios de aceite:
   CA2. A venda marca o pendente como lançado, uma vez só, mesmo com dois aparelhos.
 Testes automáticos: integração (`whatsapp.rs`, pendente no PDV com itens e cliente pelo telefone; duas vendas, o pendente fica com a primeira) e navegador (`e2e/whatsapp.spec.ts`, H119: do pendente ao PDV, item fora do catálogo avisado, venda tira da lista).
 Estado: feita. Migração 000066 (estado `lancado`). A integração manda o produto pelo id, então o casamento é pelo id do catálogo, não pelo nome; produto com opções fica para o operador escolher.
+
+## Fase F19 — Balcão, cozinha e entrega (pedido do usuário, 2026-12-09)
+Origem: docs/relatorios/ideias-e-polimento.md, Parte 2 (itens 7 e 17), Parte 3 (item 8) e Parte 4 (itens 5 e 16). Numeração H140–H149 combinada com a outra sessão (H120–H139 são dela).
+
+#### H140 Desfazer o "Pronto" da cozinha
+Origem: relatório, Parte 2, item 17.
+Critérios de aceite:
+  CA1. O pedido marcado como pronto aparece em "Acabaram de sair" por 5 minutos, com "Voltar para a fila".
+  CA2. Voltar para a fila devolve o pedido na mesma posição; depois de 5 minutos não volta mais.
+Testes automáticos: integração (`cozinha.rs`, pronto aparece em "Acabaram de sair", volta para a fila, pronto antigo não volta) e navegador (`e2e/pdv.spec.ts`, H34 e H140).
+Estado: feita. A fila já ordena pela hora do pedido, então voltar é só limpar `pronta_em`.
+
+#### H141 Painel de senha na TV
+Origem: relatório, Parte 4, item 5.
+Critérios de aceite:
+  CA1. /senhas mostra em letra grande "Preparando" e "Pronto, pode retirar", com o número do pedido e o nome quando houver.
+  CA2. O pronto fica na tela por 15 minutos; a tela se atualiza sozinha.
+Estado: pendente.
+
+#### H142 Link do entregador com "Saí" e "Entreguei"
+Origem: relatório, Parte 4, item 16.
+Critérios de aceite:
+  CA1. Ao escolher o entregador, a entrega ganha um link que abre sem login, com endereço, mapa, telefone, valor a cobrar e os botões "Saí" e "Entreguei".
+  CA2. Os botões avançam o status como o operador faria; o link só vale para aquela entrega e para de funcionar depois de entregue.
+Estado: pendente.
+
+#### H143 PDV no celular sem rodapé gigante
+Origem: relatório, Parte 2, item 7.
+Critérios de aceite:
+  CA1. No celular, o rodapé vira uma linha "N itens · Receber R$ X" que abre a comanda e o pagamento.
+  CA2. No computador, nada muda.
+Estado: pendente.
+
+#### H144 Quanto dura o estoque e lista de compras
+Origem: relatório, Parte 3, item 8.
+Critérios de aceite:
+  CA1. Insumos mostra o consumo médio por dia dos últimos 14 dias e quantos dias o saldo dura.
+  CA2. Insumo que acaba em até 3 dias entra na compra sugerida, com a quantidade para 7 dias.
+Estado: pendente.
 
 ## Trilhas transversais
 - Integrações externas: adaptadores com provedor falso (H13, H74); provedores reais dependem de PU-002, PU-003, PU-004.

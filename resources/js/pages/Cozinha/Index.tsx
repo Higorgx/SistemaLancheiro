@@ -37,7 +37,7 @@ const SAIDA: Record<PedidoNaCozinha['saida'], string> = {
 const ATENCAO_MIN = 10;
 const ATRASO_MIN = 20;
 
-const recarregar = () => router.reload({ only: ['pedidos'] });
+const recarregar = () => router.reload({ only: ['pedidos', 'recentes'] });
 
 /** Pedido confirmado no canal da loja: a lista vem de novo do servidor, nunca do canal. */
 function OuvirCozinha({ loja }: { loja: number }) {
@@ -59,7 +59,53 @@ function Espera({ minutos }: { minutos: number }) {
     );
 }
 
-export default function Cozinha({ pedidos }: { pedidos: PedidoNaCozinha[] }) {
+interface AcabouDeSair {
+    id: number;
+    numero: string;
+    para: string | null;
+    pronta_em: string;
+}
+
+/** Pronto por engano (H140): volta para a fila nos primeiros 5 minutos. */
+function AcabaramDeSair({ recentes }: { recentes: AcabouDeSair[] }) {
+    const [voltando, setVoltando] = useState<number | null>(null);
+    if (recentes.length === 0) return null;
+    return (
+        <section aria-labelledby="acabaram-de-sair" className="flex flex-col gap-2">
+            <h2 id="acabaram-de-sair" className="text-produto font-bold">
+                Acabaram de sair
+            </h2>
+            <ul className="flex flex-wrap gap-3">
+                {recentes.map((pedido) => (
+                    <li
+                        key={pedido.id}
+                        className="flex items-center gap-3 rounded-ui bg-papel px-3 py-2 ring-1 ring-linha"
+                    >
+                        <span className="font-semibold">
+                            {pedido.numero}
+                            {pedido.para && ` · ${pedido.para}`}
+                        </span>
+                        <Botao
+                            aria-label={`Voltar o pedido ${pedido.numero} para a fila`}
+                            disabled={voltando === pedido.id}
+                            onClick={() => {
+                                setVoltando(pedido.id);
+                                router.delete(`/cozinha/${pedido.id}/pronto`, {
+                                    preserveScroll: true,
+                                    onFinish: () => setVoltando(null),
+                                });
+                            }}
+                        >
+                            Voltar para a fila
+                        </Botao>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
+export default function Cozinha({ pedidos, recentes }: { pedidos: PedidoNaCozinha[]; recentes: AcabouDeSair[] }) {
     const { props } = usePage();
     const [agora, setAgora] = useState(() => Date.now());
     const { novos, som, alternarSom } = usePedidoNovo(pedidos.map((pedido) => pedido.id));
@@ -196,6 +242,7 @@ export default function Cozinha({ pedidos }: { pedidos: PedidoNaCozinha[] }) {
                         })}
                     </ol>
                 )}
+                <AcabaramDeSair recentes={recentes} />
             </div>
         </>
     );

@@ -64,6 +64,7 @@ pub fn routes(route: &mut Router) {
             route.post("/caixas/{caixa}/fechamento", fechamentos_de_caixa::store);
             route.get("/cozinha", cozinha::index);
             route.put("/cozinha/{pedido}/pronto", pedidos_prontos::update);
+            route.delete("/cozinha/{pedido}/pronto", pedidos_prontos::destroy);
             route.get("/configuracoes", configuracoes::edit);
             route.put("/configuracoes", configuracoes::update);
             route.get("/pix", chave_pix::edit);
