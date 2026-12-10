@@ -138,7 +138,10 @@ export default function Mesas({ mesas, pode_cadastrar, cardapio, cardapio_public
                 </Aviso>
             )}
             {mesas.length === 0 ? (
-                <Vazio titulo="Nenhuma mesa cadastrada." />
+                <Vazio titulo="Nenhuma mesa cadastrada.">
+                    Cadastre as mesas no campo "Nova mesa", abaixo. O garçom entra com o próprio usuário pelo celular e
+                    abre esta tela.
+                </Vazio>
             ) : (
                 <ul aria-label="Mapa de mesas" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                     {mesas.map((mesa) => (

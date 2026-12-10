@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 
-import { Botao, CabecalhoPagina, Vazio } from '@/components/ui';
+import { Botao, CabecalhoPagina, classesDeBotao, Vazio } from '@/components/ui';
 import { data, hora } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 
@@ -21,9 +21,11 @@ export function quando(momento: string): string {
 export default function Inventarios({
     inventarios,
     pode_editar: podeEditar,
+    tem_insumos: temInsumos,
 }: {
     inventarios: Inventario[];
     pode_editar: boolean;
+    tem_insumos: boolean;
 }) {
     const aberto = inventarios.find((inventario) => !inventario.concluido_em);
     return (
@@ -33,7 +35,19 @@ export default function Inventarios({
                 titulo="Inventário"
                 apoio="Conte o que há na loja. Ao concluir, a diferença de cada insumo ajusta o saldo."
             />
-            {podeEditar && !aberto && (
+            {podeEditar && !aberto && !temInsumos && (
+                <Vazio
+                    titulo="Nenhum insumo para contar."
+                    acao={
+                        <Link href="/insumos" className={classesDeBotao('principal')}>
+                            Cadastrar insumos
+                        </Link>
+                    }
+                >
+                    O inventário conta os insumos cadastrados. Cadastre o que a loja usa e volte aqui.
+                </Vazio>
+            )}
+            {podeEditar && !aberto && temInsumos && (
                 <Botao variante="principal" className="self-start" onClick={() => router.post('/inventarios')}>
                     Começar inventário
                 </Botao>

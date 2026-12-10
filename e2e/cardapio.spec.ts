@@ -11,7 +11,7 @@ test('H65: cliente monta o pedido no cardápio publicado', async ({ page, browse
     await page.goto('/cardapio-digital');
     const publicar = page.getByRole('button', { name: 'Publicar cardápio' });
     if (await publicar.isVisible()) await publicar.click();
-    const link = await page.getByRole('link', { name: /\/cardapio\// }).textContent();
+    const link = await page.getByRole('link', { name: /\/cardapio\/[^?]*$/ }).textContent();
     await expect(page.getByRole('img', { name: 'QR Code do cardápio digital' })).toBeVisible();
 
     const cliente = await browser.newPage();
@@ -69,7 +69,7 @@ test('H120: a loja pausa os pedidos e define o horário; fechado, o cliente mont
     await lojaPropria(page);
     await page.goto('/cardapio-digital');
     await page.getByRole('button', { name: 'Publicar cardápio' }).click();
-    const link = new URL((await page.getByRole('link', { name: /\/cardapio\// }).textContent())!).pathname;
+    const link = new URL((await page.getByRole('link', { name: /\/cardapio\/[^?]*$/ }).textContent())!).pathname;
     const agora = page.getByRole('region', { name: 'Pedidos agora' });
     await expect(agora.getByRole('status')).toHaveText('Aberto agora.');
     // Pausar e retomar pedem confirmação (H180 CA4).
@@ -120,7 +120,7 @@ test('H121: entrega abaixo do pedido mínimo mostra quanto falta e não confirma
     await expect(page.getByLabel('Pedido mínimo para entrega (R$)')).toHaveValue('20,00');
     await page.goto('/cardapio-digital');
     await page.getByRole('button', { name: 'Publicar cardápio' }).click();
-    const link = new URL((await page.getByRole('link', { name: /\/cardapio\// }).textContent())!).pathname;
+    const link = new URL((await page.getByRole('link', { name: /\/cardapio\/[^?]*$/ }).textContent())!).pathname;
 
     const cliente = await browser.newPage();
     await cliente.goto(link);
@@ -139,7 +139,7 @@ test('H124: pedir de novo refaz o último pedido e tira o que ficou indisponíve
     await lojaPropria(page);
     await page.goto('/cardapio-digital');
     await page.getByRole('button', { name: 'Publicar cardápio' }).click();
-    const link = new URL((await page.getByRole('link', { name: /\/cardapio\// }).textContent())!).pathname;
+    const link = new URL((await page.getByRole('link', { name: /\/cardapio\/[^?]*$/ }).textContent())!).pathname;
 
     const cliente = await browser.newPage();
     await cliente.goto(link);

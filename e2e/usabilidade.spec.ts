@@ -392,7 +392,8 @@ test.describe('telas', () => {
             await page.goto('/cardapio-digital');
             const publicar = page.getByRole('button', { name: 'Publicar cardápio' });
             if (await publicar.isVisible()) await publicar.click();
-            const link = new URL((await page.getByRole('link', { name: /\/cardapio\// }).textContent())!).pathname;
+            const link = new URL((await page.getByRole('link', { name: /\/cardapio\/[^?]*$/ }).textContent())!)
+                .pathname;
             await auditar(page, link, variante, '/cardapio/{loja}');
         });
     }
@@ -560,7 +561,7 @@ test.describe('tarefas', () => {
         await page.goto('/cardapio-digital');
         const publicar = page.getByRole('button', { name: 'Publicar cardápio' });
         if (await publicar.isVisible()) await publicar.click();
-        const link = new URL((await page.getByRole('link', { name: /\/cardapio\// }).textContent())!).pathname;
+        const link = new URL((await page.getByRole('link', { name: /\/cardapio\/[^?]*$/ }).textContent())!).pathname;
 
         const cliente = await browser.newPage({ viewport: TAMANHOS.celular, baseURL: new URL(page.url()).origin });
         await cliente.goto(link);

@@ -70,7 +70,7 @@ export function FocoNoPrimeiroErro({ erros }: { erros: Record<string, string> })
 }
 
 const DA_MASCARA: Record<Mascara, InputHTMLAttributes<HTMLInputElement>> = {
-    telefone: { type: 'tel', inputMode: 'tel', maxLength: 15, placeholder: '(11) 98765-4321' },
+    telefone: { type: 'tel', inputMode: 'tel', maxLength: 15, placeholder: 'DDD e número' },
     cep: { inputMode: 'numeric', maxLength: 9, placeholder: '00000-000' },
     documento: { inputMode: 'numeric', maxLength: 18 },
 };
@@ -252,7 +252,7 @@ export function CabecalhoPagina({
                 {caminho.length > 0 && (
                     <nav aria-label="Caminho">
                         <ol className="flex flex-wrap gap-2 text-apoio text-chapa-suave">
-                            {caminho.map((trecho) => (
+                            {caminho.map((trecho, posicao) => (
                                 <Fragment key={trecho.rotulo}>
                                     <li>
                                         {trecho.href ? (
@@ -266,7 +266,7 @@ export function CabecalhoPagina({
                                             trecho.rotulo
                                         )}
                                     </li>
-                                    <li aria-hidden="true">/</li>
+                                    {posicao < caminho.length - 1 && <li aria-hidden="true">/</li>}
                                 </Fragment>
                             ))}
                         </ol>

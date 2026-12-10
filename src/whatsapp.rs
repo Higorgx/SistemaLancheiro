@@ -151,11 +151,30 @@ async fn registrar(loja: i64, link_do_cardapio: &str, mensagem: MensagemRecebida
                 Some(fechada) => fechada,
                 None => format!("{resposta} {link_do_cardapio}"),
             };
+            let nome_da_loja = db::query!(tx, "SELECT nome FROM lojas WHERE id = {loja}")
+                .scalar::<String>()
+                .await?
+                .unwrap_or_default();
+            let texto = preencher(&texto, &nome_da_loja, nome.as_deref());
             enfileirar(tx, &telefone, &texto, "resposta", None).await?;
         }
         Ok(())
     })
     .await
+}
+
+/// Trechos do texto da loja (tela WhatsApp): `{loja}` e `{cliente}`, o primeiro nome do perfil no
+/// WhatsApp. Sem nome no perfil, vale "cliente". `{quando}` já foi trocado com a loja fechada; aberta,
+/// some.
+fn preencher(texto: &str, loja: &str, cliente: Option<&str>) -> String {
+    let cliente = cliente
+        .and_then(|nome| nome.split_whitespace().next())
+        .unwrap_or("cliente");
+    texto
+        .replace("{loja}", loja)
+        .replace("{cliente}", cliente)
+        .replace(" {quando}", "")
+        .replace("{quando}", "")
 }
 
 /// Apaga das lojas as mensagens além do prazo de retenção. Devolve quantas saíram.
@@ -431,7 +450,16 @@ pub async fn enviar_filas() -> laravel::Result<()> {
 
 #[cfg(test)]
 mod testes {
-    use super::numero_whatsapp;
+    use super::{numero_whatsapp, preencher};
+
+    #[test]
+    fn texto_da_loja_troca_loja_cliente_e_quando() {
+        assert_eq!(
+            preencher("Oi, {cliente}! A {loja} abre {quando}.", "Zé", Some("Ana Souza")),
+            "Oi, Ana! A Zé abre."
+        );
+        assert_eq!(preencher("Oi, {cliente}!", "Zé", None), "Oi, cliente!");
+    }
 
     #[test]
     fn numero_ganha_o_55_quando_vem_so_com_ddd() {

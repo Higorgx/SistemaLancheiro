@@ -164,7 +164,7 @@ async fn cada_documento_liga_e_desliga_sozinho(app: Application) -> laravel::Res
     let loja = loja_do_ze().await?;
     let ze = entrar(&app, "proprietario@lancheriadoze.test").await;
 
-    for (futuro, quando) in [("cupom_fiscal", "Chega na Fase 13, com a nota fiscal (NFC-e).")] {
+    for (futuro, quando) in [("cupom_fiscal", "Chega junto com a nota fiscal (NFC-e).")] {
         ativar(&app, &ze, &["sangria", futuro])
             .await
             .assert_invalid_messages(&[(

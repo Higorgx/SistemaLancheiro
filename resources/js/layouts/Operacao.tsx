@@ -103,7 +103,7 @@ export default function Operacao({ children }: { children: ReactNode }) {
                 <AvisoAtualizacao />
                 <AvisoDeLimite />
                 <FaixaDoSuporte />
-                <FaixaDaAssinatura />
+                <FaixaDaAssinatura naOperacao />
                 <main id="conteudo" className="flex flex-1 flex-col">
                     {children}
                 </main>

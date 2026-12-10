@@ -602,19 +602,20 @@ async fn resposta_automatica_manda_o_link_uma_vez(app: Application) -> laravel::
     let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
     app.put("/whatsapp/resposta")
         .with_cookies_from(&dono)
-        .json(&json!({ "ligada": true, "texto": "Oi! Peça por aqui:" }))
+        .json(&json!({ "ligada": true, "texto": "Oi, {cliente}! Peça na {loja}:" }))
         .await
         .assert_redirect();
 
     for id in ["M1", "M2"] {
-        let mensagem = json!({ "tipo": "mensagem", "id": id, "telefone": "5551987654321", "texto": "Oi" });
+        let mensagem =
+            json!({ "tipo": "mensagem", "id": id, "telefone": "5551987654321", "texto": "Oi", "nome": "Ana Souza" });
         webhook_qrcode(&app, &public_id, &mensagem, &segredo).await.assert_ok();
     }
     let enfileiradas = fila(ze).await?;
     assert_eq!(enfileiradas.len(), 1);
     assert_eq!(enfileiradas[0].0, "5551987654321");
     assert!(
-        enfileiradas[0].2.starts_with("Oi! Peça por aqui: ")
+        enfileiradas[0].2.starts_with("Oi, Ana! Peça na Lancheria do Zé: ")
             && enfileiradas[0]
                 .2
                 .ends_with(&format!("/cardapio/{public_id}?origem=whatsapp")),

@@ -139,7 +139,7 @@ test.describe('aparência', () => {
                 await page.goto('/cardapio-digital');
                 const publicar = page.getByRole('button', { name: 'Publicar cardápio' });
                 if (await publicar.isVisible()) await publicar.click();
-                const link = await page.getByRole('link', { name: /\/cardapio\// }).textContent();
+                const link = await page.getByRole('link', { name: /\/cardapio\/[^?]*$/ }).textContent();
                 await page.goto(new URL(link!).pathname);
                 await expect(page.getByRole('heading', { name: 'Lancheria do Zé', level: 1 })).toBeVisible();
                 await captura('cardapio-publico');

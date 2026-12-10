@@ -3,12 +3,13 @@ import { Link, usePage } from '@inertiajs/react';
 import { Aviso, classesDeBotao } from '@/components/ui';
 
 /** Faixa da assinatura no topo (H154). O teste só aparece para quem cuida da assinatura; atraso e
- * restrição aparecem para todos, porque mudam o que a equipe consegue fazer. Não se fecha. */
-export default function FaixaDaAssinatura() {
+ * restrição aparecem para todos, porque mudam o que a equipe consegue fazer. Não se fecha. Na operação
+ * (PDV, cozinha), o teste não aparece: o dono vê na retaguarda e o balcão fica livre. */
+export default function FaixaDaAssinatura({ naOperacao = false }: { naOperacao?: boolean }) {
     const { assinatura, permissoes } = usePage().props.auth;
     if (!assinatura?.faixa) return null;
     const cuida = permissoes.includes('assinatura');
-    if (assinatura.estado === 'teste' && !cuida) return null;
+    if (assinatura.estado === 'teste' && (!cuida || naOperacao)) return null;
     const tom = assinatura.estado === 'teste' ? 'informacao' : assinatura.estado === 'em_atraso' ? 'atencao' : 'erro';
     return (
         <Aviso

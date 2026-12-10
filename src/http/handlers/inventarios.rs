@@ -89,9 +89,14 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     let loja = loja_ativa()?;
     let pode_editar = pode_editar(&usuario, loja).await?;
     let inventarios = inventarios(loja, None).await?;
+    let tem_insumos = em_loja(loja, async |tx| {
+        db::query!(tx, "SELECT EXISTS (SELECT 1 FROM insumos)").scalar::<bool>().await
+    })
+    .await?
+    .unwrap_or(false);
     Ok(inertia::render(
         "Inventarios/Index",
-        props! { inventarios, pode_editar },
+        props! { inventarios, pode_editar, tem_insumos },
     ))
 }
 

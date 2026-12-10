@@ -137,7 +137,9 @@ export default function Cozinha({ pedidos, recentes }: { pedidos: PedidoNaCozinh
                     </div>
                 </header>
                 {pedidos.length === 0 ? (
-                    <Vazio titulo="Nenhum pedido na fila.">Os pedidos confirmados no PDV aparecem aqui.</Vazio>
+                    <Vazio titulo="Nenhum pedido na fila.">
+                        Os pedidos do PDV, do cardápio digital e das mesas aparecem aqui assim que são confirmados.
+                    </Vazio>
                 ) : (
                     <ol
                         aria-label="Fila da cozinha"

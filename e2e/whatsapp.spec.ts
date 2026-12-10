@@ -199,6 +199,7 @@ test('D-127: pedido solto do WhatsApp não vira venda nem pendente', async ({ pa
     expect(await resposta.json()).toEqual({ estado: 'cardapio' });
 
     await page.goto('/whatsapp');
-    const pendentes = page.getByRole('region', { name: 'Pedidos pendentes' });
-    await expect(pendentes.getByText('Nenhum pedido pendente.')).toBeVisible();
+    // Sem pendente, a seção não aparece.
+    await expect(page.getByRole('heading', { name: 'WhatsApp', level: 1 })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Pedidos pendentes' })).toHaveCount(0);
 });

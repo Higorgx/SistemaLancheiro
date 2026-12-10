@@ -183,9 +183,14 @@ export default function Usuarios({
                                     <select
                                         name="perfil_id"
                                         required
+                                        defaultValue=""
                                         aria-invalid={errors.perfil_id ? true : undefined}
                                         className="min-h-11 rounded-ui border-[1.5px] border-chapa-suave bg-papel px-3 text-corpo text-chapa transition-[border-color] duration-(--duracao-toque) ease-toque hover:border-chapa focus-visible:border-azulejo"
                                     >
+                                        {/* Sem perfil pré-escolhido: o primeiro da lista é Proprietário, acesso total. */}
+                                        <option value="" disabled>
+                                            Escolha o perfil
+                                        </option>
                                         {perfis.map((perfil) => (
                                             <option key={perfil.id} value={perfil.id}>
                                                 {perfil.nome}

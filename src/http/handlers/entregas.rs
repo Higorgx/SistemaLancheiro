@@ -68,7 +68,8 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         laravel::config().app.url.trim_end_matches('/')
     );
     let (entregas, entregadores, acerto, a_receber) = em_loja(loja, async |tx| {
-        // Em andamento e as terminadas nas últimas 12 horas, mais novas primeiro.
+        // Em andamento, da mais antiga (sai primeiro) à mais nova; depois as terminadas nas últimas
+        // 12 horas, mais novas primeiro.
         let entregas = db::query!(
             tx,
             "SELECT id, numero, canal, tipo_de_entrega, status_entrega, entrega, total_centavos::int8 AS total_centavos,
@@ -78,7 +79,9 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
              FROM vendas
              WHERE tipo_de_entrega = 'entrega'
                AND (status_entrega NOT IN ('entregue', 'retirado') OR updated_at > now() - interval '12 hours')
-             ORDER BY status_entrega IN ('entregue', 'retirado'), criada_no_aparelho_em DESC
+             ORDER BY status_entrega IN ('entregue', 'retirado'),
+                      CASE WHEN status_entrega IN ('entregue', 'retirado') THEN NULL ELSE criada_no_aparelho_em END,
+                      criada_no_aparelho_em DESC
              LIMIT 100"
         )
         .select_as::<Entrega>()

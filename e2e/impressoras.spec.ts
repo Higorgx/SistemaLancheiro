@@ -10,7 +10,7 @@ test('documentos ainda não gerados aparecem desativados com a etapa em que cheg
     await page.goto('/impressoras');
     const documentos = page.getByRole('form', { name: 'Documentos impressos' });
 
-    for (const [nome, quando] of [['Cupom fiscal', 'Chega na Fase 13, com a nota fiscal (NFC-e).']]) {
+    for (const [nome, quando] of [['Cupom fiscal', 'Chega junto com a nota fiscal (NFC-e).']]) {
         const opcao = documentos.getByRole('checkbox', { name: nome, exact: true });
         await expect(opcao).toBeDisabled();
         await expect(opcao).not.toBeChecked();

@@ -145,6 +145,18 @@ export default function CardapioDigital({
                                     Para imprimir e pôr no balcão ou na parede. Quem pede por ele, na retirada, pode
                                     escolher a mesa para a loja levar. O link do delivery não mostra essa opção.
                                 </p>
+                                <p className="flex flex-col gap-1">
+                                    <span className="text-sm font-semibold">Link do balcão</span>
+                                    <a
+                                        href={`${link}?no_local=1`}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="break-all underline"
+                                        translate="no"
+                                    >
+                                        {`${link}?no_local=1`}
+                                    </a>
+                                </p>
                                 <QrCode texto={`${link}?no_local=1`} rotulo="QR do balcão" />
                             </div>
                         )}

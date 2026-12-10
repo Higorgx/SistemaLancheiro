@@ -108,7 +108,7 @@ export default function Clientes({ clientes }: { clientes: Cliente[] }) {
                                     name="telefone"
                                     mascara="telefone"
                                     autoComplete="off"
-                                    placeholder="(11) 98765-4321"
+                                    placeholder="DDD e número"
                                     required
                                     ajuda="Com DDD."
                                     erro={erros.telefone}

@@ -90,63 +90,70 @@ export default function Perfis({ perfis, personalizaveis, modulo_ligado }: Props
                             <p>O módulo &ldquo;Perfis personalizados&rdquo; está desligado. Ligue para criar perfis.</p>
                         </Aviso>
                     )}
-                    <Form action="/perfis" method="post" resetOnSuccess className="flex flex-col gap-4 bg-papel p-5">
-                        {({ errors, processing }) => (
-                            <>
-                                <FocoNoPrimeiroErro erros={errors} />
-                                <Campo
-                                    rotulo="Nome do perfil"
-                                    name="nome"
-                                    autoComplete="off"
-                                    maxLength={60}
-                                    required
-                                    erro={errors.nome}
-                                />
-                                <fieldset className="flex flex-col gap-2">
-                                    <legend className="mb-2 font-semibold">O que este perfil pode fazer</legend>
-                                    <div className="grid gap-x-4 sm:grid-cols-2">
-                                        {personalizaveis.map((permissao) => (
-                                            <label
-                                                key={permissao}
-                                                className="flex min-h-11 cursor-pointer items-center gap-3"
-                                            >
-                                                <input
-                                                    type="checkbox"
-                                                    name="permissoes[]"
-                                                    value={permissao}
-                                                    className="size-5 accent-(--color-chapa)"
-                                                />
-                                                {ROTULOS[permissao] ?? permissao}
-                                            </label>
-                                        ))}
-                                    </div>
-                                    {errors.permissoes && (
-                                        <p role="alert" className="text-apoio text-ketchup">
-                                            {errors.permissoes}
-                                        </p>
-                                    )}
-                                </fieldset>
-                                <Campo
-                                    rotulo="Desconto máximo (%)"
-                                    name="limite_desconto"
-                                    type="number"
-                                    inputMode="numeric"
-                                    min={0}
-                                    max={100}
-                                    ajuda="Deixe vazio para não limitar."
-                                    erro={errors.limite_desconto}
-                                />
-                                <Botao
-                                    type="submit"
-                                    variante="principal"
-                                    className="self-start"
-                                    disabled={processing || !modulo_ligado}
-                                >
-                                    {processing ? 'Criando…' : 'Criar perfil'}
-                                </Botao>
-                            </>
-                        )}
-                    </Form>
+                    {modulo_ligado && (
+                        <Form
+                            action="/perfis"
+                            method="post"
+                            resetOnSuccess
+                            className="flex flex-col gap-4 bg-papel p-5"
+                        >
+                            {({ errors, processing }) => (
+                                <>
+                                    <FocoNoPrimeiroErro erros={errors} />
+                                    <Campo
+                                        rotulo="Nome do perfil"
+                                        name="nome"
+                                        autoComplete="off"
+                                        maxLength={60}
+                                        required
+                                        erro={errors.nome}
+                                    />
+                                    <fieldset className="flex flex-col gap-2">
+                                        <legend className="mb-2 font-semibold">O que este perfil pode fazer</legend>
+                                        <div className="grid gap-x-4 sm:grid-cols-2">
+                                            {personalizaveis.map((permissao) => (
+                                                <label
+                                                    key={permissao}
+                                                    className="flex min-h-11 cursor-pointer items-center gap-3"
+                                                >
+                                                    <input
+                                                        type="checkbox"
+                                                        name="permissoes[]"
+                                                        value={permissao}
+                                                        className="size-5 accent-(--color-chapa)"
+                                                    />
+                                                    {ROTULOS[permissao] ?? permissao}
+                                                </label>
+                                            ))}
+                                        </div>
+                                        {errors.permissoes && (
+                                            <p role="alert" className="text-apoio text-ketchup">
+                                                {errors.permissoes}
+                                            </p>
+                                        )}
+                                    </fieldset>
+                                    <Campo
+                                        rotulo="Desconto máximo (%)"
+                                        name="limite_desconto"
+                                        type="number"
+                                        inputMode="numeric"
+                                        min={0}
+                                        max={100}
+                                        ajuda="Deixe vazio para não limitar."
+                                        erro={errors.limite_desconto}
+                                    />
+                                    <Botao
+                                        type="submit"
+                                        variante="principal"
+                                        className="self-start"
+                                        disabled={processing}
+                                    >
+                                        {processing ? 'Criando…' : 'Criar perfil'}
+                                    </Botao>
+                                </>
+                            )}
+                        </Form>
+                    )}
                 </section>
             </div>
         </>

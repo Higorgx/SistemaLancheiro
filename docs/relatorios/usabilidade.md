@@ -103,6 +103,19 @@ Leitura das capturas e do código, tela a tela, depois do teste automático. A n
 - **Documentos impressos:** a tela diz "Chega na Fase 13", jargão do projeto.
 - **Relatório de vendas:** a opção "O Gerente também vê CMV e margem" fica no meio do relatório.
 
+### Corrigido depois da revisão
+
+- Convite sem perfil escolhido: a pessoa escolhe; antes vinha "Proprietário".
+- WhatsApp: o texto de "API oficial" segue a D-127. "Pedidos pendentes" só aparece quando há pendente. Os textos da resposta automática aceitam `{loja}`, `{cliente}` e `{quando}`, com botões que põem cada um no texto, e o exemplo começa com "Exemplo:".
+- Cardápio digital: o QR do balcão mostra o link, como o QR do delivery.
+- Perfis: com o módulo desligado, o formulário some; fica só o aviso com "Abrir configurações".
+- Entregas: as em andamento vêm da mais antiga para a mais nova.
+- Inventário: sem insumos, a tela pede para cadastrar os insumos no lugar de "Começar inventário".
+- PDV e cozinha: a faixa do teste grátis não aparece; atraso e restrição continuam.
+- Telefone: o exemplo virou "DDD e número".
+- Documentos impressos: "Chega junto com a nota fiscal (NFC-e)", sem "Fase 13".
+- Trilha sem "/" no fim; textos da Cozinha e de Mesas vazias.
+
 ### Nota 1
 
 - **Produto:** a trilha termina com "/" sobrando ("Produtos / X-Salada /").

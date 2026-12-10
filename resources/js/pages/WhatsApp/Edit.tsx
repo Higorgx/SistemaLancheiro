@@ -2,7 +2,7 @@ import { Head, Link, router, useForm, usePoll } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 import { QrCode } from '@/components/qr-code';
-import { Aviso, Botao, CabecalhoPagina, Campo, classesDeBotao, Comanda, Vazio } from '@/components/ui';
+import { Aviso, Botao, CabecalhoPagina, Campo, classesDeBotao, Comanda } from '@/components/ui';
 import { data, hora, telefone } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
 
@@ -124,8 +124,27 @@ const MODOS: { valor: Modo; nome: string; apoio: string }[] = [
         nome: 'Link do cardápio',
         apoio: 'Mande a mensagem pronta; o cliente pede pelo cardápio digital.',
     },
-    { valor: 'api', nome: 'API oficial', apoio: 'A integração homologada cria o pedido sozinha.' },
+    { valor: 'api', nome: 'API oficial', apoio: 'A integração homologada responde o cliente com o link do cardápio.' },
 ];
+
+/** Trechos que o servidor troca na hora de responder (src/whatsapp.rs). */
+const TROCAS = [
+    { chave: '{loja}', nome: 'Nome da loja' },
+    { chave: '{cliente}', nome: 'Nome do cliente' },
+    { chave: '{quando}', nome: 'Hora que abre', soFechada: true },
+];
+
+function Trocas({ fechada, aoEscolher }: { fechada?: boolean; aoEscolher: (chave: string) => void }) {
+    return (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Colocar no texto">
+            {TROCAS.filter((troca) => fechada || !troca.soFechada).map((troca) => (
+                <Botao key={troca.chave} onClick={() => aoEscolher(troca.chave)}>
+                    + {troca.nome}
+                </Botao>
+            ))}
+        </div>
+    );
+}
 
 /** Resposta automática com o link do cardápio (H98 CA1): uma por número a cada 12 horas. */
 function RespostaAutomatica({ resposta }: { resposta: Props['resposta'] }) {
@@ -134,6 +153,8 @@ function RespostaAutomatica({ resposta }: { resposta: Props['resposta'] }) {
         texto: resposta.texto ?? '',
         fechada: resposta.fechada ?? '',
     });
+    const incluir = (campo: 'texto' | 'fechada', chave: string) =>
+        formulario.setData(campo, `${formulario.data[campo]} ${chave}`.trimStart().slice(0, 300));
     return (
         <form
             className="flex flex-col gap-3"
@@ -154,19 +175,26 @@ function RespostaAutomatica({ resposta }: { resposta: Props['resposta'] }) {
                 rotulo="Texto antes do link"
                 value={formulario.data.texto}
                 onChange={(evento) => formulario.setData('texto', evento.target.value)}
-                placeholder="Olá! Faça seu pedido pelo nosso cardápio:"
+                placeholder="Exemplo: Olá, {cliente}! Faça seu pedido no cardápio da {loja}:"
+                ajuda="Em branco, vai “Olá! Faça seu pedido pelo nosso cardápio:”. O link vai no fim."
                 maxLength={300}
                 erro={formulario.errors.texto}
             />
+            <Trocas aoEscolher={(chave) => incluir('texto', chave)} />
             <Campo
                 rotulo="Texto com a loja fechada"
                 value={formulario.data.fechada}
                 onChange={(evento) => formulario.setData('fechada', evento.target.value)}
-                placeholder="Olá! Estamos fechados agora. Abrimos {quando}, mas você já pode olhar nosso cardápio:"
-                ajuda="{quando} vira a hora que a loja abre, como “hoje às 18:00”. O link e o horário da semana vão no fim. Em branco, vale o texto de exemplo."
+                placeholder="Exemplo: Olá! A {loja} abre {quando}. Já dá para ver o cardápio:"
+                ajuda="Em branco, vai “Olá! Estamos fechados agora. Abrimos hoje às 18:00, mas você já pode olhar nosso cardápio:”. O link e o horário da semana vão no fim."
                 maxLength={300}
                 erro={formulario.errors.fechada}
             />
+            <Trocas fechada aoEscolher={(chave) => incluir('fechada', chave)} />
+            <p className="text-apoio text-chapa-suave">
+                Na mensagem, {'{loja}'} vira o nome da loja, {'{cliente}'} vira o primeiro nome do cliente no WhatsApp e{' '}
+                {'{quando}'} vira a hora que a loja abre, como “hoje às 18:00”.
+            </p>
             <Botao type="submit" className="self-start" disabled={formulario.processing}>
                 Salvar resposta automática
             </Botao>
@@ -275,14 +303,12 @@ export default function WhatsApp({
                     </section>
                 )}
 
-                <section aria-labelledby="pendentes" className="flex flex-col gap-3">
-                    <h2 id="pendentes" className="placa text-secao">
-                        Pedidos pendentes
-                    </h2>
-                    {pendentes.length === 0 ? (
-                        <Vazio titulo="Nenhum pedido pendente." />
-                    ) : (
-                        pendentes.map((pedido) => (
+                {pendentes.length > 0 && (
+                    <section aria-labelledby="pendentes" className="flex flex-col gap-3">
+                        <h2 id="pendentes" className="placa text-secao">
+                            Pedidos pendentes
+                        </h2>
+                        {pendentes.map((pedido) => (
                             <Comanda
                                 key={pedido.id}
                                 numero={telefone(pedido.telefone)}
@@ -310,12 +336,12 @@ export default function WhatsApp({
                                     </p>
                                 ))}
                             </Comanda>
-                        ))
-                    )}
-                    <p className="text-chapa-suave">
-                        "Lançar no PDV" abre o pedido com os itens para conferir; a venda tira o pedido daqui.
-                    </p>
-                </section>
+                        ))}
+                        <p className="text-chapa-suave">
+                            "Lançar no PDV" abre o pedido com os itens para conferir; a venda tira o pedido daqui.
+                        </p>
+                    </section>
+                )}
             </div>
         </>
     );
