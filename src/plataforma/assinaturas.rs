@@ -191,3 +191,163 @@ async fn aplicar_cobranca(id: &str) -> laravel::Result<()> {
     })
     .await
 }
+
+/// Régua da inadimplência (H154, D-110), em dias desde o vencimento mais antigo sem pagamento. Os
+/// prazos ficam só aqui; a tela de assinatura e a faixa da loja usam os mesmos números.
+pub const DIAS_ATE_RESTRITA: i64 = 7;
+pub const DIAS_ATE_SUSPENSA: i64 = 14;
+pub const DIAS_ATE_CANCELADA: i64 = 60;
+
+const REGUA: [&str; 4] = ["em_atraso", "restrita", "suspensa", "cancelada"];
+
+/// Estado pela régua. Só anda para a frente: suspensão manual ou estado mais grave continua.
+pub fn pela_regua(estado: &str, dias_em_atraso: i64) -> &'static str {
+    let pelos_dias = match dias_em_atraso {
+        dias if dias >= DIAS_ATE_CANCELADA => 3,
+        dias if dias >= DIAS_ATE_SUSPENSA => 2,
+        dias if dias >= DIAS_ATE_RESTRITA => 1,
+        _ => 0,
+    };
+    let atual = REGUA.iter().position(|passo| *passo == estado).unwrap_or(0);
+    REGUA[atual.max(pelos_dias)]
+}
+
+/// Aplica a régua em todas as lojas, às 4 h de São Paulo (suspensão só na troca do dia, H154 CA1).
+/// Teste vencido sem pagamento vira restrita na hora: conta como se a tolerância já tivesse passado.
+pub async fn aplicar_regua() -> laravel::Result<usize> {
+    let atrasadas = na_plataforma(async |tx| {
+        db::query!(
+            tx,
+            "UPDATE assinaturas SET estado = 'em_atraso', updated_at = now(),
+                 em_atraso_desde = (teste_ate AT TIME ZONE 'America/Sao_Paulo')::date - {DIAS_ATE_RESTRITA}::int
+             WHERE estado = 'teste' AND teste_ate < now()"
+        )
+        .statement()
+        .await?;
+        db::query!(
+            tx,
+            "SELECT loja_id, estado::text,
+                    ((now() AT TIME ZONE 'America/Sao_Paulo')::date - em_atraso_desde)::bigint AS dias
+             FROM assinaturas
+             WHERE estado IN ('em_atraso', 'restrita', 'suspensa') AND em_atraso_desde IS NOT NULL"
+        )
+        .select_as::<(i64, String, i64)>()
+        .await
+    })
+    .await?;
+    let mut mudadas = 0;
+    for (loja, estado, dias) in atrasadas {
+        let novo = pela_regua(&estado, dias);
+        if novo == estado {
+            continue;
+        }
+        na_plataforma(async |tx| {
+            db::query!(
+                tx,
+                "UPDATE assinaturas SET estado = {novo}, updated_at = now() WHERE loja_id = {loja}"
+            )
+            .statement()
+            .await
+        })
+        .await?;
+        mudadas += 1;
+    }
+    Ok(mudadas)
+}
+
+/// O que a loja vê da própria assinatura: a faixa do topo e o que fica travado.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Situacao {
+    pub estado: String,
+    pub faixa: Option<String>,
+}
+
+impl Situacao {
+    /// Restrita: a retaguarda só lê; PDV, cozinha, mesa e cardápio continuam vendendo.
+    pub fn somente_leitura(&self) -> bool {
+        self.estado == "restrita"
+    }
+
+    /// Suspensa ou cancelada: só a assinatura e a exportação de dados abrem.
+    pub fn fora_do_ar(&self) -> bool {
+        matches!(self.estado.as_str(), "suspensa" | "cancelada")
+    }
+}
+
+pub async fn situacao(loja: i64) -> laravel::Result<Option<Situacao>> {
+    let linha = na_plataforma(async |tx| {
+        db::query!(
+            tx,
+            "SELECT estado::text,
+                    greatest(0, ceil(extract(epoch FROM teste_ate - now()) / 86400))::bigint AS faltam,
+                    to_char(em_atraso_desde, 'DD/MM') AS desde,
+                    ((now() AT TIME ZONE 'America/Sao_Paulo')::date - em_atraso_desde)::bigint AS dias
+             FROM assinaturas WHERE loja_id = {loja}"
+        )
+        .select_as::<(String, Option<i64>, Option<String>, Option<i64>)>()
+        .await
+    })
+    .await?
+    .pop();
+    Ok(linha.map(|(estado, faltam, desde, dias)| {
+        let faixa = faixa(
+            &estado,
+            faltam.unwrap_or(0),
+            desde.as_deref().unwrap_or(""),
+            dias.unwrap_or(0),
+        );
+        Situacao { estado, faixa }
+    }))
+}
+
+fn faixa(estado: &str, faltam: i64, desde: &str, dias: i64) -> Option<String> {
+    let prazo = |ate: i64| match (ate - dias).max(1) {
+        1 => "1 dia".to_string(),
+        n => format!("{n} dias"),
+    };
+    Some(match estado {
+        "teste" if faltam <= 1 => "Teste grátis: termina hoje. Escolha um plano para continuar.".to_string(),
+        "teste" => format!("Teste grátis: faltam {faltam} dias."),
+        "em_atraso" => format!(
+            "Mensalidade vencida em {desde}. Pague para não ter a retaguarda limitada em {}.",
+            prazo(DIAS_ATE_RESTRITA)
+        ),
+        "restrita" => format!(
+            "Retaguarda só leitura: a mensalidade venceu em {desde}. PDV, cozinha, mesas e cardápio continuam vendendo. A loja será suspensa em {}.",
+            prazo(DIAS_ATE_SUSPENSA)
+        ),
+        "suspensa" => {
+            "Loja suspensa por falta de pagamento. Pague para voltar na hora; nenhum dado foi apagado.".to_string()
+        }
+        "cancelada" => "Assinatura cancelada. Os dados continuam guardados; assine de novo para voltar.".to_string(),
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn regua_anda_pelos_dias_e_nunca_volta() {
+        assert_eq!(pela_regua("em_atraso", 6), "em_atraso");
+        assert_eq!(pela_regua("em_atraso", 7), "restrita");
+        assert_eq!(pela_regua("restrita", 14), "suspensa");
+        assert_eq!(pela_regua("em_atraso", 20), "suspensa");
+        assert_eq!(pela_regua("suspensa", 60), "cancelada");
+        assert_eq!(pela_regua("suspensa", 2), "suspensa");
+    }
+
+    #[test]
+    fn faixa_diz_o_prazo_que_falta() {
+        assert_eq!(
+            faixa("em_atraso", 0, "05/01", 3).as_deref(),
+            Some("Mensalidade vencida em 05/01. Pague para não ter a retaguarda limitada em 4 dias.")
+        );
+        assert_eq!(
+            faixa("teste", 9, "", 0).as_deref(),
+            Some("Teste grátis: faltam 9 dias.")
+        );
+        assert_eq!(faixa("ativa", 0, "", 0), None);
+    }
+}

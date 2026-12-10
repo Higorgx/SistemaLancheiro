@@ -4,6 +4,7 @@ pub mod aberturas_manuais;
 pub mod agente;
 pub mod agentes;
 pub mod ajustes_de_estoque;
+pub mod assinatura_da_loja;
 pub mod auditoria_da_plataforma;
 pub mod baixas_de_conta;
 pub mod cadastro;

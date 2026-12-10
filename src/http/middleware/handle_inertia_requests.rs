@@ -16,7 +16,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let usuario: Option<User> = request.user().await?;
         let Some(usuario) = usuario else {
             return Ok(props! {
-                auth => json!({ "usuario": null, "loja": null, "logo": null, "lojas": [], "perfil": null, "permissoes": [], "caixa": null, "modulos": null, "whatsapp": null, "plataforma": null, "funcionamento": null }),
+                auth => json!({ "usuario": null, "loja": null, "logo": null, "lojas": [], "perfil": null, "permissoes": [], "caixa": null, "modulos": null, "whatsapp": null, "plataforma": null, "funcionamento": null, "assinatura": null }),
                 status => status,
             });
         };
@@ -72,6 +72,12 @@ impl inertia::Middleware for HandleInertiaRequests {
             None => serde_json::Value::Null,
         };
 
+        // Faixa da assinatura no topo (H154): teste, atraso, restrita ou suspensa.
+        let assinatura = match loja {
+            Some(loja) => crate::plataforma::assinaturas::situacao(loja.id).await?,
+            None => None,
+        };
+
         // Papel na equipe da plataforma (H150): mostra o painel no menu; as rotas conferem de novo.
         let plataforma = crate::plataforma::papel(usuario.id).await?;
 
@@ -89,6 +95,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 "whatsapp": whatsapp,
                 "plataforma": plataforma,
                 "funcionamento": funcionamento,
+                "assinatura": assinatura,
             }),
             status => status,
         })

@@ -16,6 +16,10 @@ const MENSAGENS: Record<number, { titulo: string; texto: string }> = {
         texto: 'Seu perfil não pode abrir esta tela. Peça acesso ao responsável pela loja.',
     },
     404: { titulo: 'Página não encontrada', texto: 'O endereço não existe ou não pertence à loja escolhida.' },
+    410: {
+        titulo: 'Loja indisponível no momento',
+        texto: 'Esta loja não está recebendo pedidos pelo cardápio agora. Fale direto com ela.',
+    },
     419: { titulo: 'Sessão expirada', texto: 'A página ficou aberta por muito tempo. Recarregue e tente de novo.' },
     429: { titulo: 'Muitas tentativas', texto: 'Espere um minuto e tente de novo.' },
     503: {

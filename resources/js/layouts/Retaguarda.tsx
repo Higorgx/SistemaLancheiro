@@ -15,6 +15,7 @@ import {
 import { Moldura } from '@/layouts/moldura';
 import { useMenuRecolhido } from '@/tema';
 import { EstadoDaLoja } from '@/components/abertura-da-loja';
+import FaixaDaAssinatura from '@/components/faixa-da-assinatura';
 
 /**
  * Moldura da retaguarda (docs/design.md, 12.1): barra superior fixa, menu lateral recolhível e o
@@ -72,6 +73,7 @@ export default function Retaguarda({ children }: { children: ReactNode }) {
                     </aside>
                     <main id="conteudo" className="flex min-w-0 flex-1 flex-col">
                         <AvisoAtualizacao />
+                        <FaixaDaAssinatura />
                         <div
                             key={atual}
                             className="flex flex-1 animate-tela flex-col gap-6 px-4 py-6 md:px-6 lg:px-8 lg:py-8"

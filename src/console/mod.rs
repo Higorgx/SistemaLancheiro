@@ -14,6 +14,8 @@ fn schedule(schedule: &mut Schedule) {
     // Retrato de uso das lojas (H151): de hora em hora o dia corrente; 07:00 UTC = 04:00 em São Paulo fecha o dia anterior.
     schedule.call(retratar_o_dia).hourly();
     schedule.call(fechar_o_dia_anterior).daily_at("07:00");
+    // Régua da inadimplência (H154): suspensão só na troca do dia, às 4 h de São Paulo.
+    schedule.call(aplicar_regua_da_inadimplencia).daily_at("07:00");
 }
 
 async fn enviar_filas_do_whatsapp() -> laravel::Result<()> {
@@ -30,4 +32,8 @@ async fn retratar_o_dia() -> laravel::Result<()> {
 
 async fn fechar_o_dia_anterior() -> laravel::Result<()> {
     crate::plataforma::uso::retratar(1).await.map(|_| ())
+}
+
+async fn aplicar_regua_da_inadimplencia() -> laravel::Result<()> {
+    crate::plataforma::assinaturas::aplicar_regua().await.map(|_| ())
 }

@@ -40,6 +40,7 @@ mod fotos_de_produto;
 mod grupos_de_opcoes;
 mod impressao;
 mod impressoras;
+mod inadimplencia;
 mod insumos;
 mod interface;
 mod inventario;

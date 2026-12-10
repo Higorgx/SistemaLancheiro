@@ -29,6 +29,13 @@ pub async fn loja_publicada(public_id: &str) -> laravel::Result<Option<LojaDoCar
     else {
         return Ok(None);
     };
+    // Loja suspensa ou cancelada (H154): o cardápio diz que está indisponível e não recebe pedido.
+    if crate::plataforma::assinaturas::situacao(id)
+        .await?
+        .is_some_and(|situacao| situacao.fora_do_ar())
+    {
+        return Err(laravel::abort(410));
+    }
     let publicado = em_loja(id, async |tx| {
         db::query!(tx, "SELECT cardapio_publicado FROM configuracoes_loja")
             .scalar::<bool>()

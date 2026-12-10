@@ -3,9 +3,9 @@ use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    abertura_da_loja, aberturas_de_mesa, aberturas_manuais, agentes, ajustes_de_estoque, auditoria_da_plataforma,
-    baixas_de_conta, cadastro, caixas, cancelamentos_de_conta, cardapio, cardapio_digital, categorias,
-    chamados_da_mesa, chave_pix, clientes, codigos_de_login, codigos_de_pareamento, comandas, compras,
+    abertura_da_loja, aberturas_de_mesa, aberturas_manuais, agentes, ajustes_de_estoque, assinatura_da_loja,
+    auditoria_da_plataforma, baixas_de_conta, cadastro, caixas, cancelamentos_de_conta, cardapio, cardapio_digital,
+    categorias, chamados_da_mesa, chave_pix, clientes, codigos_de_login, codigos_de_pareamento, comandas, compras,
     conclusoes_de_inventario, conexoes_do_whatsapp, conferencias_de_estoque, configuracao_de_entrega,
     configuracao_do_whatsapp, configuracoes, contas, convites, convites_aceitos, correcoes_de_venda,
     cotacoes_de_entrega, cozinha, descartes_de_impressao, despesas, documentos_ativos, enderecos_da_loja,
@@ -90,6 +90,8 @@ pub fn routes(route: &mut Router) {
 
         route.middleware(exigir_loja).group(|route| {
             route.get("/", painel::index);
+            route.get("/assinatura", assinatura_da_loja::show);
+            route.put("/assinatura", assinatura_da_loja::update);
             route.get("/pdv", pdv::index);
             route.get("/caixa", caixas::index);
             route.post("/caixas", caixas::store);

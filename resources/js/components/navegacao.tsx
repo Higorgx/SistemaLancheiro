@@ -9,6 +9,7 @@ import {
     Armchair,
     Check,
     ChefHat,
+    CreditCard,
     ClipboardList,
     Contact,
     Landmark,
@@ -276,6 +277,13 @@ const ITENS: Item[] = [
         rotulo: 'Pix',
         icone: QrCode,
         grupo: 'Configurações',
+    },
+    {
+        href: '/assinatura',
+        rotulo: 'Assinatura',
+        icone: CreditCard,
+        grupo: 'Configurações',
+        permissao: 'assinatura',
     },
     {
         href: '/configuracoes',
