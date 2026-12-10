@@ -13,9 +13,9 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "09/12/2026 às 23:02",
+  "atualizado_em": "09/12/2026 às 23:05",
   "agora": {
-    "titulo": "Fase 20 em andamento (cardápio digital): H120 feita, horário de funcionamento e pausa de pedidos. Próximas: pedido mínimo, chamar o garçom, prévia do link, pedir de novo.",
+    "titulo": "Fase 20 em andamento (cardápio digital): H120 e H121 feitas (horário e pausa, pedido mínimo). Próximas: chamar o garçom, prévia do link, pedir de novo.",
     "resumo": "Fases 16, 17 e 18 do relatório de ideias prontas (H104 a H119). A outra sessão faz tendências, endereço da loja e tempo de entrega, e a leva do cardápio e das mesas. Suíte completa não rodou inteira hoje: a máquina ficou sem memória; cada história rodou os próprios testes de integração e de navegador."
   },
   "etapas": [
@@ -655,8 +655,8 @@
       },
       {
         "nome": "H121 Pedido mínimo na entrega",
-        "estado": "pendente",
-        "detalhe": "Mínimo na configuração de entrega; o cardápio mostra quanto falta."
+        "estado": "feita",
+        "detalhe": "Entrega abaixo do mínimo mostra quanto falta e não confirma; retirada e mesa sem mínimo."
       },
       {
         "nome": "H122 Chamar o garçom pelo QR",
@@ -830,7 +830,7 @@
       "nome": "Cardápio digital: funcionamento e mesa",
       "cobre": "Lote do cardápio (pedido do usuário)",
       "estado": "andamento",
-      "detalhe": "H120 a H124. H120 em bb7f4ab (migração 000060)."
+      "detalhe": "H120 a H124. H120 bb7f4ab (migração 000060), H121 6576e8a."
     }
   ],
   "requisitos": [
@@ -1591,9 +1591,9 @@
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos.",
   "progresso": {
-    "feitas": 107,
+    "feitas": 108,
     "total": 124,
-    "feitas_sem_adiadas": 107,
+    "feitas_sem_adiadas": 108,
     "total_sem_adiadas": 111
   }
 }
