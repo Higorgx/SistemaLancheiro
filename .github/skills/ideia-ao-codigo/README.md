@@ -30,7 +30,8 @@ ideia-ao-codigo/
 ├── assets/templates/             modelos dos documentos que a Skill produz
 │   ├── descoberta.md  requisitos.md  prd.md  arquitetura.md
 │   ├── laravel-rust-capacidades.md  rotas-e-paginas.md  plano.md
-│   ├── registros.md              status, gates, decisões, erros
+│   ├── registros.md              status, gates, decisões, erros, pendências, decisões para aprovar
+│   ├── relatorio-fase.md         fechamento de fase: revisão independente, testes, roteiro
 │   └── prompt-execucao.md        prompts para disparar e conduzir a execução
 └── exemplos/
     ├── entrevista-exemplo.md  prd-exemplo.md  plano-exemplo.md

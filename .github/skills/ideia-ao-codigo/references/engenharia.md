@@ -63,6 +63,22 @@ Quando o sistema atende várias empresas (multi-tenant), o vazamento entre elas 
 - **Teste com o papel de banco real.** Teste que roda como dono das tabelas não pega permissão faltando. No piloto, só o teste de navegador, rodando com o papel da aplicação, achou uma tabela sem permissão de escrita.
 - **Sem espera de tempo fixo** em teste de navegador: espere pelo estado da tela. Custo de senha baixo no ambiente de teste, ou cada login vira segundos.
 
+### Teste que passa pelo motivo errado
+
+Foi o defeito mais encontrado nas revisões do piloto (cerca de 21 casos). Um teste assim dá confiança falsa, o que é pior que não ter teste. Padrões a recusar:
+
+| Padrão | Por que engana | Faça assim |
+|---|---|---|
+| `assert_ne!(status, 429)` ou "não deu erro X" | Passa com 500, 404 ou redirecionamento | Confira o status exato esperado e o efeito no banco |
+| Conferir o que o banco já garante (`created_at IS NOT NULL`, chave existe) | Passa mesmo com a regra quebrada | Confira o valor que a regra calcula |
+| Texto que casa com outro (`"0 vendas"` dentro de `"10 vendas"`) | Passa com o número errado | Compare o elemento inteiro ou use um identificador |
+| Lista vazia como resultado esperado de filtro | Passa se a consulta não retorna nada por erro | Crie um registro que deve aparecer e outro que não deve |
+| Testar a função isolada sem o caminho de produção | A função funciona, mas nada a chama | Um teste de integração passa pela rota, pelo job ou pelo agendamento real |
+
+### Código sem chamador
+
+Toda função de regra, job, fila ou tarefa agendada nova precisa de um caminho de produção exercitado por teste: a rota que a chama, o agendamento registrado, o evento que dispara o job. No piloto, o cálculo de preço do combo e a divisão da conta existiam só nos testes de unidade, e a fila de envio de WhatsApp nunca foi agendada; tudo passava.
+
 ## Documentação
 
 - `README.md`: o que é, como rodar, como testar, como fazer deploy.
@@ -73,7 +89,9 @@ Quando o sistema atende várias empresas (multi-tenant), o vazamento entre elas 
 ## Revisão antes de fechar uma história
 
 - Faz o que o critério de aceite pede, e só isso?
-- Os testes cobrem o critério e os erros previstos?
+- Os testes cobrem o critério e os erros previstos? Algum passaria pelo motivo errado?
+- O código novo tem chamador real em produção (rota, job disparado, agendamento registrado)?
+- Dinheiro: valores em centavos inteiros, arredondamento único e documentado, trava contra operação dupla (estorno, baixa, numeração) com teste de concorrência.
 - Alguém que não escreveu entende em uma leitura?
 - Entrou alguma dependência? Está justificada em `decisoes.md`?
 - Há entrada não validada, operação sem autorização ou segredo no código?

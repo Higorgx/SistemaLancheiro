@@ -87,7 +87,7 @@ Tarefas:
 1. Implementação real da interface de mensagens.
 2. Teste de integração de CA2 com falha simulada do serviço.
 3. Deploy; verificação manual de CA1, registrada no roteiro.
-4. Escrever `docs/teste-fase0.md`.
+4. Fechar a fase: revisão independente e `docs/relatorios/fase-0.md` com o roteiro de teste.
 
 Feito quando: testes passam, CA1 verificado manualmente no ambiente de teste, commit "H05: envio real do código".
 

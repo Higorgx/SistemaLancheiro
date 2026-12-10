@@ -37,7 +37,7 @@ Um repositório não significa tudo misturado. A separação que importa é de r
 | Página (React) | `resources/js/pages/` | Apresenta os dados recebidos; coleta entrada; estado de interface | Regra de negócio; decisão de permissão |
 | Componentes e hooks | `resources/js/` | Interface e lógica de tela reutilizáveis | Acesso a dados fora do que a página recebeu |
 | Handler | `src/http/handlers/` | Valida entrada, autoriza, chama o serviço, monta as props da página | Regra de negócio extensa; consulta complexa |
-| Serviço | `src/services/` | Regra de negócio, testável sem HTTP | Conhecer páginas ou formato de resposta |
+| Domínio | `src/<dominio>.rs` (por exemplo `caixa.rs`) | Regra de negócio, testável sem HTTP | Conhecer páginas ou formato de resposta |
 | Model | `src/models/` | Entidade, relacionamentos, persistência | Regra que envolve várias entidades |
 
 Os caminhos vêm do resumo da documentação; confirme-os (ver `laravel-rust.md`).

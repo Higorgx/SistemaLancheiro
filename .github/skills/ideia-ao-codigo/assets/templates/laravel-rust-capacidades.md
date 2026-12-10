@@ -3,7 +3,7 @@
 Versão do framework: · Versão do Rust: · Consulta feita em: AAAA-MM-DD · Por:
 Skills oficiais para agentes encontradas: sim/não (qual, onde)
 
-Estados: Documentado · Documentado com ressalva · Anunciado · Ausente · Não verificado
+Estados: Documentado · Documentado com ressalva · Anunciado · Não confirmado · Não verificado
 
 | Recurso | Requisitos que dependem | Estado | Página da documentação | Limitações / observações | Decisão se não disponível |
 |---|---|---|---|---|---|

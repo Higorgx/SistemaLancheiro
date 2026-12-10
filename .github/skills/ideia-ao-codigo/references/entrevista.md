@@ -60,6 +60,16 @@ Não é roteiro de perguntas. É a lista do que precisa estar conhecido (ou marc
 - Repetir perguntas já respondidas. Releia `docs/descoberta.md` antes de cada rodada.
 - Tratar entusiasmo como confirmação. "Legal!" sobre uma sugestão não a torna requisito.
 
+## Pesquisa antes de fechar
+
+Antes do Gate 1, pesquise e grave `docs/pesquisa.md`:
+
+- **Concorrentes:** funcionalidades, preço e as reclamações mais comuns dos clientes deles (lojas de aplicativos, sites de reclamação).
+- **Regulação que muda o produto:** nota fiscal, pagamento vinculado à nota, dados pessoais, regras que variam por estado ou cidade. No piloto, o Pix sem provedor foi construído e só depois a pesquisa mostrou que quatro estados não o aceitam com NFC-e.
+- **Provedores de cada integração citada** (`integracoes.md`): ambiente de teste grátis, custo, o que exige do usuário (CNPJ, conta, certificado, aparelho). Cada conta ou compra vira uma pendência `PU-xx` em `docs/pendencias-do-usuario.md` já na descoberta, com passo a passo: elas levam dias, e no piloto três fases esperaram por elas.
+
+Marque cada dado como fato (com fonte e data) ou relato.
+
 ## Fechamento da etapa
 
 Entregue ao usuário:

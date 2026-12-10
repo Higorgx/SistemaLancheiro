@@ -1,6 +1,6 @@
 ---
 name: ideia-ao-codigo
-description: Conduz um software da ideia até o desenvolvimento - entrevista de descoberta, requisitos, PRD, arquitetura (Laravel Rust full-stack com Inertia e React), plano por fases e execução com gates de aprovação. Use sempre que alguém tiver uma ideia de sistema, app, SaaS ou produto digital e quiser especificar, planejar ou começar a construir, mesmo que não fale em "PRD" - por exemplo "quero criar um sistema para...", "tenho uma ideia de app", "levantar requisitos", "criar o PRD", "planejar o projeto", "preparar para os agentes desenvolverem" - e também para retomar um projeto já iniciado com este método.
+description: Conduz um software da ideia até o desenvolvimento - entrevista de descoberta, requisitos, PRD, arquitetura (Laravel Rust full-stack com Inertia e React), plano por fases e execução com gates de aprovação. Use sempre que alguém tiver uma ideia de sistema, app, SaaS ou produto digital e quiser especificar, planejar ou começar a construir, mesmo que não fale em "PRD" - por exemplo "quero criar um sistema para...", "tenho uma ideia de app", "levantar requisitos", "criar o PRD", "planejar o projeto", "preparar para os agentes desenvolverem" - e também para retomar ou continuar um projeto já iniciado com este método ("continua a fase", "segue o plano", "modo autônomo").
 ---
 
 # Ideia ao Código
@@ -28,21 +28,22 @@ Tudo o que vem antes (entrevista, requisitos) existe para que o PRD seja verdade
 - **Não se escreve código de produto antes do Gate 6.** Protótipos descartáveis para tirar uma dúvida técnica são permitidos, desde que identificados como tal.
 - **A complexidade acompanha o problema.** Proponha a solução mais simples que atende aos requisitos confirmados. Arquitetura sofisticada sem requisito que a justifique é custo.
 - **O que o usuário espera sem pedir também é requisito.** Identidade visual, menu organizado, busca nas listas, relatórios para o dono, dados de demonstração, segurança das rotas públicas: confira `references/produto-profissional.md` na arquitetura, no plano e em cada entrega de fase.
+- **Autonomia tem freio.** No modo autônomo o agente não para a cada fase, mas fecha cada fase com revisão independente antes da próxima, registra decisões de produto para aprovação e chama o usuário a cada duas fases (`references/execucao.md`).
 - **Mudou depois de aprovado, reabre.** Alteração em item aprovado sobe a versão do PRD e reabre os gates afetados (ver "Controle de mudança" em `references/gates.md`).
 
 ## O fluxo
 
 | Etapa | O que acontece | Leia | Produz | Gate |
 |---|---|---|---|---|
-| 1. Descoberta | Entrevista adaptativa sobre problema, usuários, funcionalidades, regras, restrições | `references/entrevista.md`, `references/integracoes.md` (perguntas) | `docs/descoberta.md` | 1 |
+| 1. Descoberta | Entrevista adaptativa sobre problema, usuários, funcionalidades, regras, restrições; pesquisa de concorrentes, regulação e provedores | `references/entrevista.md`, `references/integracoes.md` (perguntas) | `docs/descoberta.md`, `docs/pesquisa.md`, `docs/pendencias-do-usuario.md` | 1 |
 | 2. Requisitos | Organiza o que foi dito em requisitos rastreáveis com critérios de aceite | `references/requisitos.md` | `docs/requisitos.md` | 2 |
 | 3. PRD | Consolida a fonte de verdade | `references/prd.md` | `docs/prd.md` | 3 |
 | 4. Arquitetura | Verificação do Laravel Rust, banco, autenticação, mapa de rotas e páginas, integrações, sistema de design | `references/arquitetura.md`, `references/laravel-rust.md`, `references/react-frontend.md`, `references/engenharia.md`, `references/produto-profissional.md`, `references/integracoes.md`, `references/design-de-interface.md` | `docs/arquitetura.md`, `docs/rotas-e-paginas.md`, `docs/laravel-rust-capacidades.md`, `docs/design.md` | 4 |
 | 5. Planejamento | Fases, épicos, histórias, tarefas, dependências | `references/planejamento.md`, `references/produto-profissional.md` | `docs/plano.md` | 5 |
 | 6. Autorização | Usuário libera o início | `references/gates.md` | registro em `docs/gates.md` | 6 |
-| 7. Execução | Ciclo fase → testes → validação humana → próxima fase | `references/execucao.md`, `references/design-de-interface.md` (telas) | código, `status.md`, `decisoes.md`, `erros.md`, painel | um por fase |
+| 7. Execução | Ciclo fase → testes → validação humana → próxima fase | `references/execucao.md`, `references/design-de-interface.md` (telas) | código, `relatorios/fase-N.md`, `status.md`, `decisoes.md`, `decisoes-para-aprovar.md`, `erros.md`, painel | um por fase |
 
-Leia o arquivo de referência da etapa quando entrar nela, não todos de uma vez. Os modelos de cada documento estão em `assets/templates/` (os de `status.md`, `gates.md`, `decisoes.md` e `erros.md` estão juntos em `registros.md`); copie e preencha, sem remover seções (seção que não se aplica recebe "Não se aplica" e o motivo).
+Leia o arquivo de referência da etapa quando entrar nela, não todos de uma vez. Os modelos de cada documento estão em `assets/templates/` (os de `status.md`, `gates.md`, `decisoes.md`, `erros.md`, `pendencias-do-usuario.md` e `decisoes-para-aprovar.md` estão juntos em `registros.md`; o relatório de fase em `relatorio-fase.md`); copie e preencha, sem remover seções (seção que não se aplica recebe "Não se aplica" e o motivo).
 
 ## Onde os documentos ficam
 
@@ -52,6 +53,7 @@ O projeto é um repositório só: aplicação Laravel Rust com o frontend dentro
 <projeto>/
   docs/
     descoberta.md        # registro da entrevista, com estado de cada fato
+    pesquisa.md          # concorrentes, regulação, provedores (com fonte e data)
     requisitos.md
     prd.md               # fonte de verdade
     arquitetura.md
@@ -62,7 +64,11 @@ O projeto é um repositório só: aplicação Laravel Rust com o frontend dentro
     gates.md             # registro de aprovações
     status.md            # onde o projeto está agora
     decisoes.md
+    decisoes-para-aprovar.md  # decisões de produto do agente, esperando o usuário
+    pendencias-do-usuario.md  # o que só o usuário pode fazer, por prioridade
     erros.md
+    provas/              # resultado do projeto de prova do framework
+    relatorios/fase-N.md # fechamento de cada fase: revisão, testes, roteiro
   dashboard/index.html   # painel de progresso (a partir da execução)
   src/  resources/  database/  tests/  ...   # criados na fase 0
 ```
@@ -103,6 +109,6 @@ Se um requisito do usuário entrar em conflito com a stack, não escolha por ele
 - `references/integracoes.md`: WhatsApp, impressão térmica, Pix, pagamento, nota fiscal, assinatura, e-mail, hospedagem, tempo real, uso sem internet, mapa e imagens; opções, padrão, teste sem custo, armadilhas e perguntas da entrevista.
 - `references/design-de-interface.md`: direção visual, tokens, temas, movimento, molduras, estados, telas de operação, retaguarda e páginas públicas, acessibilidade.
 - `references/entrevista.md`, `requisitos.md`, `prd.md`, `arquitetura.md`, `laravel-rust.md`, `react-frontend.md`, `engenharia.md`, `planejamento.md`, `gates.md`, `execucao.md`: uma por responsabilidade.
-- `assets/templates/`: modelos de todos os documentos.
+- `assets/templates/`: modelos de todos os documentos, incluindo o relatório de fase (`relatorio-fase.md`) e os prompts de execução, normal e autônoma (`prompt-execucao.md`).
 - `exemplos/`: entrevista, PRD e plano de um caso simulado, mais o relatório da simulação.
 - `README.md`: instalação, uso em outros agentes, manutenção.

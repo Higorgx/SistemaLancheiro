@@ -101,6 +101,6 @@ O plano trata explicitamente de:
 - Todo RF `[C]` da primeira versão está em ao menos uma história (confira pela tabela de rastreabilidade).
 - Toda história aponta para ao menos um requisito, ou é de fundação e está marcada assim.
 - Nenhuma história depende de item `[H]`, `[P]` ou `[A]`.
-- Nenhuma história depende de recurso "Anunciado", "Ausente" ou "Não verificado" na matriz de capacidades.
+- Nenhuma história depende de recurso "Anunciado", "Não confirmado" ou "Não verificado" na matriz de capacidades.
 - Não há dependência circular.
 - A fase 0 existe e termina com a aplicação acessível ao usuário e o login funcionando.

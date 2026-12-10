@@ -69,3 +69,5 @@ Em sistema vendido para várias empresas, o administrador da plataforma existe d
 - Reserve faixas de numeração: histórias (por exemplo, H104 em diante para um e H120 em diante para o outro) e migrations.
 - Avise antes de rodar a suíte completa e não edite código enquanto a do outro roda.
 - Achado no código do outro vai como mensagem para o dono do arquivo, com o teste que provaria a correção.
+- Prefira um `git worktree` por agente. No mesmo diretório, faça commit só dos arquivos da própria história, listados um a um: no piloto, um commit com seleção parcial saiu sem as rotas da história.
+- A faixa reservada vale também para decisões (`D-xx`) e para a numeração das migrations. No piloto, a faixa de migrations foi descumprida e as decisões ficaram com buraco na numeração.

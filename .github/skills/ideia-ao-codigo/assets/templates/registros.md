@@ -1,6 +1,6 @@
 # Modelos dos registros vivos
 
-Quatro arquivos pequenos. Copie cada bloco para o arquivo indicado.
+Seis arquivos pequenos. Copie cada bloco para o arquivo indicado. O relatório de cada fase tem modelo próprio em `relatorio-fase.md`.
 
 ---
 
@@ -20,6 +20,8 @@ Próximos passos:
   1.
 Versões: PRD v · framework v
 ```
+
+Até 15 linhas. Ambiente, mapa do código e usuários de teste ficam no `README.md` ou no `AGENTS.md` do projeto.
 
 ---
 
@@ -70,4 +72,37 @@ Causa:
 Correção:
 Teste que reproduz:
 Por que os testes não pegaram antes:
+```
+
+---
+
+## docs/pendencias-do-usuario.md
+
+O que só o usuário pode fazer. O agente segue no que não depende destes itens.
+
+```markdown
+# Pendências do usuário
+
+## PU-01 — <o que fazer> · prioridade: alta | média | baixa
+Trava: <histórias ou fases que esperam isto>
+Passo a passo:
+  1.
+Custo: <grátis, valor, prazo>
+Situação: aberta | feita em AAAA-MM-DD
+```
+
+---
+
+## docs/decisoes-para-aprovar.md
+
+Decisões de produto tomadas pelo agente sem consulta (modo autônomo ou espera de resposta). Ficam aqui até o usuário aprovar ou trocar; depois viram `[D]` em `decisoes.md`.
+
+```markdown
+# Decisões para aprovar
+
+## D-xx — <título> · fase N · marcas: dinheiro | permissão | dado pessoal | isolamento
+O que escolhi:
+Alternativas:
+Como desfazer:
+Resposta do usuário: <aprovada | trocar por ... | pendente>
 ```

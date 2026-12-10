@@ -95,3 +95,27 @@ Ideia
 ```
 
 Dentro da execução vale o ciclo do fluxo original. Antes dela, vale a ideia de que cada documento só é escrito a partir do anterior aprovado.
+
+## 5. O primeiro piloto (dezembro de 2026)
+
+Um sistema de PDV para lanchonetes, com várias empresas, construído do zero com este método em cerca de 52 horas de relógio. Eram 89 histórias planejadas no Gate 5, mais 20 que chegaram como pedido durante a execução. A maior parte foi feita em modo autônomo.
+
+O que pagou:
+- O teste que falha quando surge tabela de empresa fora do teste de cruzamento. Nenhuma tabela escapou do isolamento.
+- A revisão independente por subagente no fechamento de cada fase achou defeito real em todas as fases.
+- O projeto de prova antes do Gate 4 provou RLS e service worker num framework em beta.
+- A suíte rápida por história levou cada história de 11 para cerca de 3 minutos.
+
+O que falhou, e a regra que entrou por causa disso:
+
+| Falha | Regra |
+|---|---|
+| Validação humana nunca aconteceu no modo autônomo | Freios do modo autônomo (`execucao.md`) |
+| Três fases fechadas juntas concentraram os defeitos de dinheiro | Fase N+1 só começa com a N fechada |
+| Revisão de interface parou na fase 1; 20 problemas de tela no fim | Pergunta de interface na revisão; seção vazia reprova |
+| Teste que passa pelo motivo errado (cerca de 21 casos) e código sem chamador (cerca de 25) | Padrões em `engenharia.md` e perguntas fixas na revisão |
+| Pesquisa de regulação depois de construir o Pix | Pesquisa antes do Gate 1 (`entrevista.md`) |
+| Três fases esperando contas externas | Pendências do usuário desde a descoberta |
+| Estimativas de horas revistas sete vezes | Horário do relógio; progresso em histórias |
+| Visual, listas, relatórios e dados de demonstração só por pedido avulso | `produto-profissional.md` e `design-de-interface.md` |
+| Projeto de prova commitado no repositório | Prova em pasta fora do repositório |

@@ -60,7 +60,7 @@ Arquitetura, tecnologias e banco foram definidos e aprovados?
 
 - [ ] A documentação oficial do Laravel Rust foi consultada; versão e data registradas.
 - [ ] A matriz de capacidades cobre todos os recursos de que os requisitos dependem; nenhum está como "Não verificado".
-- [ ] Todo requisito que dependia de recurso ausente, anunciado ou documentado com ressalva tem decisão `[D]` do usuário.
+- [ ] Todo requisito que dependia de recurso não confirmado, anunciado ou documentado com ressalva tem decisão `[D]` do usuário.
 - [ ] O usuário foi informado de que o Laravel Rust está em beta e aceitou o risco; a versão está fixada.
 - [ ] O projeto segue o caminho padrão do framework: um repositório, Inertia com React, TypeScript, Vite; Tailwind CSS configurado ou com tarefa de instalação na fase 0.
 - [ ] O banco foi escolhido com os critérios de `arquitetura.md` respondidos.
@@ -92,6 +92,8 @@ O usuário autorizou o início do desenvolvimento?
 - [ ] Os Gates 1 a 5 estão aprovados e registrados, sem ressalva vencida.
 - [ ] Os itens que o usuário precisava providenciar para a fase 0 estão disponíveis.
 - [ ] O modo de execução está combinado: quem executa, com que autonomia, como o usuário será avisado ao fim de cada fase, como relatar problemas.
+- [ ] Se o usuário escolheu o modo autônomo, ele sabe dos freios de `execucao.md` (fechamento de cada fase antes da próxima, decisões em `decisoes-para-aprovar.md`, checkpoint a cada duas fases), e a escolha está registrada com data.
+- [ ] As contas e compras de que cada fase depende estão em `pendencias-do-usuario.md`, com a fase que cada uma trava.
 - [ ] Está combinado onde o usuário testa cada fase: ambiente de teste publicado ou execução local.
 - [ ] O ambiente de desenvolvimento tem o que a documentação do framework exige (Rust na versão mínima, Node, a ferramenta de linha de comando do framework, o banco escolhido).
 - [ ] O usuário disse explicitamente que o desenvolvimento pode começar.

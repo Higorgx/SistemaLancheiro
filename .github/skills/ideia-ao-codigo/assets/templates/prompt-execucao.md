@@ -14,10 +14,20 @@ precisar de uma decisão que não é técnica. Uma história só está feita com
 testes passando. Faça um commit por história ("HXX: descrição"). Mantenha
 status.md, decisoes.md, erros.md e o painel em dashboard/index.html atualizados.
 
-Ao terminar a fase: rode todos os testes, deixe a versão disponível onde eu testo,
-escreva docs/teste-faseX.md e me envie a mensagem de entrega dizendo o que foi
-feito, o que devo ver, problemas conhecidos e as decisões que você tomou sem me
-consultar. Depois pare e espere eu responder "fase X ok".
+Ao terminar a fase: faça o fechamento de execucao.md (suíte completa, revisão
+independente, correções, docs/relatorios/fase-N.md com o roteiro de teste, tag),
+deixe a versão disponível onde eu testo e me envie a mensagem de entrega dizendo
+o que foi feito, o que devo ver, problemas conhecidos e as decisões que você tomou
+sem me consultar. Depois pare e espere eu responder "fase X ok".
+```
+
+## Para seguir em modo autônomo
+
+```
+Modo autônomo a partir da fase X: não pare no fim de cada fase. Siga os freios
+de execucao.md: feche cada fase antes da próxima, decisões de produto em
+docs/decisoes-para-aprovar.md, o que depende de mim em
+docs/pendencias-do-usuario.md, e um checkpoint para mim a cada duas fases.
 ```
 
 ## Para liberar a fase seguinte

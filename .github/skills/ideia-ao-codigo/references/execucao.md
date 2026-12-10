@@ -11,12 +11,12 @@ para cada fase do plano:
         planejar em poucas linhas antes de escrever
         escrever os testes dos critérios de aceite
         implementar até os testes passarem
-        rodar todos os testes e a verificação do frontend
+        rodar a suíte rápida (testes da história, formatação, tipos do frontend)
         revisar (engenharia.md), commit "HXX: descrição"
         atualizar status.md e o painel
-    regressão completa + fluxos principais de ponta a ponta
+    fechamento da fase (seção abaixo): suíte completa, revisão independente,
+        correções, relatório docs/relatorios/fase-N.md, tag fase-N
     disponibilizar a versão onde o usuário testa (ambiente publicado ou local)
-    escrever o roteiro de teste da fase
     avisar o usuário e PARAR
     usuário testa:
         "fase X ok"  → registrar o gate de fase, seguir
@@ -24,6 +24,15 @@ para cada fase do plano:
 ```
 
 Dentro da fase, trabalhe com autonomia. No fim da fase, pare sempre: o que você construiu só vira base para o resto depois de um humano ter visto funcionar.
+
+## Modo autônomo
+
+O usuário pode pedir que o agente siga sem parar a cada fase ("vai fazendo, eu vejo depois"). É uma escolha dele, registrada no Gate 6 com data. No piloto, o modo autônomo entregou 14 fases em dois dias, mas a validação humana nunca aconteceu: no fim, o teste manual e 63 decisões em aberto esperavam o usuário. Por isso o modo autônomo tem freios que não se negociam:
+
+- **O fechamento de fase não é pulado.** A fase N+1 só começa com a revisão, o relatório e a tag da fase N. No piloto, três fases fechadas juntas no fim concentraram os defeitos mais graves (dinheiro e uma fila que nunca rodava).
+- **Decisão de produto não para o trabalho, mas não some.** O que pediria "pare e pergunte" vira decisão `[A]` com alternativas em `docs/decisoes-para-aprovar.md`, marcada quando toca dinheiro, permissão, dado pessoal ou isolamento entre empresas. O agente segue pela opção mais conservadora e reversível.
+- **Checkpoint humano a cada duas fases:** uma mensagem curta com o teste guiado de no máximo 10 minutos das duas fases e as `[A]` marcadas. Se o usuário não responder, o agente continua, mas a terceira fase sem resposta não começa: ele avisa e trabalha só em correções e pendências.
+- **O que só o usuário pode fazer** (criar conta, comprar aparelho, testar impressora física) vai para `docs/pendencias-do-usuario.md` com prioridade, passo a passo e o que cada item trava. O agente segue no que não depende dela.
 
 ## Antes de escrever código em uma história
 
@@ -36,7 +45,8 @@ Dentro da fase, trabalhe com autonomia. No fim da fase, pare sempre: o que você
 | Situação | O que fazer |
 |---|---|
 | Decisão técnica não prevista, sem efeito visível para o usuário | Escolha a opção mais simples que atende aos requisitos; registre em `docs/decisoes.md` com o motivo |
-| Decisão que muda comportamento visível, regra de negócio, dado guardado ou custo | Pare e pergunte. Isso é decisão de produto |
+| Decisão que muda comportamento visível, regra de negócio, dado guardado ou custo | Pare e pergunte. Isso é decisão de produto. No modo autônomo, registre em `decisoes-para-aprovar.md` e siga pela opção reversível |
+| Pedido novo do usuário no meio da execução | Classifique (requisito novo, polimento, pesquisa), siga o controle de mudança de `gates.md`, crie a história com o requisito e cite o pedido no relatório da fase. No piloto, 22% das histórias chegaram assim |
 | Requisito ambíguo ou contraditório | Pare e pergunte, citando o trecho. Não escolha uma leitura |
 | O requisito, como escrito, não é viável | Pare, explique, proponha alternativas; segue pelo controle de mudança |
 | Ação difícil de desfazer (apagar dados, migration destrutiva, alteração em produção, gasto) | Prepare, descreva e peça confirmação antes |
@@ -53,11 +63,23 @@ Enquanto espera uma resposta, avance em histórias que não dependem dela.
 - Antes de depurar o código, confira se fila, agendador, websocket e serviços auxiliares estão rodando com o código atual. Processo parado parece defeito do produto ("mandei mensagem e não respondeu").
 - Valor fixo deixado como atalho (contador, painel, estado) entra em `docs/status.md` como pendência no mesmo commit. Se chegar ao usuário, vira relato de defeito.
 
+## Fechamento de fase
+
+1. **Suíte completa** (Rust, frontend, navegador) com o tempo de cada etapa. Tempo acima da meta da definição de feito, ou 30% acima da fase anterior, vira item de correção.
+2. **Revisão independente.** Um subagente que não escreveu o código revisa o diff da fase (`git diff fase-(N-1)..HEAD`) e responde, com arquivo e linha:
+   - Algum critério de aceite não tem teste, ou está feito pela metade?
+   - Algum teste passaria pelo motivo errado (com erro 500, com lista vazia, conferindo o que o banco já garante)? Os padrões estão em `engenharia.md`.
+   - Alguma função, job, fila ou agendamento novo não tem chamador real em produção? No piloto, a fila de WhatsApp nunca foi agendada e os testes passavam.
+   - Alguma tabela ou consulta escapa do isolamento entre empresas?
+   - `status.md`, `plano.md` e as decisões batem com o código e com o `git log`?
+   - As telas novas seguem `docs/design.md` e passam na revisão de interface, nos dois temas, no computador e no celular? A revisão lista os achados; seção vazia reprova o fechamento. No piloto, essa revisão parou depois da fase 1 e 20 problemas de tela só apareceram no fim.
+3. **Atalhos deliberados.** Liste todo atalho marcado no código (valor fixo, limite ingênuo, provedor falso) com a fase em que sai. Atalho sem fase vira história.
+4. **Uso real.** Use o que a fase fez como cada perfil, com dados de demonstração, e confira a lista de `produto-profissional.md` que se aplica (listas com busca, ligações entre telas, nada fixo na tela, rotas públicas).
+5. **Correções** dos achados, cada uma com teste, e só então o relatório `docs/relatorios/fase-N.md` (modelo em `assets/templates/relatorio-fase.md`) e a tag `fase-N`.
+
+O relatório traz o roteiro de teste para o usuário: passos numerados, cada um com o resultado esperado e o requisito que valida, incluindo o que os testes automáticos não cobrem.
+
 ## Entrega de fase
-
-Antes de entregar, use o que a fase fez como cada perfil, com dados de demonstração, e confira a lista de `produto-profissional.md` que se aplica à fase (listas com busca, ligações entre telas, nada fixo na tela, rotas públicas). Confira as telas novas contra `docs/design.md`, nos dois temas.
-
-Escreva `docs/teste-faseX.md`: passos numerados que o usuário executa, cada um com o resultado esperado e o requisito que valida, incluindo o que os testes automáticos não cobrem.
 
 Depois envie a mensagem de entrega, neste formato:
 
@@ -103,7 +125,18 @@ Se o problema relatado for, na verdade, um pedido novo ou uma mudança de requis
 
 ## Estado e retomada
 
-Atualize `docs/status.md` ao concluir cada história e sempre que parar. Ele responde, sem depender de mais nada: fase atual, última história concluída, história em andamento e em que ponto, o que está bloqueado e por quê, o que se espera do usuário, próximos passos.
+Atualize `docs/status.md` ao concluir cada história e sempre que parar. Ele responde, sem depender de mais nada: fase atual, última história concluída, história em andamento e em que ponto, o que está bloqueado e por quê, o que se espera do usuário, próximos passos. Até 15 linhas: ambiente, mapa do código e usuários de teste vão para o `README.md` ou o `AGENTS.md` do projeto. No piloto, o status cresceu, virou base de conhecimento e ficou defasado ("última história H98" com a H113 feita).
+
+## Tempo e progresso
+
+- Horários vêm do relógio (`date`) ou do `git log`, nunca de estimativa. No piloto, horários escritos de cabeça foram corrigidos depois.
+- Progresso é contado em histórias feitas e no ritmo medido da última fase. Não estime horas: o painel do piloto revisou a estimativa sete vezes.
+
+## Suíte de testes
+
+- Desde a fase 0 existem dois comandos: a **suíte rápida** por história (testes filtrados, formatação, tipos do frontend; no piloto, cerca de 30 s) e a **suíte completa** no fechamento de fase, com o tempo de cada etapa. Sem isso, cada história esperou a suíte inteira e levou 11 minutos em vez de 3.
+- A definição de feito registra a meta de tempo da suíte completa. Receitas que funcionaram no piloto (de 523 s para 152 s): dependências compiladas com otimização leve no perfil de desenvolvimento, um único binário de testes de integração, compilar os testes antes de rodar, custo de senha baixo no teste, testes de navegador em paralelo com um banco por processo criado a partir de um banco modelo, animações desligadas nos testes de navegador.
+- Teste de navegador cria a própria empresa e os próprios dados; nenhum depende da ordem dos outros.
 
 Ao iniciar ou retomar uma sessão: leia `status.md`, depois `gates.md`, depois a história atual. Não releia o projeto inteiro; leia o que a história pede.
 
@@ -116,7 +149,7 @@ Ao iniciar ou retomar uma sessão: leia `status.md`, depois `gates.md`, depois a
 
 - Planeje antes de escrever.
 - Leia os trechos de arquivo necessários, não arquivos inteiros por hábito.
-- Rode primeiro os testes da história; a suíte completa antes do commit.
+- Rode a suíte rápida em cada história; a completa no fechamento de fase.
 - Mantenha os documentos de estado curtos e atuais.
 - Compilação de Rust é lenta: compile e teste de forma incremental, e não apague o cache de compilação sem motivo.
 

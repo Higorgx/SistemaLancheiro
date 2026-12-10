@@ -8,6 +8,20 @@ O backend usa exclusivamente o Laravel Rust: o framework da Laravel escrito nati
 
 **Não é** Laravel PHP. **Não é** uma aplicação Laravel PHP com serviços auxiliares em Rust. O backend inteiro é Rust, com o Laravel Rust como framework principal.
 
+## Regra de validação documental
+
+Vale para toda decisão de arquitetura e para toda linha de código que toque o framework. Este arquivo também está sujeito a ela.
+
+1. **Antes de usar um recurso, leia a documentação da versão instalada.** O crate `laravel-rust` traz a documentação completa em Markdown da versão exata; o projeto criado por `laravel new` traz em `.agents/skills/` as Skills oficiais para agentes, e `.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh` mostra onde a documentação está. Sem projeto ainda, use https://laravel.com/rust/docs.
+2. **Confirme API, sintaxe e configuração na versão instalada**, não na mais recente do site.
+3. **Não presuma que um recurso do Laravel PHP existe no Laravel Rust.**
+4. **Resumos, exemplos de terceiros e conhecimento geral não confirmam nada.** Isso inclui a seção 3 deste arquivo e o que você "lembra" do framework. Servem de mapa.
+5. **O que não foi encontrado é "não confirmado", não "inexistente".** Diga onde procurou.
+6. **Leia o código real do projeto:** `Cargo.toml`, `package.json`, configuração e as implementações existentes. O projeto gerado pelo framework é a melhor amostra da versão instalada.
+7. **Na divergência, a ordem de confiança é:** comportamento observado no projeto; documentação da versão instalada; Skills oficiais em `.agents/skills/`; este arquivo; qualquer outra fonte. Registre a divergência em `docs/erros.md`.
+
+Sem acesso à documentação, o trabalho que depende do framework para.
+
 ## Como ler este arquivo
 
 Ele tem duas partes com graus de confiança diferentes:
@@ -57,7 +71,7 @@ Axum (HTTP e roteamento), Tokio (runtime assíncrono), SQLx (banco de dados), In
 | `src/http/handlers/` | Tratamento das requisições |
 | `src/http/middleware/` | Middlewares |
 | `src/models/` | Models |
-| `src/services/` | Serviços e regras reutilizáveis |
+| `src/<dominio>.rs` | Regra de negócio por domínio (`caixa.rs`, `estoque.rs`), sem pasta `services/` genérica: o `AGENTS.md` gerado pelo framework pede organização por domínio e proíbe camadas especulativas |
 | `src/config/` | Configurações |
 | `src/jobs/` | Jobs de fila |
 | `src/events/`, `src/listeners/` | Eventos e tratamentos |
@@ -128,9 +142,9 @@ Sem informação, portanto a verificar do zero: como criar o projeto com React, 
 
 1. **Abra a documentação oficial.** Sem acesso à web, peça ao usuário as páginas necessárias. Sem documentação à vista, a arquitetura do backend não é fechada.
 2. **Registre a versão atual do framework**, a versão mínima de Rust e a data da consulta.
-3. **Procure Skills ou instruções oficiais para agentes de IA** publicadas pela Laravel para o Laravel Rust. Se existirem, siga-as: prevalecem sobre a seção 3 em tudo o que for convenção do framework.
+3. **Crie um projeto de prova com `laravel new` numa pasta temporária fora do repositório do produto** (no piloto, a prova ficou commitada dentro do repositório: 107 arquivos de lixo). Leia o `Cargo.toml`, o `Cargo.lock`, o `package.json`, o `AGENTS.md`, as Skills oficiais em `.agents/skills/` e a documentação do crate. As Skills oficiais prevalecem sobre a seção 3 em tudo o que for convenção do framework. Prove nele os recursos críticos da arquitetura (no piloto: RLS com o papel da aplicação e o service worker), sem regra de negócio, e registre o resultado em `docs/provas/`. Ao projeto real vai só a versão fixada, nunca código da prova.
 4. **Monte a matriz de capacidades** em `docs/laravel-rust-capacidades.md` (modelo em `assets/templates/laravel-rust-capacidades.md`): para cada recurso de que o projeto precisa, estado, link da página, data e limitações.
-5. **Cruze a matriz com os requisitos.** Requisito que depende de recurso ausente ou incompleto vai ao usuário com as saídas da seção 5.
+5. **Cruze a matriz com os requisitos.** Requisito que depende de recurso não confirmado ou incompleto vai ao usuário com as saídas da seção 5.
 6. **Registre as convenções confirmadas** em `docs/arquitetura.md`, com link de origem, corrigindo o que divergir da seção 3. É desse registro que os agentes executores trabalham.
 
 Refaça os passos 2 a 4 a cada atualização de versão.
@@ -142,7 +156,7 @@ Refaça os passos 2 a 4 a cada atualização de versão.
 | Documentado | Tem página de uso na documentação da versão em uso | Sim (com o risco geral de beta já aceito) |
 | Documentado com ressalva | A página avisa que é incompleto, instável ou sujeito a mudança próxima | Só com aceite explícito do usuário, registrado como risco |
 | Anunciado | Citado no anúncio ou em roteiro, sem documentação de uso | Não |
-| Ausente | Não encontrado | Não |
+| Não confirmado | Procurado na documentação e no código da versão instalada, sem encontrar (diga onde procurou) | Não |
 | Não verificado | Ainda não consultado (inclui o que só consta da seção 3) | Não |
 
 ## 5. Quando o recurso não existe ou não está pronto
