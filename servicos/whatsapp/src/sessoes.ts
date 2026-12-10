@@ -148,7 +148,15 @@ export class Sessoes {
                 const numero = telefone(mensagem);
                 const conteudo = texto(mensagem);
                 if (mensagem.key.fromMe || !numero || !conteudo || !mensagem.key.id) continue;
-                void this.avisar(sessao, { tipo: 'mensagem', id: mensagem.key.id, telefone: numero, texto: conteudo });
+                // O nome do perfil ajuda a loja a reconhecer quem escreveu e a cadastrar o cliente.
+                const nome = mensagem.pushName?.trim().slice(0, 100) || null;
+                void this.avisar(sessao, {
+                    tipo: 'mensagem',
+                    id: mensagem.key.id,
+                    telefone: numero,
+                    texto: conteudo,
+                    nome,
+                });
             }
         });
     }
@@ -193,7 +201,7 @@ export class Sessoes {
      * Repassa ao webhook da loja, assinado com o segredo dela (CA4, CA5). Resposta de erro (429, 5xx)
      * ou falha de rede tenta de novo algumas vezes; o webhook não duplica, porque confere o id.
      */
-    private async avisar(sessao: Sessao, dados: Record<string, string>): Promise<void> {
+    private async avisar(sessao: Sessao, dados: Record<string, string | null>): Promise<void> {
         const corpo = JSON.stringify(dados);
         for (let tentativa = 0; tentativa < TENTATIVAS_DO_WEBHOOK; tentativa++) {
             if (tentativa > 0) await new Promise((pronto) => setTimeout(pronto, 500 * 2 ** tentativa));

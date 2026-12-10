@@ -133,17 +133,28 @@ pub async fn store(Valid(dados): Valid<DadosDoCliente>) -> laravel::Result<Redir
     let nome = dados.nome.trim().to_string();
     let loja = loja_ativa()?;
     em_loja(loja, async |tx| {
-        db::query!(
+        let cliente = db::query!(
             tx,
             "INSERT INTO clientes (tenant_id, nome, telefone, documento, created_at, updated_at)
-             VALUES ({loja}, {nome}, {telefone}, {documento}, now(), now())"
+             VALUES ({loja}, {nome}, {telefone}, {documento}, now(), now())
+             RETURNING id"
         )
-        .insert()
+        .scalar::<i64>()
+        .await?;
+        // As mensagens que o número já mandou ao WhatsApp passam a ser do cliente (H105 CA3), com a
+        // mesma regra da chegada: o WhatsApp manda com o 55, o cadastro só com DDD e número.
+        db::query!(
+            tx,
+            "UPDATE mensagens_whatsapp SET cliente_id = {cliente}, updated_at = now()
+             WHERE cliente_id IS NULL AND telefone LIKE '%' || {telefone}"
+        )
+        .update()
         .await
     })
     .await?;
     inertia::flash("aviso", format!("Cliente {nome} cadastrado."))?;
-    Ok(redirect!(index))
+    // Volta para onde o cadastro foi feito: a lista de clientes ou a conversa do WhatsApp.
+    Ok(Redirect::back())
 }
 
 /// Exportar e excluir dados de cliente é só do Proprietário (H50, RNF-10, D-44).

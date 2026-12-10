@@ -214,6 +214,7 @@ void test('repassa a mensagem recebida ao webhook da loja, assinada (CA5)', asyn
     await abrir();
     const mensagem = (remoteJid: string, fromMe = false, id = 'ABC1') => ({
         key: { remoteJid, fromMe, id },
+        pushName: 'Ana Paula',
         message: { conversation: 'Quero um X-Salada' },
     });
     conexoes[0].emit('messages.upsert', {
@@ -230,6 +231,7 @@ void test('repassa a mensagem recebida ao webhook da loja, assinada (CA5)', asyn
         id: 'ABC1',
         telefone: '5551987654321',
         texto: 'Quero um X-Salada',
+        nome: 'Ana Paula',
     });
     assert.equal(recebida.assinatura, createHmac('sha256', SEGREDO_DA_LOJA).update(recebida.corpo).digest('hex'));
     assert.equal(recebidos.filter(({ corpo }) => JSON.parse(corpo).tipo === 'mensagem').length, 1);

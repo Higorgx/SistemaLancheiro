@@ -1216,8 +1216,8 @@ Critérios de aceite:
   CA2. A tela de mensagens agrupa por número: a conversa com a mensagem mais recente no topo, com o nome (do cliente ou do perfil), o trecho da última e a quantidade.
   CA3. Número sem cliente tem "Salvar cliente", com nome (do perfil, editável) e telefone preenchidos. Ao salvar, as mensagens antigas daquele número passam a apontar para o cliente; cliente anonimizado não é religado.
   CA4. A loja B não vê as conversas da loja A.
-Testes automáticos: integração (agrupamento, cadastro que liga as antigas, cruzamento de lojas) e navegador.
-Estado: pendente.
+Testes automáticos: integração (`whatsapp.rs`: `conversas_por_numero_e_salvar_cliente_liga_as_mensagens`; o cruzamento de lojas já cobre `mensagens_whatsapp`), serviço (`servico.test.ts`, nome do perfil) e navegador (`e2e/whatsapp.spec.ts`, H105).
+Estado: feita.
 
 #### H106 Busca em Vendas e Clientes
 Origem: relatório, Parte 1, item 2.

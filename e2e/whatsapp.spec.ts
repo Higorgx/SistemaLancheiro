@@ -3,6 +3,7 @@
 // QR Code, o teste sobe no lugar dele um serviço falso, só com as respostas que o backend lê, e o
 // derruba para ver a loja desligar com o serviço fora do ar. Loja própria (C-011).
 
+import { createHash } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 
 import { expect, test, type Page } from './base';
@@ -113,4 +114,54 @@ test('H97: conectar por QR Code exige o aceite do aviso; trilho mostra o estado;
 
     await page.goto('/caixa');
     await expect(page.getByRole('banner', { name: 'Trilho' })).not.toContainText('WhatsApp');
+});
+
+test('H105: mensagens agrupadas por número; número sem cadastro vira cliente com o nome do perfil', async ({
+    page,
+}) => {
+    await lojaPropria(page);
+    await ligarModuloWhatsApp(page);
+    await page.goto('/whatsapp');
+    await page.getByLabel(/^API oficial/).click();
+    const integracao = page.getByRole('region', { name: 'Integração' });
+    await expect(integracao).toContainText(/\/webhooks\/whatsapp\//);
+    const [webhook, segredo] = await integracao.locator('code').allTextContents();
+
+    // Mensagens assinadas como o provedor da API oficial (WhatsAppFalso::assinar).
+    const receber = async (id: string, telefone: string, texto: string, nome?: string) => {
+        const corpo = JSON.stringify({ tipo: 'mensagem', id, telefone, texto, nome });
+        const assinatura = createHash('sha256')
+            .update(
+                Buffer.concat([Buffer.from('whatsapp\0'), Buffer.from(segredo), Buffer.from([0]), Buffer.from(corpo)]),
+            )
+            .digest('hex');
+        const resposta = await page.request.post(new URL(webhook).pathname, {
+            data: corpo,
+            headers: { 'content-type': 'application/json', 'x-lancheiro-assinatura': assinatura },
+        });
+        expect(resposta.status()).toBe(200);
+    };
+    await receber('E1', '5511912345678', 'Vocês entregam?');
+    await receber('E2', '5551987654321', 'Oi, tem X-Salada?', 'Ana Paula');
+    await receber('E3', '5551987654321', 'Quero dois', 'Ana Paula');
+
+    await page.goto('/whatsapp/mensagens');
+    const conversas = page.getByRole('navigation', { name: 'Conversas' });
+    await expect(conversas.getByRole('link')).toHaveCount(2);
+    const ana = conversas.getByRole('link', { name: /^Ana Paula/ });
+    await expect(ana).toContainText('2 mensagens');
+    await expect(ana).toContainText('Sem cadastro');
+
+    await ana.click();
+    const conversa = page.getByRole('region', { name: 'Conversa com Ana Paula' });
+    await expect(conversa.getByRole('list', { name: 'Mensagens' }).getByRole('listitem')).toHaveCount(2);
+    await expect(conversa).toContainText('(51) 98765-4321');
+    const salvar = conversa.getByRole('form', { name: 'Salvar cliente' });
+    await expect(salvar.getByLabel('Nome do cliente')).toHaveValue('Ana Paula');
+    await salvar.getByRole('button', { name: 'Salvar cliente' }).click();
+
+    await expect(page.getByRole('region', { name: /^Avisos/ })).toContainText('Cliente Ana Paula cadastrado.');
+    await expect(conversa.getByRole('link', { name: 'Ana Paula' })).toBeVisible();
+    await expect(conversa.getByRole('form', { name: 'Salvar cliente' })).toHaveCount(0);
+    await expect(conversas.getByRole('link', { name: /^Ana Paula/ })).not.toContainText('Sem cadastro');
 });

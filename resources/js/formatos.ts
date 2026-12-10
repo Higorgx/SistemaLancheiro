@@ -25,6 +25,8 @@ export function hora(quando: Date | string): string {
 
 /** Telefone com DDD: (11) 98765-4321 ou (51) 3333-4444. */
 export function telefone(numero: string): string {
+    // O WhatsApp manda com o código do país: 55 + DDD + número.
+    if (numero.length >= 12 && numero.startsWith('55')) numero = numero.slice(2);
     const meio = numero.length === 11 ? 7 : 6;
     return `(${numero.slice(0, 2)}) ${numero.slice(2, meio)}-${numero.slice(meio)}`;
 }

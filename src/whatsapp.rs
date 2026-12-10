@@ -144,6 +144,9 @@ pub struct MensagemRecebida {
     pub id: String,
     pub telefone: String,
     pub texto: String,
+    /// Nome do perfil de quem escreveu, quando o WhatsApp manda.
+    #[serde(default)]
+    pub nome: Option<String>,
 }
 
 /// Guarda a mensagem ligada ao cliente com o mesmo telefone (H96 CA3). Repetida pelo id, ignora.
@@ -157,12 +160,16 @@ pub async fn registrar_mensagem(loja: i64, link_do_cardapio: &str, mensagem: Men
         .take(20)
         .collect();
     let texto: String = mensagem.texto.chars().take(4096).collect();
+    let nome = mensagem
+        .nome
+        .map(|nome| nome.trim().chars().take(100).collect::<String>())
+        .filter(|nome| !nome.is_empty());
     em_loja(loja, async |tx| {
         // O WhatsApp manda com o código do país (55...); o cadastro costuma ter só DDD e número.
         let inserida = db::query!(
             tx,
-            "INSERT INTO mensagens_whatsapp (tenant_id, mensagem_id, telefone, texto, cliente_id, recebida_em)
-             VALUES ({loja}, {id}, {telefone}, {texto},
+            "INSERT INTO mensagens_whatsapp (tenant_id, mensagem_id, telefone, texto, nome_do_perfil, cliente_id, recebida_em)
+             VALUES ({loja}, {id}, {telefone}, {texto}, {nome},
                      (SELECT c.id FROM clientes c
                       WHERE c.anonimizado_em IS NULL AND length(c.telefone) >= 10
                         AND {telefone} LIKE '%' || c.telefone

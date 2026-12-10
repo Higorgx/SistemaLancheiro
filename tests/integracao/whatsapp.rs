@@ -301,10 +301,100 @@ async fn mensagem_do_servico_por_qr_code_aparece_ligada_ao_cliente(app: Applicat
         .await
         .assert_inertia()
         .component("WhatsApp/Mensagens")
-        .has_count("mensagens", 1)
-        .equals("mensagens.0.texto", "Quero um X-Salada")
-        .equals("mensagens.0.cliente.id", cliente);
+        .has_count("conversas", 1)
+        .has_count("conversas.0.mensagens", 1)
+        .equals("conversas.0.mensagens.0.texto", "Quero um X-Salada")
+        .equals("conversas.0.cliente.id", cliente);
     Ok(())
+}
+
+// H105 CA1 a CA3: as mensagens ficam agrupadas por número, com o nome do perfil e as respostas da
+// loja; salvar o número como cliente liga as mensagens antigas e volta para a conversa.
+#[laravel::test]
+async fn conversas_por_numero_e_salvar_cliente_liga_as_mensagens(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let (ze, public_id, segredo) = ze_no_modo("qrcode").await?;
+    let mensagens = [
+        ("A1", "5551987654321", "Oi, tem X-Salada?", Some("Ana Paula")),
+        ("B1", "5511912345678", "Vocês entregam?", None),
+        ("A2", "5551987654321", "Quero dois", Some("Ana Paula")),
+    ];
+    for (id, telefone, texto, nome) in mensagens {
+        let corpo = json!({ "tipo": "mensagem", "id": id, "telefone": telefone, "texto": texto, "nome": nome });
+        webhook_qrcode(&app, &public_id, &corpo, &segredo).await.assert_ok();
+        // Ordem de chegada distinta, para a conversa mais recente vir primeiro.
+        let atraso = segundos_antes(id);
+        em_loja(ze, async |tx| {
+            db::query!(
+                tx,
+                "UPDATE mensagens_whatsapp SET recebida_em = recebida_em - make_interval(secs => {atraso})
+                 WHERE mensagem_id = {id}"
+            )
+            .update()
+            .await
+        })
+        .await?;
+    }
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO fila_whatsapp (tenant_id, telefone, texto, motivo, estado, valida_ate, enviada_em)
+             VALUES ({ze}, '5551987654321', 'Temos sim!', 'resposta', 'enviada', now(), now() + interval '1 second')"
+        )
+        .insert()
+        .await
+    })
+    .await?;
+
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    app.get("/whatsapp/mensagens")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .has_count("conversas", 2)
+        .equals("conversas.0.telefone", "5551987654321")
+        .equals("conversas.0.recebidas", 2)
+        .equals("conversas.0.nome_do_perfil", "Ana Paula")
+        .equals("conversas.0.cliente", Value::Null)
+        .has_count("conversas.0.mensagens", 3)
+        .equals("conversas.0.mensagens.0.texto", "Oi, tem X-Salada?")
+        .equals("conversas.0.mensagens.2.de", "loja")
+        .equals("conversas.1.telefone", "5511912345678")
+        .equals("conversas.1.nome_do_perfil", Value::Null);
+
+    app.post("/clientes")
+        .with_cookies_from(&vendedor)
+        .header("referer", "/whatsapp/mensagens?telefone=5551987654321")
+        .json(&json!({ "nome": "Ana Paula", "telefone": "5551987654321" }))
+        .await
+        .assert_redirect_to("/whatsapp/mensagens?telefone=5551987654321");
+    let ligadas = em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "SELECT count(*) FROM mensagens_whatsapp m JOIN clientes c ON c.id = m.cliente_id
+             WHERE c.nome = 'Ana Paula' AND c.telefone = '51987654321'"
+        )
+        .scalar::<i64>()
+        .await
+    })
+    .await?;
+    assert_eq!(ligadas, Some(2));
+    app.get("/whatsapp/mensagens")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .equals("conversas.0.cliente.nome", "Ana Paula")
+        .equals("conversas.1.cliente", Value::Null);
+    Ok(())
+}
+
+/// Segundos a tirar da chegada: A1 é a mais antiga, A2 a mais nova.
+fn segundos_antes(id: &str) -> f64 {
+    match id {
+        "A1" => 30.0,
+        "B1" => 20.0,
+        _ => 0.0,
+    }
 }
 
 // H96 CA1: o modo QR Code usa a mesma interface de envio, falando com o serviço local.
