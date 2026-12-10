@@ -13,7 +13,7 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "09/12/2026 às 22:50",
+  "atualizado_em": "09/12/2026 às 22:53",
   "agora": {
     "titulo": "Fase 19 em andamento: H140 a H143 feitas (desfazer o \"Pronto\", painel de senha, link do entregador, PDV no celular). Falta a H144; depois, o lote do cardápio.",
     "resumo": "Fases 16, 17 e 18 do relatório de ideias prontas (H104 a H119). A outra sessão faz tendências, endereço da loja e tempo de entrega, e a leva do cardápio e das mesas. Suíte completa não rodou inteira hoje: a máquina ficou sem memória; cada história rodou os próprios testes de integração e de navegador."
@@ -1383,6 +1383,10 @@
   ],
   "registro": [
     {
+      "quando": "09/12 22:53",
+      "o_que": "Painel: \"Na sua fila\" virou \"O que falta no sistema\": só funcionalidades que faltam ou não foram validadas, com a dependência de cada uma."
+    },
+    {
       "quando": "09/12 22:28",
       "o_que": "H115 a H119: caixa e cliente novo sem sair do PDV, compra a prazo com conta a pagar, página do fornecedor e pedido pendente do WhatsApp lançado no PDV. Fase 18 completa. Testes de navegador da fase passaram em lote (H97 falha porque o serviço real do WhatsApp está ligado na porta 3456)."
     },
@@ -1497,120 +1501,56 @@
     {
       "quando": "09/12 15:16",
       "o_que": "H96 feita: mensagens do WhatsApp por QR Code aparecem ligadas ao cliente."
-    },
-    {
-      "quando": "09/12 15:10",
-      "o_que": "H95 feita: serviço de WhatsApp por QR Code com testes próprios na suíte."
     }
   ],
   "fila": [
     {
-      "pedido": "Tornar privado o repositório do GitHub",
-      "estado": "pendente",
-      "trava": "Nada no desenvolvimento. Público, qualquer pessoa lê o código e as decisões.",
-      "como": "GitHub, Settings, Danger Zone, Change visibility, Make private (PU-018)."
-    },
-    {
-      "pedido": "Fazer o teste manual do caixa e do cardápio",
-      "estado": "pendente",
-      "trava": "A confiança para a loja piloto.",
-      "como": "Abrir caixa, venda com adicional, Pix lendo o QR sem pagar, fechar caixa e pedido pelo cardápio no celular (PU-019)."
-    },
-    {
-      "pedido": "Revisar as decisões tomadas pelo agente",
-      "estado": "pendente",
-      "trava": "Nada agora; mudar depois custa mais.",
-      "como": "Ler docs/decisoes-para-aprovar.md, começando pelas 25 que mexem com dinheiro, permissão, dados pessoais ou isolamento (PU-020)."
-    },
-    {
-      "pedido": "Confirmar a impressão de teste na impressora Bluetooth",
-      "estado": "pendente",
-      "trava": "A impressora Bluetooth no PDV (H103 CA3 e CA4).",
-      "como": "Parear a impressora, abrir /impressoras/teste-bluetooth e dizer qual página de código saiu com acento (PU-021)."
-    },
-    {
-      "pedido": "Criar a aplicação de teste de Pix no Mercado Pago",
-      "estado": "pendente",
-      "trava": "A Fase 12 com provedor real. Pix pela chave não atende RS, MT, GO e, a partir de 05/04/2027, CE.",
-      "como": "Mercado Pago Developers, aplicação com OAuth, credenciais de teste no .env (PU-003)."
-    },
-    {
-      "pedido": "Conversar com um contador",
-      "estado": "pendente",
-      "trava": "A nota fiscal de verdade e o formato do arquivo para o contador.",
-      "como": "Levar as perguntas da Parte 4E da pesquisa: regime, NFC-e do estado, certificado A1 (PU-005)."
-    },
-    {
-      "pedido": "Abrir a empresa antes da primeira loja pagante",
-      "estado": "pendente",
-      "trava": "Cobrar a assinatura e emitir a NFS-e. MEI não pode vender software.",
-      "como": "SLU no Simples em Araras, pela VRE da JUCESP: cerca de R$ 219, mais contador (pesquisa, Parte 4C, passo P-09, PU-026)."
-    },
-    {
-      "pedido": "Abrir conta de teste na Focus NFe",
-      "estado": "pendente",
-      "trava": "A Fase 13 com provedor real. Até lá o sistema usa um provedor falso.",
-      "como": "Pedir homologação, só com a loja piloto, token no .env (PU-002)."
-    },
-    {
-      "pedido": "Abrir conta sandbox no Asaas para a assinatura",
-      "estado": "pendente",
-      "trava": "A Fase 15, antes da primeira loja pagar.",
-      "como": "sandbox.asaas.com, chave de API no .env (PU-004)."
-    },
-    {
-      "pedido": "Conseguir uma impressora térmica para teste",
-      "estado": "pendente",
-      "trava": "Só a prova física. A fila e o agente seguem com impressora simulada.",
-      "como": "Qualquer ESC/POS de 58 ou 80 mm, USB ou rede (PU-012)."
-    },
-    {
-      "pedido": "Fornecer um celular com número de teste para o WhatsApp",
-      "estado": "pendente",
-      "trava": "Só o teste real das H95 a H98.",
-      "como": "Ler o QR da tela WhatsApp com o celular de teste (PU-014)."
-    },
-    {
-      "pedido": "Liberar o e-mail de produção",
+      "pedido": "Estoque: quanto dura e lista de compras (H144)",
       "estado": "andamento",
-      "trava": "Só o e-mail a outras pessoas. A conta do Resend em teste só entrega ao seu e-mail.",
-      "como": "Verificar um domínio no Resend ou usar o Gmail com senha de app (PU-015)."
+      "trava": "Última história da Fase 19: quantos dias cada insumo dura pelo consumo recente e a lista do que comprar.",
+      "como": "Nada de você. O agente está fazendo."
     },
     {
-      "pedido": "Deixar a máquina livre durante a suíte",
-      "estado": "pendente",
-      "trava": "Só a meta de 2 minutos; hoje 283 s com a máquina carregada.",
-      "como": "Excluir o projeto e ~/.cargo do Bitdefender e parar os NestJS em --watch (PU-022)."
-    },
-    {
-      "pedido": "Decidir se o desconto no PDV entra",
-      "estado": "pendente",
-      "trava": "Nada. O PDV vende sem desconto.",
-      "como": "Dizer em qual fase, ou fora do MVP (PU-016)."
-    },
-    {
-      "pedido": "Decidir se a pasta laravel-rust-prova sai do Git",
-      "estado": "pendente",
-      "trava": "Nada.",
-      "como": "Responder “tira” ou “deixa” (PU-011)."
-    },
-    {
-      "pedido": "Corrigir o papel lancheiro_dev no PostgreSQL da máquina",
-      "estado": "pendente",
-      "trava": "Nada. O sistema usa um PostgreSQL próprio em container na porta 55432.",
-      "como": "Só se quiser o servidor da máquina (PU-010)."
-    },
-    {
-      "pedido": "Testar o PDV sem internet num aparelho real",
-      "estado": "pendente",
-      "trava": "Nada. Validação de uso real da Fase 9.",
-      "como": "Safari e Firefox, atualização com fila pendente e venda sem internet (PU-007 a PU-009)."
-    },
-    {
-      "pedido": "Decidir tempo real e hospedagem",
+      "pedido": "Pix com confirmação automática (Fase 12: H75 a H77)",
       "estado": "adiada",
-      "trava": "A produção. O desenvolvimento usa Reverb local.",
-      "como": "Piloto na Oracle Always Free, de graça em São Paulo; com lojas pagantes, Magalu Cloud, cerca de R$ 225 por mês (pesquisa, Parte 5). Medir o RNF-14 no piloto (PU-013)."
+      "trava": "Cobrança Pix ou link por loja, baixa da venda pelo webhook e expiração. Hoje só existe o Pix pela chave, com confirmação manual, que não atende RS, MT, GO e, a partir de 05/04/2027, CE.",
+      "como": "Aplicação de teste no Mercado Pago, com OAuth (PU-003)."
+    },
+    {
+      "pedido": "Nota fiscal NFC-e (Fase 13: H78 a H83)",
+      "estado": "adiada",
+      "trava": "Dados fiscais e certificado por loja, emissão com XML guardado, rejeição, cancelamento, contingência e inutilização. Também o cupom fiscal impresso (H42, parcial).",
+      "como": "Conversa com o contador sobre as perguntas da Parte 4E da pesquisa (PU-005) e conta de teste na Focus NFe (PU-002)."
+    },
+    {
+      "pedido": "Assinatura das lojas e administração da plataforma (Fase 15: H91 a H94)",
+      "estado": "adiada",
+      "trava": "Planos com limites, teste grátis, cobrança, suspensão e reativação da loja que não paga, suporte auditado.",
+      "como": "Conta sandbox no Asaas (PU-004) e, antes da primeira loja pagante, a empresa aberta (PU-026)."
+    },
+    {
+      "pedido": "Desconto no PDV",
+      "estado": "pendente",
+      "trava": "Desconto na venda, com limite por perfil e autorização. Fora do plano; o PDV vende sem desconto.",
+      "como": "Sua decisão: em qual fase entra, ou se fica fora da primeira versão (PU-016)."
+    },
+    {
+      "pedido": "Colocar no ar",
+      "estado": "pendente",
+      "trava": "Servidor de produção, tempo real em produção (Reverb) e e-mail que chega a qualquer pessoa. Hoje tudo roda só na máquina de desenvolvimento.",
+      "como": "Escolha da hospedagem (recomendado: Oracle Always Free no piloto) e de um domínio para o e-mail (PU-013 e PU-015)."
+    },
+    {
+      "pedido": "Validar com aparelho real",
+      "estado": "pendente",
+      "trava": "Impressora térmica e Bluetooth imprimindo de verdade (H103, CA3 e CA4), WhatsApp com número real (H95 a H98) e PDV sem internet em aparelho real (Fase 9). Os testes automáticos usam simuladores.",
+      "como": "Uma impressora ESC/POS (PU-012 e PU-021), um celular com número de teste (PU-014) e um aparelho para o teste sem internet (PU-007 a PU-009)."
+    },
+    {
+      "pedido": "Teste manual e aprovação das decisões",
+      "estado": "pendente",
+      "trava": "Ninguém usou o sistema de ponta a ponta. 25 decisões do agente mexem com dinheiro, permissão, dados pessoais ou isolamento e não foram aprovadas.",
+      "como": "Roteiro de caixa e cardápio (PU-019) e leitura de docs/decisoes-para-aprovar.md (PU-020)."
     }
   ],
   "testes": {
@@ -1887,7 +1827,7 @@ footer { margin-top: var(--passo-6); padding-top: var(--passo-4); border-top: 1p
     </main>
 
     <aside class="lateral">
-      <h2 class="titulo">Na sua fila</h2>
+      <h2 class="titulo">O que falta no sistema</h2>
       <p class="apoio" id="fila-apoio"></p>
       <div id="fila"></div>
       <div class="testes">
@@ -2001,15 +1941,15 @@ footer { margin-top: var(--passo-6); padding-top: var(--passo-4); border-top: 1p
   });
 
   texto("fila-apoio", d.fila.length
-    ? "O trabalho segue no que não depende destes itens. Cada comanda diz o que ela trava."
-    : "Nada esperando por você agora.");
+    ? "Funcionalidades que ainda não existem ou não foram validadas, e do que cada uma depende. Arrumação de máquina e de repositório fica em docs/pendencias-do-usuario.md."
+    : "Nada faltando.");
   d.fila.forEach(function (p, i) {
     por("fila").appendChild(el("article", { "class": "comanda" }, [
       el("div", { "class": "topo" }, [el("span", { "class": "senha", texto: String(i + 1).padStart(2, "0") }), selo(p.estado)]),
       el("h3", { texto: p.pedido }),
       el("div", { "class": "corte" }),
-      el("p", {}, [el("strong", { texto: "Trava: " }), document.createTextNode(p.trava)]),
-      p.como ? el("p", {}, [el("strong", { texto: "Como resolver: " }), document.createTextNode(p.como)]) : null
+      el("p", {}, [el("strong", { texto: "O que falta: " }), document.createTextNode(p.trava)]),
+      p.como ? el("p", {}, [el("strong", { texto: "Depende de: " }), document.createTextNode(p.como)]) : null
     ]));
   });
 
