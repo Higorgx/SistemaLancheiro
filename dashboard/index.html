@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "10/12/2026 às 00:30",
+  "atualizado_em": "10/12/2026 às 00:32",
   "agora": {
     "titulo": "Fase 21: H145 feita (o login também isolado por loja; sessão e cache fora do papel de loja). Próximo: H123 e H124 (Fase 20), depois H146 a H149.",
-    "resumo": "As Fases 16 a 19, pedidas por você em 09/12, estão feitas (H104 a H119 e H140 a H144), mas ainda sem o fechamento: revisão independente, suíte completa, relatório e tag. O resto do plano original espera você: Pix automático, nota fiscal e cobrança das lojas."
+    "resumo": "Você respondeu as 26 decisões sensíveis em 10/12: 21 aprovadas e 5 mudanças, que viraram a Fase 21 (H145 a H149). As Fases 16 a 19 estão feitas, mas ainda sem o fechamento (revisão independente, suíte completa, relatório e tag). O resto do plano original espera você: Pix automático, nota fiscal e cobrança das lojas."
   },
   "etapas": [
     {
@@ -42,12 +42,12 @@
     {
       "nome": "Plano de histórias",
       "estado": "feita",
-      "obs": "Gates 5 e 6 aprovados; H06 a H94, mais H95 a H144 por pedidos seus"
+      "obs": "Gates 5 e 6 aprovados; H06 a H94, mais H95 a H149 por pedidos e respostas suas"
     },
     {
       "nome": "Programação",
       "estado": "andamento",
-      "obs": "Fases 0 a 11 e 14 fechadas; 16 a 19 feitas, sem fechamento; 20 em andamento; 12, 13 e 15 esperam você"
+      "obs": "Fases 0 a 11 e 14 fechadas; 16 a 19 feitas, sem fechamento; 20 e 21 em andamento; 12, 13 e 15 esperam você"
     }
   ],
   "trabalho": {
@@ -1433,7 +1433,11 @@
   ],
   "registro": [
     {
-      "quando": "10/12 00:45",
+      "quando": "10/12 00:32",
+      "o_que": "Painel conferido: registro com o horário real da H145, Fase 21 no resumo e nas etapas, decisões sensíveis respondidas e testes recontados."
+    },
+    {
+      "quando": "10/12 00:30",
       "o_que": "H145: RLS em users (com loja ativa, só quem tem vínculo nela); sessão e cache na conexão de plataforma. Sistema ficou no ar durante a troca."
     },
     {
@@ -1547,10 +1551,6 @@
     {
       "quando": "09/12 19:18",
       "o_que": "F14: 1ª suíte completa falhou em 1 de 106 testes de navegador (teste de movimento dependia da ordem); corrigido, 2ª rodada em andamento."
-    },
-    {
-      "quando": "09/12 19:11",
-      "o_que": "Fase 11 fechada: suíte completa (309 Rust, 8 Node, 106 navegador, 310 s), revisão independente, D-64 a D-67, relatório e tag fase-11."
     }
   ],
   "fila": [
@@ -1609,15 +1609,15 @@
       "como": "Uma impressora ESC/POS (PU-012 e PU-021), um celular com número de teste (PU-014) e um aparelho para o teste sem internet (PU-007 a PU-009)."
     },
     {
-      "pedido": "Teste manual e aprovação das decisões",
+      "pedido": "Teste manual do caixa e do cardápio",
       "estado": "pendente",
-      "trava": "Ninguém usou o sistema de ponta a ponta. 25 decisões do agente mexem com dinheiro, permissão, dados pessoais ou isolamento e não foram aprovadas.",
-      "como": "Roteiro de caixa e cardápio (PU-019) e leitura de docs/decisoes-para-aprovar.md (PU-020)."
+      "trava": "Ninguém usou o sistema de ponta a ponta. As 26 decisões sensíveis já foram respondidas; restam 37 decisões técnicas, sem marca de dinheiro, permissão, dados pessoais ou isolamento, sem pressa.",
+      "como": "Roteiro de caixa e cardápio (PU-019). As decisões técnicas, quando quiser (PU-020, parcial)."
     }
   ],
   "testes": {
-    "passando": 457,
-    "texto": "testes automáticos escritos: 345 Rust, 103 de navegador e 9 do serviço de WhatsApp. A última suíte completa (09/12, 19:46) passou com 442. Depois dela, cada história rodou os próprios testes; a suíte completa das Fases 16 a 20 ainda não rodou."
+    "passando": 462,
+    "texto": "testes automáticos escritos: 348 Rust, 105 de navegador e 9 do serviço de WhatsApp. A última suíte completa (09/12, 19:46) passou com 442. Depois dela, cada história rodou os próprios testes; a suíte completa das Fases 16 a 21 ainda não rodou."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos.",
   "progresso": {

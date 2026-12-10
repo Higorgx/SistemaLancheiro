@@ -34,7 +34,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
 
 ### 3. PU-020 — Revisar as decisões tomadas pelo agente
 
-- **Estado:** pendente.
+- **Estado:** parcial. As 26 sensíveis foram respondidas em 2026-12-10 (21 aprovadas; 5 mudanças viraram a F21, H145 a H149). Restam 37 técnicas, sem marca, sem pressa.
 - **O que você faz:** lê `docs/decisoes-para-aprovar.md` e aprova ou muda cada decisão.
 - **O que trava:** nada agora. Mudar depois custa mais, principalmente nas que mexem com dinheiro, permissão, dados pessoais ou isolamento entre lojas.
 - **Passo a passo:**
