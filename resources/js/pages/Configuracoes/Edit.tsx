@@ -311,7 +311,7 @@ export default function Configuracoes({
                 )}
             </Form>
 
-            {modulos.cardapio && <AberturaDaLoja key={JSON.stringify(horarios)} modo={abertura} horarios={horarios} />}
+            <AberturaDaLoja key={JSON.stringify(horarios)} modo={abertura} horarios={horarios} />
 
             {modulos.mesa && <TaxaDeServico percentual={taxa_de_servico} />}
 

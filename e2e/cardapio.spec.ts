@@ -69,7 +69,9 @@ test('H120: a loja pausa os pedidos e define o horário; fechado, o cliente mont
     const link = new URL((await page.getByRole('link', { name: /\/cardapio\// }).textContent())!).pathname;
     const agora = page.getByRole('region', { name: 'Pedidos agora' });
     await expect(agora.getByRole('status')).toHaveText('Aberto agora.');
+    // Pausar e retomar pedem confirmação (H180 CA4).
     await agora.getByRole('button', { name: 'Pausar até eu voltar' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Pausar até eu voltar' }).click();
     await expect(agora.getByRole('status')).toHaveText('Pedidos pausados.');
 
     const cliente = await browser.newPage();
@@ -85,15 +87,19 @@ test('H120: a loja pausa os pedidos e define o horário; fechado, o cliente mont
     );
 
     await agora.getByRole('button', { name: 'Retomar pedidos' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Retomar pedidos' }).click();
     await expect(agora.getByRole('status')).toHaveText('Aberto agora.');
 
     // Horário só daqui a três dias: fechado hoje, dizendo quando abre.
     const hoje = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' })).getDay();
     const dia = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][(hoje + 3) % 7];
-    const horario = page.getByRole('region', { name: 'Horário de funcionamento' });
+    // Os dias e horários ficam em Configurações, na abertura da loja (H180 CA1).
+    await page.goto('/configuracoes');
+    const horario = page.getByRole('region', { name: 'Dias e horários' });
     await horario.getByRole('button', { name: `Incluir horário de ${dia}` }).click();
     await horario.getByRole('button', { name: 'Salvar horário' }).click();
     await expect(page.getByText('Horário salvo.', { exact: true })).toBeVisible();
+    await page.goto('/cardapio-digital');
     await expect(agora.getByRole('status')).toHaveText(`Fechado. Abre ${dia} às 18:00.`);
     await cliente.reload();
     await expect(cliente.getByRole('banner').getByRole('status')).toHaveText(`Fechado. Abre ${dia} às 18:00`);
@@ -154,6 +160,8 @@ test('H124: pedir de novo refaz o último pedido e tira o que ficou indisponíve
         .getByRole('link', { name: /^Refrigerante lata/ })
         .first()
         .click();
+    // A lista também tem "Disponível para venda" (produto novo): espera a ficha do produto abrir.
+    await expect(page.getByRole('heading', { level: 1, name: 'Refrigerante lata' })).toBeVisible();
     await page.getByLabel('Disponível para venda').uncheck();
     await page.getByRole('button', { name: 'Salvar produto' }).click();
     await expect(page.getByRole('button', { name: 'Salvar produto' })).toBeDisabled();

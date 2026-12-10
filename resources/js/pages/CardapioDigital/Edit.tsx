@@ -1,6 +1,7 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { PAUSAS, pedidoDePausa, RETOMAR, useConfirmacao } from '@/components/abertura-da-loja';
 import { QrCode } from '@/components/qr-code';
 import { Aviso, Botao, CabecalhoPagina, Campo } from '@/components/ui';
 import { naRetaguarda } from '@/layouts/Retaguarda';
@@ -16,8 +17,9 @@ interface Props {
 
 const opcoes = { preserveScroll: true };
 
-/** Pausa de pedidos (H120): cozinha cheia, falta de entregador. */
+/** Pausa de pedidos (H120): cozinha cheia, falta de entregador. Pede confirmação (H180 CA4). */
 function Pausa({ funcionamento, pausado }: Pick<Props, 'funcionamento' | 'pausado'>) {
+    const { pedir, dialogo } = useConfirmacao();
     return (
         <section aria-labelledby="pausa" className="flex flex-col gap-3">
             <h2 id="pausa" className="placa text-secao">
@@ -27,26 +29,19 @@ function Pausa({ funcionamento, pausado }: Pick<Props, 'funcionamento' | 'pausad
                 {funcionamento.texto}.
             </p>
             {pausado ? (
-                <Botao
-                    variante="principal"
-                    className="self-start"
-                    onClick={() => router.delete('/cardapio-digital/pausa', opcoes)}
-                >
+                <Botao variante="principal" className="self-start" onClick={() => pedir(RETOMAR)}>
                     Retomar pedidos
                 </Botao>
             ) : (
                 <div className="flex flex-wrap gap-3">
-                    <Botao onClick={() => router.post('/cardapio-digital/pausa', { minutos: 30 }, opcoes)}>
-                        Pausar 30 min
-                    </Botao>
-                    <Botao onClick={() => router.post('/cardapio-digital/pausa', { minutos: 60 }, opcoes)}>
-                        Pausar 1 h
-                    </Botao>
-                    <Botao onClick={() => router.post('/cardapio-digital/pausa', {}, opcoes)}>
-                        Pausar até eu voltar
-                    </Botao>
+                    {PAUSAS.map(({ minutos, nome }) => (
+                        <Botao key={nome} onClick={() => pedir(pedidoDePausa(minutos, nome))}>
+                            {nome}
+                        </Botao>
+                    ))}
                 </div>
             )}
+            {dialogo}
         </section>
     );
 }

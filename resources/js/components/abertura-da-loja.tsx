@@ -34,7 +34,7 @@ const FECHAR: Omit<Acao, 'executar'> = {
 };
 
 /** Pede confirmação antes de abrir, fechar, pausar ou retomar (H180 CA4). */
-function useConfirmacao() {
+export function useConfirmacao() {
     const [acao, setAcao] = useState<Acao | null>(null);
     const dialogo = (
         <Confirmacao
@@ -59,6 +59,33 @@ const abrir = () => router.post('/abertura', {}, opcoes);
 const fechar = () => router.delete('/abertura', opcoes);
 const pausar = (minutos?: number) => router.post('/cardapio-digital/pausa', minutos ? { minutos } : {}, opcoes);
 const retomar = () => router.delete('/cardapio-digital/pausa', opcoes);
+
+export const PAUSAS = [
+    { minutos: 30, nome: 'Pausar 30 min' },
+    { minutos: 60, nome: 'Pausar 1 h' },
+    { minutos: undefined, nome: 'Pausar até eu voltar' },
+];
+
+/** Confirmação de pausa e de retomada, a mesma no topo e no Cardápio digital (H180 CA4). */
+export function pedidoDePausa(minutos: number | undefined, nome: string): Acao {
+    return {
+        titulo: `${nome}?`,
+        texto: minutos
+            ? `O cardápio para de aceitar pedidos por ${minutos === 30 ? '30 minutos' : '1 hora'} e volta sozinho.`
+            : 'O cardápio para de aceitar pedidos até alguém retomar.',
+        confirmar: nome,
+        variante: 'confirmar-destrutivo',
+        executar: () => pausar(minutos),
+    };
+}
+
+export const RETOMAR: Acao = {
+    titulo: 'Retomar os pedidos?',
+    texto: 'O cardápio volta a aceitar pedidos, se a loja estiver aberta.',
+    confirmar: 'Retomar pedidos',
+    variante: 'principal',
+    executar: retomar,
+};
 
 const ITEM =
     'flex min-h-11 cursor-pointer items-center gap-3 rounded-ui px-3 font-semibold outline-none select-none data-highlighted:bg-balcao';
@@ -102,18 +129,7 @@ export function EstadoDaLoja() {
                             <>
                                 <Menu.Separator className="my-1 h-px bg-linha" />
                                 {funcionamento.pausado ? (
-                                    <Menu.Item
-                                        className={ITEM}
-                                        onSelect={() =>
-                                            pedir({
-                                                titulo: 'Retomar os pedidos?',
-                                                texto: 'O cardápio volta a aceitar pedidos, se a loja estiver aberta.',
-                                                confirmar: 'Retomar pedidos',
-                                                variante: 'principal',
-                                                executar: retomar,
-                                            })
-                                        }
-                                    >
+                                    <Menu.Item className={ITEM} onSelect={() => pedir(RETOMAR)}>
                                         <Play aria-hidden className="size-4" />
                                         Retomar pedidos
                                     </Menu.Item>
@@ -137,25 +153,11 @@ export function EstadoDaLoja() {
                                                     Abrir a loja
                                                 </Menu.Item>
                                             ))}
-                                        {[
-                                            { minutos: 30, nome: 'Pausar 30 min' },
-                                            { minutos: 60, nome: 'Pausar 1 h' },
-                                            { minutos: undefined, nome: 'Pausar até eu voltar' },
-                                        ].map(({ minutos, nome }) => (
+                                        {PAUSAS.map(({ minutos, nome }) => (
                                             <Menu.Item
                                                 key={nome}
                                                 className={ITEM}
-                                                onSelect={() =>
-                                                    pedir({
-                                                        titulo: `${nome}?`,
-                                                        texto: minutos
-                                                            ? `O cardápio para de aceitar pedidos por ${minutos === 30 ? '30 minutos' : '1 hora'} e volta sozinho.`
-                                                            : 'O cardápio para de aceitar pedidos até alguém retomar.',
-                                                        confirmar: nome,
-                                                        variante: 'confirmar-destrutivo',
-                                                        executar: () => pausar(minutos),
-                                                    })
-                                                }
+                                                onSelect={() => pedir(pedidoDePausa(minutos, nome))}
                                             >
                                                 <Pause aria-hidden className="size-4" />
                                                 {nome}

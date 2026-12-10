@@ -1,5 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
-import type { ReactElement } from 'react';
+import { isValidElement, type ReactElement } from 'react';
 
 import { QrCode } from '@/components/qr-code';
 import { Aviso, Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro } from '@/components/ui';
@@ -83,5 +83,9 @@ export default function Seguranca(props: Props) {
     );
 }
 
-Seguranca.layout = (pagina: ReactElement<Props>) =>
-    pagina.props.plataforma ? naPlataforma(pagina) : naRetaguarda(pagina);
+// O Inertia chama o layout primeiro com as props e depois com a página montada.
+Seguranca.layout = (pagina: ReactElement<Props> | Props) => {
+    const elemento = isValidElement(pagina) ? pagina : null;
+    const plataforma = elemento ? elemento.props.plataforma : (pagina as Props).plataforma;
+    return plataforma ? naPlataforma(elemento) : naRetaguarda(elemento);
+};
