@@ -153,7 +153,14 @@ export function EntregaDoPedido({
             {tipo === 'entrega' && (
                 <div className="flex flex-col gap-3">
                     <Campo rotulo="Seu nome" autoComplete="name" required {...campo('nome')} />
-                    <Campo rotulo="Telefone" type="tel" autoComplete="tel" required {...campo('telefone')} />
+                    <Campo
+                        rotulo="Celular com DDD"
+                        type="tel"
+                        autoComplete="tel"
+                        required
+                        ajuda="Se você já falou com a loja pelo WhatsApp, avisamos por lá quando sair."
+                        {...campo('telefone')}
+                    />
                     <Campo rotulo="Rua" autoComplete="address-line1" required {...campo('logradouro')} />
                     <Campo rotulo="Número" required {...campo('numero')} />
                     {regra.regra === 'bairro' ? (

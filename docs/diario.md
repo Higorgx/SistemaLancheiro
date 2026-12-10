@@ -2,6 +2,13 @@
 
 Uma entrada por história, da mais recente para a mais antiga.
 
+## 2026-12-10 — H149: status do pedido do cardápio a quem já falou com a loja (D-66)
+
+- Migração 000075: `vendas.celular_do_cliente`. Na entrega vale o telefone do endereço (o rótulo virou "Celular com DDD"); na retirada, campo opcional "Celular com DDD (opcional)", com 10 ou 11 dígitos se vier.
+- `whatsapp::enfileirar`: no status de um pedido, além de quem escreveu nas últimas 24 horas, libera quem tem histórico: qualquer mensagem guardada daquele número (30 dias) ou cliente cadastrado, não anonimizado, com outra compra. O celular digitado sozinho continua sem liberar nada (protege o número da loja contra bloqueio e contra mandar mensagem a quem não pediu).
+- O teste `whatsapp::telefone_do_cardapio_sem_conversa_nao_recebe_aviso` mudou: conversa de mais de 24 horas agora libera o status (pedido do usuário em 2026-12-10).
+- Testes: o teste acima, com a retirada e o cliente com compra; `e2e/cardapio.spec.ts` (H124 com o celular inválido).
+
 ## 2026-12-10 — H148: conta a pagar ligada ao fornecedor (D-90)
 
 - Migração 000074: `contas.fornecedor_id` (FK pela loja) e preenchimento das contas de compra a prazo com o fornecedor da compra. Como a RLS é forçada até para o dono das tabelas, a migração tira o FORCE de `contas` e `compras` só durante o UPDATE.

@@ -691,8 +691,9 @@ async fn limite_do_webhook_e_por_loja(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
-// H98 CA3 (revisão da F11): o telefone digitado num pedido do cardápio não libera envio; só depois
-// de o número escrever à loja o aviso de status entra na fila.
+// H98 CA3 e H149: o telefone digitado num pedido do cardápio, sozinho, não libera envio. Libera quem
+// já tem histórico com a loja: uma conversa guardada (mesmo de mais de 24 horas) ou cliente
+// cadastrado com outra compra. Na retirada, o celular é opcional e vale igual.
 #[laravel::test]
 async fn telefone_do_cardapio_sem_conversa_nao_recebe_aviso(app: Application) -> laravel::Result<()> {
     app.seed(app::seeders::database).await;
@@ -743,25 +744,63 @@ async fn telefone_do_cardapio_sem_conversa_nao_recebe_aviso(app: Application) ->
     })
     .await?;
     pedir().await;
-    assert!(fila(ze).await?.is_empty(), "conversa de mais de 24 horas não libera");
-
-    em_loja(ze, async |tx| {
-        db::query!(
-            tx,
-            "INSERT INTO mensagens_whatsapp (tenant_id, mensagem_id, telefone, texto, recebida_em)
-             VALUES ({ze}, 'M-oi', '5551900001111', 'Oi', now())"
-        )
-        .insert()
-        .await
-    })
-    .await?;
-    pedir().await;
     let enfileiradas = fila(ze).await?;
-    assert_eq!(enfileiradas.len(), 1);
+    assert_eq!(
+        enfileiradas.len(),
+        1,
+        "conversa guardada, mesmo antiga, libera o status (H149)"
+    );
     assert_eq!(
         (enfileiradas[0].0.as_str(), enfileiradas[0].1.as_str()),
         ("5551900001111", "status")
     );
+
+    // Retirada com celular: sem histórico, nada; cliente cadastrado com outra compra, recebe.
+    let versao = app
+        .get(&format!("/cardapio/{public_id}"))
+        .await
+        .assert_inertia()
+        .prop("catalogo.versao")
+        .and_then(Value::as_i64)
+        .unwrap();
+    let retirar = |celular: &str| {
+        app.post(&format!("/cardapio/{public_id}/pedidos"))
+            .header("referer", &format!("/cardapio/{public_id}"))
+            .json(&json!({
+                "catalogo_versao": versao, "total_centavos": preco, "tipo_de_entrega": "retirada",
+                "celular": celular, "pagamento": "cartao",
+                "itens": [{ "produto_id": refri, "quantidade": 1, "preco_centavos": preco }],
+            }))
+    };
+    retirar("(51) 9999").await.assert_invalid(&["itens"]);
+    retirar("(51) 98888-2222")
+        .await
+        .assert_redirect_contains(&format!("/cardapio/{public_id}/pedidos/"));
+    assert_eq!(fila(ze).await?.len(), 1, "celular sem histórico não recebe");
+
+    em_loja(ze, async |tx| {
+        let cliente = db::query!(
+            tx,
+            "INSERT INTO clientes (tenant_id, nome, telefone, created_at, updated_at)
+             VALUES ({ze}, 'Dona Maria', '51988882222', now(), now()) RETURNING id"
+        )
+        .scalar::<i64>()
+        .await?;
+        db::query!(
+            tx,
+            "UPDATE vendas SET cliente_id = {cliente}
+             WHERE id = (SELECT min(id) FROM vendas WHERE canal = 'cardapio')"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    retirar("(51) 98888-2222")
+        .await
+        .assert_redirect_contains(&format!("/cardapio/{public_id}/pedidos/"));
+    let enfileiradas = fila(ze).await?;
+    assert_eq!(enfileiradas.len(), 2, "cliente com compra anterior recebe");
+    assert_eq!(enfileiradas[1].0, "5551988882222");
     Ok(())
 }
 

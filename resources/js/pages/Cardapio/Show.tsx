@@ -136,6 +136,7 @@ export default function Cardapio({
     const [escolha, setEscolha] = useState<EscolhaDeEntrega | null>(null);
     const [pagamento, setPagamento] = useState<Pagamento | null>(null);
     const [trocoPara, setTrocoPara] = useState('');
+    const [celular, setCelular] = useState('');
     const taxa = escolha?.taxa_centavos ?? 0;
     const quantidade = itens.reduce((soma, item) => soma + item.quantidade, 0);
     const total = itens.reduce((soma, item) => soma + item.preco_centavos * item.quantidade, 0);
@@ -143,6 +144,12 @@ export default function Cardapio({
     const erroDoTroco =
         pagamento === 'dinheiro' && trocoPara.trim() !== '' && (troco === null || troco < total + taxa)
             ? `Informe um valor a partir de ${reais(total + taxa)}.`
+            : null;
+    const retirada = !mesa && escolha?.tipo_de_entrega === 'retirada';
+    const digitosDoCelular = celular.replace(/\D/g, '').length;
+    const erroDoCelular =
+        retirada && digitosDoCelular > 0 && digitosDoCelular !== 10 && digitosDoCelular !== 11
+            ? 'Informe o celular com DDD, como (51) 99999-0000.'
             : null;
     const fechado = !mesa && !funcionamento.aberto;
     const faltaParaOMinimo =
@@ -155,7 +162,8 @@ export default function Cardapio({
           escolha !== null &&
           escolha.taxa_centavos !== null &&
           pagamento !== null &&
-          erroDoTroco === null;
+          erroDoTroco === null &&
+          erroDoCelular === null;
 
     const adicionar = (montado: ItemMontado) => {
         const simples = montado.escolhas.length === 0 && !montado.observacao && montado.inclui.length === 0;
@@ -229,6 +237,7 @@ export default function Cardapio({
                 taxa_centavos: taxa,
                 pagamento,
                 troco_para_centavos: troco,
+                celular: retirada && celular.trim() ? celular : null,
                 origem: new URLSearchParams(window.location.search).get('origem'),
             },
             {
@@ -334,6 +343,20 @@ export default function Cardapio({
                 ) : (
                     <div className="rounded-ui bg-papel p-4">
                         <EntregaDoPedido regra={entrega} aoMudar={setEscolha} />
+                        {retirada && (
+                            <div className="mt-3">
+                                <Campo
+                                    rotulo="Celular com DDD (opcional)"
+                                    type="tel"
+                                    autoComplete="tel"
+                                    value={celular}
+                                    onChange={(evento) => setCelular(evento.target.value)}
+                                    placeholder="(51) 99999-0000"
+                                    ajuda="Se você já falou com a loja pelo WhatsApp, avisamos por lá quando ficar pronto."
+                                    erro={erroDoCelular ?? undefined}
+                                />
+                            </div>
+                        )}
                         {faltaParaOMinimo > 0 && (
                             <p role="status" className="mt-3 font-semibold">
                                 Pedido mínimo para entrega: {reais(entrega.minimo_centavos!)}. Faltam{' '}

@@ -75,6 +75,8 @@ pub struct PedidoDoCliente {
     pub mesa: Option<String>,
     /// No dinheiro, a nota com que o cliente vai pagar, para a loja levar o troco.
     pub troco_para_centavos: Option<i64>,
+    /// Celular com DDD para o status pelo WhatsApp (H149); na entrega, vale o telefone do endereço.
+    pub celular: Option<String>,
 }
 
 /// Mesa do QR Code com o código lido: (id, nome).
@@ -263,6 +265,19 @@ pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Re
             },
             _ => return Ok(Err("Escolha como vai pagar.".to_string())),
         };
+        let celular = match tipo {
+            "entrega" => pedido.endereco.as_ref().map(|endereco| endereco.telefone.clone()),
+            _ => pedido.celular.clone(),
+        }
+        .map(|celular| celular.chars().filter(char::is_ascii_digit).collect::<String>())
+        .filter(|celular| !celular.is_empty());
+        if tipo == "retirada"
+            && celular
+                .as_ref()
+                .is_some_and(|celular| !matches!(celular.len(), 10 | 11))
+        {
+            return Ok(Err("Informe o celular com DDD, como (51) 99999-0000.".to_string()));
+        }
         let dados = json!({
             "catalogo_versao": pedido.catalogo_versao,
             "total_centavos": pedido.total_centavos,
@@ -284,7 +299,7 @@ pub async fn confirmar(loja: i64, pedido: PedidoDoCliente) -> laravel::Result<Re
         };
         db::query!(
             tx,
-            "UPDATE vendas SET tipo_de_entrega = {tipo}, entrega = {endereco}::jsonb,
+            "UPDATE vendas SET tipo_de_entrega = {tipo}, entrega = {endereco}::jsonb, celular_do_cliente = {celular},
                     taxa_entrega_centavos = {taxa}, status_entrega = 'recebido',
                     pagamento_previsto = {pagamento}, troco_para_centavos = {troco},
                     estimativa_minutos = {estimativa}

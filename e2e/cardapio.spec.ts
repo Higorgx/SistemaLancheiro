@@ -139,6 +139,11 @@ test('H124: pedir de novo refaz o último pedido e tira o que ficou indisponíve
     await cliente.getByRole('button', { name: 'Mais um Refrigerante lata' }).click();
     await cliente.getByText('Retirar no balcão').click();
     await cliente.getByLabel(/Cartão de crédito ou débito/).check();
+    // H149: na retirada, o celular é opcional; se vier, com DDD.
+    await cliente.getByLabel('Celular com DDD (opcional)').fill('(51) 9999');
+    await expect(cliente.getByText('Informe o celular com DDD, como (51) 99999-0000.')).toBeVisible();
+    await expect(cliente.getByRole('button', { name: /^Confirmar pedido R\$/ })).toBeDisabled();
+    await cliente.getByLabel('Celular com DDD (opcional)').fill('(51) 99999-0000');
     await cliente.getByRole('button', { name: /^Confirmar pedido R\$/ }).click();
 
     await cliente.getByRole('link', { name: 'Pedir de novo' }).click();
@@ -169,7 +174,7 @@ test('H147: o dono escolhe o limite de pedidos dentro da faixa', async ({ page }
     await limites.getByLabel('Pedidos por minuto na loja toda').fill('60');
     await limites.getByLabel('Pedidos por minuto do mesmo aparelho').fill('5');
     await limites.getByRole('button', { name: 'Salvar limites' }).click();
-    await expect(page.getByText('Limites de pedidos salvos.')).toBeVisible();
+    await expect(page.getByText('Limites de pedidos salvos.').first()).toBeVisible();
     await page.reload();
     await expect(limites.getByLabel('Pedidos por minuto na loja toda')).toHaveValue('60');
 });

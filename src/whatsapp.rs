@@ -283,8 +283,10 @@ pub fn numero_whatsapp(telefone: &str) -> String {
 
 /// O único caminho de envio (H98 CA3): só para quem escreveu à loja nas últimas 24 horas (mensagem
 /// ou pedido que chegou pelo WhatsApp). Com `venda`, também precisa ser o telefone daquele pedido
-/// ainda em andamento. O telefone digitado num pedido do cardápio não basta: qualquer um poderia
-/// fazer a loja mandar mensagem para um número de outra pessoa. Devolve se entrou na fila.
+/// ainda em andamento. No status de um pedido também vale quem já tem histórico com a loja (H149):
+/// alguma mensagem guardada (30 dias) ou cliente cadastrado com outra compra. O telefone digitado
+/// num pedido do cardápio, sozinho, não basta: qualquer um poderia fazer a loja mandar mensagem
+/// para um número de outra pessoa. Devolve se entrou na fila.
 pub async fn enfileirar(
     tx: &mut AnyTransaction<'_>,
     telefone: &str,
@@ -303,7 +305,13 @@ pub async fn enfileirar(
              OR EXISTS (SELECT 1 FROM pedidos_whatsapp
                         WHERE created_at > now() - interval '1 day'
                           AND length(regexp_replace(telefone, '[^0-9]', '', 'g')) >= 10
-                          AND {telefone} LIKE '%' || regexp_replace(telefone, '[^0-9]', '', 'g'))"
+                          AND {telefone} LIKE '%' || regexp_replace(telefone, '[^0-9]', '', 'g'))
+             OR ({venda}::int8 IS NOT NULL AND (
+                    EXISTS (SELECT 1 FROM mensagens_whatsapp WHERE telefone = {telefone})
+                 OR EXISTS (SELECT 1 FROM clientes c JOIN vendas v ON v.cliente_id = c.id
+                            WHERE v.id <> {venda} AND c.anonimizado_em IS NULL
+                              AND length(regexp_replace(c.telefone, '[^0-9]', '', 'g')) >= 10
+                              AND {telefone} LIKE '%' || regexp_replace(c.telefone, '[^0-9]', '', 'g'))))"
     )
     .scalar::<bool>()
     .await?
@@ -317,7 +325,8 @@ pub async fn enfileirar(
              LEFT JOIN clientes c ON c.id = v.cliente_id
              LEFT JOIN pedidos_whatsapp p ON p.venda_id = v.id
              WHERE v.id = {venda} AND coalesce(v.status_entrega, '') NOT IN ('entregue', 'retirado')
-               AND EXISTS (SELECT 1 FROM unnest(ARRAY[v.entrega ->> 'telefone', c.telefone, p.telefone]) t
+               AND EXISTS (SELECT 1 FROM unnest(ARRAY[v.entrega ->> 'telefone', v.celular_do_cliente, c.telefone,
+                                                    p.telefone]) t
                            WHERE length(regexp_replace(t, '[^0-9]', '', 'g')) >= 10
                              AND {telefone} LIKE '%' || regexp_replace(t, '[^0-9]', '', 'g'))"
             )
@@ -351,7 +360,8 @@ pub async fn enfileirar(
 pub async fn avisar_status(tx: &mut AnyTransaction<'_>, venda: i64, evento: &str) -> laravel::Result<()> {
     let Some((numero, estimativa, telefone)) = db::query!(
         tx,
-        "SELECT v.numero, v.estimativa_minutos, coalesce(v.entrega ->> 'telefone', c.telefone, p.telefone)
+        "SELECT v.numero, v.estimativa_minutos,
+                coalesce(v.entrega ->> 'telefone', v.celular_do_cliente, c.telefone, p.telefone)
          FROM vendas v
          LEFT JOIN clientes c ON c.id = v.cliente_id
          LEFT JOIN pedidos_whatsapp p ON p.venda_id = v.id

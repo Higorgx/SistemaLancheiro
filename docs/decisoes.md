@@ -1053,7 +1053,7 @@ Alternativas:
 - Liberar o envio para o telefone do pedido do cardápio: o cliente que nunca escreveu receberia o status, mas o número da loja ficaria exposto a abuso.
 
 Afeta comportamento visível? Sim: cliente que pede pelo cardápio sem nunca ter escrito não recebe aviso no WhatsApp. Muda a leitura do RF-17 CA10 e do H98 CA3.
-Aprovada pelo usuário em 2026-12-10. O usuário pediu, na mesma conversa, que quem já falou com a loja ou já comprou receba o status do pedido do cardápio (H149).
+Aprovada pelo usuário em 2026-12-10. O usuário pediu, na mesma conversa, que quem já falou com a loja ou já comprou receba o status do pedido do cardápio Feito na H149: no status de um pedido vale também conversa guardada (até 30 dias) ou cliente cadastrado com outra compra; o celular digitado sozinho não libera.
 
 ## D-67 [A] Cliente do serviço de WhatsApp fora de `src/adapters`
 Contexto: `src/adapters` guarda só as interfaces e os provedores falsos, sem rede (H13 CA2 e CA4, com teste que varre a pasta). O cliente do serviço local por QR Code fala HTTP com 127.0.0.1.

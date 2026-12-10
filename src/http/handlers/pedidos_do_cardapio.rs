@@ -38,6 +38,9 @@ pub struct Pedido {
     /// Código do QR Code da mesa (pedido feito sentado).
     #[validate(max_length(40))]
     mesa: Option<String>,
+    /// Celular com DDD para o status pelo WhatsApp (H149).
+    #[validate(max_length(20))]
+    celular: Option<String>,
 }
 
 // Cliente sem login: qualquer um pede; o limite de pedidos segura o abuso (H66 CA3).
@@ -143,6 +146,7 @@ pub async fn store(Params(loja): Params<String>, entrada: ValidRequest<Pedido>) 
         pagamento: pedido.pagamento,
         troco_para_centavos: pedido.troco_para_centavos,
         mesa: pedido.mesa,
+        celular: pedido.celular,
     };
     if pedido.tipo_de_entrega == "mesa" && !crate::acesso::modulos(loja.id).await?.mesa {
         invalid!(itens => "Esta loja não recebe pedidos pela mesa.");
