@@ -13,7 +13,7 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "10/12/2026 às 12:18",
+  "atualizado_em": "10/12/2026 às 12:53",
   "agora": {
     "titulo": "Fases 16 a 22 fechadas, com revisão, relatório e tag. O que falta espera você: Asaas, iFood, Pix automático e nota fiscal.",
     "resumo": "O fechamento das Fases 16 a 21 saiu em 10/12: duas revisões independentes acharam 13 defeitos, todos corrigidos. O mais grave deixava alguém de fora virar vendedor de outra loja pela pessoa \"Cardápio online\". Também: taxa de serviço na liberação da mesa, acerto do entregador da madrugada e o Contador sem nome e telefone de clientes em Tendências (D-117). Aceitar convite com segundo fator agora pede o código. As 7 histórias que faltam no plano dependem de você: H159 (conta no Asaas) e H160 a H165 (iFood, com CNPJ). Uma decisão de dados pessoais segue sem resposta: D-43 (endereço opcional no cadastro do cliente)."
@@ -1709,6 +1709,10 @@
   ],
   "registro": [
     {
+      "quando": "10/12 12:53",
+      "o_que": "Teste de usabilidade: guia de regras (Nielsen, WCAG 2.2 AA, Baymard) e e2e/usabilidade.spec.ts com axe em 34 telas, 4 variantes e 6 tarefas. Zero violação de WCAG; corrigidos rolagem lateral no celular, foco perdido na confirmação, botão principal repetido e alvos de toque pequenos."
+    },
+    {
       "quando": "10/12 12:18",
       "o_que": "D-125, D-126 e D-128: o Caixa lista as retiradas para receber e marcar \"Retirado\"; Entregas tem \"Receber do entregador\" para o acerto; novo relatório \"Entregas por entregador\"; o pedido \"levar na mesa\" aparece na tela Mesas com \"Entregue na mesa\"."
     },
@@ -1823,10 +1827,6 @@
     {
       "quando": "10/12 01:56",
       "o_que": "Painel conferido contra o repositório: H123 e H124 marcadas feitas, F21 e H170 na lista, decisões D-97 a D-108 incluídas, D-43 corrigida para \"sem resposta\", contagem de testes e resumo atualizados."
-    },
-    {
-      "quando": "10/12 01:49",
-      "o_que": "H153: loja nova em teste de 14 dias no Completo; trocar plano passa pelo provedor de cobrança (falso até a conta do Asaas); webhook com token, idempotente."
     }
   ],
   "fila": [
