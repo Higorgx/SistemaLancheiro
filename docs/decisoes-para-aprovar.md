@@ -12,7 +12,7 @@ Marcas:
 
 ## Revise primeiro
 
-Todas as decisões de dinheiro, permissão, dados pessoais e isolamento foram respondidas em 2026-12-10. As aprovadas viraram [D]; as mudanças viraram as histórias H145 a H149 da F21.
+As decisões de dinheiro, permissão, dados pessoais e isolamento foram respondidas em 2026-12-10, menos a D-43 (endereço opcional no cadastro do cliente, dados pessoais), que continua aberta. As aprovadas viraram [D]; as mudanças viraram as histórias H145 a H149 da F21.
 
 ## Todas
 

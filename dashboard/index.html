@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "10/12/2026 às 01:49",
+  "atualizado_em": "10/12/2026 às 01:56",
   "agora": {
-    "titulo": "Fases 20 e 21 feitas (cardápio, mesa e as mudanças das decisões sensíveis). Próximo: fechamento das Fases 16 a 21.",
-    "resumo": "Você respondeu as 26 decisões sensíveis em 10/12: 21 aprovadas e 5 mudanças, que viraram a Fase 21 (H145 a H149). As Fases 16 a 21 estão feitas, mas ainda sem o fechamento (revisão independente, suíte completa, relatório e tag). O resto do plano original espera você: Pix automático, nota fiscal e cobrança das lojas. Em paralelo, outra sessão começou a Fase 22 (painel da plataforma), e a Fase 23 (iFood) ficou planejada depois do fiscal."
+    "titulo": "Fases 16 a 21 feitas; Fase 22 (painel da plataforma) em andamento, H150 a H153 feitas. Próximo: fechamento das Fases 16 a 21.",
+    "resumo": "Você respondeu as decisões sensíveis em 10/12; as mudanças viraram a Fase 21 (H145 a H149), já feita. Também saíram a H170 (até 3 telefones por cliente) e a taxa de serviço em Configurações. Outra sessão toca a Fase 22: equipe, lojas, planos e assinatura prontos; agora a H180 (abertura da loja automática ou manual). Falta o fechamento das Fases 16 a 21. Pix automático e nota fiscal esperam você. Uma decisão de dados pessoais ficou sem resposta: D-43 (endereço opcional no cadastro do cliente)."
   },
   "etapas": [
     {
@@ -42,16 +42,16 @@
     {
       "nome": "Plano de histórias",
       "estado": "feita",
-      "obs": "Gates 5 e 6 aprovados; H06 a H94, mais H95 a H149 por pedidos e respostas suas"
+      "obs": "Gates 5 e 6 aprovados; H06 a H94, mais H95 a H180 por pedidos e respostas suas"
     },
     {
       "nome": "Programação",
       "estado": "andamento",
-      "obs": "Fases 0 a 11 e 14 fechadas; 16 a 19 feitas, sem fechamento; 20 e 21 em andamento; 12, 13 e 15 esperam você"
+      "obs": "Fases 0 a 11 e 14 fechadas; 16 a 21 feitas, sem fechamento; 22 em andamento; 12 e 13 esperam você; 23 (iFood) planejada"
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 11 e 14 fechadas, com tag e relatório. Fases 16 a 19 feitas, falta o fechamento. Fase 20 em andamento. F12, F13 e F15 esperam você.",
+    "apoio": "Fases 0 a 11 e 14 fechadas, com tag e relatório. Fases 16 a 21 feitas, falta o fechamento. Fase 22 (painel da plataforma) em andamento: H150 a H153 feitas. F12 e F13 esperam você; a F15 virou parte da F22.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -660,18 +660,53 @@
       },
       {
         "nome": "H123 Prévia do link",
-        "estado": "pendente",
-        "detalhe": "Nome, descrição e foto da loja quando o link é mandado no WhatsApp."
+        "estado": "feita",
+        "detalhe": "Quem recebe o link no WhatsApp vê nome, descrição e foto da loja (banner, logo ou primeira foto de produto)."
       },
       {
         "nome": "H124 Pedir de novo",
-        "estado": "pendente",
-        "detalhe": "Repete o pedido, tirando o que saiu do cardápio."
+        "estado": "feita",
+        "detalhe": "\"Pedir de novo\" no acompanhamento remonta o último pedido com os preços de hoje e avisa o que saiu por estar indisponível."
       },
       {
         "nome": "H125 Taxa de serviço da mesa",
         "estado": "feita",
-        "detalhe": "O dono escolhe a porcentagem; a conta mostra a taxa separada; o cliente pode recusar."
+        "detalhe": "Porcentagem escolhida pelo dono (zero desliga), em Configurações junto com as outras parametrizações; a conta mostra a taxa separada e o garçom tira se o cliente não aceitar."
+      },
+      {
+        "nome": "H145 Isolamento também no login",
+        "estado": "feita",
+        "detalhe": "Com uma loja ativa, o banco só mostra as pessoas dela; sessão e cache ficam fora do alcance da loja (D-25)."
+      },
+      {
+        "nome": "H146 E-mail ao dono na troca da chave Pix",
+        "estado": "feita",
+        "detalhe": "Já existia desde a H100; conferido e registrado (D-37)."
+      },
+      {
+        "nome": "H147 Pessoa \"Cardápio online\" e limites de pedido",
+        "estado": "feita",
+        "detalhe": "Pedidos do cardápio ficam com uma pessoa técnica que não entra no sistema; o dono escolhe o limite por aparelho (5 a 30 por minuto) e da loja toda (10 a 120) (D-60)."
+      },
+      {
+        "nome": "H148 Conta a pagar ligada ao fornecedor",
+        "estado": "feita",
+        "detalhe": "Conta a pagar escolhe o fornecedor ou fica como despesa avulsa; a ficha do fornecedor mostra as contas em aberto e o total devido (D-90)."
+      },
+      {
+        "nome": "H149 Status do pedido do cardápio pelo WhatsApp",
+        "estado": "feita",
+        "detalhe": "O cardápio pede o celular; o status vai pelo WhatsApp só a quem já conversou com a loja ou já comprou antes (D-66)."
+      },
+      {
+        "nome": "H170 Até 3 telefones por cliente",
+        "estado": "feita",
+        "detalhe": "Um deles é o principal (entrega e WhatsApp); os outros também acham o cliente na busca, no PDV e no WhatsApp."
+      },
+      {
+        "nome": "Mesas com botões alinhados",
+        "estado": "feita",
+        "detalhe": "\"Cadastrar mesa\" e \"Separar comanda\" ficavam alinhados ao texto de ajuda; agora ficam logo abaixo do campo."
       },
       {
         "nome": "H150 Equipe da plataforma com papéis",
@@ -735,7 +770,7 @@
     "endereco": "http://localhost:8000",
     "usuario": "proprietario@lancheriadoze.test",
     "senha": "lancheiro123",
-    "relatorio": "docs/relatorios/ (Fases 0 a 11 e 14); as Fases 16 a 20 ainda não têm relatório",
+    "relatorio": "docs/relatorios/ (Fases 0 a 11 e 14); as Fases 16 a 21 ainda não têm relatório",
     "vazio_titulo": "",
     "vazio_texto": ""
   },
@@ -1022,8 +1057,8 @@
     {
       "id": "RF-22",
       "nome": "Administrar SaaS",
-      "estado": "adiada",
-      "detalhe": "H91 a H94 esperam o provedor de cobrança da assinatura (F15)."
+      "estado": "andamento",
+      "detalhe": "Na Fase 22: equipe, lojas, planos e assinatura com provedor falso feitos (H150 a H153); inadimplência, suporte, ações, métricas e comunicados a seguir; Asaas real espera a PU-004."
     },
     {
       "id": "RF-23",
@@ -1299,8 +1334,8 @@
     {
       "id": "D-43",
       "nome": "Endereço do cliente opcional",
-      "aprovada": true,
-      "detalhe": "Aceita pelo usuário: o cliente pode não ter endereço; pedido de entrega exige endereço pelo RF-05 CA1, na H68."
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A], marcada como dados pessoais e ainda sem resposta sua: endereço opcional no cadastro do cliente; a entrega exige endereço completo."
     },
     {
       "id": "D-44",
@@ -1493,9 +1528,85 @@
       "nome": "Exportação em CSV para o contador",
       "aprovada": true,
       "detalhe": ""
+    },
+    {
+      "id": "D-97",
+      "nome": "Fiscal começa por intermediário",
+      "aprovada": true,
+      "detalhe": "Decisão do usuário em 10/12."
+    },
+    {
+      "id": "D-98",
+      "nome": "Fiscal fora do plano Balcão; adicional pago nos outros",
+      "aprovada": true,
+      "detalhe": "Decisão do usuário em 10/12."
+    },
+    {
+      "id": "D-99",
+      "nome": "Cotação fiscal: preço por CNPJ ou pela conta",
+      "aprovada": true,
+      "detalhe": "Decisão do usuário em 10/12."
+    },
+    {
+      "id": "D-100",
+      "nome": "iFood por integração direta, como fase nova depois do fiscal",
+      "aprovada": true,
+      "detalhe": "Decisão do usuário em 10/12."
+    },
+    {
+      "id": "D-101",
+      "nome": "WhatsApp sem mudança",
+      "aprovada": true,
+      "detalhe": "Decisão do usuário em 10/12."
+    },
+    {
+      "id": "D-102",
+      "nome": "Hospedagem: São Paulo, com backup diário fora do servidor",
+      "aprovada": true,
+      "detalhe": "Decisão do usuário em 10/12."
+    },
+    {
+      "id": "D-103",
+      "nome": "Painel do administrador da plataforma com as recomendações da pesquisa",
+      "aprovada": true,
+      "detalhe": "Decisão do usuário em 10/12."
+    },
+    {
+      "id": "D-104",
+      "nome": "Nada de outro projeto entra no Lancheiro",
+      "aprovada": true,
+      "detalhe": "Decisão do usuário em 10/12."
+    },
+    {
+      "id": "D-105",
+      "nome": "Equipe da plataforma: três papéis, segundo fator obrigatório e auditoria só de inserção",
+      "aprovada": true,
+      "detalhe": "Registrada na história e aprovada pelas escolhas da D-103."
+    },
+    {
+      "id": "D-106",
+      "nome": "Retrato de uso das lojas e saúde com motivo",
+      "aprovada": true,
+      "detalhe": "Registrada na história e aprovada pelas escolhas da D-103."
+    },
+    {
+      "id": "D-107",
+      "nome": "Planos, exceções e interruptor geral decidem os módulos",
+      "aprovada": true,
+      "detalhe": "Registrada na história e aprovada pelas escolhas da D-103."
+    },
+    {
+      "id": "D-108",
+      "nome": "Assinatura: teste na criação, troca de plano pelo provedor e webhook idempotente",
+      "aprovada": true,
+      "detalhe": "Registrada na história e aprovada pelas escolhas da D-103."
     }
   ],
   "registro": [
+    {
+      "quando": "10/12 01:56",
+      "o_que": "Painel conferido contra o repositório: H123 e H124 marcadas feitas, F21 e H170 na lista, decisões D-97 a D-108 incluídas, D-43 corrigida para \"sem resposta\", contagem de testes e resumo atualizados."
+    },
     {
       "quando": "10/12 01:49",
       "o_que": "H153: loja nova em teste de 14 dias no Completo; trocar plano passa pelo provedor de cobrança (falso até a conta do Asaas); webhook com token, idempotente."
@@ -1611,18 +1722,6 @@
     {
       "quando": "09/12 22:26",
       "o_que": "Endereço da loja obrigatório no cadastro e em Criar outra loja, editável na Configuração; CEP pelo ViaCEP e localização pelo OpenStreetMap. Testes de integração (338 Rust) e de navegador do cadastro, configuração e Pix passando."
-    },
-    {
-      "quando": "09/12 22:10",
-      "o_que": "Tempo de entrega: preparo médio dos últimos 30 dias mais o deslocamento da faixa de km; perfis de trânsito, tabela editável sem buraco e regra para além da última faixa."
-    },
-    {
-      "quando": "09/12 21:56",
-      "o_que": "H112 a H114: painel comparado com a semana passada, acerto do entregador e estoque baixo levando à compra preenchida. Fase 17 completa. Testes de integração e de navegador de cada história passando."
-    },
-    {
-      "quando": "09/12 21:41",
-      "o_que": "H110 e H111: painel com os pedidos de hoje e primeiros passos com link; fechamento do caixa com confirmação e diferença em cor. Fase 16 completa. Suíte das 21:45: Rust, tipos, lint, WhatsApp e build passaram; navegador parado por falta de memória na máquina."
     }
   ],
   "fila": [
@@ -1652,9 +1751,9 @@
     },
     {
       "pedido": "Assinatura das lojas e administração da plataforma (Fase 15: H91 a H94)",
-      "estado": "adiada",
-      "trava": "Planos com limites, teste grátis, cobrança, suspensão e reativação da loja que não paga, suporte auditado.",
-      "como": "Conta sandbox no Asaas (PU-004) e, antes da primeira loja pagante, a empresa aberta (PU-026)."
+      "estado": "andamento",
+      "trava": "Absorvida pela Fase 22: planos, teste grátis e assinatura com provedor falso já feitos (H152 e H153); falta inadimplência, suporte auditado e o Asaas de verdade.",
+      "como": "Conta sandbox no Asaas (PU-004) para a H159."
     },
     {
       "pedido": "Desconto no PDV",
@@ -1682,8 +1781,8 @@
     }
   ],
   "testes": {
-    "passando": 462,
-    "texto": "testes automáticos escritos: 348 Rust, 105 de navegador e 9 do serviço de WhatsApp. A última suíte completa (09/12, 19:46) passou com 442. Depois dela, cada história rodou os próprios testes; a suíte completa das Fases 16 a 21 ainda não rodou."
+    "passando": 487,
+    "texto": "testes automáticos escritos: 371 Rust, 107 de navegador e 9 do serviço de WhatsApp. A última suíte completa de integração (280 testes, 10/12) passou; depois dela, cada história rodou os próprios testes. A suíte completa das Fases 16 a 21, com navegador, ainda não rodou."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos.",
   "progresso": {
