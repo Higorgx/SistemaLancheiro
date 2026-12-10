@@ -1,4 +1,4 @@
-import { Form, Head, router, useForm } from '@inertiajs/react';
+import { Form, Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { TempoDeEntrega, type PerfilDeTransito, type Tempos } from '@/components/tempo-de-entrega';
@@ -37,8 +37,6 @@ function RegraDaLoja({ configuracao }: { configuracao: Configuracao }) {
     const formulario = useForm({
         regra_de_entrega: configuracao.regra_de_entrega ?? '',
         taxa_fixa: dinheiro(configuracao.taxa_fixa_centavos),
-        latitude: configuracao.latitude?.toString() ?? '',
-        longitude: configuracao.longitude?.toString() ?? '',
         tempo_estimado_minutos: String(configuracao.tempo_estimado_minutos),
         pedido_minimo: configuracao.pedido_minimo_centavos ? dinheiro(configuracao.pedido_minimo_centavos) : '',
     });
@@ -48,8 +46,6 @@ function RegraDaLoja({ configuracao }: { configuracao: Configuracao }) {
         formulario.transform((dados) => ({
             regra_de_entrega: dados.regra_de_entrega || null,
             taxa_fixa_centavos: centavos(dados.taxa_fixa) ?? 0,
-            latitude: dados.latitude ? Number(dados.latitude.replace(',', '.')) : null,
-            longitude: dados.longitude ? Number(dados.longitude.replace(',', '.')) : null,
             tempo_estimado_minutos: Number(dados.tempo_estimado_minutos),
             pedido_minimo_centavos: centavos(dados.pedido_minimo) ?? 0,
         }));
@@ -84,24 +80,14 @@ function RegraDaLoja({ configuracao }: { configuracao: Configuracao }) {
                 />
             )}
             {regra === 'distancia' && (
-                <div className="grid grid-cols-2 gap-3">
-                    <Campo
-                        rotulo="Latitude da loja"
-                        inputMode="decimal"
-                        value={formulario.data.latitude}
-                        onChange={(evento) => formulario.setData('latitude', evento.target.value)}
-                        erro={erros.latitude}
-                        ajuda="Ex.: -23.550520"
-                    />
-                    <Campo
-                        rotulo="Longitude da loja"
-                        inputMode="decimal"
-                        value={formulario.data.longitude}
-                        onChange={(evento) => formulario.setData('longitude', evento.target.value)}
-                        erro={erros.longitude}
-                        ajuda="Ex.: -46.633309"
-                    />
-                </div>
+                <p className="text-apoio text-chapa-suave">
+                    {configuracao.latitude !== null && configuracao.longitude !== null
+                        ? 'A distância conta a partir do endereço da loja. '
+                        : 'Para cobrar por distância, cadastre o endereço da loja com CEP e número. '}
+                    <Link href="/configuracoes" className="underline underline-offset-4">
+                        Endereço em Configurações
+                    </Link>
+                </p>
             )}
             {regra !== '' && (
                 <Campo

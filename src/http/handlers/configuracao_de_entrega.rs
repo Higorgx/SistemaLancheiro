@@ -128,8 +128,6 @@ pub struct Regra {
     regra_de_entrega: Option<String>,
     #[validate(min_value(0).message("A taxa não pode ser negativa."))]
     taxa_fixa_centavos: i32,
-    latitude: Option<f64>,
-    longitude: Option<f64>,
     #[validate(min_value(1).message("Use de 1 a 120 minutos."), max_value(120).message("Use de 1 a 120 minutos."))]
     tempo_estimado_minutos: i32,
     /// Pedido mínimo da entrega (H121); zero é sem mínimo.
@@ -156,33 +154,27 @@ pub async fn update(Valid(dados): Valid<Regra>) -> laravel::Result<Redirect> {
     {
         invalid!(regra_de_entrega => "Escolha fixa, por bairro ou por distância.");
     }
-    let (latitude, longitude) = (dados.latitude, dados.longitude);
-    if latitude.is_some_and(|valor| !(-90.0..=90.0).contains(&valor)) {
-        invalid!(latitude => "Latitude vai de -90 a 90.");
-    }
-    if longitude.is_some_and(|valor| !(-180.0..=180.0).contains(&valor)) {
-        invalid!(longitude => "Longitude vai de -180 a 180.");
-    }
-    if regra.as_deref() == Some("distancia") && (latitude.is_none() || longitude.is_none()) {
-        invalid!(latitude => "Para cobrar por distância, informe a latitude e a longitude da loja.");
-    }
     let (fixa, tempo, minimo) = (
         dados.taxa_fixa_centavos,
         dados.tempo_estimado_minutos,
         dados.pedido_minimo_centavos,
     );
     let loja = loja_ativa()?;
-    em_loja(loja, async |tx| {
+    // A distância conta do pino da loja, marcado no endereço em Configurações.
+    let salvou = em_loja(loja, async |tx| {
         db::query!(
             tx,
             "UPDATE configuracoes_loja SET regra_de_entrega = {regra}, taxa_fixa_centavos = {fixa},
-                    latitude = {latitude}, longitude = {longitude}, tempo_estimado_minutos = {tempo},
-                    pedido_minimo_centavos = {minimo}, updated_at = now()"
+                    tempo_estimado_minutos = {tempo}, pedido_minimo_centavos = {minimo}, updated_at = now()
+             WHERE {regra} IS DISTINCT FROM 'distancia' OR (latitude IS NOT NULL AND longitude IS NOT NULL)"
         )
         .update()
         .await
     })
     .await?;
+    if salvou == 0 {
+        invalid!(regra_de_entrega => "Para cobrar por distância, cadastre o endereço da loja em Configurações, com CEP e número.");
+    }
     inertia::flash("aviso", "Entrega salva.")?;
     Ok(redirect!(edit))
 }

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import type { Map as MapaLeaflet, Marker } from 'leaflet';
+import { useEffect, useRef, useState } from 'react';
 
 import { Campo } from '@/components/ui';
 
@@ -13,20 +14,83 @@ export interface EnderecoDaLoja {
 
 const VAZIO: EnderecoDaLoja = { cep: '', logradouro: '', numero: '', bairro: '', cidade: '', uf: '' };
 
-type Mapa = 'procurando' | 'achou' | 'nao_achou' | null;
+type Mapa = 'procurando' | 'achou' | 'nao_achou' | 'marcada' | null;
+
+export interface Local {
+    latitude: number;
+    longitude: number;
+}
+
+// Centro do Brasil, para quando a loja ainda não tem ponto no mapa.
+const BRASIL: [number, number] = [-14.235, -51.925];
+
+/** Mapa do OpenStreetMap com o pino da loja; tocar no mapa ou arrastar o pino muda o ponto. */
+function MapaDaLoja({ local, aoMarcar }: { local: Local | null; aoMarcar: (local: Local) => void }) {
+    const caixa = useRef<HTMLDivElement>(null);
+    const mapa = useRef<MapaLeaflet | null>(null);
+    const pino = useRef<Marker | null>(null);
+    const marcar = useRef(aoMarcar);
+    marcar.current = aoMarcar;
+    const [pronto, setPronto] = useState(false);
+
+    useEffect(() => {
+        let vivo = true;
+        void Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')]).then(([{ default: L }]) => {
+            if (!vivo || !caixa.current) return;
+            // Com menos movimento, o CSS corta a transição de transform e o zoom animado do Leaflet trava.
+            const animar = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const novo = L.map(caixa.current, {
+                zoomAnimation: animar,
+                fadeAnimation: animar,
+                markerZoomAnimation: animar,
+            }).setView(BRASIL, 4);
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap',
+            }).addTo(novo);
+            const icone = L.divIcon({ className: 'pino-da-loja', iconSize: [28, 28], iconAnchor: [14, 34] });
+            pino.current = L.marker(BRASIL, { draggable: true, icon: icone, keyboard: false });
+            pino.current.on('dragend', () => {
+                const { lat, lng } = pino.current!.getLatLng();
+                marcar.current({ latitude: lat, longitude: lng });
+            });
+            novo.on('click', (evento) => marcar.current({ latitude: evento.latlng.lat, longitude: evento.latlng.lng }));
+            mapa.current = novo;
+            setPronto(true);
+        });
+        return () => {
+            vivo = false;
+            mapa.current?.remove();
+            mapa.current = null;
+        };
+    }, []);
+
+    useEffect(() => {
+        if (!pronto || !mapa.current || !pino.current) return;
+        if (!local) {
+            pino.current.remove();
+            return;
+        }
+        const ponto: [number, number] = [local.latitude, local.longitude];
+        pino.current.setLatLng(ponto).addTo(mapa.current);
+        mapa.current.setView(ponto, Math.max(mapa.current.getZoom(), 16), { animate: false });
+    }, [pronto, local]);
+
+    return <div ref={caixa} className="isolate h-72 rounded-ui border border-chapa-suave/30" />;
+}
 
 /** Endereço com o CEP preenchendo o resto (ViaCEP) e a localização pelo mapa (OpenStreetMap). */
 export function EnderecoDaLoja({
     inicial,
     erros,
-    localizada = false,
+    localInicial = null,
 }: {
     inicial?: Partial<EnderecoDaLoja> | null;
     erros: Record<string, string | undefined>;
-    localizada?: boolean;
+    localInicial?: Local | null;
 }) {
     const [endereco, setEndereco] = useState<EnderecoDaLoja>({ ...VAZIO, ...inicial });
-    const [local, setLocal] = useState<{ latitude: number; longitude: number } | null>(null);
+    const [local, setLocal] = useState<Local | null>(localInicial);
     const [mapa, setMapa] = useState<Mapa>(null);
     const cep = endereco.cep.replace(/\D/g, '');
 
@@ -50,8 +114,12 @@ export function EnderecoDaLoja({
     }, [cep]);
 
     const { logradouro, numero, cidade, uf } = endereco;
+    // Ao abrir com o ponto já guardado, não procura de novo: o pino pode ter sido acertado à mão.
+    const enderecoGuardado = useRef(localInicial ? `${logradouro}|${numero}|${cidade}|${uf}` : null);
     useEffect(() => {
         if (!logradouro || !numero || !cidade || uf.length !== 2) return;
+        if (enderecoGuardado.current === `${logradouro}|${numero}|${cidade}|${uf}`) return;
+        enderecoGuardado.current = null;
         const controle = new AbortController();
         const espera = setTimeout(() => {
             setMapa('procurando');
@@ -110,6 +178,13 @@ export function EnderecoDaLoja({
                 <Campo rotulo="Cidade" autoComplete="address-level2" required {...campo('cidade')} />
                 <Campo rotulo="UF" maxLength={2} autoComplete="address-level1" required {...campo('uf')} />
             </div>
+            <MapaDaLoja
+                local={local}
+                aoMarcar={(marcado) => {
+                    setLocal(marcado);
+                    setMapa('marcada');
+                }}
+            />
             {local && (
                 <>
                     <input type="hidden" name="endereco[latitude]" value={local.latitude} />
@@ -118,13 +193,14 @@ export function EnderecoDaLoja({
             )}
             <p aria-live="polite" className="text-apoio text-chapa-suave">
                 {mapa === 'procurando' && 'Procurando a loja no mapa…'}
-                {mapa === 'achou' && 'Loja encontrada no mapa: a entrega calcula a distância a partir daqui.'}
-                {mapa === 'nao_achou' &&
-                    'Não achamos este endereço no mapa. Sem a localização, o tempo de entrega usa a faixa do meio.'}
+                {mapa === 'achou' &&
+                    'Loja encontrada no mapa. Se o pino não estiver na porta da loja, arraste-o ou toque no lugar certo.'}
+                {mapa === 'marcada' && 'Ponto marcado. Salve o endereço para a entrega calcular a partir daqui.'}
+                {mapa === 'nao_achou' && 'Não achamos este endereço no mapa. Toque no mapa para marcar a loja.'}
                 {mapa === null &&
-                    (localizada
-                        ? 'A loja já tem localização no mapa.'
-                        : 'Com o endereço completo, a loja é localizada no mapa para calcular a entrega.')}
+                    (local
+                        ? 'A entrega calcula a distância a partir do pino. Arraste-o para acertar.'
+                        : 'Preencha o CEP e o número: a loja aparece no mapa. Ou toque no mapa para marcar.')}
             </p>
         </fieldset>
     );

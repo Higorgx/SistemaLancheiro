@@ -282,3 +282,16 @@
         }
     }
 }
+
+/* Pino da loja no mapa do endereço (Leaflet, divIcon): gota na cor da marca. A gota gira no
+   ::before porque o Leaflet posiciona o próprio ícone com transform, e girar o ícone giraria a posição. */
+.pino-da-loja::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 3px solid var(--color-papel);
+    border-radius: 50% 50% 50% 0;
+    background: var(--color-mostarda);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+    rotate: -45deg;
+}

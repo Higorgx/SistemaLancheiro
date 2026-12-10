@@ -39,7 +39,7 @@ export default function FaixaDosComunicados() {
                         type="button"
                         aria-label="Fechar aviso"
                         onClick={() => fechar(comunicado.id)}
-                        className="pressiona inline-flex size-11 items-center justify-center rounded-ui text-chapa-suave hover:bg-balcao hover:text-chapa"
+                        className="pressiona ml-auto inline-flex size-11 items-center justify-center rounded-ui text-chapa-suave hover:bg-balcao hover:text-chapa"
                     >
                         <X aria-hidden className="size-4" />
                     </button>

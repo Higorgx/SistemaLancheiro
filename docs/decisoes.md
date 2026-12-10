@@ -1377,3 +1377,10 @@ Contexto: pedido do usuário. A faixa "Aviso do Lancheiro" (H158) ficava fixa no
 Decisão: a faixa tem um X. Fechar esconde o aviso nesta aba; ele volta ao abrir o sistema de novo ou entrar depois de sair. Nada vai ao servidor: a lista de fechados fica no `sessionStorage`.
 
 Afeta comportamento visível? Sim: cada pessoa fecha o aviso para si, e ele volta na próxima entrada.
+
+## D-122 [U] Entrega por distância conta do pino da loja no mapa (2026-12-10)
+Contexto: pedido do usuário. A tela de Entrega pedia latitude e longitude digitadas, e ninguém sabe a coordenada da própria loja.
+
+Decisão: o endereço da loja (cadastro e Configurações) ganha um mapa do OpenStreetMap com Leaflet. O CEP preenche a rua, o endereço completo põe o pino no lugar, e o dono arrasta o pino ou toca no mapa para acertar. A Entrega não pede mais coordenada: por distância, conta do pino; sem pino, recusa e manda ao endereço. Ao abrir Configurações com o pino guardado, o mapa não procura de novo, para não desfazer o acerto à mão.
+
+Afeta comportamento visível? Sim: some o campo de latitude e longitude da Entrega e aparece o mapa no endereço da loja. Nova dependência de frontend: `leaflet` (carregada só na tela do endereço).

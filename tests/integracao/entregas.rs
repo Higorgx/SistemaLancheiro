@@ -35,6 +35,20 @@ async fn ze() -> laravel::Result<(i64, String)> {
     Ok((ze, public_id))
 }
 
+/// Pino da loja na Praça da Sé, pelo endereço em Configurações: a entrega por distância conta daqui.
+async fn marcar_no_mapa(app: &Application, sessao: &TestResponse) {
+    app.put("/configuracoes/endereco")
+        .with_cookies_from(sessao)
+        .header("referer", "/configuracoes")
+        .json(
+            &json!({ "endereco": { "cep": "01001-000", "logradouro": "Praça da Sé", "numero": "1",
+                                     "bairro": "Sé", "cidade": "São Paulo", "uf": "SP",
+                                     "latitude": -23.550520, "longitude": -46.633309 } }),
+        )
+        .await
+        .assert_redirect();
+}
+
 async fn regra(app: &Application, sessao: &TestResponse, dados: Value) -> TestResponse {
     app.put("/entrega")
         .with_cookies_from(sessao)
@@ -144,11 +158,19 @@ async fn loja_escolhe_a_regra_e_o_cliente_ve_a_taxa(app: Application) -> laravel
         .assert_redirect();
     assert_eq!(cotar(&app, &public_id, "bairro=centro").await, Ok(700));
 
+    // Sem o pino da loja no mapa, não há de onde contar a distância.
     regra(
         &app,
         &dono,
-        json!({ "regra_de_entrega": "distancia", "taxa_fixa_centavos": 0, "tempo_estimado_minutos": 35,
-                "latitude": -23.550520, "longitude": -46.633309 }),
+        json!({ "regra_de_entrega": "distancia", "taxa_fixa_centavos": 0, "tempo_estimado_minutos": 35 }),
+    )
+    .await
+    .assert_invalid(&["regra_de_entrega"]);
+    marcar_no_mapa(&app, &dono).await;
+    regra(
+        &app,
+        &dono,
+        json!({ "regra_de_entrega": "distancia", "taxa_fixa_centavos": 0, "tempo_estimado_minutos": 35 }),
     )
     .await
     .assert_redirect();
@@ -179,11 +201,11 @@ async fn tempo_de_entrega_soma_preparo_e_faixa(app: Application) -> laravel::Res
     app.seed(app::seeders::database).await;
     let (_, public_id) = ze().await?;
     let dono = entrar(&app, "proprietario@lancheriadoze.test").await;
+    marcar_no_mapa(&app, &dono).await;
     regra(
         &app,
         &dono,
-        json!({ "regra_de_entrega": "distancia", "taxa_fixa_centavos": 0, "tempo_estimado_minutos": 35,
-                "latitude": -23.550520, "longitude": -46.633309 }),
+        json!({ "regra_de_entrega": "distancia", "taxa_fixa_centavos": 0, "tempo_estimado_minutos": 35 }),
     )
     .await
     .assert_redirect();
@@ -304,11 +326,11 @@ async fn fora_da_area_nao_confirma_a_entrega(app: Application) -> laravel::Resul
             erro.contains("não entrega no bairro Longe")
         });
 
+    marcar_no_mapa(&app, &dono).await;
     regra(
         &app,
         &dono,
-        json!({ "regra_de_entrega": "distancia", "taxa_fixa_centavos": 0, "tempo_estimado_minutos": 35,
-                "latitude": -23.550520, "longitude": -46.633309 }),
+        json!({ "regra_de_entrega": "distancia", "taxa_fixa_centavos": 0, "tempo_estimado_minutos": 35 }),
     )
     .await
     .assert_redirect();

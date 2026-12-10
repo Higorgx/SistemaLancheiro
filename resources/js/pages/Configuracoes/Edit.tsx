@@ -1,7 +1,7 @@
 import { Form, Head, router, useForm } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent } from 'react';
 
-import { EnderecoDaLoja, type EnderecoDaLoja as Endereco } from '@/components/endereco-da-loja';
+import { EnderecoDaLoja, type EnderecoDaLoja as Endereco, type Local } from '@/components/endereco-da-loja';
 import { Confirmacao } from '@/components/retorno';
 import { Aviso, Botao, CabecalhoPagina, Campo, classesDeBotao, FocoNoPrimeiroErro } from '@/components/ui';
 import { reduzir } from '@/imagem';
@@ -34,7 +34,7 @@ interface Props {
     bloqueios: Partial<Record<keyof Modulos, string>>;
     imagens: { logo: string | null; banner: string | null };
     endereco: Endereco | null;
-    localizada: boolean;
+    local: Local | null;
     /** Porcentagem da taxa de serviço da mesa (H125). */
     taxa_de_servico: number;
     /** Abertura da loja (H180). */
@@ -167,7 +167,7 @@ export default function Configuracoes({
     bloqueios,
     imagens,
     endereco,
-    localizada,
+    local,
     taxa_de_servico,
     abertura,
     horarios,
@@ -303,7 +303,7 @@ export default function Configuracoes({
             >
                 {({ errors, processing }) => (
                     <>
-                        <EnderecoDaLoja inicial={endereco} erros={errors} localizada={localizada} />
+                        <EnderecoDaLoja inicial={endereco} erros={errors} localInicial={local} />
                         <Botao type="submit" className="self-start" disabled={processing}>
                             {processing ? 'Salvando…' : 'Salvar endereço'}
                         </Botao>
