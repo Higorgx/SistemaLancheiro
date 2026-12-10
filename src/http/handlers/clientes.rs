@@ -12,7 +12,7 @@ use serde::Serialize;
 
 use crate::acesso::{autorizar, exigir, loja_ativa, modulos, perfil_na_loja};
 use crate::clientes::{validar_documento, validar_telefone};
-use crate::http::handlers::reimpressoes;
+use crate::http::handlers::{enderecos_de_cliente, reimpressoes};
 use crate::models::User;
 use crate::permissoes::Permissao;
 use crate::tenant::em_loja;
@@ -52,6 +52,8 @@ pub struct DadosDoCliente {
     #[validate(required.message("Informe o telefone com DDD."))]
     telefone: String,
     documento: Option<String>,
+    /// Cadastro rápido do PDV (H116): o endereço da entrega junto, na mesma transação.
+    endereco: Option<enderecos_de_cliente::DadosDoEndereco>,
 }
 
 impl ValidatesRequest for DadosDoCliente {
@@ -141,7 +143,11 @@ pub async fn store(Valid(dados): Valid<DadosDoCliente>) -> laravel::Result<Redir
              RETURNING id"
         )
         .scalar::<i64>()
-        .await?;
+        .await?
+        .expect("INSERT ... RETURNING devolve o id");
+        if let Some(endereco) = &dados.endereco {
+            enderecos_de_cliente::gravar(tx, loja, cliente, endereco).await?;
+        }
         // As mensagens que o número já mandou ao WhatsApp passam a ser do cliente (H105 CA3), com a
         // mesma regra da chegada: o WhatsApp manda com o 55, o cadastro só com DDD e número.
         db::query!(

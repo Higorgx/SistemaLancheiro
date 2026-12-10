@@ -1,6 +1,6 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { MessageSquare, Minus, Plus, Search, X } from 'lucide-react';
-import type { FormEvent } from 'react';
+import type { ChangeEvent, FormEvent } from 'react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { semAcento, useCatalogo, type Catalogo, type Produto } from '@/catalogo';
@@ -18,7 +18,7 @@ import {
 import { FalhasDeImpressao, type DocumentoComFalha } from '@/components/falhas-de-impressao';
 import { avisar } from '@/components/retorno';
 import { useOnline } from '@/conexao';
-import { Botao, Carregando, Comanda, NumeroAnimado, Selo, Vazio } from '@/components/ui';
+import { Botao, Campo, Carregando, Comanda, NumeroAnimado, Selo, Vazio } from '@/components/ui';
 import { comandaDaCozinha, imprimirNoAgente, servidorResponde } from '@/impressao-local';
 import { prefixoDoAparelho, proximaSequencia, registrarEvento, tokenCsrf, useLimiteSemInternet } from '@/fila';
 import { dinheiro, quantidade, reais, telefone } from '@/formatos';
@@ -239,6 +239,119 @@ interface Props {
     entrega: RegraDaEntrega;
 }
 
+/** Telefone como o servidor guarda: só DDD e número, sem o 55. */
+function digitosDoTelefone(texto: string): string {
+    const digitos = texto.replace(/\D/g, '');
+    return digitos.length >= 12 && digitos.startsWith('55') ? digitos.slice(2) : digitos;
+}
+
+/**
+ * Cliente novo sem sair do PDV (H116): nome, telefone e, na entrega, o endereço. Salvo, o cliente
+ * (e o endereço) ficam escolhidos no pedido, que continua montado. Pede internet.
+ */
+function NovoCliente({
+    entrega,
+    aoSalvar,
+    aoFechar,
+}: {
+    entrega: boolean;
+    aoSalvar: (cliente: ClienteDoPdv) => void;
+    aoFechar: () => void;
+}) {
+    const online = useOnline();
+    const formulario = useForm({
+        nome: '',
+        telefone: '',
+        logradouro: '',
+        numero: '',
+        bairro: '',
+        cidade: '',
+        referencia: '',
+    });
+    const erros = formulario.errors as Record<string, string>;
+    const campo = (nome: keyof typeof formulario.data) => ({
+        value: formulario.data[nome],
+        onChange: (evento: ChangeEvent<HTMLInputElement>) => formulario.setData(nome, evento.target.value),
+        autoComplete: 'off',
+    });
+    const salvar = (evento: FormEvent) => {
+        evento.preventDefault();
+        formulario.transform((dados) => ({
+            nome: dados.nome,
+            telefone: dados.telefone,
+            endereco: entrega
+                ? {
+                      logradouro: dados.logradouro,
+                      numero: dados.numero,
+                      bairro: dados.bairro,
+                      cidade: dados.cidade,
+                      referencia: dados.referencia,
+                  }
+                : null,
+        }));
+        formulario.post('/clientes', {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: (pagina) => {
+                // O mais novo com este telefone: o número não é único entre clientes.
+                const telefone = digitosDoTelefone(formulario.data.telefone);
+                const novo = (pagina.props.clientes as ClienteDoPdv[])
+                    .filter((outro) => outro.telefone === telefone)
+                    .sort((a, b) => b.id - a.id)[0];
+                if (novo) aoSalvar(novo);
+            },
+        });
+    };
+    return (
+        <form onSubmit={salvar} aria-label="Novo cliente" className="flex flex-col gap-3 rounded-ui bg-balcao p-3">
+            <Campo rotulo="Nome do cliente" required maxLength={120} erro={erros.nome} {...campo('nome')} />
+            <Campo
+                rotulo="Telefone do cliente"
+                required
+                inputMode="tel"
+                placeholder="(11) 98765-4321"
+                erro={erros.telefone}
+                {...campo('telefone')}
+            />
+            {entrega && (
+                <>
+                    <Campo
+                        rotulo="Rua ou avenida"
+                        required
+                        erro={erros['endereco.logradouro']}
+                        {...campo('logradouro')}
+                    />
+                    <div className="flex gap-3">
+                        <Campo
+                            rotulo="Número"
+                            required
+                            className="w-28"
+                            erro={erros['endereco.numero']}
+                            {...campo('numero')}
+                        />
+                        <Campo
+                            rotulo="Bairro"
+                            required
+                            className="flex-1"
+                            erro={erros['endereco.bairro']}
+                            {...campo('bairro')}
+                        />
+                    </div>
+                    <Campo rotulo="Cidade" required erro={erros['endereco.cidade']} {...campo('cidade')} />
+                    <Campo rotulo="Referência" erro={erros['endereco.referencia']} {...campo('referencia')} />
+                </>
+            )}
+            {!online && <p className="text-apoio">Sem internet: o cadastro do cliente pede conexão.</p>}
+            <div className="flex flex-wrap gap-2">
+                <Botao type="submit" variante="principal" disabled={!online || formulario.processing}>
+                    {formulario.processing ? 'Salvando…' : 'Salvar cliente'}
+                </Botao>
+                <Botao onClick={aoFechar}>Cancelar</Botao>
+            </div>
+        </form>
+    );
+}
+
 /**
  * Caixa fechado: abre ali mesmo, com o valor inicial, e volta ao PDV com o pedido montado (H115).
  * Abrir o caixa pede internet; sem ela, o botão diz por quê.
@@ -305,6 +418,7 @@ export default function PDV({
         return clientes.some((outro) => String(outro.id) === pedido) ? pedido : '';
     });
     const [buscaDoCliente, setBuscaDoCliente] = useState('');
+    const [cadastrando, setCadastrando] = useState(false);
     const clientesAchados = clientes.filter(
         (outro) => String(outro.id) === cliente || achaCliente(outro, buscaDoCliente),
     );
@@ -645,6 +759,7 @@ export default function PDV({
         setItens([]);
         setCliente('');
         setBuscaDoCliente('');
+        setCadastrando(false);
         setComoRecebe('balcao');
         setPeloWhatsapp(false);
         setEndereco('');
@@ -884,11 +999,31 @@ export default function PDV({
                             Pedido do WhatsApp
                         </label>
                     )}
-                    {(clientes.length > 0 || comoRecebe === 'entrega') && (
+                    {cadastrando ? (
+                        <NovoCliente
+                            entrega={comoRecebe === 'entrega'}
+                            aoFechar={() => setCadastrando(false)}
+                            aoSalvar={(novo) => {
+                                setCliente(String(novo.id));
+                                setEndereco(novo.enderecos.length > 0 ? String(novo.enderecos.at(-1)!.id) : '');
+                                setBuscaDoCliente('');
+                                setCadastrando(false);
+                            }}
+                        />
+                    ) : (
                         <div className="flex flex-col gap-1">
-                            <label htmlFor={campoDoCliente} className="text-apoio font-semibold">
-                                Cliente
-                            </label>
+                            <div className="flex items-baseline justify-between gap-2">
+                                <label htmlFor={campoDoCliente} className="text-apoio font-semibold">
+                                    Cliente
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={() => setCadastrando(true)}
+                                    className="min-h-11 text-apoio font-semibold underline"
+                                >
+                                    Novo cliente
+                                </button>
+                            </div>
                             {clientes.length > 0 && (
                                 <input
                                     type="search"
@@ -955,7 +1090,7 @@ export default function PDV({
                     {faltaEntrega && conferidos.length > 0 && (
                         <p role="status" className="font-semibold text-chapa">
                             {clientes.length === 0
-                                ? 'Entrega: cadastre o cliente e o endereço na tela Clientes.'
+                                ? 'Entrega: cadastre o cliente em "Novo cliente".'
                                 : !cliente
                                   ? 'Entrega: escolha o cliente.'
                                   : enderecosDoCliente.length === 0

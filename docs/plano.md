@@ -1313,7 +1313,8 @@ Origem: relatório, Parte 1, item 4.
 Critérios de aceite:
   CA1. No PDV, "Novo cliente" abre um painel com nome, telefone e endereço; ao salvar, o cliente fica escolhido no pedido.
   CA2. O pedido montado continua; sem internet, o painel fica desativado com o motivo.
-Estado: pendente.
+Testes automáticos: integração (`clientes.rs`, endereço na mesma transação; incompleto não salva o cliente) e navegador (`e2e/delivery-pdv.spec.ts`, H116: entrega com cliente novo, escolhido com o endereço, e recebida).
+Estado: feita. Endereço novo para cliente que já existe continua na tela Clientes.
 
 #### H117 Compra a prazo gera a conta a pagar
 Origem: relatório, Parte 1, item 9.

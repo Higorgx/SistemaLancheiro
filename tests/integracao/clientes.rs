@@ -123,6 +123,57 @@ async fn dado_invalido_impede_salvar_com_erro_no_campo(app: Application) -> lara
     Ok(())
 }
 
+// H116: o cadastro rápido do PDV leva o endereço junto, na mesma transação, e volta para o PDV.
+// Endereço incompleto não salva nem o cliente.
+#[laravel::test]
+async fn cliente_do_pdv_chega_com_o_endereco(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let loja = loja_do_ze().await?;
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test", SENHA_DEMONSTRACAO).await;
+    let pelo_pdv = |dados: serde_json::Value| {
+        app.post("/clientes")
+            .with_cookies_from(&vendedor)
+            .header("referer", "/pdv")
+            .json(&dados)
+    };
+
+    pelo_pdv(json!({
+        "nome": "Elisa Rocha",
+        "telefone": "(51) 98765-4321",
+        "endereco": { "logradouro": "Rua das Flores", "numero": "120", "bairro": "", "cidade": "Porto Alegre" },
+    }))
+    .await
+    .assert_invalid(&["endereco.bairro"]);
+    assert_eq!(clientes(loja).await?, vec![], "endereço incompleto não salva o cliente");
+
+    pelo_pdv(json!({
+        "nome": "Elisa Rocha",
+        "telefone": "(51) 98765-4321",
+        "endereco": { "logradouro": "Rua das Flores", "numero": "120", "bairro": "Centro", "cidade": "Porto Alegre" },
+    }))
+    .await
+    .assert_redirect_to("/pdv");
+    let endereco = em_loja(loja, async |tx| {
+        db::query!(
+            tx,
+            "SELECT c.telefone, e.logradouro, e.bairro FROM clientes c
+             JOIN enderecos_de_cliente e ON e.cliente_id = c.id WHERE c.nome = 'Elisa Rocha'"
+        )
+        .select_as::<(String, String, String)>()
+        .await
+    })
+    .await?;
+    assert_eq!(
+        endereco,
+        [(
+            "51987654321".to_string(),
+            "Rua das Flores".to_string(),
+            "Centro".to_string()
+        )]
+    );
+    Ok(())
+}
+
 // Perfis do RF-25: Proprietário, Gerente e Vendedor; o contador recebe 403 e não vê os clientes.
 #[laravel::test]
 async fn contador_nao_ve_nem_cadastra_cliente(app: Application) -> laravel::Result<()> {

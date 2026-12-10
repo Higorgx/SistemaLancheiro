@@ -89,3 +89,47 @@ test('H69, C-014, H108 e H113: entrega no PDV pede cliente e endereço e cobra a
     const acerto = page.getByRole('region', { name: 'Acerto do dia' });
     await expect(acerto.getByRole('row', { name: /^Carlos Moto/ }).getByRole('cell')).toHaveText(['1', 'R$ 5,00']);
 });
+
+test('H116: cliente novo com endereço sem sair do PDV; o pedido montado continua', async ({ page }) => {
+    await lojaPropria(page);
+    await page.goto('/entrega');
+    await page.getByLabel('Taxa fixa', { exact: true }).check();
+    await page.getByLabel('Taxa fixa (R$)').fill('5,00');
+    await page.getByRole('button', { name: 'Salvar entrega' }).click();
+    await expect(page.getByText('Entrega salva.', { exact: true })).toBeVisible();
+    await abrirCaixa(page);
+
+    await page.goto('/pdv');
+    await page
+        .getByRole('list', { name: 'Produtos' })
+        .getByRole('button', { name: /^Refrigerante lata/ })
+        .click();
+    await page.getByLabel('Entrega', { exact: true }).check();
+    await expect(page.getByText('Entrega: cadastre o cliente em "Novo cliente".')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Novo cliente' }).click();
+    const novo = page.getByRole('form', { name: 'Novo cliente' });
+    await novo.getByLabel('Nome do cliente').fill('Elisa Rocha');
+    await novo.getByLabel('Telefone do cliente').fill('(51) 98765-4321');
+    await novo.getByLabel('Rua ou avenida').fill('Rua das Flores');
+    await novo.getByLabel('Número').fill('120');
+    await novo.getByLabel('Bairro').fill('Centro');
+    await novo.getByLabel('Cidade').fill('Porto Alegre');
+    await novo.getByRole('button', { name: 'Salvar cliente' }).click();
+
+    await expect(novo).toHaveCount(0);
+    await expect(page.getByLabel('Cliente', { exact: true }).locator('option:checked')).toHaveText(
+        'Elisa Rocha, (51) 98765-4321',
+    );
+    await expect(page.getByLabel('Endereço da entrega').locator('option:checked')).toHaveText(
+        'Rua das Flores, 120 - Centro',
+    );
+    await expect(
+        page
+            .getByRole('region', { name: 'Pedido em aberto' })
+            .getByRole('listitem')
+            .filter({ hasText: 'Refrigerante lata' }),
+    ).toBeVisible();
+    await receberEmDinheiro(page, 'R$ 12,00');
+    await expect(page.getByText(/^Pedido .* recebido\./)).toBeVisible();
+});
