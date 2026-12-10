@@ -2,7 +2,7 @@
 
 Atualizado em: 2026-12-09
 
-O que depende do usuário, em ordem de prioridade. O agente segue no que não depende destes itens. O painel (`dashboard/index.html`, "Esperando por você") mostra as mesmas pendências, na mesma ordem.
+O que depende do usuário, em ordem de prioridade. O agente segue no que não depende destes itens. O painel (`dashboard/index.html`, "O que falta no sistema") mostra o que falta no produto e cita as pendências de que cada item depende; arrumação de máquina e de repositório fica só aqui.
 
 Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adiada** (o usuário adiou).
 
@@ -153,14 +153,21 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
 - **O que trava:** nada. Os perfis já têm limite de desconto, mas o PDV vende sem desconto.
 - **Passo a passo:** responda "desconto entra na fase X" ou "desconto fica fora do MVP".
 
-### 15. PU-011 — Pasta `laravel-rust-prova/` no Git
+### 15. PU-027 — Taxa de serviço da mesa
+
+- **Estado:** pendente.
+- **O que você faz:** decide se a conta da mesa cobra taxa de serviço e de quanto (o padrão é 10%, opcional para o cliente).
+- **O que trava:** só a taxa de serviço na Fase 20. A pesquisa fiscal recomenda limitar a 10%: acima disso vira receita tributada (`docs/pesquisa-pagamentos-fiscal-hospedagem.md`, item 6).
+- **Resposta esperada:** "sem taxa", ou "taxa de X%, opcional" ou "taxa de X%, obrigatória".
+
+### 16. PU-011 — Pasta `laravel-rust-prova/` no Git
 
 - **Estado:** pendente.
 - **O que você faz:** decide se a pasta sai do repositório.
 - **O que trava:** nada. Ela está versionada desde o commit `728d901`, embora o combinado fosse mantê-la fora.
 - **Passo a passo:** responda "tira" (o agente remove num commit novo, sem reescrever histórico) ou "deixa".
 
-### 16. PU-010 — Papel `lancheiro_dev` no PostgreSQL da máquina
+### 17. PU-010 — Papel `lancheiro_dev` no PostgreSQL da máquina
 
 - **Estado:** pendente.
 - **O que você faz:** nada, se o PostgreSQL em container serve.
@@ -169,7 +176,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   1. Corrija a senha do papel: `ALTER ROLE lancheiro_dev PASSWORD '…';`.
   2. Troque as URLs do banco no `.env` para a porta 5432.
 
-### 17. PU-007, PU-008 e PU-009 — Sem internet em aparelho real
+### 18. PU-007, PU-008 e PU-009 — Sem internet em aparelho real
 
 - **Estado:** pendente.
 - **O que você faz:** testa o PDV sem internet num aparelho da loja.
@@ -179,7 +186,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
   2. PU-008: com uma versão nova publicada, confira o aviso de atualização com a fila vazia e com venda pendente.
   3. PU-009: venda sem internet no aparelho da loja, religue e confira a sincronização.
 
-### 18. PU-013 — Tempo real em produção e hospedagem
+### 19. PU-013 — Tempo real em produção e hospedagem
 
 - **Estado:** adiada pelo usuário.
 - **O que você faz:** decide a D-05 (tempo real) e a hospedagem (Q-07).

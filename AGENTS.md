@@ -82,3 +82,7 @@ A pesquisa fiscal e de pagamentos está pronta (`docs/pesquisa-pagamentos-fiscal
 - PU-004: conta sandbox no Asaas (Fase 15, cobrança da assinatura das lojas).
 
 Até lá, essas integrações ficam no provedor falso. Quando o usuário resolver uma, marque como feita em `docs/pendencias-do-usuario.md` e tire a linha daqui.
+
+## Retomar o trabalho
+
+Leia `docs/status.md` (onde o projeto está, até 15 linhas) e depois a seção "Ambiente e mapa do código" do `README.md` (banco, comandos, mapa por domínio e usuários de teste).

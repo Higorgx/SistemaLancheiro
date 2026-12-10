@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "09/12/2026 às 23:05",
+  "atualizado_em": "09/12/2026 às 23:10",
   "agora": {
     "titulo": "Fase 20 em andamento (cardápio digital): H120 e H121 feitas (horário e pausa, pedido mínimo). Próximas: chamar o garçom, prévia do link, pedir de novo.",
-    "resumo": "Fases 16, 17 e 18 do relatório de ideias prontas (H104 a H119). A outra sessão faz tendências, endereço da loja e tempo de entrega, e a leva do cardápio e das mesas. Suíte completa não rodou inteira hoje: a máquina ficou sem memória; cada história rodou os próprios testes de integração e de navegador."
+    "resumo": "As Fases 16 a 19, pedidas por você em 09/12, estão feitas (H104 a H119 e H140 a H144), mas ainda sem o fechamento: revisão independente, suíte completa, relatório e tag. O resto do plano original espera você: Pix automático, nota fiscal e cobrança das lojas."
   },
   "etapas": [
     {
@@ -42,16 +42,16 @@
     {
       "nome": "Plano de histórias",
       "estado": "feita",
-      "obs": "Gates 5 e 6 aprovados; H06 a H94"
+      "obs": "Gates 5 e 6 aprovados; H06 a H94, mais H95 a H144 por pedidos seus"
     },
     {
       "nome": "Programação",
       "estado": "andamento",
-      "obs": "Fases 0 a 11 e 14 fechadas; F12, F13 e F15 adiadas, esperando provedores e contador"
+      "obs": "Fases 0 a 11 e 14 fechadas; 16 a 19 feitas, sem fechamento; 20 em andamento; 12, 13 e 15 esperam você"
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 11 e 14 fechadas, com tag e relatório. F12, F13 e F15 esperam o usuário.",
+    "apoio": "Fases 0 a 11 e 14 fechadas, com tag e relatório. Fases 16 a 19 feitas, falta o fechamento. Fase 20 em andamento. F12, F13 e F15 esperam você.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -680,7 +680,7 @@
     "endereco": "http://localhost:8000",
     "usuario": "proprietario@lancheriadoze.test",
     "senha": "lancheiro123",
-    "relatorio": "docs/diario.md (entrada de 09/12: pedidos do usuário)",
+    "relatorio": "docs/relatorios/ (Fases 0 a 11 e 14); as Fases 16 a 20 ainda não têm relatório",
     "vazio_titulo": "",
     "vazio_texto": ""
   },
@@ -802,28 +802,28 @@
       "nome": "Polimento e ligações entre telas",
       "cobre": "Relatório de ideias (Partes 1 a 4)",
       "estado": "feita",
-      "detalhe": "H104 a H111, pedido do usuário em 09/12. Commits ed55814 a 8c03db2."
+      "detalhe": "H104 a H111, pedido do usuário em 09/12. Commits ed55814 a 8c03db2. Falta o fechamento: revisão independente, suíte completa, relatório e tag."
     },
     {
       "numero": 17,
       "nome": "Números que ajudam a decidir e operação do dia",
       "cobre": "Relatório de ideias (Partes 1 e 3)",
       "estado": "feita",
-      "detalhe": "H112 a H114. Commits 6b2d879, 6e9a427 e dd789bd."
+      "detalhe": "H112 a H114. Commits 6b2d879, 6e9a427 e dd789bd. Falta o fechamento: revisão independente, suíte completa, relatório e tag."
     },
     {
       "numero": 18,
       "nome": "Sem sair da tela: PDV, compras e WhatsApp",
       "cobre": "Relatório de ideias (Partes 1 e 2)",
       "estado": "feita",
-      "detalhe": "H115 a H119. Commits 72171dc a 268ff69. Migrações 000065 e 000066."
+      "detalhe": "H115 a H119. Commits 72171dc a 268ff69. Migrações 000065 e 000066. Falta o fechamento: revisão independente, suíte completa, relatório e tag."
     },
     {
       "numero": 19,
       "nome": "Balcão, cozinha e entrega",
       "cobre": "Relatório de ideias (Partes 2, 3 e 4)",
       "estado": "feita",
-      "detalhe": "H140 a H144. Commits e4453e1 a 495e45a. Migrações 000070 e 000071."
+      "detalhe": "H140 a H144. Commits e4453e1 a 495e45a. Migrações 000070 e 000071. Falta o fechamento: revisão independente, suíte completa, relatório e tag."
     },
     {
       "numero": 20,
@@ -1371,6 +1371,12 @@
       "detalhe": "Registrada pelo agente [A]: adaptadores continuam sem rede; o cliente do serviço local fica em src/servico_whatsapp.rs."
     },
     {
+      "id": "D-68",
+      "nome": "Impressora Bluetooth do aparelho ao lado do agente local",
+      "aprovada": false,
+      "detalhe": "Registrada pelo agente [A]: o agente local segue o padrão; Bluetooth pelo navegador é opcional por impressora (Chrome no Android e no computador; não funciona no iPhone). Entra no PDV depois do teste numa impressora real."
+    },
+    {
       "id": "D-90",
       "nome": "Contas a pagar e a receber",
       "aprovada": false,
@@ -1415,8 +1421,40 @@
   ],
   "registro": [
     {
+      "quando": "09/12 23:10",
+      "o_que": "Painel revisado: textos das fases 16 a 20, registro, testes contados no código, D-68, fechamento das fases 16 a 19 na lista do que falta; barra no estilo do painel."
+    },
+    {
+      "quando": "09/12 23:05",
+      "o_que": "H121: pedido mínimo na entrega do cardápio."
+    },
+    {
+      "quando": "09/12 23:02",
+      "o_que": "H120: horário de funcionamento e pausa de pedidos no cardápio. Fase 20 começada."
+    },
+    {
+      "quando": "09/12 22:55",
+      "o_que": "H144: quanto dura o estoque e compra para 7 dias. Fase 19 feita."
+    },
+    {
       "quando": "09/12 22:53",
       "o_que": "Painel: \"Na sua fila\" virou \"O que falta no sistema\": só funcionalidades que faltam ou não foram validadas, com a dependência de cada uma."
+    },
+    {
+      "quando": "09/12 22:50",
+      "o_que": "H143: PDV no celular com rodapé de uma linha."
+    },
+    {
+      "quando": "09/12 22:45",
+      "o_que": "H142: link do entregador com \"Saí\" e \"Entreguei\"."
+    },
+    {
+      "quando": "09/12 22:38",
+      "o_que": "H141: painel de senha na TV."
+    },
+    {
+      "quando": "09/12 22:34",
+      "o_que": "H140: desfazer o \"Pronto\" da cozinha."
     },
     {
       "quando": "09/12 22:28",
@@ -1431,10 +1469,6 @@
       "o_que": "Tempo de entrega: preparo médio dos últimos 30 dias mais o deslocamento da faixa de km; perfis de trânsito, tabela editável sem buraco e regra para além da última faixa."
     },
     {
-      "quando": "09/12 21:20",
-      "o_que": "Menu lateral em grupos; Relatórios, Tendências com sacadas para o dono; um ano de vendas falsas na di'kebrada (demo:popular)."
-    },
-    {
       "quando": "09/12 21:56",
       "o_que": "H112 a H114: painel comparado com a semana passada, acerto do entregador e estoque baixo levando à compra preenchida. Fase 17 completa. Testes de integração e de navegador de cada história passando."
     },
@@ -1445,6 +1479,10 @@
     {
       "quando": "09/12 21:30",
       "o_que": "H106 a H109: busca em Vendas e Clientes, cliente ligado à venda, ao PDV e ao WhatsApp; entregas com mapa e WhatsApp; cozinha com som, destaque e atraso."
+    },
+    {
+      "quando": "09/12 21:20",
+      "o_que": "Menu lateral em grupos; Relatórios, Tendências com sacadas para o dono; um ano de vendas falsas na di'kebrada (demo:popular)."
     },
     {
       "quando": "09/12 21:20",
@@ -1501,38 +1539,6 @@
     {
       "quando": "09/12 18:27",
       "o_que": "Fechamento das F10, F11 e F14: revisão independente achou a fila do WhatsApp sem agendamento (corrigido); C-010 feito (retirada e pré-conta)."
-    },
-    {
-      "quando": "09/12 16:01",
-      "o_que": "H90 feita: exportação CSV para o contador. F14 com todas as histórias."
-    },
-    {
-      "quando": "09/12 15:55",
-      "o_que": "H89 feita: CMV e margem com liberação do Proprietário."
-    },
-    {
-      "quando": "09/12 15:49",
-      "o_que": "H88 feita: relatório de fechamentos de caixa com diferença por forma."
-    },
-    {
-      "quando": "09/12 15:45",
-      "o_que": "H87 feita: relatório de vendas por canal e forma de pagamento."
-    },
-    {
-      "quando": "09/12 15:38",
-      "o_que": "H86 feita: despesas e fluxo de caixa por período."
-    },
-    {
-      "quando": "09/12 15:32",
-      "o_que": "H98 feita: respostas e avisos de WhatsApp com fila e limites. F11 com todas as histórias."
-    },
-    {
-      "quando": "09/12 15:24",
-      "o_que": "H97 feita: Proprietário conecta o WhatsApp lendo o QR Code e desconecta quando quiser."
-    },
-    {
-      "quando": "09/12 15:16",
-      "o_que": "H96 feita: mensagens do WhatsApp por QR Code aparecem ligadas ao cliente."
     }
   ],
   "fila": [
@@ -1540,7 +1546,13 @@
       "pedido": "Cardápio digital: horário e pausa, pedido mínimo, chamar o garçom, prévia do link e pedir de novo",
       "estado": "andamento",
       "trava": "Fora do horário ou em pausa o cardápio não recebe pedido; entrega com mínimo; mesa chama o garçom e pede a conta pelo QR; link com foto e nome no WhatsApp; repetir um pedido.",
-      "como": "Nada do usuário; é o próximo lote desta sessão (H120 em diante, migrações 000060 a 000064). A taxa de serviço da mesa espera a sua resposta."
+      "como": "Nada do usuário; é o próximo lote desta sessão (H120 em diante, migrações 000060 a 000064). A taxa de serviço da mesa espera a sua resposta (PU-027)."
+    },
+    {
+      "pedido": "Fechamento das Fases 16 a 19",
+      "estado": "pendente",
+      "trava": "Revisão independente, suíte completa, relatório com roteiro de teste e tag de cada fase. As 24 histórias (H104 a H119 e H140 a H144) ainda não passaram pela revisão que achou defeito real em todas as fases anteriores.",
+      "como": "Nada de você. É do agente, junto com o fechamento da Fase 20."
     },
     {
       "pedido": "Pix com confirmação automática (Fase 12: H75 a H77)",
@@ -1586,8 +1598,8 @@
     }
   ],
   "testes": {
-    "passando": 442,
-    "texto": "testes automáticos passando (326 Rust: 64 de unidade e 262 de integração; 9 do serviço de WhatsApp; 107 de navegador na última suíte completa de 09/12 às 19:46). Às 21:45 a suíte nova passou até o build; a etapa de navegador foi parada pelo sistema por falta de memória. Os testes de navegador de painel, caixa, financeiro, Pix e sem internet rodaram à parte e passaram."
+    "passando": 457,
+    "texto": "testes automáticos escritos: 345 Rust, 103 de navegador e 9 do serviço de WhatsApp. A última suíte completa (09/12, 19:46) passou com 442. Depois dela, cada história rodou os próprios testes; a suíte completa das Fases 16 a 20 ainda não rodou."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos.",
   "progresso": {
@@ -1665,14 +1677,21 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--azulejo); outli
 .pagina { max-width: 1240px; margin: 0 auto; padding: 0 var(--passo-5) var(--passo-7); }
 
 /* Abertura */
-.progresso { padding-top: var(--passo-6); }
-.progresso-topo { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--passo-4); }
-.progresso-numero { font-size: clamp(56px, 9vw, 104px); font-weight: 800; font-stretch: 85%; line-height: 1; font-variant-numeric: tabular-nums; }
-.progresso-texto { font-size: 20px; font-weight: 700; }
-.progresso-barra { margin-top: var(--passo-4); height: 32px; background: var(--papel); border: 2px solid var(--chapa); border-radius: 6px; overflow: hidden; }
-.progresso-cheio { height: 100%; width: 0; background: var(--alface); transition: width .6s cubic-bezier(.2,0,0,1); }
-.progresso-apoio { margin-top: var(--passo-3); font-size: 16px; color: var(--chapa-suave); }
-@media (prefers-reduced-motion: reduce) { .progresso-cheio { transition: none; } }
+/* Progresso: a faixa escura do trilho, uma casa por história do plano */
+.progresso { margin-top: var(--passo-6); background: var(--chapa); color: var(--papel); padding: var(--passo-5) var(--passo-5) var(--passo-4); }
+.progresso-topo { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--passo-2) var(--passo-4); }
+.progresso-numero { font-stretch: 75%; font-weight: 800; font-size: clamp(56px, 8vw, 88px); line-height: .9; color: var(--mostarda); }
+.progresso-texto { font-stretch: 85%; font-weight: 700; font-size: 20px; }
+.progresso-barra { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; height: 26px; margin-top: var(--passo-4); }
+.progresso-barra span { background: #2A3642; border-radius: 1px; }
+.progresso-barra span[data-estado="feita"] { background: var(--mostarda); }
+.progresso-barra span[data-estado="adiada"] { background: transparent; border: 1.5px dashed var(--mostarda-escura); }
+.progresso-legenda { display: flex; flex-wrap: wrap; gap: var(--passo-2) var(--passo-5); margin-top: var(--passo-3); font-size: 14px; color: #B9C3CD; }
+.progresso-legenda i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; border-radius: 1px; }
+.progresso-legenda .feita { background: var(--mostarda); }
+.progresso-legenda .falta { background: #2A3642; outline: 1px solid #4A5763; }
+.progresso-legenda .adiada { border: 1.5px dashed var(--mostarda-escura); }
+@media (max-width: 520px) { .progresso-barra { gap: 1px; } .progresso { padding: var(--passo-4); } }
 .agora { padding: var(--passo-7) 0 var(--passo-6); }
 .agora h1 { font-size: clamp(34px, 5.2vw, 60px); max-width: 18ch; }
 .agora p { margin-top: var(--passo-4); max-width: 62ch; font-size: 18px; color: var(--chapa-suave); }
@@ -1810,10 +1829,8 @@ footer { margin-top: var(--passo-6); padding-top: var(--passo-4); border-top: 1p
       <strong class="progresso-numero" id="progresso-numero"></strong>
       <span class="progresso-texto" id="progresso-texto"></span>
     </div>
-    <div class="progresso-barra" id="progresso-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100">
-      <div class="progresso-cheio" id="progresso-cheio"></div>
-    </div>
-    <p class="progresso-apoio" id="progresso-apoio"></p>
+    <div class="progresso-barra" id="progresso-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100"></div>
+    <p class="progresso-legenda" id="progresso-legenda"></p>
   </section>
 
   <section class="agora">
@@ -1897,16 +1914,23 @@ footer { margin-top: var(--passo-6); padding-top: var(--passo-4); border-top: 1p
 
   if (d.progresso) {
     var pr = d.progresso;
+    var adiadas = pr.total - pr.total_sem_adiadas;
+    var faltam = pr.total_sem_adiadas - pr.feitas_sem_adiadas;
     var pct = pr.total ? Math.floor(100 * pr.feitas / pr.total) : 0;
     var pctSem = pr.total_sem_adiadas ? Math.floor(100 * pr.feitas_sem_adiadas / pr.total_sem_adiadas) : 0;
     texto("progresso-numero", pct + "%");
     texto("progresso-texto", pr.feitas + " de " + pr.total + " histórias do plano feitas");
-    texto("progresso-apoio", pr.total === pr.total_sem_adiadas ? "" :
-      "Sem as " + (pr.total - pr.total_sem_adiadas) + " das fases que esperam você (contas de Pix, nota fiscal e cobrança): " +
-      pctSem + "% (" + pr.feitas_sem_adiadas + " de " + pr.total_sem_adiadas + ").");
-    por("progresso-barra").setAttribute("aria-valuenow", pct);
-    por("progresso-barra").setAttribute("aria-valuetext", pct + "%, " + pr.feitas + " de " + pr.total + " histórias");
-    requestAnimationFrame(function () { por("progresso-cheio").style.width = pct + "%"; });
+    var barra = por("progresso-barra");
+    [["feita", pr.feitas], ["falta", faltam], ["adiada", adiadas]].forEach(function (g) {
+      for (var i = 0; i < g[1]; i++) barra.appendChild(el("span", { "data-estado": g[0] }));
+    });
+    barra.setAttribute("aria-valuenow", pct);
+    barra.setAttribute("aria-valuetext", pct + "%, " + pr.feitas + " de " + pr.total + " histórias");
+    var legenda = por("progresso-legenda");
+    [["feita", pr.feitas + " feitas"], ["falta", faltam + " por fazer"],
+     ["adiada", adiadas ? adiadas + " esperando você (sem elas: " + pctSem + "%)" : ""]].forEach(function (g) {
+      if (g[1]) legenda.appendChild(el("span", {}, [el("i", { "class": g[0] }), document.createTextNode(g[1])]));
+    });
   } else {
     por("progresso-barra").parentNode.hidden = true;
   }
