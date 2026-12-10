@@ -117,10 +117,9 @@ test('com venda pendente a versão nova espera; com a fila vazia ela entra', asy
         servidor = await ligar({ APP_BASE_PATH: raiz });
 
         const conflito = page.waitForResponse((resposta) => resposta.status() === 409);
-        await page
-            .getByRole('navigation', { name: 'Menu principal' })
-            .getByRole('link', { name: 'PDV', exact: true })
-            .click();
+        const menu = page.getByRole('navigation', { name: 'Menu principal' });
+        await menu.getByRole('button', { name: 'Operação' }).click();
+        await menu.getByRole('link', { name: 'PDV', exact: true }).click();
         await conflito;
 
         await expect(page.getByText('Nova versão disponível.')).toBeVisible();

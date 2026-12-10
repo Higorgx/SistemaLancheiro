@@ -53,8 +53,10 @@ test('depois do primeiro acesso, o PDV recarrega com o servidor desligado e o re
         await expect(page.getByRole('banner', { name: 'Trilho' })).toContainText('Lancheria do Zé');
         await expect(page.getByRole('button', { name: /Receber/ })).toBeVisible();
 
-        // Só o PDV fica guardado: o painel não abre sem servidor.
-        await expect(page.goto(`${basePropria()}/`)).rejects.toThrow();
+        // Só o PDV fica guardado: o painel não abre sem servidor e leva ao PDV guardado.
+        await page.goto(`${basePropria()}/`);
+        await expect(page).toHaveURL(/\/pdv$/);
+        await expect(page.getByRole('heading', { level: 1, name: 'Painel' })).toHaveCount(0);
     } finally {
         if (servidor.exitCode === null && !servidor.killed) await desligar(servidor);
     }

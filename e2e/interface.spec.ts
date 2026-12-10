@@ -53,18 +53,21 @@ test.describe('base visual', () => {
         const menu = page.getByRole('navigation', { name: 'Menu principal' });
         await expect(menu).toBeVisible();
         await expect(menu.getByRole('link', { name: 'Painel' })).toHaveAttribute('aria-current', 'page');
-        await expect(menu.getByRole('button', { name: 'Operação' })).toHaveAttribute('aria-expanded', 'true');
+        // Os grupos começam fechados; só abre o da tela atual (o Painel não tem grupo).
+        await expect(menu.getByRole('button', { name: 'Operação' })).toHaveAttribute('aria-expanded', 'false');
         await expect(page.getByRole('heading', { level: 1, name: 'Painel' })).toBeVisible();
         await expect(page.getByRole('radiogroup', { name: 'Tema' })).toBeVisible();
         await expect(page.getByRole('button', { name: new RegExp(NOMES.vendedorZe) })).toBeVisible();
         await expect(page.getByRole('banner', { name: 'Trilho' })).toHaveCount(0);
         await expect(page).toHaveTitle('Painel - Lancheiro');
 
-        // O grupo fecha e abre; o item some e volta.
-        await menu.getByRole('button', { name: 'Operação' }).click();
+        // O grupo abre e fecha; um grupo aberto por vez.
         await expect(menu.getByRole('link', { name: 'PDV' })).toBeHidden();
         await menu.getByRole('button', { name: 'Operação' }).click();
         await expect(menu.getByRole('link', { name: 'PDV' })).toBeVisible();
+        await menu.getByRole('button', { name: 'Pedidos' }).click();
+        await expect(menu.getByRole('button', { name: 'Operação' })).toHaveAttribute('aria-expanded', 'false');
+        await expect(menu.getByRole('link', { name: 'PDV' })).toBeHidden();
     });
 
     test('o menu lateral recolhe até os ícones e a escolha fica guardada para a pessoa', async ({ page }) => {
@@ -96,10 +99,9 @@ test.describe('base visual', () => {
     }) => {
         await entrar(page, USUARIOS.vendedorZe);
         await page.goto('/');
-        await page
-            .getByRole('navigation', { name: 'Menu principal' })
-            .getByRole('link', { name: 'PDV', exact: true })
-            .click();
+        const menu = page.getByRole('navigation', { name: 'Menu principal' });
+        await menu.getByRole('button', { name: 'Operação' }).click();
+        await menu.getByRole('link', { name: 'PDV', exact: true }).click();
         await expect(page).toHaveURL(/\/pdv$/);
 
         await expect(page.locator('#menu-lateral')).toHaveCount(0);
@@ -131,6 +133,7 @@ test.describe('base visual', () => {
         await expect(page.locator('#menu-lateral')).toBeHidden();
 
         await botao.click();
+        await gaveta.getByRole('button', { name: 'Operação' }).click();
         await expect(gaveta.getByRole('link', { name: 'PDV' })).toBeVisible();
         await gaveta.getByRole('button', { name: 'Fechar', exact: true }).click();
         await expect(gaveta).toBeHidden();
@@ -143,6 +146,7 @@ test.describe('base visual', () => {
         await expect(botao).toBeFocused();
 
         await botao.click();
+        await gaveta.getByRole('button', { name: 'Operação' }).click();
         await gaveta.getByRole('link', { name: 'PDV' }).click();
         await expect(page).toHaveURL(/\/pdv$/);
         await expect(gaveta).toBeHidden();

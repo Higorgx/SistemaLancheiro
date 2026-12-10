@@ -374,43 +374,20 @@ function LinkDoMenu({
     );
 }
 
-const GRUPOS_GUARDADOS = 'lancheiro:menu-aberto';
-
-// Só o grupo da tela atual (e Operação, o mais usado) abre sozinho; o que a pessoa abriu ou fechou
-// fica guardado no aparelho.
-function grupoAbertoGuardado(grupo: Grupo): boolean | undefined {
-    if (typeof localStorage === 'undefined') return undefined;
-    const guardados = JSON.parse(localStorage.getItem(GRUPOS_GUARDADOS) ?? '{}') as Record<string, boolean>;
-    return guardados[grupo];
-}
-
-function guardarGrupoAberto(grupo: Grupo, aberto: boolean) {
-    const guardados = JSON.parse(localStorage.getItem(GRUPOS_GUARDADOS) ?? '{}') as Record<string, boolean>;
-    localStorage.setItem(GRUPOS_GUARDADOS, JSON.stringify({ ...guardados, [grupo]: aberto }));
-}
-
 function GrupoDoMenu({
     grupo,
     local,
-    temAtual,
+    aberto,
+    alternar,
     children,
 }: {
     grupo: Grupo;
     local: string;
-    temAtual: boolean;
+    aberto: boolean;
+    alternar: () => void;
     children: ReactNode;
 }) {
-    const [aberto, setAberto] = useState(() => temAtual || (grupoAbertoGuardado(grupo) ?? grupo === 'Operação'));
     const id = `grupo-${local}-${semAcento(grupo)}`;
-
-    useEffect(() => {
-        if (temAtual) setAberto(true);
-    }, [temAtual]);
-
-    const alternar = () => {
-        guardarGrupoAberto(grupo, !aberto);
-        setAberto(!aberto);
-    };
 
     return (
         <li className="flex flex-col">
@@ -448,6 +425,10 @@ export function Navegacao({ recolhido = false, local }: { recolhido?: boolean; l
     const atual = caminhoAtual(usePage().url);
     const itens = useItensVisiveis();
     const soltos = itens.filter((item) => !item.grupo);
+    // Um grupo aberto por vez (pedido do usuário, 2026-12-10): começa só o da tela atual.
+    const grupoAtual = itens.find((item) => item.href === atual)?.grupo ?? null;
+    const [aberto, setAberto] = useState<Grupo | null>(grupoAtual);
+    useEffect(() => setAberto(grupoAtual), [grupoAtual]);
 
     const linha = (item: Item) => (
         <li key={item.href}>
@@ -475,7 +456,8 @@ export function Navegacao({ recolhido = false, local }: { recolhido?: boolean; l
                                 key={grupo}
                                 grupo={grupo}
                                 local={local}
-                                temAtual={doGrupo.some((item) => item.href === atual)}
+                                aberto={aberto === grupo}
+                                alternar={() => setAberto(aberto === grupo ? null : grupo)}
                             >
                                 {doGrupo.map(linha)}
                             </GrupoDoMenu>

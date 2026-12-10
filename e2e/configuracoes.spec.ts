@@ -60,6 +60,7 @@ test('o primeiro campo com erro recebe o foco', async ({ page }) => {
 test('quem não é proprietário não vê Configurações no menu', async ({ page }) => {
     await entrar(page, USUARIOS.vendedorZe);
     const menu = page.getByRole('navigation', { name: 'Menu principal' });
+    await menu.getByRole('button', { name: 'Operação' }).click();
     await expect(menu.getByRole('link', { name: 'PDV', exact: true })).toBeVisible();
     await expect(menu.getByRole('link', { name: 'Configurações' })).toHaveCount(0);
 });

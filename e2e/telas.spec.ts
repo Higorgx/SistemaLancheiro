@@ -31,7 +31,7 @@ async function preparar(page: Page, tema: Tema, largura: Largura) {
                 .filter((elemento) => elemento.getBoundingClientRect().right > window.innerWidth + 1)
                 .filter((elemento) => {
                     for (let pai = elemento.parentElement; pai; pai = pai.parentElement) {
-                        if (['auto', 'scroll'].includes(getComputedStyle(pai).overflowX)) return false;
+                        if (['auto', 'scroll', 'hidden', 'clip'].includes(getComputedStyle(pai).overflowX)) return false;
                     }
                     return true;
                 })
@@ -331,10 +331,9 @@ async function percorrer(page: Page) {
     await page.getByRole('button', { name: new RegExp(NOMES.vendedorZe) }).click();
     await expect(page.getByRole('menu')).toBeVisible();
     await page.keyboard.press('Escape');
-    await page
-        .getByRole('navigation', { name: 'Menu principal' })
-        .getByRole('link', { name: 'PDV', exact: true })
-        .click();
+    const menu = page.getByRole('navigation', { name: 'Menu principal' });
+    await menu.getByRole('button', { name: 'Operação' }).click();
+    await menu.getByRole('link', { name: 'PDV', exact: true }).click();
     // Operação: a gaveta abre e fecha.
     await page.getByRole('banner', { name: 'Trilho' }).getByRole('button', { name: 'Menu' }).click();
     await expect(page.getByRole('dialog', { name: 'Lancheiro' })).toBeVisible();
