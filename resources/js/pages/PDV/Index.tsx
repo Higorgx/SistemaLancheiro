@@ -1269,7 +1269,7 @@ export default function PDV({
                     </Comanda>
                 </div>
             </div>
-            <footer className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-linha bg-papel px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6">
+            <footer className="sticky bottom-(--barra-sem-internet) flex flex-wrap items-center gap-3 border-t border-linha bg-papel px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6">
                 {!larga && !rodapeAberto ? (
                     <Botao
                         variante="principal"

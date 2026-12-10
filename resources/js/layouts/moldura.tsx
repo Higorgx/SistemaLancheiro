@@ -1,3 +1,4 @@
+import { BarraSemInternet } from '@/components/barra-sem-internet';
 import { usePage } from '@inertiajs/react';
 import { MotionConfig } from 'motion/react';
 import type { ReactNode } from 'react';
@@ -18,6 +19,7 @@ export function Moldura({ children }: { children: ReactNode }) {
             <PularParaConteudo />
             {children}
             <AvisosRapidos />
+            <BarraSemInternet />
         </MotionConfig>
     );
 }

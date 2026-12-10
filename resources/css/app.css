@@ -295,3 +295,11 @@
     box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
     rotate: -45deg;
 }
+
+/* Faixa "Sem internet" no pé da tela (barra-sem-internet.tsx): o rodapé fixo do PDV sobe acima dela. */
+:root {
+    --barra-sem-internet: 0px;
+}
+:root.sem-internet {
+    --barra-sem-internet: calc(1.75rem + env(safe-area-inset-bottom));
+}
