@@ -1,0 +1,10 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Seu código para entrar</h1>
+    <p>Olá, {{ nome }}. Use este código no lugar do código do aplicativo:</p>
+    <p style="font-size: 32px; font-weight: 700; letter-spacing: 6px;">{{ codigo }}</p>
+    <p>Ele vale por 5 minutos e só serve para entrar agora. Depois de entrar, ligue o segundo fator de novo em Segurança, com o aplicativo novo.</p>
+    <p>Se não foi você, troque a senha: alguém sabe a sua senha atual.</p>
+{% endblock %}

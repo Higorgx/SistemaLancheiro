@@ -17,6 +17,7 @@ pub mod chamados_da_mesa;
 pub mod chave_pix;
 pub mod clientes;
 pub mod codigos_de_login;
+pub mod codigos_por_email;
 pub mod codigos_de_pareamento;
 pub mod comandas;
 pub mod compras;

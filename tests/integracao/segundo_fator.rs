@@ -1,9 +1,14 @@
 // H25: segundo fator opcional para o proprietário (RNF-12, RF-19).
 
 use app::seeders::SENHA_DEMONSTRACAO;
-use app::segundo_fator::codigo_agora;
+use std::sync::Mutex;
+
+use app::http::handlers::codigos_por_email::CodigoParaEntrar;
+use app::models::User;
+use app::segundo_fator::{COOKIE_APARELHO, codigo_agora, lembrar_aparelho};
 use app::tenant::na_plataforma;
 use laravel::db;
+use laravel::mail;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 
@@ -106,7 +111,7 @@ async fn login_pede_o_codigo_e_recusa_o_errado(app: Application) -> laravel::Res
         .await
         .assert_invalid_messages(&[(
             "codigo",
-            "Código errado ou vencido. Confira o aplicativo e tente de novo.",
+            "Código errado ou vencido. Confira o aplicativo ou o e-mail e tente de novo.",
         )])
         .assert_guest();
     // O código que ativou o fator já foi usado: não serve para entrar.
@@ -182,5 +187,103 @@ async fn outros_perfis_entram_sem_codigo(app: Application) -> laravel::Result<()
     // O Proprietário sem o fator também entra só com a senha.
     entrar(&app, ZE).await.assert_redirect_to("/");
 
+    Ok(())
+}
+
+// Perdeu o aplicativo (pedido do usuário, 2026-12-10): o código por e-mail entra no lugar, um pedido
+// por minuto. "Lembrar deste aparelho" deixa só a senha por 30 dias, até o segredo mudar.
+#[laravel::test]
+async fn codigo_por_email_e_aparelho_lembrado(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let ze = entrar(&app, ZE).await;
+    let (segredo, _) = ativar(&app, &ze).await;
+    let fila = mail::fake();
+
+    let senha_certa = entrar(&app, ZE).await;
+    senha_certa.assert_redirect_to("/login/codigo");
+    app.get("/login/codigo")
+        .with_cookies_from(&senha_certa)
+        .await
+        .assert_inertia()
+        .equals("pode_lembrar", true);
+    let pedir = || {
+        app.post("/login/codigo-por-email")
+            .with_cookies_from(&senha_certa)
+            .header("referer", "/login/codigo")
+    };
+    pedir().await.assert_redirect_to("/login/codigo");
+    pedir().await.assert_invalid_messages(&[(
+        "codigo",
+        "Já mandamos um código há pouco. Espere um minuto para pedir outro.",
+    )]);
+    let codigo = Mutex::new(String::new());
+    fila.assert_queued_where::<CodigoParaEntrar>(|email| {
+        *codigo.lock().unwrap() = email.mailable().codigo.clone();
+        true
+    });
+    let codigo = codigo.into_inner().unwrap();
+    assert_eq!(codigo.len(), 6);
+
+    let dentro = app
+        .post("/login/codigo")
+        .with_cookies_from(&senha_certa)
+        .form([("codigo", codigo.as_str()), ("lembrar_aparelho", "1")])
+        .await;
+    dentro.assert_redirect_to("/").assert_authenticated();
+    dentro.assert_cookie_present(COOKIE_APARELHO);
+
+    // No aparelho lembrado, só a senha; com outra pessoa no cookie ou vencido, o código volta.
+    let id = User::query().filter(User::email.eq(ZE)).first().await?.unwrap().id;
+    let lembrado = lembrar_aparelho(id, &segredo).unwrap();
+    let com_cookie = |valor: String| {
+        app.post("/login")
+            .cookie(COOKIE_APARELHO, &valor)
+            .form([("email", ZE), ("password", SENHA_DEMONSTRACAO)])
+    };
+    com_cookie(lembrado.clone())
+        .await
+        .assert_redirect_to("/")
+        .assert_authenticated();
+    com_cookie(lembrado.replacen(&id.to_string(), "999999", 1))
+        .await
+        .assert_redirect_to("/login/codigo");
+    let partes: Vec<&str> = lembrado.split('|').collect();
+    com_cookie(format!("{id}|1|{}", partes[2]))
+        .await
+        .assert_redirect_to("/login/codigo");
+    // Trocar o segredo esquece o aparelho.
+    let novo = app::segundo_fator::gerar_segredo();
+    app::segundo_fator::ativar(id, &novo, 0).await?;
+    com_cookie(lembrado).await.assert_redirect_to("/login/codigo");
+    Ok(())
+}
+
+// "Manter conectado" na senha deixa o cookie de lembrar; sem marcar, não deixa.
+#[laravel::test]
+async fn manter_conectado_deixa_o_cookie_de_lembrar(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let vendedor = "vendedor@lancheriadoze.test";
+    let marcado = app
+        .post("/login")
+        .form([("email", vendedor), ("password", SENHA_DEMONSTRACAO), ("lembrar", "1")])
+        .await;
+    marcado.assert_authenticated();
+    let lembrar = marcado
+        .headers()
+        .get_all("set-cookie")
+        .iter()
+        .any(|cookie| cookie.to_str().unwrap_or("").starts_with("remember_"));
+    assert!(lembrar, "sem cookie de lembrar");
+
+    let sem_marcar = app
+        .post("/login")
+        .form([("email", vendedor), ("password", SENHA_DEMONSTRACAO)])
+        .await;
+    let lembrar = sem_marcar
+        .headers()
+        .get_all("set-cookie")
+        .iter()
+        .any(|cookie| cookie.to_str().unwrap_or("").starts_with("remember_"));
+    assert!(!lembrar, "cookie de lembrar sem marcar");
     Ok(())
 }

@@ -52,6 +52,32 @@ pub fn conferir(segredo: &str, digitado: &str, ultimo: Option<i64>) -> Option<i6
         .find(|passo| codigo(segredo, *passo).is_some_and(|esperado| esperado == digitado))
 }
 
+/// Aparelho lembrado depois do código (pedido do usuário, 2026-12-10): o cookie, cifrado e assinado
+/// pelo framework, guarda a pessoa, até quando vale e uma marca do segredo. Trocar ou desligar o
+/// segundo fator muda a marca e esquece todos os aparelhos.
+pub const COOKIE_APARELHO: &str = "aparelho_lembrado";
+pub const DIAS_DO_APARELHO: i64 = 30;
+
+fn marca(segredo: &str) -> Option<String> {
+    codigo(segredo, -1)
+}
+
+pub fn lembrar_aparelho(usuario_id: u64, segredo: &str) -> Option<String> {
+    let ate = agora() + DIAS_DO_APARELHO * 24 * 60 * 60;
+    Some(format!("{usuario_id}|{ate}|{}", marca(segredo)?))
+}
+
+pub fn aparelho_lembrado(cookie: Option<String>, usuario_id: u64, segredo: &str) -> bool {
+    let Some(cookie) = cookie else { return false };
+    let partes: Vec<&str> = cookie.split('|').collect();
+    let [dono, ate, valor] = partes.as_slice() else {
+        return false;
+    };
+    dono.parse::<u64>().ok() == Some(usuario_id)
+        && ate.parse::<i64>().is_ok_and(|ate| agora() <= ate)
+        && marca(segredo).is_some_and(|esperada| esperada == *valor)
+}
+
 /// Segredo (já decifrado) e último passo usado de quem tem o fator ativo.
 pub async fn do_usuario(usuario_id: u64) -> laravel::Result<Option<(String, Option<i64>)>> {
     let id = usuario_id as i64;

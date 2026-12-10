@@ -58,6 +58,15 @@ export default function Login() {
                                 required
                                 erro={errors.password}
                             />
+                            <label className="flex min-h-11 cursor-pointer items-center gap-3 self-start">
+                                <input
+                                    type="checkbox"
+                                    name="lembrar"
+                                    value="1"
+                                    className="size-5 accent-(--color-chapa)"
+                                />
+                                Manter conectado neste aparelho
+                            </label>
                             <Botao
                                 type="submit"
                                 variante="principal"
