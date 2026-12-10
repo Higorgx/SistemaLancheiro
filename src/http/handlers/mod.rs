@@ -81,6 +81,7 @@ pub mod relatorio_de_caixa;
 pub mod relatorio_de_vendas;
 pub mod respostas_do_whatsapp;
 pub mod seguranca;
+pub mod senhas;
 pub mod separacao_por_estacao;
 pub mod sessions;
 pub mod sync_catalogo;

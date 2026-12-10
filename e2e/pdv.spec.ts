@@ -174,7 +174,7 @@ test('H33: confirmar grava a venda no aparelho com UUID e número do aparelho, e
     await expect(page.getByText('0 vendas a sincronizar')).toBeVisible();
 });
 
-test('H34 e H140: a cozinha, no tema escuro, mostra os pedidos do mais antigo para o mais novo; "Pronto" tira da fila e pode ser desfeito', async ({
+test('H34, H140 e H141: a cozinha, no tema escuro, mostra os pedidos do mais antigo para o mais novo; "Pronto" tira da fila e pode ser desfeito', async ({
     page,
 }) => {
     await entrar(page, USUARIOS.vendedorZe);
@@ -220,6 +220,13 @@ test('H34 e H140: a cozinha, no tema escuro, mostra os pedidos do mais antigo pa
     await primeiro.getByRole('button', { name: 'Pronto' }).click();
     await expect(primeiro).toBeHidden();
     await expect(segundo).toBeVisible();
+
+    // H141: o painel de senha da TV mostra o pronto e o que ainda está sendo preparado.
+    await page.goto('/senhas');
+    await expect(page.getByRole('region', { name: 'Pronto, pode retirar' })).toContainText(numeros[0]);
+    await expect(page.getByRole('region', { name: 'Preparando' })).toContainText(numeros[1]);
+    await expect(page.getByRole('region', { name: 'Preparando' })).not.toContainText(numeros[0]);
+    await page.goto('/cozinha');
 
     // H140: pronto por engano volta para a fila, no mesmo lugar.
     const sairam = page.getByRole('region', { name: 'Acabaram de sair' });

@@ -1357,7 +1357,8 @@ Origem: relatório, Parte 4, item 5.
 Critérios de aceite:
   CA1. /senhas mostra em letra grande "Preparando" e "Pronto, pode retirar", com o número do pedido e o nome quando houver.
   CA2. O pronto fica na tela por 15 minutos; a tela se atualiza sozinha.
-Estado: pendente.
+Testes automáticos: integração (`cozinha.rs`, preparando e pronto, cancelada fora, pronto sai depois de 15 minutos) e navegador (`e2e/pdv.spec.ts`, H34, H140 e H141).
+Estado: feita. Mesa e entrega não entram (ninguém retira no balcão); só o primeiro nome aparece, porque a tela fica à vista. Relê a cada 10 s e a cada pedido no canal da cozinha. Item "Painel de senha" no grupo Pedidos do menu.
 
 #### H142 Link do entregador com "Saí" e "Entreguei"
 Origem: relatório, Parte 4, item 16.

@@ -15,7 +15,7 @@ use crate::http::handlers::{
     mensagens_do_whatsapp, mesas, modelos_aplicados, novas_tentativas_de_impressao, ordem_das_categorias,
     pagamentos_da_mesa, painel, pdv, pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos, perdas, perfis,
     pontos_de_impressao, pre_contas, produtos, reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa,
-    relatorio_de_vendas, respostas_do_whatsapp, seguranca, separacao_por_estacao, sessions, sync_catalogo,
+    relatorio_de_vendas, respostas_do_whatsapp, seguranca, senhas, separacao_por_estacao, sessions, sync_catalogo,
     sync_eventos, taxas_por_bairro, tempos_de_entrega, tendencias, testes_bluetooth, usuarios, vendas,
 };
 use crate::http::middleware::{exigir_loja, limitar_webhook_por_loja};
@@ -65,6 +65,7 @@ pub fn routes(route: &mut Router) {
             route.get("/cozinha", cozinha::index);
             route.put("/cozinha/{pedido}/pronto", pedidos_prontos::update);
             route.delete("/cozinha/{pedido}/pronto", pedidos_prontos::destroy);
+            route.get("/senhas", senhas::index);
             route.get("/configuracoes", configuracoes::edit);
             route.put("/configuracoes", configuracoes::update);
             route.get("/pix", chave_pix::edit);

@@ -347,3 +347,82 @@ async fn outra_loja_nao_ve_nem_mexe_na_cozinha(app: Application) -> laravel::Res
 
     Ok(())
 }
+
+// H141: o painel de senha mostra o que está sendo preparado e o pronto por 15 minutos, sem
+// pedido cancelado.
+#[laravel::test]
+async fn painel_de_senha_mostra_preparando_e_pronto(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let ze = loja("Lancheria do Zé").await?;
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    vender(&app, &vendedor, ze, UM, "A1B2-0001", "2026-12-08T12:00:00-03:00", false).await;
+    vender(
+        &app,
+        &vendedor,
+        ze,
+        DOIS,
+        "A1B2-0002",
+        "2026-12-08T12:05:00-03:00",
+        false,
+    )
+    .await;
+    vender(
+        &app,
+        &vendedor,
+        ze,
+        TRES,
+        "A1B2-0003",
+        "2026-12-08T12:06:00-03:00",
+        false,
+    )
+    .await;
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE vendas SET situacao = 'cancelada' WHERE numero = 'A1B2-0003'"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    let primeiro = app
+        .get("/cozinha")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .prop("pedidos.0.id")
+        .and_then(Value::as_i64)
+        .unwrap();
+    app.put(&format!("/cozinha/{primeiro}/pronto"))
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_redirect_to("/cozinha");
+
+    app.get("/senhas")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Senhas/Index")
+        .has_count("preparando", 1)
+        .equals("preparando.0.numero", "A1B2-0002")
+        .has_count("prontos", 1)
+        .equals("prontos.0.numero", "A1B2-0001");
+
+    // Depois de 15 minutos, o pronto sai da tela.
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE vendas SET pronta_em = now() - interval '16 minutes' WHERE id = {primeiro}"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    app.get("/senhas")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .has_count("prontos", 0);
+    Ok(())
+}
