@@ -36,3 +36,13 @@ export interface PedidoConfirmado {
 export function useCozinha(lojaId: number, aoConfirmar: (pedido: PedidoConfirmado) => void) {
     useEcho<PedidoConfirmado>(`loja.${lojaId}.cozinha`, 'PedidoConfirmado', aoConfirmar);
 }
+
+export interface ChamadoDaMesa {
+    mesa: string;
+    tipo: 'garcom' | 'conta';
+}
+
+/** Mesa chamou o garçom ou pediu a conta pelo QR (H122). Só pode ser usado quando tempoRealLigado(). */
+export function useMesas(lojaId: number, aoChamar: (chamado: ChamadoDaMesa) => void) {
+    useEcho<ChamadoDaMesa>(`loja.${lojaId}.mesas`, 'ChamadoDaMesa', aoChamar);
+}

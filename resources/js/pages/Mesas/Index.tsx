@@ -1,4 +1,4 @@
-import { Form, Head, Link, router, usePage } from '@inertiajs/react';
+import { Form, Head, Link, router, usePage, usePoll } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { QrCode } from '@/components/qr-code';
@@ -6,6 +6,7 @@ import { QrCode } from '@/components/qr-code';
 import { Aviso, Botao, CabecalhoPagina, Campo, Vazio, classesDeBotao } from '@/components/ui';
 import { reais } from '@/formatos';
 import { naRetaguarda } from '@/layouts/Retaguarda';
+import { tempoRealLigado, useMesas } from '@/tempo-real';
 
 interface Mesa {
     id: number;
@@ -13,6 +14,33 @@ interface Mesa {
     ocupada: boolean;
     aberto_centavos: number;
     codigo: string;
+    /** Chamado aberto pelo QR (H122). */
+    chamado: 'garcom' | 'conta' | null;
+}
+
+const SO_AS_MESAS = { only: ['mesas'] };
+
+function OuvirMesas({ loja }: { loja: number }) {
+    useMesas(loja, () => router.reload(SO_AS_MESAS));
+    return null;
+}
+
+/** Selo escrito do chamado da mesa e "Atendido" para limpar (H122). */
+function Chamado({ mesa }: { mesa: Mesa }) {
+    if (!mesa.chamado) return null;
+    return (
+        <div className="flex flex-col gap-2">
+            <p role="status" className="rounded-ui bg-ketchup px-2 py-1 font-bold text-sobre-ketchup">
+                {mesa.chamado === 'conta' ? 'Pediu a conta' : 'Chamou o garçom'}
+            </p>
+            <Botao
+                aria-label={`Atendido na mesa ${mesa.nome}`}
+                onClick={() => router.delete(`/mesas/${mesa.id}/chamado`, { preserveScroll: true })}
+            >
+                Atendido
+            </Botao>
+        </div>
+    );
 }
 
 interface Props {
@@ -70,10 +98,14 @@ function QrCodesDasMesas({ mesas, cardapio, publicado }: { mesas: Mesa[]; cardap
 
 /** Mapa de mesas (H70): livre ou ocupada escrito, não só pela cor (docs/design.md). */
 export default function Mesas({ mesas, pode_cadastrar, cardapio, cardapio_publicado }: Props) {
-    const erro = (usePage().props.errors as Record<string, string>).mesa;
+    const { props } = usePage();
+    const erro = (props.errors as Record<string, string>).mesa;
+    // ponytail: sem tempo real, o chamado aparece em até 15 s.
+    usePoll(15_000, SO_AS_MESAS);
     return (
         <>
             <Head title="Mesas" />
+            {tempoRealLigado() && props.auth.loja && <OuvirMesas loja={props.auth.loja.id} />}
             <CabecalhoPagina titulo="Mesas" apoio="Abra a mesa para o garçom lançar os pedidos pelo celular." />
             {erro && (
                 <Aviso tom="erro">
@@ -91,6 +123,7 @@ export default function Mesas({ mesas, pode_cadastrar, cardapio, cardapio_public
                         >
                             <span className="placa text-secao">{mesa.nome}</span>
                             <span className="font-semibold">{mesa.ocupada ? 'Ocupada' : 'Livre'}</span>
+                            <Chamado mesa={mesa} />
                             {mesa.ocupada ? (
                                 <>
                                     <span className="numeros text-chapa-suave">{reais(mesa.aberto_centavos)}</span>

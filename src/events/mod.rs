@@ -20,3 +20,12 @@ impl PedidoConfirmado {
         }
     }
 }
+
+/// Mesa chamou o garçom ou pediu a conta pelo QR (H122), para a tela Mesas da própria loja.
+#[derive(Event)]
+#[event(broadcast(private = "loja.{loja_id}.mesas"))]
+pub struct ChamadoDaMesa {
+    pub(crate) loja_id: i64,
+    pub mesa: String,
+    pub tipo: String,
+}

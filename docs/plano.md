@@ -1407,7 +1407,8 @@ Estado: feita. O mínimo compara os itens, sem a taxa; vale só no cardápio dig
 Critérios de aceite:
   CA1. O cardápio aberto pelo QR da mesa tem "Chamar garçom" e "Pedir a conta"; um chamado aberto por mesa.
   CA2. A tela Mesas recebe o chamado na hora, com selo escrito na mesa, e "Atendido" o limpa.
-Estado: pendente.
+Testes automáticos: integração (`cardapio.rs`, mesa inválida e tipo inválido recusados, um chamado e um aviso no canal `loja.{id}.mesas`, atendido libera, outra loja não atende, sem módulo 404; `cruzamento_lojas.rs` com a tabela nova) e navegador (`e2e/mesas.spec.ts`, H122).
+Estado: feita. Migração 000061 (`chamados_da_mesa`, RLS e um aberto por mesa por índice parcial). Evento `ChamadoDaMesa` no canal privado `loja.{id}.mesas`; sem tempo real, a tela relê a cada 15 s. Chamar de novo com um aberto não abre outro nem avisa.
 
 #### H123 Prévia do link do cardápio
 Critérios de aceite:

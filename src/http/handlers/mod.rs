@@ -9,6 +9,7 @@ pub mod cancelamentos_de_conta;
 pub mod cardapio;
 pub mod cardapio_digital;
 pub mod categorias;
+pub mod chamados_da_mesa;
 pub mod chave_pix;
 pub mod clientes;
 pub mod codigos_de_login;

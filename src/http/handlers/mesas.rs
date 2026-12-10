@@ -24,6 +24,8 @@ struct Mesa {
     aberto_centavos: i64,
     /// Vai no QR Code da mesa: o cliente pede sentado pelo cardápio.
     codigo: String,
+    /// Chamado aberto pelo QR (H122): "garcom" ou "conta".
+    chamado: Option<String>,
 }
 
 pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
@@ -38,7 +40,9 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
                     coalesce((SELECT sum(v.total_centavos) FROM vendas v JOIN comandas c ON c.id = v.comanda_id
                               WHERE c.mesa_id = m.id AND c.fechada_em IS NULL AND v.situacao = 'pendente'), 0)::int8
                         AS aberto_centavos,
-                    m.codigo::text AS codigo
+                    m.codigo::text AS codigo,
+                    (SELECT ch.tipo FROM chamados_da_mesa ch
+                     WHERE ch.mesa_id = m.id AND ch.atendido_em IS NULL) AS chamado
              FROM mesas m ORDER BY length(m.nome), m.nome"
         )
         .select_as::<Mesa>()

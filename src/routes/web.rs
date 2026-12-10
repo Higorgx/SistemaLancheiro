@@ -4,20 +4,20 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     aberturas_de_mesa, agentes, ajustes_de_estoque, baixas_de_conta, cadastro, caixas, cancelamentos_de_conta,
-    cardapio, cardapio_digital, categorias, chave_pix, clientes, codigos_de_login, codigos_de_pareamento, comandas,
-    compras, conclusoes_de_inventario, conexoes_do_whatsapp, conferencias_de_estoque, configuracao_de_entrega,
-    configuracao_do_whatsapp, configuracoes, contas, convites, convites_aceitos, correcoes_de_venda,
-    cotacoes_de_entrega, cozinha, descartes_de_impressao, despesas, documentos_ativos, enderecos_da_loja,
-    enderecos_de_cliente, entregadores, entregas, entregas_do_entregador, estacoes, estacoes_das_categorias,
-    exportacoes_de_cliente, exportacoes_do_periodo, faixas_de_distancia, fechamentos_de_caixa, fichas_tecnicas,
-    fluxos_de_caixa, fornecedores, fotos_de_produto, grupos_de_opcoes, horarios_do_cardapio, imagens_da_loja,
-    impressoes, impressoes_pix, impressoras, insumos, inventarios, itens_do_combo, lancamentos, liberacoes_de_margem,
-    liberacoes_de_mesa, lojas, lojas_ativas, lojas_da_plataforma, mensagens_do_whatsapp, mesas, modelos_aplicados,
-    novas_tentativas_de_impressao, ordem_das_categorias, pagamentos_da_mesa, painel, pausas_do_cardapio, pdv,
-    pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos, perdas, perfis, pontos_de_impressao, pre_contas,
-    produtos, reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa, relatorio_de_vendas,
-    respostas_do_whatsapp, seguranca, senhas, separacao_por_estacao, sessions, sync_catalogo, sync_eventos,
-    taxas_por_bairro, tempos_de_entrega, tendencias, testes_bluetooth, usuarios, vendas,
+    cardapio, cardapio_digital, categorias, chamados_da_mesa, chave_pix, clientes, codigos_de_login,
+    codigos_de_pareamento, comandas, compras, conclusoes_de_inventario, conexoes_do_whatsapp, conferencias_de_estoque,
+    configuracao_de_entrega, configuracao_do_whatsapp, configuracoes, contas, convites, convites_aceitos,
+    correcoes_de_venda, cotacoes_de_entrega, cozinha, descartes_de_impressao, despesas, documentos_ativos,
+    enderecos_da_loja, enderecos_de_cliente, entregadores, entregas, entregas_do_entregador, estacoes,
+    estacoes_das_categorias, exportacoes_de_cliente, exportacoes_do_periodo, faixas_de_distancia, fechamentos_de_caixa,
+    fichas_tecnicas, fluxos_de_caixa, fornecedores, fotos_de_produto, grupos_de_opcoes, horarios_do_cardapio,
+    imagens_da_loja, impressoes, impressoes_pix, impressoras, insumos, inventarios, itens_do_combo, lancamentos,
+    liberacoes_de_margem, liberacoes_de_mesa, lojas, lojas_ativas, lojas_da_plataforma, mensagens_do_whatsapp, mesas,
+    modelos_aplicados, novas_tentativas_de_impressao, ordem_das_categorias, pagamentos_da_mesa, painel,
+    pausas_do_cardapio, pdv, pedidos_do_cardapio, pedidos_do_whatsapp, pedidos_prontos, perdas, perfis,
+    pontos_de_impressao, pre_contas, produtos, reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa,
+    relatorio_de_vendas, respostas_do_whatsapp, seguranca, senhas, separacao_por_estacao, sessions, sync_catalogo,
+    sync_eventos, taxas_por_bairro, tempos_de_entrega, tendencias, testes_bluetooth, usuarios, vendas,
 };
 use crate::http::middleware::{exigir_loja, limitar_webhook_por_loja};
 
@@ -38,6 +38,9 @@ pub fn routes(route: &mut Router) {
         .middleware(Throttle::per_minute(10).bucket("cardapio"));
     route.get("/cardapio/{loja}/pedidos/{pedido}", pedidos_do_cardapio::show);
     route.get("/cardapio/{loja}/taxa", cotacoes_de_entrega::show);
+    route
+        .post("/cardapio/{loja}/chamados", chamados_da_mesa::store)
+        .middleware(Throttle::per_minute(10).bucket("chamado-da-mesa"));
     route
         .post("/webhooks/whatsapp/{loja}", pedidos_do_whatsapp::store)
         .without_middleware::<PreventRequestForgery>()
@@ -142,6 +145,7 @@ pub fn routes(route: &mut Router) {
             route.post("/mesas/{mesa}/pagamentos", pagamentos_da_mesa::store);
             route.post("/mesas/{mesa}/pre-conta", pre_contas::store);
             route.post("/mesas/{mesa}/liberacao", liberacoes_de_mesa::store);
+            route.delete("/mesas/{mesa}/chamado", chamados_da_mesa::destroy);
             route.post("/comandas/{comanda}/lancamentos", lancamentos::store);
             route.get("/entregas", entregas::index);
             route.put("/entregas/{venda}", entregas::update);

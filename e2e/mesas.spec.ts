@@ -140,3 +140,38 @@ test('H72 e H73: comanda por pessoa e conta dividida, paga em partes até a mesa
     await expect(page).toHaveURL(/\/mesas$/);
     await expect(page.getByRole('list', { name: 'Mapa de mesas' }).getByRole('listitem')).toContainText('Livre');
 });
+
+test('H122: pelo QR a mesa chama o garçom; a tela Mesas mostra o chamado escrito e "Atendido" limpa', async ({
+    page,
+    browser,
+}) => {
+    await lojaPropria(page);
+    await page.goto('/cardapio-digital');
+    await page.getByRole('button', { name: 'Publicar cardápio' }).click();
+    await page.goto('/mesas');
+    await page.getByLabel('Nova mesa').fill('4');
+    await page.getByRole('button', { name: 'Cadastrar mesa' }).click();
+    const mesa = page.getByRole('list', { name: 'Mapa de mesas' }).getByRole('listitem');
+    await expect(mesa).toContainText('Livre');
+    await page.reload();
+    const { props } = JSON.parse(
+        await page
+            .locator('script[data-page="app"]')
+            .textContent()
+            .then((texto) => texto!),
+    ) as { props: { cardapio: string; mesas: { codigo: string }[] } };
+
+    const cliente = await browser.newPage();
+    await cliente.goto(`${new URL(props.cardapio).pathname}?mesa=${props.mesas[0].codigo}`);
+    await cliente.getByRole('button', { name: 'Chamar garçom' }).click();
+    await expect(cliente.getByRole('status').filter({ hasText: 'Garçom chamado. Já vem.' })).toBeVisible();
+    await expect(cliente.getByRole('button', { name: 'Chamar garçom' })).toHaveCount(0);
+
+    // Sem tempo real no teste, a tela relê sozinha.
+    await expect(mesa.getByRole('status')).toHaveText('Chamou o garçom', { timeout: 20_000 });
+    await mesa.getByRole('button', { name: 'Atendido na mesa 4' }).click();
+    await expect(mesa.getByRole('status')).toHaveCount(0);
+    await cliente.reload();
+    await expect(cliente.getByRole('button', { name: 'Pedir a conta' })).toBeVisible();
+    await cliente.close();
+});

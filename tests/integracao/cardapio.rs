@@ -670,3 +670,71 @@ async fn horario_e_pausa_fecham_o_cardapio_menos_a_mesa(app: Application) -> lar
     assert_eq!(vendas_do_cardapio(ze).await?, 1);
     Ok(())
 }
+
+// H122: pelo QR da mesa o cliente chama o garçom ou pede a conta; um chamado aberto por mesa; a tela
+// Mesas recebe na hora e "Atendido" libera para chamar de novo.
+#[laravel::test]
+async fn mesa_chama_o_garcom_pelo_qr(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let transmissoes = laravel::broadcast::fake();
+    let (ze, public_id, _) = ze_publicado(&app).await?;
+    let (mesa, codigo) = mesa_com_qr(ze, true).await?;
+    let rota = format!("/cardapio/{public_id}/chamados");
+    let volta = format!("/cardapio/{public_id}?mesa={codigo}");
+    let chamar = async |tipo: &str, codigo: &str| app.post(&rota).json(&json!({ "mesa": codigo, "tipo": tipo })).await;
+
+    chamar("garcom", "00000000-0000-0000-0000-000000000000")
+        .await
+        .assert_invalid(&["mesa"]);
+    chamar("pizza", &codigo).await.assert_invalid(&["tipo"]);
+    chamar("garcom", &codigo).await.assert_redirect_to(&volta);
+    // Chamar de novo, até pedindo a conta, não abre outro chamado nem avisa de novo.
+    chamar("conta", &codigo).await.assert_redirect_to(&volta);
+    transmissoes.assert_broadcasted_times::<app::events::ChamadoDaMesa>(1);
+    transmissoes.assert_broadcasted_where::<app::events::ChamadoDaMesa>(|evento| {
+        evento.channels == [format!("private-loja.{ze}.mesas")]
+            && evento.payload["mesa"] == "7"
+            && evento.payload["tipo"] == "garcom"
+    });
+    app.get(&volta).await.assert_inertia().equals("mesa.chamado", "garcom");
+
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    app.get("/mesas")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .equals("mesas.0.chamado", "garcom");
+    app.delete(&format!("/mesas/{mesa}/chamado"))
+        .with_cookies_from(&vendedor)
+        .header("referer", "/mesas")
+        .await
+        .assert_redirect_to("/mesas");
+    app.get("/mesas")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .equals("mesas.0.chamado", Value::Null);
+    chamar("conta", &codigo).await.assert_redirect_to(&volta);
+    app.get(&volta).await.assert_inertia().equals("mesa.chamado", "conta");
+
+    // Outra loja não atende o chamado desta.
+    let gerente_centro = entrar(&app, "gerente@hamburgueriacentro.test").await;
+    app.delete(&format!("/mesas/{mesa}/chamado"))
+        .with_cookies_from(&gerente_centro)
+        .header("referer", "/mesas")
+        .await;
+    app.get(&volta).await.assert_inertia().equals("mesa.chamado", "conta");
+
+    // Sem o módulo de mesa, não há chamado.
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE configuracoes_loja SET modulos = modulos || jsonb_build_object('mesa', false)"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    chamar("garcom", &codigo).await.assert_not_found();
+    Ok(())
+}

@@ -21,9 +21,12 @@ pub async fn show(Params(loja): Params<String>, Query(na): Query<NaMesa>) -> lar
     let mesa = match na.mesa {
         Some(codigo) if crate::acesso::modulos(loja.id).await?.mesa => {
             em_loja(loja.id, async |tx| {
-                Ok(mesa_pelo_codigo(tx, &codigo)
-                    .await?
-                    .map(|(_, nome)| json!({ "codigo": codigo, "nome": nome })))
+                let Some((id, nome)) = mesa_pelo_codigo(tx, &codigo).await? else {
+                    return Ok(None);
+                };
+                // Garçom já chamado (H122): o cliente vê que o pedido chegou e não chama de novo.
+                let chamado = crate::http::handlers::chamados_da_mesa::aberto(tx, id).await?;
+                Ok(Some(json!({ "codigo": codigo, "nome": nome, "chamado": chamado })))
             })
             .await?
         }

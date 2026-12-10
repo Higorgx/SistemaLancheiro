@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
 import type { Catalogo, Produto } from '@/catalogo';
@@ -20,7 +20,7 @@ interface Props {
     /** A loja tem chave Pix: o cliente pode pagar pelo QR Code depois de confirmar. */
     recebe_pix: boolean;
     /** Aberto pelo QR Code da mesa: o pedido vai para a comanda dela. */
-    mesa: { codigo: string; nome: string } | null;
+    mesa: { codigo: string; nome: string; chamado: 'garcom' | 'conta' | null } | null;
     imagens: { logo: string | null; banner: string | null };
     /** Horário e pausa (H120); a mesa não passa por eles. */
     funcionamento: { aberto: boolean; texto: string };
@@ -40,6 +40,35 @@ interface ItemDoPedido {
 }
 
 let proximaChave = 1;
+
+/** Chamar o garçom e pedir a conta pelo QR da mesa (H122): um chamado aberto por vez. */
+function ChamarNaMesa({ mesa }: { mesa: NonNullable<Props['mesa']> }) {
+    const caminho = new URL(usePage().url, window.location.origin).pathname;
+    const [enviando, setEnviando] = useState(false);
+    if (mesa.chamado) {
+        return (
+            <p role="status" className="self-start rounded-ui bg-trilho-texto/15 px-2 py-1 font-semibold">
+                {mesa.chamado === 'conta' ? 'Conta pedida. O garçom já vem.' : 'Garçom chamado. Já vem.'}
+            </p>
+        );
+    }
+    const chamar = (tipo: 'garcom' | 'conta') =>
+        router.post(
+            `${caminho}/chamados`,
+            { mesa: mesa.codigo, tipo },
+            { preserveScroll: true, onStart: () => setEnviando(true), onFinish: () => setEnviando(false) },
+        );
+    return (
+        <div className="flex flex-wrap gap-2">
+            <Botao disabled={enviando} onClick={() => chamar('garcom')}>
+                Chamar garçom
+            </Botao>
+            <Botao disabled={enviando} onClick={() => chamar('conta')}>
+                Pedir a conta
+            </Botao>
+        </div>
+    );
+}
 
 /** Cardápio digital no celular do cliente, sem login (H64, H65, docs/design.md 6.4). */
 export default function Cardapio({
@@ -402,6 +431,7 @@ export default function Cardapio({
                               ? 'Retirada no balcão'
                               : `Entrega em ${textoDosMinutos(entrega.minutos.entrega) ?? 'pouco tempo'} ou retirada no balcão`}
                     </p>
+                    {mesa && <ChamarNaMesa mesa={mesa} />}
                 </div>
             </header>
             {categorias.length > 0 && <NavDeCategorias categorias={categorias} />}
