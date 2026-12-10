@@ -401,7 +401,9 @@ test.describe('Painel sem service worker', () => {
     test('o Painel mostra esqueleto enquanto carrega os avisos e os primeiros passos com progresso', async ({
         page,
     }) => {
-        await entrar(page, USUARIOS.proprietarioZe);
+        // Loja nova, com um produto: os primeiros passos somem depois da primeira venda, e outros
+        // testes vendem na Lancheria do Zé (C-011).
+        await lojaPropria(page);
         // Os avisos só chegam depois de o esqueleto aparecer: espera de condição, sem tempo fixo.
         let soltarAvisos = () => {};
         const esqueletoVisto = new Promise<void>((pronto) => (soltarAvisos = pronto));
@@ -417,7 +419,7 @@ test.describe('Painel sem service worker', () => {
         await expect(page.getByRole('status', { name: 'Carregando os avisos' })).toHaveCount(0);
 
         const passos = page.getByRole('region', { name: 'Primeiros passos' });
-        // O cardápio de exemplo do seeder já cumpre o primeiro passo (produto).
+        // O produto da loja nova já cumpre o primeiro passo.
         await expect(passos).toContainText('1 de 4 feitos');
         await expect(passos.getByRole('progressbar', { name: 'Primeiros passos feitos' })).toHaveAttribute(
             'value',
