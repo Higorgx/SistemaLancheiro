@@ -173,7 +173,9 @@ test('H55: a venda baixa a ficha técnica, avisa o estoque insuficiente e a devo
     await expect(page.getByRole('region', { name: 'Insumos da loja' })).toContainText('Saldo-1 un');
 });
 
-test('H56: a dona registra uma perda e ajusta o saldo, com o motivo no histórico', async ({ page }) => {
+test('H56 e H144: a dona registra uma perda e ajusta o saldo, com o motivo no histórico; o consumo diz quanto o saldo dura', async ({
+    page,
+}) => {
     await lojaPropria(page);
     await page.goto('/insumos');
     const novo = page.getByRole('region', { name: 'Novo insumo' });
@@ -208,6 +210,35 @@ test('H56: a dona registra uma perda e ajusta o saldo, com o motivo no históric
     await expect(movimentos.last()).toContainText('Contagem da manhã');
     await expect(movimentos.last()).toContainText('Saldo de 0 kg para 3 kg');
     await expect(page.getByText('Saldo 2,5 kg.')).toBeVisible();
+
+    // H144: a perda conta como consumo; 0,5 kg em 14 dias faz 2,5 kg durarem 69 dias.
+    await page.goto('/insumos');
+    const queijo = page
+        .getByRole('region', { name: 'Insumos da loja' })
+        .getByRole('listitem')
+        .filter({ hasText: 'Queijo' });
+    await expect(queijo).toContainText('dura 69 dias');
+    await expect(page.getByText('Acaba em até 3 dias:')).toHaveCount(0);
+
+    // Mais 2 kg perdidos: 0,5 kg duram 2 dias, e a compra sugere o bastante para 7.
+    await queijo.getByRole('link', { name: 'Queijo' }).click();
+    await perda.getByLabel('Quantidade perdida (kg)').fill('2');
+    await perda.getByLabel('Motivo').fill('Caiu no chão');
+    await perda.getByRole('button', { name: 'Registrar perda' }).click();
+    await expect(page.getByText('Perda registrada.', { exact: true })).toBeVisible();
+    await page.goto('/fornecedores');
+    const fornecedor = page.getByRole('region', { name: 'Novo fornecedor' });
+    await fornecedor.getByLabel('Nome').fill('Laticínios Serra');
+    await fornecedor.getByLabel('Contato').fill('(51) 3333-5555');
+    await fornecedor.getByRole('button', { name: 'Cadastrar fornecedor' }).click();
+    await expect(page.getByText('Fornecedor cadastrado.', { exact: true })).toBeVisible();
+    await page.goto('/insumos');
+    const acabando = page.getByRole('status').filter({ hasText: 'Acaba em até 3 dias:' });
+    await expect(acabando).toContainText('Queijo (2 dias)');
+    await acabando.getByRole('link', { name: 'Comprar para 7 dias' }).click();
+    const compra = page.getByRole('form', { name: 'Nova compra' });
+    await expect(compra.getByLabel('Insumo 1').locator('option:checked')).toHaveText('Queijo');
+    await expect(compra.getByLabel('Quantidade do item 1 (kg)')).toHaveValue('0,75');
 });
 
 test('H57: a dona conta o estoque, vê a diferença e conclui o inventário', async ({ page }) => {

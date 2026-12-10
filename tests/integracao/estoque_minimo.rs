@@ -306,3 +306,62 @@ async fn loja_escolhe_bloquear_ou_avisar_estoque_insuficiente(app: Application) 
         .assert_forbidden();
     Ok(())
 }
+
+// H144: o consumo médio dos últimos 14 dias diz quanto o saldo dura; o que acaba em até 3 dias entra
+// na compra sugerida com o bastante para 7 dias, mesmo acima do mínimo.
+#[laravel::test]
+async fn consumo_diz_quanto_dura_e_entra_na_compra(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let ze = loja("Lancheria do Zé").await?;
+    let carne = insumos(ze).await?[1];
+    // 14 kg de perda em 14 dias: 1 kg por dia. O que é mais antigo e o ajuste não contam.
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO movimentos_de_estoque (tenant_id, insumo_id, tipo, quantidade, saldo_anterior, motivo,
+                                               usuario_id, created_at, updated_at)
+             SELECT {ze}, {carne}, tipo, quantidade, 0, 'teste', (SELECT min(id) FROM users), quando, quando
+             FROM (VALUES ('perda', -10, now() - interval '1 day'), ('perda', -4, now() - interval '13 days'),
+                          ('perda', -100, now() - interval '20 days'), ('ajuste', -50, now()))
+                  AS m (tipo, quantidade, quando)"
+        )
+        .update()
+        .await
+    })
+    .await?;
+    let gerente = entrar(&app, "gerente@lancheriadoze.test").await;
+    let pagina = app.get("/insumos").with_cookies_from(&gerente).await.assert_inertia();
+    let consumo = |nome: &str| {
+        pagina
+            .prop("insumos")
+            .and_then(Value::as_array)
+            .and_then(|lista| lista.iter().find(|insumo| insumo["nome"] == nome))
+            .and_then(|insumo| insumo["consumo_dia_milesimos"].as_i64())
+    };
+    assert_eq!((consumo("Carne"), consumo("Pão")), (Some(1000), Some(0)));
+
+    // Carne: 3 kg, acima do mínimo de 2, mas dura 3 dias; para 7 dias faltam 4 kg.
+    let compras = app.get("/compras").with_cookies_from(&gerente).await.assert_inertia();
+    let carne_na_compra = compras
+        .prop("insumos")
+        .and_then(Value::as_array)
+        .and_then(|lista| lista.iter().find(|insumo| insumo["nome"] == "Carne"))
+        .and_then(|insumo| insumo["falta_milesimos"].as_i64());
+    assert_eq!(carne_na_compra, Some(4000));
+
+    // Com saldo para mais de 3 dias, a compra não pede nada.
+    em_loja(ze, async |tx| {
+        db::query!(tx, "UPDATE insumos SET saldo = 4 WHERE id = {carne}")
+            .update()
+            .await
+    })
+    .await?;
+    let compras = app.get("/compras").with_cookies_from(&gerente).await.assert_inertia();
+    let carne_na_compra = compras
+        .prop("insumos")
+        .and_then(Value::as_array)
+        .and_then(|lista| lista.iter().find(|insumo| insumo["nome"] == "Carne"))
+        .and_then(|insumo| insumo["falta_milesimos"].as_i64());
+    assert_eq!(carne_na_compra, Some(0));
+    Ok(())
+}

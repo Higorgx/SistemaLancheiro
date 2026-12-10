@@ -11,6 +11,16 @@ export interface Insumo {
     custo_medio_centavos: number;
     saldo_milesimos: number;
     minimo_milesimos: number;
+    /** Consumo médio por dia nos últimos 14 dias (H144). */
+    consumo_dia_milesimos: number;
+}
+
+/** Dias que o saldo dura no consumo médio; sem consumo, não dá para dizer. */
+const duracao = (dias: number) => (dias === 0 ? 'menos de 1 dia' : dias === 1 ? '1 dia' : `${dias} dias`);
+
+function diasQueDura(insumo: Insumo): number | null {
+    if (insumo.consumo_dia_milesimos <= 0) return null;
+    return Math.max(0, Math.floor(insumo.saldo_milesimos / insumo.consumo_dia_milesimos));
 }
 
 export const UNIDADES: Record<string, string> = {
@@ -125,6 +135,13 @@ export default function Insumos({
 }) {
     const emFalta = insumos.filter((insumo) => insuficientes.includes(insumo.id));
     const baixos = insumos.filter((insumo) => abaixoDoMinimo.includes(insumo.id));
+    // Acaba em até 3 dias no ritmo atual, mesmo acima do mínimo (H144 CA2).
+    const acabando = insumos.filter(
+        (insumo) =>
+            insumo.saldo_milesimos >= 0 &&
+            !abaixoDoMinimo.includes(insumo.id) &&
+            (diasQueDura(insumo) ?? Infinity) <= 3,
+    );
     return (
         <>
             <Head title="Insumos" />
@@ -156,6 +173,21 @@ export default function Insumos({
                             {' '}
                             <Link href="/compras?repor=1" className="font-semibold underline">
                                 Comprar o que falta
+                            </Link>
+                        </>
+                    )}
+                </Aviso>
+            )}
+            {acabando.length > 0 && (
+                <Aviso tom="atencao">
+                    <strong>Acaba em até 3 dias:</strong>{' '}
+                    {acabando.map((insumo) => `${insumo.nome} (${duracao(diasQueDura(insumo)!)})`).join(', ')}, no
+                    consumo dos últimos 14 dias.
+                    {podeEditar && (
+                        <>
+                            {' '}
+                            <Link href="/compras?repor=1" className="font-semibold underline">
+                                Comprar para 7 dias
                             </Link>
                         </>
                     )}
@@ -195,6 +227,16 @@ export default function Insumos({
                                                 <dt>Mínimo</dt>
                                                 <dd>{quantidade(insumo.minimo_milesimos, insumo.unidade)}</dd>
                                             </div>
+                                            {insumo.consumo_dia_milesimos > 0 && (
+                                                <div className="flex gap-1">
+                                                    <dt>Consumo</dt>
+                                                    <dd>
+                                                        {quantidade(insumo.consumo_dia_milesimos, insumo.unidade)}/dia
+                                                        {' · '}
+                                                        dura {duracao(diasQueDura(insumo)!)}
+                                                    </dd>
+                                                </div>
+                                            )}
                                             <div className="flex gap-1">
                                                 <dt>Custo médio</dt>
                                                 <dd>

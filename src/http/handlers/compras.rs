@@ -51,7 +51,8 @@ pub struct InsumoDaCompra {
     pub id: i64,
     pub nome: String,
     pub unidade: String,
-    /// O que falta para chegar ao mínimo, em milésimos; zero se não está abaixo (H114 CA2).
+    /// O que falta para chegar ao mínimo (H114 CA2) ou, se acaba em até 3 dias, para durar 7 (H144
+    /// CA2), em milésimos; zero se não precisa comprar.
     pub falta_milesimos: i64,
     /// Custo médio atual, arredondado: a sugestão de custo da compra preenchida.
     pub custo_centavos: i64,
@@ -117,9 +118,12 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         let insumos = db::query!(
             tx,
             "SELECT id, nome, unidade,
-                    (greatest(minimo - saldo, 0) * 1000)::int8 AS falta_milesimos,
+                    round(greatest(minimo - saldo,
+                                   CASE WHEN consumo > 0 AND saldo <= 3 * consumo THEN 7 * consumo - saldo END,
+                                   0) * 1000)::int8 AS falta_milesimos,
                     round(custo_medio_centavos)::int8 AS custo_centavos
-             FROM insumos ORDER BY lower(nome), id"
+             FROM insumos, LATERAL (SELECT lancheiro_consumo_por_dia(id) AS consumo) c
+             ORDER BY lower(nome), id"
         )
         .select_as::<InsumoDaCompra>()
         .await?;

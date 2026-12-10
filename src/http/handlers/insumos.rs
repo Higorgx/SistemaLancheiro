@@ -26,6 +26,8 @@ pub struct Insumo {
     pub custo_medio_centavos: i64,
     pub saldo_milesimos: i64,
     pub minimo_milesimos: i64,
+    /// Consumo médio por dia nos últimos 14 dias (H144).
+    pub consumo_dia_milesimos: i64,
 }
 
 #[derive(Debug, Serialize, db::FromRow)]
@@ -70,7 +72,8 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         let insumos = db::query!(
             tx,
             "SELECT id, nome, unidade, round(custo_medio_centavos)::bigint AS custo_medio_centavos,
-                    (saldo * 1000)::bigint AS saldo_milesimos, (minimo * 1000)::bigint AS minimo_milesimos
+                    (saldo * 1000)::bigint AS saldo_milesimos, (minimo * 1000)::bigint AS minimo_milesimos,
+                    round(lancheiro_consumo_por_dia(id) * 1000)::bigint AS consumo_dia_milesimos
              FROM insumos ORDER BY lower(nome), id"
         )
         .select_as::<Insumo>()
@@ -110,7 +113,8 @@ pub async fn show(usuario: Authenticated<User>, Params(id): Params<i64>) -> lara
         let insumo = db::query!(
             tx,
             "SELECT id, nome, unidade, round(custo_medio_centavos)::bigint AS custo_medio_centavos,
-                    (saldo * 1000)::bigint AS saldo_milesimos, (minimo * 1000)::bigint AS minimo_milesimos
+                    (saldo * 1000)::bigint AS saldo_milesimos, (minimo * 1000)::bigint AS minimo_milesimos,
+                    round(lancheiro_consumo_por_dia(id) * 1000)::bigint AS consumo_dia_milesimos
              FROM insumos WHERE id = {id}"
         )
         .select_as::<Insumo>()

@@ -51,7 +51,7 @@ Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de
 | F16 | Polimento e ligações entre telas (pedido do usuário, 2026-12-09) | H104–H111 | PDV mais rápido, conversas do WhatsApp com cadastro rápido, busca, cozinha com som e atraso | Feita |
 | F17 | Números que ajudam a decidir e operação do dia (pedido do usuário, 2026-12-09) | H112–H114 | Painel comparado, acerto do entregador, compra preenchida pelo estoque baixo | Feita |
 | F18 | Sem sair da tela: PDV, compras e WhatsApp (pedido do usuário, 2026-12-09) | H115–H119 | Caixa e cliente abertos no PDV, compra a prazo, fornecedor com histórico, pedido do WhatsApp no PDV | Feita |
-| F19 | Balcão, cozinha e entrega (pedido do usuário, 2026-12-09) | H140–H144 | Desfazer o pronto, painel de senha, link do entregador, PDV no celular, duração do estoque | Em andamento |
+| F19 | Balcão, cozinha e entrega (pedido do usuário, 2026-12-09) | H140–H144 | Desfazer o pronto, painel de senha, link do entregador, PDV no celular, duração do estoque | Feita |
 
 Ordem de execução combinada com o usuário: F0 a F11, depois F14. F12, F13 e F15 ficam planejadas e adiadas; a interface dos adaptadores e os provedores falsos entram na H13.
 
@@ -1381,7 +1381,8 @@ Origem: relatório, Parte 3, item 8.
 Critérios de aceite:
   CA1. Insumos mostra o consumo médio por dia dos últimos 14 dias e quantos dias o saldo dura.
   CA2. Insumo que acaba em até 3 dias entra na compra sugerida, com a quantidade para 7 dias.
-Estado: pendente.
+Testes automáticos: integração (`estoque_minimo.rs`, perdas de 14 dias dão 1 kg/dia, antigas e ajuste fora; 3 kg pedem 4 kg na compra, 4 kg não pedem nada) e navegador (`e2e/estoque.spec.ts`, H56 e H144: dura 69 dias, depois 2 dias com aviso e compra para 7 dias).
+Estado: feita. Migração 000071: função `lancheiro_consumo_por_dia` (vendas menos reversões, mais perdas; ajuste e inventário não contam), com o papel de quem chama, então a RLS vale. A compra sugerida pega o maior entre o que falta para o mínimo e o que falta para 7 dias.
 
 ## Trilhas transversais
 - Integrações externas: adaptadores com provedor falso (H13, H74); provedores reais dependem de PU-002, PU-003, PU-004.
