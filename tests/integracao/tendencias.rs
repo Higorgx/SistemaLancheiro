@@ -57,13 +57,25 @@ async fn tendencias_mostram_sacadas_e_o_demo_sai_inteiro(app: Application) -> la
         .with_cookies_from(&dono)
         .await
         .assert_inertia();
-    let sacadas = pagina.prop("sacadas").and_then(|valor| valor.as_array()).cloned().unwrap();
+    let sacadas = pagina
+        .prop("sacadas")
+        .and_then(|valor| valor.as_array())
+        .cloned()
+        .unwrap();
     assert!(sacadas.len() >= 3, "{sacadas:?}");
     assert!(
-        sacadas.iter().any(|sacada| sacada.as_str().unwrap().contains("O pico é às")),
+        sacadas
+            .iter()
+            .any(|sacada| sacada.as_str().unwrap().contains("O pico é às")),
         "{sacadas:?}"
     );
-    assert!(!pagina.prop("produtos").and_then(|valor| valor.as_array()).unwrap().is_empty());
+    assert!(
+        !pagina
+            .prop("produtos")
+            .and_then(|valor| valor.as_array())
+            .unwrap()
+            .is_empty()
+    );
 
     // O vendedor não vê o retrato da loja inteira.
     let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
