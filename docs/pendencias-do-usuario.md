@@ -155,7 +155,7 @@ Estados: **pendente** (falta o usuário agir), **parcial** (parte feita), **adia
 
 ### 15. PU-027 — Taxa de serviço da mesa
 
-- **Estado:** pendente.
+- **Estado:** respondida em 2026-12-09: o dono liga ou desliga e escolhe a porcentagem; o cliente pode recusar, e a taxa sai daquela conta. Vira a H125 na Fase 20.
 - **O que você faz:** decide se a conta da mesa cobra taxa de serviço e de quanto (o padrão é 10%, opcional para o cliente).
 - **O que trava:** só a taxa de serviço na Fase 20. A pesquisa fiscal recomenda limitar a 10%: acima disso vira receita tributada (`docs/pesquisa-pagamentos-fiscal-hospedagem.md`, item 6).
 - **Resposta esperada:** "sem taxa", ou "taxa de X%, opcional" ou "taxa de X%, obrigatória".

@@ -52,7 +52,7 @@ Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de
 | F17 | Números que ajudam a decidir e operação do dia (pedido do usuário, 2026-12-09) | H112–H114 | Painel comparado, acerto do entregador, compra preenchida pelo estoque baixo | Feita |
 | F18 | Sem sair da tela: PDV, compras e WhatsApp (pedido do usuário, 2026-12-09) | H115–H119 | Caixa e cliente abertos no PDV, compra a prazo, fornecedor com histórico, pedido do WhatsApp no PDV | Feita |
 | F19 | Balcão, cozinha e entrega (pedido do usuário, 2026-12-09) | H140–H144 | Desfazer o pronto, painel de senha, link do entregador, PDV no celular, duração do estoque | Feita |
-| F20 | Cardápio digital: funcionamento e mesa (pedido do usuário, 2026-12-09) | H120–H124 | Horário e pausa, pedido mínimo, chamar o garçom, prévia do link, pedir de novo | Em andamento |
+| F20 | Cardápio digital: funcionamento e mesa (pedido do usuário, 2026-12-09) | H120–H125 | Horário e pausa, pedido mínimo, chamar o garçom, prévia do link, pedir de novo, taxa de serviço | Em andamento |
 
 Ordem de execução combinada com o usuário: F0 a F11, depois F14. F12, F13 e F15 ficam planejadas e adiadas; a interface dos adaptadores e os provedores falsos entram na H13.
 
@@ -1386,7 +1386,7 @@ Testes automáticos: integração (`estoque_minimo.rs`, perdas de 14 dias dão 1
 Estado: feita. Migração 000071: função `lancheiro_consumo_por_dia` (vendas menos reversões, mais perdas; ajuste e inventário não contam), com o papel de quem chama, então a RLS vale. A compra sugerida pega o maior entre o que falta para o mínimo e o que falta para 7 dias.
 
 ## Fase F20 — Cardápio digital: funcionamento e mesa (pedido do usuário, 2026-12-09)
-Origem: lote do cardápio que a sessão 3d passou a esta sessão, com H120 em diante e as migrations 000060 a 000064. A taxa de serviço da mesa (H125) espera a resposta do usuário.
+Origem: lote do cardápio que a sessão 3d passou a esta sessão, com H120 em diante e as migrations 000060 a 000064. A taxa de serviço da mesa (H125) veio da resposta do usuário à PU-027.
 
 #### H120 Horário de funcionamento e pausa de pedidos
 Critérios de aceite:
@@ -1418,6 +1418,14 @@ Estado: pendente.
 #### H124 Pedir de novo
 Critérios de aceite:
   CA1. O acompanhamento do pedido tem "Pedir de novo", que põe os mesmos itens no carrinho, tira os indisponíveis e diz quais saíram.
+Estado: pendente.
+
+#### H125 Taxa de serviço da mesa
+Origem: PU-027, respondida pelo usuário em 2026-12-09 ("parametrizável; o dono configura a porcentagem; cancelável se o cliente não aceitar").
+Critérios de aceite:
+  CA1. O dono liga ou desliga a taxa de serviço e escolhe a porcentagem.
+  CA2. A conta da mesa mostra a taxa separada e soma ao total; o pagamento cobra itens mais taxa.
+  CA3. Se o cliente não aceitar, o operador tira a taxa daquela conta, e o total volta aos itens.
 Estado: pendente.
 
 ## Trilhas transversais
