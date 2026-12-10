@@ -1049,7 +1049,7 @@ Concluída quando: Q-04 resolvida, histórias feitas com sandbox, tag `fase-12`.
 #### H75 Criar cobrança Pix ou link por loja
 Requisitos: RF-11 (CA1).
 Depende de: H13, H38, PU-003.
-Critérios de aceite: CA1. Venda cria cobrança com credencial da própria loja; nenhuma credencial é compartilhada. CA2. Sem internet, o PDV não oferece Pix automático nem link: só dinheiro, cartão na maquininha e Pix pela chave, que são pagamentos fora do sistema (pedido do usuário, 2026-12-10).
+Critérios de aceite: CA1. Venda cria cobrança com credencial da própria loja; nenhuma credencial é compartilhada. CA2. Sem internet, o PDV não oferece Pix automático nem link: só Pix pela chave, dinheiro e cartão na maquininha física, cada um com o vendedor confirmando que recebeu (pedido do usuário, 2026-12-10).
 Testes automáticos: integração com provedor falso e sandbox; navegador sem rede (CA2).
 Feito quando: definição de feito + commit `H75: cobrança Pix/link (RF-11)`.
 

@@ -13,9 +13,9 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "09/12/2026 às 23:26",
+  "atualizado_em": "10/12/2026 às 00:25",
   "agora": {
-    "titulo": "Fase 20 em andamento (cardápio e mesa): H120, H121, H122 e H125 feitas (horário e pausa, pedido mínimo, chamar o garçom, taxa de serviço). Faltam a prévia do link e o pedir de novo.",
+    "titulo": "Decisões sensíveis respondidas: 21 aprovadas, 5 mudanças viraram a Fase 21. Próximo: H145 (isolamento também no login), depois H123 e H124.",
     "resumo": "As Fases 16 a 19, pedidas por você em 09/12, estão feitas (H104 a H119 e H140 a H144), mas ainda sem o fechamento: revisão independente, suíte completa, relatório e tag. O resto do plano original espera você: Pix automático, nota fiscal e cobrança das lojas."
   },
   "etapas": [
@@ -836,6 +836,13 @@
       "cobre": "Lote do cardápio (pedido do usuário)",
       "estado": "andamento",
       "detalhe": "H120 a H125. H120 bb7f4ab, H121 6576e8a, H122 851e7a2, H125 aec03ed (migrações 000060 a 000062)."
+    },
+    {
+      "numero": 21,
+      "nome": "Decisões sensíveis respondidas",
+      "cobre": "Q&A com o usuário (10/12)",
+      "estado": "pendente",
+      "detalhe": "H145 a H149: RLS no login (antes do resto), e-mail ao dono na troca da chave Pix, pessoa \"Cardápio online\" e limites configuráveis, conta ligada ao fornecedor, status do pedido do cardápio a quem já falou com a loja."
     }
   ],
   "requisitos": [
@@ -1073,19 +1080,19 @@
       "id": "D-17",
       "nome": "WhatsApp por QR Code com serviço próprio em Node e Baileys",
       "aprovada": true,
-      "detalhe": "Aprovada pelo usuário em 07/12. Evolution API descartada."
+      "detalhe": ""
     },
     {
       "id": "D-18",
       "nome": "Mesma barra superior e menu lateral em todas as telas",
       "aprovada": true,
-      "detalhe": "Pedido do usuário em 07/12."
+      "detalhe": ""
     },
     {
       "id": "D-19",
       "nome": "Estrutura do aplicativo em duas molduras, com tema claro e escuro",
       "aprovada": true,
-      "detalhe": "Pedido do usuário em 07/12. Substitui a D-18 no PDV."
+      "detalhe": ""
     },
     {
       "id": "D-20",
@@ -1109,7 +1116,7 @@
       "id": "D-23",
       "nome": "Pix em dois modos por loja; modo 1 com BR Code montado no próprio sistema",
       "aprovada": true,
-      "detalhe": "Pedido do usuário em 07/12."
+      "detalhe": ""
     },
     {
       "id": "D-24",
@@ -1120,14 +1127,14 @@
     {
       "id": "D-25",
       "nome": "Permissões do papel de loja fora da RLS aceitas na Fase 0",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]; reavaliar antes da Fase 15."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-26",
       "nome": "Cadastro de loja roda com o papel de plataforma, que insere sem ler",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-27",
@@ -1144,8 +1151,8 @@
     {
       "id": "D-29",
       "nome": "O que um perfil personalizado pode receber",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: as permissões do Gerente; as exclusivas do Proprietário ficam de fora."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-30",
@@ -1180,20 +1187,20 @@
     {
       "id": "D-35",
       "nome": "Venda pendente até pagar",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: a venda fica pendente até as partes pagas somarem o total; só dinheiro pode passar e vira troco."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-36",
       "nome": "Quem opera qualquer caixa",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: proprietário e gerente; os outros perfis só o caixa que abriram."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-37",
       "nome": "Senha antes da chave Pix",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: a senha é conferida antes da chave; o modo automático fica gravado e funciona na Fase 12."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-38",
@@ -1204,8 +1211,8 @@
     {
       "id": "D-39",
       "nome": "Pix pela chave a confirmar",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: \"Confirmar depois\" deixa a venda pendente; a confirmação é na tela Caixa; Pix não confirmado aparece em destaque, sem travar o fechamento."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-40",
@@ -1216,14 +1223,14 @@
     {
       "id": "D-41",
       "nome": "Falha de impressão",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: \"Tentar de novo\" para quem vende; descarte só com autorização de Gerente ou Proprietário e motivo, registrado na auditoria."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-42",
       "nome": "Quem cadastra cliente",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: Proprietário, Gerente e Vendedor cadastram e consultam; o contador não vê dado pessoal de cliente; telefone com DDD, guardado só com dígitos."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-43",
@@ -1234,14 +1241,14 @@
     {
       "id": "D-44",
       "nome": "Exportar e excluir dados do cliente",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: só o Proprietário exporta e exclui; a exclusão anonimiza e mantém as vendas; o cliente excluído some das telas e do PDV."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-45",
       "nome": "Regras das correções de venda",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: estorno, devolução e reabertura só em venda paga; a saída entra no caixa do pagamento e caixa fechado não muda; devolução tira dos pagamentos mais antigos primeiro; venda com devolução não reabre."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-46",
@@ -1258,14 +1265,14 @@
     {
       "id": "D-48",
       "nome": "Compra e entrada de mercadoria",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: a compra é confirmada ao gravar, sem rascunho; regra de custo única, o custo médio ponderado; com saldo zerado ou negativo vale o custo da entrada; compra errada se corrige com ajuste (H56)."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-49",
       "nome": "Baixa por ficha técnica e reversão",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: baixa quando o servidor aceita a venda; a reversão usa o que foi baixado, não a ficha de agora; estorno e reabertura não mexem no estoque; venda nunca bloqueada nesta história, o aviso vai para a tela Insumos."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-50",
@@ -1300,14 +1307,14 @@
     {
       "id": "D-55",
       "nome": "Venda para revisão e conflito por permissão",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: a revisão diz o que mudou; só recusa por permissão vira conflito; conflitos na tela Vendas de quem opera qualquer caixa."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-56",
       "nome": "Comanda pelo agente local sem servidor",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: segredo do caminho local por loja, PDV pergunta /up antes; a comanda impressa localmente volta com o mesmo UUID e o servidor não gera outra."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-57",
@@ -1330,8 +1337,8 @@
     {
       "id": "D-60",
       "nome": "Pedido do cardápio digital",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: pedido público vira venda com canal cardápio e número C{n}, em nome do Proprietário mais antigo; 10 por minuto por IP e 30 por loja."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-61",
@@ -1342,8 +1349,8 @@
     {
       "id": "D-62",
       "nome": "Taxa de entrega lançada no PDV",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: o PDV calcula pela regra ou o operador digita; o servidor aceita de R$ 0 a R$ 500 sem recalcular (venda pode vir sem internet)."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-63",
@@ -1354,8 +1361,8 @@
     {
       "id": "D-64",
       "nome": "Mesa, comanda e conta dividida",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: cada envio do garçom é uma venda M{n} ligada à comanda; dinheiro precisa cobrir a parte; mesa sem pendência libera."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-65",
@@ -1366,8 +1373,8 @@
     {
       "id": "D-66",
       "nome": "Envio só a quem escreveu nas últimas 24 horas",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: telefone digitado no cardápio não libera envio; muda a leitura do RF-17 CA10."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-67",
@@ -1384,20 +1391,20 @@
     {
       "id": "D-90",
       "nome": "Contas a pagar e a receber",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: origem em texto, parcelas mensais no mesmo dia (último dia no mês curto), resto dos centavos na primeira."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-91",
       "nome": "Baixa parcial e cancelamento de conta",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: baixa com data informada e saldo guardado; cancelamento exige motivo, só em conta aberta ou paga em parte, sem estornar baixas."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-92",
       "nome": "Despesas e fluxo por regime de caixa",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: categoria livre até 40 caracteres; cada valor conta no dia em que o dinheiro entrou ou saiu."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-93",
@@ -1408,23 +1415,27 @@
     {
       "id": "D-94",
       "nome": "Relatórios de vendas e de caixa",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: \"por origem\" é por canal; quem não vê todas as vendas vê só as próprias."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-95",
       "nome": "CMV e margem só com liberação",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: custo guardado na baixa; devolução pelo custo original; Gerente só com liberação auditada; Contador nunca."
+      "aprovada": true,
+      "detalhe": ""
     },
     {
       "id": "D-96",
       "nome": "Exportação em CSV para o contador",
-      "aprovada": false,
-      "detalhe": "Registrada pelo agente [A]: separador ; e vírgula decimal, BOM e CRLF; proteção contra fórmula na planilha."
+      "aprovada": true,
+      "detalhe": ""
     }
   ],
   "registro": [
+    {
+      "quando": "10/12 00:30",
+      "o_que": "Q&A das decisões sensíveis: 21 aprovadas; D-25, D-37, D-60, D-90 e D-66 viram H145 a H149. Sem internet: só Pix pela chave, dinheiro e cartão na maquininha, com confirmação do vendedor."
+    },
     {
       "quando": "09/12 23:26",
       "o_que": "H125: taxa de serviço da mesa, parametrizável e recusável (resposta à PU-027)."
@@ -1540,13 +1551,15 @@
     {
       "quando": "09/12 19:03",
       "o_que": "Fase 10 fechada: suíte completa (309 Rust, 8 Node, 106 navegador, 322 s), revisão independente, relatório e tag fase-10."
-    },
-    {
-      "quando": "09/12 18:44",
-      "o_que": "C-014 e achados da revisão corrigidos; página /impressoras/teste-bluetooth pronta para o teste no celular."
     }
   ],
   "fila": [
+    {
+      "pedido": "Fase 21: mudanças das decisões sensíveis",
+      "estado": "andamento",
+      "trava": "H145 isolamento no login (agora); H146 e-mail da chave Pix; H147 \"Cardápio online\" e limites; H148 conta e fornecedor; H149 status do pedido pelo WhatsApp.",
+      "como": "Nada do usuário; respondido no Q&A de 10/12."
+    },
     {
       "pedido": "Cardápio digital: horário e pausa, pedido mínimo, chamar o garçom, prévia do link e pedir de novo",
       "estado": "andamento",
@@ -1609,9 +1622,9 @@
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos.",
   "progresso": {
     "feitas": 110,
-    "total": 125,
+    "total": 130,
     "feitas_sem_adiadas": 110,
-    "total_sem_adiadas": 112
+    "total_sem_adiadas": 117
   }
 }
 </script>
