@@ -10,7 +10,11 @@ use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 
 fn conta(email: &str) -> Vec<(&'static str, &str)> {
-    vec![("nome", "José Almeida"), ("email", email), ("password", "senha-da-loja")]
+    vec![
+        ("nome", "José Almeida"),
+        ("email", email),
+        ("password", "senha-da-loja"),
+    ]
 }
 
 fn dados_da_loja<'a>(loja: &'a str, modelo: &'a str) -> Vec<(&'static str, &'a str)> {
@@ -32,7 +36,11 @@ fn dados_da_loja<'a>(loja: &'a str, modelo: &'a str) -> Vec<(&'static str, &'a s
 async fn cadastrar_com_loja(app: &Application, email: &str, loja: &str, modelo: &str) -> TestResponse {
     let sessao = app.post("/cadastro").form(conta(email)).await;
     sessao.assert_redirect_to("/lojas/nova");
-    let resposta = app.post("/lojas").with_cookies_from(&sessao).form(dados_da_loja(loja, modelo)).await;
+    let resposta = app
+        .post("/lojas")
+        .with_cookies_from(&sessao)
+        .form(dados_da_loja(loja, modelo))
+        .await;
     resposta.assert_redirect_to("/");
     resposta
 }
@@ -72,8 +80,14 @@ async fn cadastro_cria_a_conta_e_o_primeiro_acesso_pede_os_dados_da_loja(app: Ap
     assert_eq!(totais().await?, (1, 0));
 
     // Sem loja, qualquer tela da loja leva aos dados dela.
-    app.get("/").with_cookies_from(&sessao).await.assert_redirect_to("/lojas");
-    app.get("/lojas").with_cookies_from(&sessao).await.assert_redirect_to("/lojas/nova");
+    app.get("/")
+        .with_cookies_from(&sessao)
+        .await
+        .assert_redirect_to("/lojas");
+    app.get("/lojas")
+        .with_cookies_from(&sessao)
+        .await
+        .assert_redirect_to("/lojas/nova");
     app.get("/lojas/nova")
         .with_cookies_from(&sessao)
         .await
@@ -186,7 +200,11 @@ async fn erro_no_cadastro_nao_deixa_nada_pela_metade(app: Application) -> larave
     let com_ana = (antes.0 + 1, antes.1);
 
     // Falha depois de a loja já ter sido inserida (nome maior que a coluna): a loja não fica.
-    assert!(lojas::criar_para(&ana, &"x".repeat(121), Modelo::SoDelivery).await.is_err());
+    assert!(
+        lojas::criar_para(&ana, &"x".repeat(121), Modelo::SoDelivery)
+            .await
+            .is_err()
+    );
     assert_eq!(totais().await?, com_ana);
 
     // Falha no último passo (a configuração): loja, perfis e vínculo também voltam.
@@ -198,7 +216,11 @@ async fn erro_no_cadastro_nao_deixa_nada_pela_metade(app: Application) -> larave
     )
     .unprepared()
     .await?;
-    assert!(lojas::criar_para(&ana, "Lanches da Ana", Modelo::SoDelivery).await.is_err());
+    assert!(
+        lojas::criar_para(&ana, "Lanches da Ana", Modelo::SoDelivery)
+            .await
+            .is_err()
+    );
     assert_eq!(totais().await?, com_ana);
     let sobras = db::query!("SELECT count(*) FROM perfis WHERE tenant_id NOT IN (SELECT id FROM lojas)")
         .scalar::<i64>()
@@ -300,9 +322,7 @@ async fn loja_nova_nao_enxerga_dados_de_outra_loja(_app: Application) -> laravel
 #[laravel::test]
 async fn dados_da_loja_exigem_o_endereco(app: Application) -> laravel::Result<()> {
     let sessao = app.post("/cadastro").form(conta("sem@endereco.test")).await;
-    let loja = |campos: Vec<(&'static str, &'static str)>| {
-        app.post("/lojas").with_cookies_from(&sessao).form(campos)
-    };
+    let loja = |campos: Vec<(&'static str, &'static str)>| app.post("/lojas").with_cookies_from(&sessao).form(campos);
     let sem_endereco: Vec<_> = dados_da_loja("Loja Sem Rua", "so_delivery")
         .into_iter()
         .filter(|(campo, _)| !campo.starts_with("endereco"))
