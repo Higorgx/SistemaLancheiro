@@ -113,8 +113,10 @@ export default defineConfig({
                             networkTimeoutSeconds: 3,
                             plugins: [
                                 {
+                                    // Sessão vencida redireciona para o login: isso não vale como cópia do PDV.
                                     cacheWillUpdate: async ({ response }) =>
                                         response.status === 200 &&
+                                        !response.redirected &&
                                         (response.headers.get('content-type') ?? '').startsWith('text/html')
                                             ? response
                                             : null,
@@ -127,6 +129,38 @@ export default defineConfig({
                         // Visita Inertia (JSON) nunca vem do cache: traria versão e props antigas.
                         urlPattern: ({ request }) => request.headers.get('x-inertia') === 'true',
                         handler: 'NetworkOnly',
+                    },
+                    {
+                        // Sem servidor, o aplicativo instalado não pode cair na página de erro do navegador:
+                        // qualquer tela leva ao PDV guardado ou, sem ele, a um aviso com "Tentar de novo".
+                        urlPattern: ({ request }) => request.mode === 'navigate',
+                        handler: 'NetworkOnly',
+                        options: {
+                            plugins: [
+                                {
+                                    handlerDidError: async () => {
+                                        if (await caches.match('/pdv', { cacheName: 'paginas-html' })) {
+                                            return Response.redirect('/pdv', 302);
+                                        }
+                                        return new Response(
+                                            '<!doctype html><html lang="pt-BR"><meta charset="utf-8">' +
+                                                '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+                                                '<title>Sem conexão</title><body style="margin:0;min-height:100dvh;' +
+                                                'display:grid;place-content:center;gap:1rem;padding:1.5rem;' +
+                                                'font:1.125rem/1.5 system-ui,sans-serif;background:#eef1f4;color:#16202a">' +
+                                                '<h1 style="margin:0;font-size:1.75rem">Sem conexão com o servidor</h1>' +
+                                                '<p style="margin:0;max-width:32rem">O Lancheiro não conseguiu falar com o servidor. ' +
+                                                'Confira a internet. O PDV funciona sem internet depois de aberto uma vez neste aparelho, ' +
+                                                'com a pessoa já conectada.</p>' +
+                                                '<button onclick="location.reload()" style="justify-self:start;min-height:3rem;' +
+                                                'padding:0 1.25rem;border:0;border-radius:.5rem;background:#f2b705;color:#16202a;' +
+                                                'font:inherit;font-weight:700;cursor:pointer">Tentar de novo</button></body></html>',
+                                            { status: 503, headers: { 'content-type': 'text/html; charset=utf-8' } },
+                                        );
+                                    },
+                                },
+                            ],
+                        },
                     },
                 ],
             },

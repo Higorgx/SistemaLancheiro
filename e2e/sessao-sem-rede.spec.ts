@@ -42,3 +42,27 @@ test('C-005: sessão vencida leva ao login, que apaga a cópia do PDV com os dad
     await expect(page.getByText('Dona da Loja Própria')).toHaveCount(0);
     await context.setOffline(false);
 });
+
+// Aplicativo instalado sem servidor (pedido do usuário, 2026-12-10): nenhuma tela cai na página de
+// erro do navegador. Com a cópia do PDV, qualquer endereço leva a ela; sem a cópia, aparece o aviso.
+test('sem servidor, qualquer tela leva ao PDV guardado ou ao aviso de sem conexão', async ({ page, context }) => {
+    await page.goto('/login');
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await context.setOffline(true);
+    await page.goto('/painel');
+    await expect(page.getByRole('heading', { name: 'Sem conexão com o servidor' })).toBeVisible();
+    await context.setOffline(false);
+
+    await lojaPropria(page);
+    await abrirCaixa(page);
+    await page.goto('/pdv');
+    await page.reload();
+    await expect.poll(() => copiaDoPdv(page)).not.toBeNull();
+    await context.setOffline(true);
+    for (const tela of ['/', '/painel', '/login']) {
+        await page.goto(tela);
+        await expect(page).toHaveURL(/\/pdv$/);
+        await expect(page.getByRole('banner', { name: 'Trilho' })).toBeVisible();
+    }
+    await context.setOffline(false);
+});
