@@ -16,14 +16,25 @@ impl inertia::Middleware for HandleInertiaRequests {
         let usuario: Option<User> = request.user().await?;
         let Some(usuario) = usuario else {
             return Ok(props! {
-                auth => json!({ "usuario": null, "loja": null, "logo": null, "lojas": [], "perfil": null, "permissoes": [], "caixa": null, "modulos": null, "whatsapp": null, "plataforma": null, "funcionamento": null, "assinatura": null }),
+                auth => json!({ "usuario": null, "loja": null, "logo": null, "lojas": [], "perfil": null, "permissoes": [], "caixa": null, "modulos": null, "whatsapp": null, "plataforma": null, "funcionamento": null, "assinatura": null, "suporte": null }),
                 status => status,
             });
         };
 
         let lojas = lojas_do_usuario(usuario.id).await?;
         let escolhida: Option<i64> = sessao.and_then(|session| session.get(SESSAO_LOJA));
-        let loja = escolhida.and_then(|id| lojas.iter().find(|loja| loja.id == id));
+        // Na sessão de suporte (H155), a loja é a da sessão, sem vínculo da pessoa.
+        let suporte = match sessao.and_then(|session| session.get::<i64>(crate::plataforma::suporte::SESSAO_SUPORTE)) {
+            Some(id) => crate::plataforma::suporte::vigente(id, usuario.id).await?,
+            None => None,
+        };
+        if let Some(suporte) = &suporte {
+            crate::plataforma::suporte::definir(suporte);
+        }
+        let loja = match &suporte {
+            Some(suporte) => Some(&suporte.loja),
+            None => escolhida.and_then(|id| lojas.iter().find(|loja| loja.id == id)),
+        };
         let perfil = match loja {
             Some(loja) => perfil_na_loja(loja.id, usuario.id as i64).await?,
             None => None,
@@ -96,6 +107,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 "plataforma": plataforma,
                 "funcionamento": funcionamento,
                 "assinatura": assinatura,
+                "suporte": suporte.map(|suporte| json!({ "loja": suporte.loja.nome, "ate": suporte.ate })),
             }),
             status => status,
         })

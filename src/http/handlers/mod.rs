@@ -100,6 +100,7 @@ pub mod seguranca;
 pub mod senhas;
 pub mod separacao_por_estacao;
 pub mod sessions;
+pub mod sessoes_de_suporte;
 pub mod sync_catalogo;
 pub mod sync_eventos;
 pub mod taxa_de_servico;

@@ -2,7 +2,7 @@
 
 use laravel::db;
 use laravel::str::Uuid;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::models::User;
 use crate::permissoes::{Permissao, da_lista, da_matriz};
@@ -12,7 +12,7 @@ use crate::tenant::{em_loja, na_plataforma};
 pub const SESSAO_LOJA: &str = "loja_id";
 const CONTEXTO_LOJA: &str = "loja_ativa";
 
-#[derive(Debug, Clone, Serialize, db::FromRow)]
+#[derive(Debug, Clone, Serialize, Deserialize, db::FromRow)]
 pub struct LojaResumo {
     pub id: i64,
     pub nome: String,
@@ -63,6 +63,19 @@ pub struct PerfilNaLoja {
 }
 
 pub async fn perfil_na_loja(loja: i64, usuario_id: i64) -> laravel::Result<Option<PerfilNaLoja>> {
+    // Sessão de suporte (H155): a pessoa da equipe vê como o proprietário; a escrita já foi
+    // recusada em `exigir_loja`. Só vale para ela mesma, nunca para quem ela indicar.
+    if let Some(suporte) = crate::plataforma::suporte::atual()
+        && suporte.usuario_id == usuario_id
+        && suporte.loja.id == loja
+    {
+        return Ok(Some(PerfilNaLoja {
+            chave: Some("proprietario".into()),
+            nome: "Suporte do Lancheiro".into(),
+            permissoes_proprias: Vec::new(),
+            limite_desconto: None,
+        }));
+    }
     em_loja(loja, async |tx| {
         db::query!(
             tx,

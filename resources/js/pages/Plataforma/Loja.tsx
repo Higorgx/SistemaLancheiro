@@ -281,6 +281,31 @@ function TrocarPlano({ loja, atual, planos }: { loja: number; atual?: string; pl
     );
 }
 
+/** Sessão de suporte (H155 CA1): só leitura, 30 minutos, com motivo; o dono da loja vê o registro. */
+function AbrirSuporte({ loja }: { loja: number }) {
+    return (
+        <Form
+            action={`/plataforma/lojas/${loja}/suporte`}
+            method="post"
+            className="flex flex-col gap-3 rounded-ui bg-papel p-4"
+        >
+            {({ errors, processing }) => (
+                <>
+                    <p className="text-apoio">
+                        Você vê a loja como o proprietário, sem poder alterar nada, por 30 minutos. Telas com dado de
+                        cliente ficam fechadas. O dono da loja vê o registro.
+                    </p>
+                    <Campo rotulo="Motivo" name="motivo" required maxLength={300} erro={errors.motivo} />
+                    <Campo rotulo="Chamado (opcional)" name="chamado" maxLength={40} erro={errors.chamado} />
+                    <Botao type="submit" disabled={processing} className="self-start">
+                        Abrir sessão de suporte
+                    </Botao>
+                </>
+            )}
+        </Form>
+    );
+}
+
 export default function Loja({
     ficha,
     catalogo,
@@ -409,6 +434,11 @@ export default function Loja({
                             </details>
                         )}
                     </Secao>
+                    {(papel === 'dono' || papel === 'suporte') && (
+                        <Secao id="suporte" titulo="Suporte">
+                            <AbrirSuporte loja={loja.id} />
+                        </Secao>
+                    )}
                     <Secao id="excecoes" titulo="Exceções">
                         {ficha.excecoes.length === 0 ? (
                             <p className="text-chapa-suave">Nenhuma exceção vigente.</p>

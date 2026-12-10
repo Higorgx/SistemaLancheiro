@@ -24,6 +24,8 @@ const ACOES: Record<string, string> = {
     funcionalidade_religar: 'Religou para todas as lojas',
     excecao_criar: 'Criou exceção',
     plano_trocar: 'Trocou o plano da loja',
+    suporte_abrir: 'Abriu sessão de suporte',
+    suporte_tela: 'Viu tela na sessão de suporte',
 };
 
 /** Estado da assinatura com o nome que a equipe lê (H152 a H154). */

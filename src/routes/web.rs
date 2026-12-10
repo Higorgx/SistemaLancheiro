@@ -19,8 +19,8 @@ use crate::http::handlers::{
     pedidos_do_whatsapp, pedidos_prontos, perdas, perfis, planos_da_loja, planos_da_plataforma, pontos_de_impressao,
     pre_contas, produtos, recusas_da_taxa, reenvios_de_convite, regra_de_estoque, reimpressoes, relatorio_de_caixa,
     relatorio_de_vendas, respostas_do_whatsapp, segundo_fator_da_plataforma, seguranca, senhas, separacao_por_estacao,
-    sessions, sync_catalogo, sync_eventos, taxa_de_servico, taxas_por_bairro, telefones_do_cliente, tempos_de_entrega,
-    tendencias, testes_bluetooth, usuarios, vendas,
+    sessions, sessoes_de_suporte, sync_catalogo, sync_eventos, taxa_de_servico, taxas_por_bairro, telefones_do_cliente,
+    tempos_de_entrega, tendencias, testes_bluetooth, usuarios, vendas,
 };
 use crate::http::middleware::{exigir_loja, exigir_plataforma, limitar_webhook_por_loja};
 
@@ -67,6 +67,7 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(Authenticate).group(|route| {
         route.post("/logout", sessions::destroy);
+        route.delete("/suporte", sessoes_de_suporte::destroy);
         route.get("/lojas", lojas_ativas::index);
         route.post("/lojas/ativa", lojas_ativas::store);
         route.get("/lojas/nova", lojas::create);
@@ -78,6 +79,7 @@ pub fn routes(route: &mut Router) {
             route.get("/plataforma/lojas/{loja}", lojas_da_plataforma::show);
             route.post("/plataforma/lojas/{loja}/excecoes", excecoes_da_loja::store);
             route.put("/plataforma/lojas/{loja}/plano", planos_da_loja::update);
+            route.post("/plataforma/lojas/{loja}/suporte", sessoes_de_suporte::store);
             route.get("/plataforma/planos", planos_da_plataforma::index);
             route.post("/plataforma/planos", planos_da_plataforma::store);
             route.put("/plataforma/planos/{plano}", planos_da_plataforma::update);
