@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "10/12/2026 às 02:30",
+  "atualizado_em": "10/12/2026 às 02:35",
   "agora": {
-    "titulo": "Fases 16 a 21 feitas; Fase 22 (painel da plataforma) em andamento, H150 a H157 feitas. Próximo: fechamento das Fases 16 a 21.",
-    "resumo": "Você respondeu as decisões sensíveis em 10/12; as mudanças viraram a Fase 21 (H145 a H149), já feita. Também saíram a H170 (até 3 telefones por cliente) e a taxa de serviço em Configurações. Outra sessão toca a Fase 22: equipe, lojas, planos e assinatura prontos; H180 (abertura da loja automática ou manual) também feita; agora a H154 (inadimplência). Falta o fechamento das Fases 16 a 21. Pix automático e nota fiscal esperam você. Uma decisão de dados pessoais ficou sem resposta: D-43 (endereço opcional no cadastro do cliente)."
+    "titulo": "Fases 16 a 21 feitas; Fase 22 (painel da plataforma) feita até a H158; a H159 espera o Asaas. Próximo: fechamento das Fases 16 a 22.",
+    "resumo": "Você respondeu as decisões sensíveis em 10/12; as mudanças viraram a Fase 21 (H145 a H149), já feita. Também saíram a H170 (até 3 telefones por cliente) e a taxa de serviço em Configurações. A Fase 22 (painel da plataforma) ficou pronta até a H158: equipe, lojas, planos, assinatura, inadimplência, suporte auditado, ações controladas, visão geral e comunicados; a H159 espera sua conta no Asaas. A H180 (abertura da loja automática ou manual) também saiu. Falta o fechamento das Fases 16 a 21. Pix automático e nota fiscal esperam você. Uma decisão de dados pessoais ficou sem resposta: D-43 (endereço opcional no cadastro do cliente)."
   },
   "etapas": [
     {
@@ -51,7 +51,7 @@
     }
   ],
   "trabalho": {
-    "apoio": "Fases 0 a 11 e 14 fechadas, com tag e relatório. Fases 16 a 21 feitas, falta o fechamento. Fase 22 (painel da plataforma) em andamento: H150 a H157 feitas. F12 e F13 esperam você; a F15 virou parte da F22.",
+    "apoio": "Fases 0 a 11 e 14 fechadas, com tag e relatório. Fases 16 a 21 feitas, falta o fechamento. Fase 22 (painel da plataforma) feita até a H158; H159 espera a PU-004. F12 e F13 esperam você; a F15 virou parte da F22.",
     "itens": [
       {
         "nome": "H06 a H11 Projeto, base visual, isolamento, login, PDV offline e canal da cozinha",
@@ -755,7 +755,7 @@
       },
       {
         "nome": "H158 Comunicados",
-        "estado": "pendente",
+        "estado": "feita",
         "detalhe": "Aviso para todas as lojas ou por plano."
       },
       {
@@ -934,7 +934,7 @@
       "nome": "Painel da plataforma",
       "cobre": "RF-22 (absorve a F15) e pesquisa do painel (10/12)",
       "estado": "andamento",
-      "detalhe": "H150 feita (46a4b82, migração 000080). H151 feita (2809abe, migração 000081). H152 feita (31c7a8a, migração 000082). H153 feita (6d63978, migração 000083). H154 feita (fb55adc). H155 feita (48c3ab2, migração 000085). H156 feita (0e1fbca, migração 000086). H157 feita (018d6d3). H150 a H159: equipe com papéis e segundo fator, lojas com retrato de uso, planos e funcionalidades, assinatura com teste grátis e provedor falso, inadimplência sem travar o PDV, suporte auditado, ações controladas, métricas e comunicados. H159 (Asaas real) espera a PU-004."
+      "detalhe": "H150 feita (46a4b82, migração 000080). H151 feita (2809abe, migração 000081). H152 feita (31c7a8a, migração 000082). H153 feita (6d63978, migração 000083). H154 feita (fb55adc). H155 feita (48c3ab2, migração 000085). H156 feita (0e1fbca, migração 000086). H157 feita (018d6d3). H158 feita (6b3f167, migração 000087). H150 a H159: equipe com papéis e segundo fator, lojas com retrato de uso, planos e funcionalidades, assinatura com teste grátis e provedor falso, inadimplência sem travar o PDV, suporte auditado, ações controladas, métricas e comunicados. H159 (Asaas real) espera a PU-004."
     },
     {
       "numero": 23,
@@ -1604,6 +1604,10 @@
   ],
   "registro": [
     {
+      "quando": "10/12 02:35",
+      "o_que": "H158 feita (6b3f167): o dono da plataforma publica aviso para todas as lojas ou por plano, com início e fim; aparece em faixa na retaguarda. Fase 22 pronta até a H158; a H159 (Asaas de verdade) espera a PU-004."
+    },
+    {
       "quando": "10/12 02:30",
       "o_que": "H157 feita (018d6d3): visão geral do painel com lojas por estado, receita mensal, testes que viraram pagantes, lojas paradas e inadimplência por idade; o suporte vê só contagens."
     },
@@ -1748,7 +1752,7 @@
     {
       "pedido": "Fase 22: painel da plataforma",
       "estado": "andamento",
-      "trava": "H150 a H157 feitas; agora H158 (comunicados). Nada de você para H158.",
+      "trava": "H150 a H158 feitas. Falta só a H159 (Asaas de verdade), que espera a sua conta no Asaas (PU-004).",
       "como": "Escolhas da pesquisa aplicadas (D-103); revise quando puder (PU-029)."
     },
     {
@@ -1806,9 +1810,9 @@
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos.",
   "progresso": {
-    "feitas": 127,
+    "feitas": 128,
     "total": 148,
-    "feitas_sem_adiadas": 127,
+    "feitas_sem_adiadas": 128,
     "total_sem_adiadas": 135
   }
 }
