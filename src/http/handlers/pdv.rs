@@ -130,8 +130,8 @@ pub async fn index(usuario: Authenticated<User>, Query(consulta): Query<DoWhatsA
                      'cliente_id', (SELECT c.id FROM clientes c
                                     WHERE c.anonimizado_em IS NULL
                                       AND EXISTS (SELECT 1 FROM unnest(c.telefone || c.telefones_extras) t
-                                                  WHERE p.telefone LIKE '%' || t)
-                                    ORDER BY c.id DESC LIMIT 1))
+                                                  WHERE length(t) >= 10 AND p.telefone LIKE '%' || t)
+                                    ORDER BY c.id LIMIT 1))
                  FROM pedidos_whatsapp p WHERE p.id = {pedido} AND p.estado IN ('pendente', 'lancado')"
                 )
                 .scalar::<serde_json::Value>()

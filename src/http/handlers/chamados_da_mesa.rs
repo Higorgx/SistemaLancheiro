@@ -38,21 +38,35 @@ pub async fn store(Params(public_id): Params<String>, Valid(chamado): Valid<Cham
     let (codigo, tipo, loja_id) = (chamado.mesa, chamado.tipo, loja.id);
     let chamada = em_loja(loja_id, async |tx| {
         let Some((mesa, nome)) = mesa_pelo_codigo(tx, &codigo).await? else {
-            return Ok(None);
+            return Ok(Err("Mesa não encontrada. Leia o QR Code da mesa de novo."));
         };
+        // Como no pedido pela mesa: só chama quem está sentado, com a mesa aberta pela casa.
         let novo = db::query!(
             tx,
             "INSERT INTO chamados_da_mesa (tenant_id, mesa_id, tipo, created_at, updated_at)
-             VALUES ({loja_id}, {mesa}, {tipo}, now(), now())
+             SELECT {loja_id}, {mesa}, {tipo}, now(), now()
+             WHERE EXISTS (SELECT 1 FROM comandas WHERE mesa_id = {mesa} AND fechada_em IS NULL)
              ON CONFLICT DO NOTHING RETURNING id"
         )
         .scalar::<i64>()
         .await?;
-        Ok(Some((nome, novo.is_some())))
+        if novo.is_none()
+            && !db::query!(
+                tx,
+                "SELECT EXISTS (SELECT 1 FROM comandas WHERE mesa_id = {mesa} AND fechada_em IS NULL)"
+            )
+            .scalar::<bool>()
+            .await?
+            .unwrap_or(false)
+        {
+            return Ok(Err("Mesa fechada. Peça ao garçom para abrir a mesa."));
+        }
+        Ok(Ok((nome, novo.is_some())))
     })
     .await?;
-    let Some((nome, novo)) = chamada else {
-        invalid!(mesa => "Mesa não encontrada. Leia o QR Code da mesa de novo.");
+    let (nome, novo) = match chamada {
+        Ok(chamada) => chamada,
+        Err(motivo) => invalid!(mesa => motivo),
     };
     if novo {
         ChamadoDaMesa {

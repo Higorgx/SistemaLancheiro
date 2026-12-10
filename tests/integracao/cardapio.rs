@@ -322,6 +322,19 @@ async fn pedido_do_cardapio_fica_com_a_pessoa_cardapio_online(app: Application) 
     app.seed(app::seeders::database).await;
     let (ze, public_id, versao) = ze_publicado(&app).await?;
     let (produto, preco, ponto) = x_salada(ze).await?;
+    // Revisão da F21: quem cadastra antes o e-mail que a pessoa técnica teria não vira vendedor da loja.
+    let isca = format!("cardapio-online+{ze}@lancheiro.invalid");
+    let intruso = na_plataforma(async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO users (name, email, password, created_at, updated_at)
+             VALUES ('Intruso', {isca}, 'x', now(), now()) RETURNING id"
+        )
+        .scalar::<i64>()
+        .await
+    })
+    .await?
+    .unwrap();
     for _ in 0..2 {
         app.post(&format!("/cardapio/{public_id}/pedidos"))
             .json(&pedido(versao, produto, preco, &[ponto]))
@@ -340,6 +353,18 @@ async fn pedido_do_cardapio_fica_com_a_pessoa_cardapio_online(app: Application) 
     .await?;
     assert_eq!(responsaveis.len(), 1, "{responsaveis:?}");
     assert_eq!(responsaveis[0].0, "Cardápio online");
+    assert_ne!(responsaveis[0].1, isca);
+    assert!(app::acesso::lojas_do_usuario(intruso as u64).await?.is_empty());
+    let tecnico = na_plataforma(async |tx| {
+        db::query!(tx, "SELECT id FROM users WHERE name = 'Cardápio online' AND tecnico")
+            .scalar::<i64>()
+            .await
+    })
+    .await?
+    .unwrap();
+    // Conta técnica não tem loja para abrir nem perfil, mesmo com o vínculo de vendedor.
+    assert!(app::acesso::lojas_do_usuario(tecnico as u64).await?.is_empty());
+    assert!(app::acesso::perfil_na_loja(ze, tecnico).await?.is_none());
 
     app.post("/login")
         .form([("email", responsaveis[0].1.as_str()), ("password", "qualquer")])
@@ -743,6 +768,21 @@ async fn mesa_chama_o_garcom_pelo_qr(app: Application) -> laravel::Result<()> {
         .await
         .assert_invalid(&["mesa"]);
     chamar("pizza", &codigo).await.assert_invalid(&["tipo"]);
+    // Mesa livre: quem tem a foto do QR não chama de fora.
+    chamar("garcom", &codigo)
+        .await
+        .assert_invalid_messages(&[("mesa", "Mesa fechada. Peça ao garçom para abrir a mesa.")]);
+    transmissoes.assert_broadcasted_times::<app::events::ChamadoDaMesa>(0);
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "INSERT INTO comandas (tenant_id, mesa_id, aberta_por, created_at, updated_at)
+             SELECT {ze}, {mesa}, usuario_id, now(), now() FROM vinculos_loja_usuario LIMIT 1"
+        )
+        .insert()
+        .await
+    })
+    .await?;
     chamar("garcom", &codigo).await.assert_redirect_to(&volta);
     // Chamar de novo, até pedindo a conta, não abre outro chamado nem avisa de novo.
     chamar("conta", &codigo).await.assert_redirect_to(&volta);

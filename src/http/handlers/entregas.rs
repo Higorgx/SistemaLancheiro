@@ -86,14 +86,15 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         )
         .select_as::<Entregador>()
         .await?;
+        // O dia do acerto vira às 5 h: a loja que fecha às 2 h acerta a noite inteira.
         let acerto = db::query!(
             tx,
             "SELECT e.nome AS entregador, count(*) AS entregas, sum(v.taxa_entrega_centavos)::int8 AS taxas_centavos
              FROM vendas v JOIN entregadores e ON e.id = v.entregador_id
              WHERE v.status_entrega = 'entregue'
                AND v.situacao NOT IN ('cancelada', 'estornada')
-               AND (v.criada_no_aparelho_em AT TIME ZONE 'America/Sao_Paulo')::date
-                   = (now() AT TIME ZONE 'America/Sao_Paulo')::date
+               AND (v.entregue_em AT TIME ZONE 'America/Sao_Paulo' - interval '5 hours')::date
+                   = (now() AT TIME ZONE 'America/Sao_Paulo' - interval '5 hours')::date
              GROUP BY e.id, e.nome ORDER BY lower(e.nome)"
         )
         .select_as::<Acerto>()
@@ -168,7 +169,9 @@ pub async fn update(Params(venda): Params<i64>, Valid(dados): Valid<Mudanca>) ->
             };
             db::query!(
                 tx,
-                "UPDATE vendas SET status_entrega = {proximo}, updated_at = now() WHERE id = {venda}"
+                "UPDATE vendas SET status_entrega = {proximo},
+                        entregue_em = CASE WHEN {proximo} = 'entregue' THEN now() END, updated_at = now()
+                 WHERE id = {venda}"
             )
             .update()
             .await?;

@@ -198,6 +198,10 @@ pub async fn destroy(usuario: Authenticated<User>, Params(id): Params<i64>) -> l
         db::query!(tx, "DELETE FROM enderecos_de_cliente WHERE cliente_id = {id}")
             .delete()
             .await?;
+        // A conversa do número deixa de apontar para o cliente excluído e pode virar cadastro novo.
+        db::query!(tx, "UPDATE mensagens_whatsapp SET cliente_id = NULL WHERE cliente_id = {id}")
+            .update()
+            .await?;
         let motivo = format!("Dados pessoais do cliente {id} excluídos (LGPD); as vendas continuam sem eles.");
         db::query!(
             tx,

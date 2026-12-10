@@ -80,6 +80,11 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
         sumidos,
         preparo,
     } = dados;
+    // Nome e telefone de cliente só para quem atende cliente (D-42): o Contador vê o relatório sem eles.
+    let sumidos = exigir(usuario.id, Permissao::VendasCriar)
+        .await
+        .is_ok()
+        .then_some(sumidos);
     Ok(inertia::render(
         "Relatorios/Tendencias",
         props! { sacadas, meses, horarios, dias, produtos, canais, formas, sumidos, preparo },

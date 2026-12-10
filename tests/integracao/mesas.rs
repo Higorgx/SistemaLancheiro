@@ -582,7 +582,9 @@ async fn taxa_de_servico_entra_na_conta_e_o_cliente_pode_recusar(app: Applicatio
         ),
         (Some(true), Some(2 * preco))
     );
-    // Mudou de ideia: a taxa volta nas duas vendas.
+    // Mudou de ideia: a taxa volta nas duas vendas, com a porcentagem de quando foram lançadas,
+    // mesmo que o dono tenha mudado a da loja no meio.
+    taxa(&dono, 20.0).await.assert_redirect_to("/configuracoes");
     app.delete(&recusa)
         .with_cookies_from(&vendedor)
         .header("referer", &format!("/mesas/{mesa}"))
@@ -605,6 +607,12 @@ async fn taxa_de_servico_entra_na_conta_e_o_cliente_pode_recusar(app: Applicatio
             .await
     };
     pagar(preco).await.assert_redirect_contains(&format!("/mesas/{mesa}"));
+    // Liberar a mesa cobra também a taxa que falta.
+    app.post(&format!("/mesas/{mesa}/liberacao"))
+        .with_cookies_from(&vendedor)
+        .header("referer", &format!("/mesas/{mesa}"))
+        .await
+        .assert_invalid(&["valor_centavos"]);
     app.post(&recusa)
         .with_cookies_from(&vendedor)
         .header("referer", &format!("/mesas/{mesa}"))

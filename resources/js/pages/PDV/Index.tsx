@@ -484,7 +484,17 @@ export default function PDV({
     // Troco da última venda fica à vista até o próximo item: o aviso rápido some em 5 s.
     const [ultimaVenda, setUltimaVenda] = useState<{ numero: string; troco: number } | null>(null);
     // Pedido cancelado guardado para desfazer o toque errado.
-    const [desfeito, setDesfeito] = useState<ItemDoPedido[] | null>(null);
+    // Pedido cancelado, inteiro, para "Desfazer o cancelamento" (H104 CA5).
+    const [desfeito, setDesfeito] = useState<{
+        itens: ItemDoPedido[];
+        cliente: string;
+        comoRecebe: ComoRecebe;
+        endereco: string;
+        taxaDigitada: string;
+        peloWhatsapp: boolean;
+        doWhatsApp: typeof doWhatsApp;
+        aConferir: typeof aConferir;
+    } | null>(null);
     const voltarABusca = () => {
         if (larga) campoDeBusca.current?.focus();
     };
@@ -819,7 +829,7 @@ export default function PDV({
     }
 
     function cancelarPedido() {
-        setDesfeito(itens);
+        setDesfeito({ itens, cliente, comoRecebe, endereco, taxaDigitada, peloWhatsapp, doWhatsApp, aConferir });
         limpar();
         voltarABusca();
     }
@@ -982,8 +992,17 @@ export default function PDV({
                                         <Botao
                                             key={item.produto_id}
                                             onClick={() => {
+                                                // Uma unidade por montagem: o botão fica até montar todas.
                                                 tocar(item.produto!);
-                                                setAConferir((antes) => antes.filter((outro) => outro !== item));
+                                                setAConferir((antes) =>
+                                                    antes.flatMap((outro) =>
+                                                        outro !== item
+                                                            ? [outro]
+                                                            : outro.quantidade > 1
+                                                              ? [{ ...outro, quantidade: outro.quantidade - 1 }]
+                                                              : [],
+                                                    ),
+                                                );
                                             }}
                                         >
                                             Escolher as opções: {item.quantidade}× {item.produto.nome}
@@ -1021,7 +1040,14 @@ export default function PDV({
                                     <Botao
                                         className="self-start"
                                         onClick={() => {
-                                            setItens(desfeito);
+                                            setItens(desfeito.itens);
+                                            setCliente(desfeito.cliente);
+                                            setComoRecebe(desfeito.comoRecebe);
+                                            setEndereco(desfeito.endereco);
+                                            setTaxaDigitada(desfeito.taxaDigitada);
+                                            setPeloWhatsapp(desfeito.peloWhatsapp);
+                                            setDoWhatsApp(desfeito.doWhatsApp);
+                                            setAConferir(desfeito.aConferir);
                                             setDesfeito(null);
                                         }}
                                     >

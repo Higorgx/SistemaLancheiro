@@ -482,6 +482,21 @@ async fn entrega_anda_do_recebido_ao_entregue(app: Application) -> laravel::Resu
         .equals("acerto.0.entregador", "Carlos Moto")
         .equals("acerto.0.entregas", 1)
         .equals("acerto.0.taxas_centavos", 500);
+    // Vale a hora da entrega, não a do pedido: pedido de ontem entregue agora entra no acerto.
+    em_loja(ze, async |tx| {
+        db::query!(
+            tx,
+            "UPDATE vendas SET criada_no_aparelho_em = criada_no_aparelho_em - interval '1 day' WHERE id = {venda}"
+        )
+        .statement()
+        .await
+    })
+    .await?;
+    app.get("/entregas")
+        .with_cookies_from(&vendedor)
+        .await
+        .assert_inertia()
+        .equals("acerto.0.entregas", 1);
     em_loja(ze, async |tx| {
         db::query!(tx, "UPDATE vendas SET situacao = 'cancelada' WHERE id = {venda}")
             .statement()

@@ -1,6 +1,6 @@
 import { expect, test } from './base';
 
-import { entrar, gravarPendente, NOMES, sair, USUARIOS } from './ajuda';
+import { entrar, gravarPendente, lojaPropria, NOMES, sair, USUARIOS } from './ajuda';
 
 test.describe('base visual', () => {
     test('a fonte Archivo vem do próprio servidor, sem nenhum endereço externo', async ({ page, baseURL }) => {
@@ -183,7 +183,8 @@ test.describe('base visual', () => {
     });
 
     test('selo e aviso aparecem no Painel com o estado em texto e a cor do tom', async ({ page }) => {
-        await entrar(page, USUARIOS.vendedorZe);
+        // Loja nova: os primeiros passos somem depois da primeira venda, e outro teste pode vender no Zé.
+        await lojaPropria(page);
         await page.goto('/');
         await page.route('**/sync/eventos', (rota) => rota.abort());
         await gravarPendente(page);

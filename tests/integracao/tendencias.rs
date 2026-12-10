@@ -92,6 +92,21 @@ async fn tendencias_mostram_sacadas_e_o_demo_sai_inteiro(app: Application) -> la
             .is_empty()
     );
 
+    // O contador vê o relatório, mas não o nome e o telefone dos clientes (D-42).
+    assert!(pagina.prop("sumidos").and_then(|valor| valor.as_array()).is_some());
+    let contador = entrar(&app, "contador@lancheiro.test").await;
+    let contador = app
+        .post("/lojas/ativa")
+        .with_cookies_from(&contador)
+        .form([("loja_id", ze.to_string())])
+        .await;
+    let do_contador = app
+        .get("/relatorios/tendencias")
+        .with_cookies_from(&contador)
+        .await
+        .assert_inertia();
+    assert_eq!(do_contador.prop("sumidos"), Some(&serde_json::Value::Null));
+
     // O vendedor não vê o retrato da loja inteira.
     let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
     app.get("/relatorios/tendencias")

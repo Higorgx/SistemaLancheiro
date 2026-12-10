@@ -26,14 +26,16 @@ interface Props {
     produtos: { nome: string; quantidade: number; quantidade_antes: number; total_centavos: number }[];
     canais: Fatia[];
     formas: Fatia[];
-    sumidos: {
-        id: number;
-        nome: string;
-        telefone: string | null;
-        compras: number;
-        total_centavos: number;
-        dias_sem_comprar: number;
-    }[];
+    sumidos:
+        | {
+              id: number;
+              nome: string;
+              telefone: string | null;
+              compras: number;
+              total_centavos: number;
+              dias_sem_comprar: number;
+          }[]
+        | null;
 }
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -101,7 +103,7 @@ export default function Tendencias({ sacadas, meses, horarios, produtos, canais,
                         />
                     </div>
 
-                    <ClientesSumidos sumidos={sumidos} />
+                    {sumidos && <ClientesSumidos sumidos={sumidos} />}
                 </div>
             )}
         </>
@@ -341,7 +343,7 @@ function Participacao({
     );
 }
 
-function ClientesSumidos({ sumidos }: { sumidos: Props['sumidos'] }) {
+function ClientesSumidos({ sumidos }: { sumidos: NonNullable<Props['sumidos']> }) {
     return (
         <section aria-labelledby="sumidos" className="flex max-w-3xl flex-col gap-3">
             <h2 id="sumidos" className="placa text-secao">

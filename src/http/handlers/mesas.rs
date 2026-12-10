@@ -37,7 +37,8 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
             tx,
             "SELECT m.id, m.nome,
                     EXISTS (SELECT 1 FROM comandas c WHERE c.mesa_id = m.id AND c.fechada_em IS NULL) AS ocupada,
-                    coalesce((SELECT sum(v.total_centavos) FROM vendas v JOIN comandas c ON c.id = v.comanda_id
+                    coalesce((SELECT sum(v.total_centavos + v.taxa_servico_centavos) FROM vendas v
+                              JOIN comandas c ON c.id = v.comanda_id
                               WHERE c.mesa_id = m.id AND c.fechada_em IS NULL AND v.situacao = 'pendente'), 0)::int8
                         AS aberto_centavos,
                     m.codigo::text AS codigo,

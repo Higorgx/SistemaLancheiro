@@ -9,8 +9,10 @@ use laravel::validation::{ValidRequest, invalid};
 
 use crate::acesso::SESSAO_LOJA;
 use crate::convites::{self, Recusa};
-use crate::http::handlers::painel;
+use crate::http::handlers::sessions::SESSAO_LOGIN_PENDENTE;
+use crate::http::handlers::{codigos_de_login, painel};
 use crate::models::User;
+use crate::segundo_fator;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -68,9 +70,17 @@ pub async fn store(
     }
 
     rate_limit::clear(&chave).await?;
+    inertia::flash("aviso", format!("Bem-vindo à {}.", convite.loja))?;
+    // Conta com segundo fator: a senha do aceite vale como a do login, e o código ainda é pedido.
+    if segundo_fator::do_usuario(usuario.id).await?.is_some() {
+        session.put(
+            SESSAO_LOGIN_PENDENTE,
+            (usuario.id, laravel::time::Timestamp::now().as_second()),
+        );
+        return Ok(redirect!(codigos_de_login::create));
+    }
     auth.login(&usuario).await?;
     session.put(SESSAO_LOJA, convite.loja_id);
-    inertia::flash("aviso", format!("Bem-vindo à {}.", convite.loja))?;
     Ok(redirect!(painel::index))
 }
 

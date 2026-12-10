@@ -43,18 +43,28 @@ async fn mudar(usuario: Authenticated<User>, comanda: i64, recusou: bool) -> lar
 
 /// Devolve a mesa da comanda, ou nada se já houver pagamento. Comanda fechada ou de outra loja: 404.
 async fn recusar(tx: &mut AnyTransaction<'_>, comanda: i64, recusou: bool) -> laravel::Result<Option<i64>> {
-    let Some((mesa, pago)) = db::query!(
+    let Some(mesa) = db::query!(
         tx,
-        "SELECT c.mesa_id, EXISTS (SELECT 1 FROM pagamentos p JOIN vendas v ON v.id = p.venda_id
-                                   WHERE v.comanda_id = c.id AND p.revertido_em IS NULL)
-         FROM comandas c WHERE c.id = {comanda} AND c.fechada_em IS NULL FOR UPDATE"
+        "SELECT mesa_id FROM comandas WHERE id = {comanda} AND fechada_em IS NULL FOR UPDATE"
     )
-    .select_as::<(i64, bool)>()
+    .scalar::<i64>()
     .await?
-    .into_iter()
-    .next() else {
+    else {
         return Err(laravel::abort(404));
     };
+    // O pagamento da mesa trava a venda: travar as vendas aqui faz o pagamento em curso terminar
+    // antes, e a conferência abaixo o enxerga.
+    db::query!(tx, "SELECT id FROM vendas WHERE comanda_id = {comanda} FOR UPDATE")
+        .statement()
+        .await?;
+    let pago = db::query!(
+        tx,
+        "SELECT EXISTS (SELECT 1 FROM pagamentos p JOIN vendas v ON v.id = p.venda_id
+                        WHERE v.comanda_id = {comanda} AND p.revertido_em IS NULL)"
+    )
+    .scalar::<bool>()
+    .await?
+    .unwrap_or(false);
     if pago {
         return Ok(None);
     }
@@ -68,7 +78,9 @@ async fn recusar(tx: &mut AnyTransaction<'_>, comanda: i64, recusou: bool) -> la
         tx,
         "UPDATE vendas v
          SET taxa_servico_centavos = CASE WHEN {recusou} THEN 0
-                                          ELSE round(v.total_centavos * l.taxa_de_servico_percentual / 100) END,
+                                          ELSE round(v.total_centavos
+                                                     * coalesce(v.taxa_servico_percentual, l.taxa_de_servico_percentual)
+                                                     / 100) END,
              updated_at = now()
          FROM configuracoes_loja l
          WHERE v.comanda_id = {comanda} AND v.situacao = 'pendente'"

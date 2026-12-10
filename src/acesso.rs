@@ -28,7 +28,8 @@ pub async fn lojas_do_usuario(usuario_id: u64) -> laravel::Result<Vec<LojaResumo
             "SELECT l.id, l.nome, l.public_id
              FROM vinculos_loja_usuario v
              JOIN lojas l ON l.id = v.tenant_id
-             WHERE v.usuario_id = {usuario_id} AND v.ativo
+             JOIN users u ON u.id = v.usuario_id
+             WHERE v.usuario_id = {usuario_id} AND v.ativo AND NOT u.tecnico
              ORDER BY l.nome, l.id"
         )
         .select_as::<LojaResumo>()
@@ -81,7 +82,8 @@ pub async fn perfil_na_loja(loja: i64, usuario_id: i64) -> laravel::Result<Optio
             tx,
             "SELECT p.chave, p.nome, p.permissoes AS permissoes_proprias, p.limite_desconto
              FROM vinculos_loja_usuario v JOIN perfis p ON p.id = v.perfil_id
-             WHERE v.usuario_id = {usuario_id} AND v.ativo"
+             JOIN users u ON u.id = v.usuario_id
+             WHERE v.usuario_id = {usuario_id} AND v.ativo AND NOT u.tecnico"
         )
         .select_as::<PerfilNaLoja>()
         .await

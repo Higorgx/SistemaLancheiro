@@ -160,14 +160,17 @@ pub async fn garantir_cardapio_online(loja: i64) -> laravel::Result<()> {
     if existe {
         return Ok(());
     }
-    let email = format!("cardapio-online+{loja}@lancheiro.invalid");
+    // E-mail sorteado: ninguém cadastra antes uma conta com ele, e conta de gente nunca vira técnica.
+    let email = format!(
+        "cardapio-online+{loja}-{}@lancheiro.invalid",
+        laravel::str::uuid().simple()
+    );
     let senha = laravel::hash::make(&laravel::str::uuid().to_string()).await?;
     let usuario = na_plataforma(async |tx| {
         db::query!(
             tx,
             "INSERT INTO users (name, email, password, tecnico, created_at, updated_at)
              VALUES ('Cardápio online', {email}, {senha}, true, now(), now())
-             ON CONFLICT (email) DO UPDATE SET tecnico = true
              RETURNING id"
         )
         .scalar::<i64>()

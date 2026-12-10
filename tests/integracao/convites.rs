@@ -353,3 +353,39 @@ async fn reenvio_troca_o_link_e_respeita_a_trava_de_5_minutos(app: Application) 
 
     Ok(())
 }
+
+// Conta com segundo fator: aceitar o convite com a senha não abre a sessão sem o código.
+#[laravel::test]
+async fn aceite_de_conta_com_segundo_fator_pede_o_codigo(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let fila = mail::fake();
+    let loja = loja_do_ze().await?;
+    let ze = entrar(&app, "proprietario@lancheriadoze.test").await;
+    let email = "proprietario@hamburgueriacentro.test";
+    let usuario = na_plataforma(async |tx| {
+        db::query!(tx, "SELECT id FROM users WHERE email = {email}")
+            .scalar::<i64>()
+            .await
+    })
+    .await?
+    .expect("proprietária da hamburgueria") as u64;
+    let segredo = app::segundo_fator::gerar_segredo();
+    app::segundo_fator::ativar(usuario, &segredo, 0).await?;
+
+    let caminho = convidar(&app, &ze, email, perfil(loja, "gerente").await?, &fila).await;
+    let aceite = app.post(&caminho).form([("password", SENHA_DEMONSTRACAO)]).await;
+    aceite.assert_redirect_to("/login/codigo");
+    assert_eq!(vinculo(loja, email).await?, Some(("gerente".into(), true)));
+    app.get("/")
+        .with_cookies_from(&aceite)
+        .await
+        .assert_redirect_to("/login");
+
+    let codigo = app::segundo_fator::codigo_agora(&segredo).expect("código");
+    app.post("/login/codigo")
+        .with_cookies_from(&aceite)
+        .form([("codigo", codigo.as_str())])
+        .await
+        .assert_redirect_to("/lojas");
+    Ok(())
+}

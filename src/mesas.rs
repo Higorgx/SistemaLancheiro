@@ -59,7 +59,7 @@ pub async fn lancar_na_comanda(
     // Taxa de serviço (H125): a porcentagem da loja sobre a venda, salvo se o cliente recusou.
     laravel::db::query!(
         tx,
-        "UPDATE vendas v SET comanda_id = {comanda},
+        "UPDATE vendas v SET comanda_id = {comanda}, taxa_servico_percentual = l.taxa_de_servico_percentual,
                 taxa_servico_centavos = CASE WHEN c.sem_taxa_de_servico THEN 0
                                              ELSE round(v.total_centavos * l.taxa_de_servico_percentual / 100) END
          FROM comandas c, configuracoes_loja l

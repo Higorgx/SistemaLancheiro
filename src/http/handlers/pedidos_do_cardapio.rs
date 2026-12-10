@@ -182,7 +182,7 @@ pub async fn show(Params((loja, pedido)): Params<(String, String)>) -> laravel::
         laravel::db::query!(
             tx,
             "SELECT uuid, numero, situacao, tipo_de_entrega, status_entrega, estimativa_minutos,
-                    (total_centavos + taxa_entrega_centavos)::int8 AS total, pagamento_previsto,
+                    (total_centavos + taxa_entrega_centavos + taxa_servico_centavos)::int8 AS total, pagamento_previsto,
                     troco_para_centavos, created_at,
                     (SELECT m.nome FROM comandas c JOIN mesas m ON m.id = c.mesa_id WHERE c.id = comanda_id) AS mesa
              FROM vendas WHERE uuid::text = {pedido} AND canal IN ('cardapio', 'whatsapp', 'mesa')"

@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, usePage, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { Botao, CabecalhoPagina, Campo, FocoNoPrimeiroErro, Vazio } from '@/components/ui';
@@ -255,6 +255,8 @@ function NovaConta({ fornecedores }: { fornecedores: Fornecedor[] }) {
 }
 
 export default function Contas({ contas, fornecedores, pode_lancar }: Props) {
+    // Compra e fornecedor só abrem para quem mexe no estoque; o Contador vê a origem sem link.
+    const veEstoque = usePage().props.auth.permissoes.includes('estoque_editar');
     return (
         <>
             <Head title="Contas" />
@@ -281,7 +283,9 @@ export default function Contas({ contas, fornecedores, pode_lancar }: Props) {
                                     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                                         <span className="flex min-w-0 flex-col">
                                             <span className="font-semibold break-words">
-                                                {conta.compra_id ? (
+                                                {!veEstoque ? (
+                                                    conta.origem
+                                                ) : conta.compra_id ? (
                                                     <Link
                                                         href={`/compras#compra-${conta.compra_id}`}
                                                         className="underline"

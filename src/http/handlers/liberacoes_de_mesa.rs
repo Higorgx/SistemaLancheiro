@@ -21,7 +21,7 @@ pub async fn store(usuario: Authenticated<User>, Params(mesa): Params<i64>) -> l
     let falta = em_loja(loja, async |tx| {
         let falta = db::query!(
             tx,
-            "SELECT coalesce(sum(v.total_centavos - coalesce((SELECT sum(p.valor_centavos) FROM pagamentos p
+            "SELECT coalesce(sum(v.total_centavos + v.taxa_servico_centavos - coalesce((SELECT sum(p.valor_centavos) FROM pagamentos p
                                                               WHERE p.venda_id = v.id AND p.revertido_em IS NULL), 0)), 0)::int8
              FROM vendas v JOIN comandas c ON c.id = v.comanda_id
              WHERE c.mesa_id = {mesa} AND c.fechada_em IS NULL AND v.situacao = 'pendente'"

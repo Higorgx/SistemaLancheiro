@@ -163,6 +163,12 @@ test('H122: pelo QR a mesa chama o garçom; a tela Mesas mostra o chamado escrit
 
     const cliente = await browser.newPage();
     await cliente.goto(`${new URL(props.cardapio).pathname}?mesa=${props.mesas[0].codigo}`);
+    // Mesa livre: quem tem a foto do QR não chama de fora.
+    await cliente.getByRole('button', { name: 'Chamar garçom' }).click();
+    await expect(cliente.getByRole('alert')).toHaveText('Mesa fechada. Peça ao garçom para abrir a mesa.');
+    await mesa.getByRole('button', { name: 'Abrir mesa 4' }).click();
+    await expect(mesa).toContainText('Ocupada');
+
     await cliente.getByRole('button', { name: 'Chamar garçom' }).click();
     await expect(cliente.getByRole('status').filter({ hasText: 'Garçom chamado. Já vem.' })).toBeVisible();
     await expect(cliente.getByRole('button', { name: 'Chamar garçom' })).toHaveCount(0);

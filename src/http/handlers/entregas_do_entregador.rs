@@ -95,6 +95,7 @@ pub async fn update(
             tx,
             "UPDATE vendas
              SET status_entrega = CASE {acao} WHEN 'saiu' THEN 'saiu_para_entrega' ELSE 'entregue' END,
+                 entregue_em = CASE {acao} WHEN 'saiu' THEN NULL ELSE now() END,
                  updated_at = now()
              WHERE link_do_entregador::text = {link} AND tipo_de_entrega = 'entrega'
                AND situacao NOT IN ('cancelada', 'estornada')

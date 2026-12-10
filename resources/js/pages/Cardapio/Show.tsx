@@ -85,7 +85,9 @@ function pedirDeNovo(catalogo: Catalogo, link: string): { itens: ItemDoPedido[];
 
 /** Chamar o garçom e pedir a conta pelo QR da mesa (H122): um chamado aberto por vez. */
 function ChamarNaMesa({ mesa }: { mesa: NonNullable<Props['mesa']> }) {
-    const caminho = new URL(usePage().url, window.location.origin).pathname;
+    const pagina = usePage();
+    const caminho = new URL(pagina.url, window.location.origin).pathname;
+    const erro = pagina.props.errors?.mesa;
     const [enviando, setEnviando] = useState(false);
     if (mesa.chamado) {
         return (
@@ -108,6 +110,11 @@ function ChamarNaMesa({ mesa }: { mesa: NonNullable<Props['mesa']> }) {
             <Botao disabled={enviando} onClick={() => chamar('conta')}>
                 Pedir a conta
             </Botao>
+            {erro && (
+                <p role="alert" className="basis-full text-ketchup">
+                    {erro}
+                </p>
+            )}
         </div>
     );
 }
