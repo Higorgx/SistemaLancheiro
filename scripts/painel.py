@@ -9,16 +9,55 @@ Chaves aceitas no JSON de entrada:
   requisitos  -> {"RF-01": "feita"}       atualiza o estado do requisito
   decisoes    -> lista de decisões a acrescentar ou substituir pelo id
   registro    -> lista de textos; entram no topo com a data e hora atuais
+
+O progresso (barra de 0 a 100%) é recalculado a cada execução: histórias de docs/plano.md
+(cabeçalhos "#### HNN") contra os commits "HNN:" do git log. Sem alterações, rode com
+`echo {} | python3 scripts/painel.py` só para recalcular.
 """
 import json
 import re
+import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
 
-PAINEL = Path(__file__).resolve().parent.parent / "dashboard" / "index.html"
+RAIZ = Path(__file__).resolve().parent.parent
+PAINEL = RAIZ / "dashboard" / "index.html"
 BLOCO = re.compile(r'(<script id="dados" type="application/json">)(.*?)(</script>)', re.S)
 SUBSTITUIVEIS = {"agora", "como_testar", "testes", "trabalho", "etapas", "fila"}
+
+
+def progresso():
+    """Histórias do plano feitas (com commit "HNN:"), no total e sem as fases adiadas."""
+    planejadas, adiadas, fase_adiada = [], set(), False
+    for linha in (RAIZ / "docs" / "plano.md").read_text(encoding="utf-8").splitlines():
+        if linha.startswith("## "):
+            fase_adiada = "(adiada" in linha
+        historia = re.match(r"#### (H\d+)\b", linha)
+        if historia:
+            planejadas.append(historia.group(1))
+            if fase_adiada:
+                adiadas.add(historia.group(1))
+
+    assuntos = subprocess.run(["git", "log", "--format=%s"], cwd=RAIZ, capture_output=True, text=True, check=True).stdout
+    feitas = set()
+    for assunto in assuntos.splitlines():
+        # "H06: ...", "H65 e H66: ...", "H104 a H111: ..."
+        cabeca = re.match(r"((?:H\d+(?:, | e | a |\s)*)+):", assunto)
+        if not cabeca:
+            continue
+        numeros = re.findall(r"H(\d+)", cabeca.group(1))
+        if " a " in cabeca.group(1) and len(numeros) == 2:
+            numeros = [str(n) for n in range(int(numeros[0]), int(numeros[1]) + 1)]
+        feitas |= {f"H{int(n):02d}" for n in numeros}
+
+    sem_adiadas = [h for h in planejadas if h not in adiadas]
+    return {
+        "feitas": sum(h in feitas for h in planejadas),
+        "total": len(planejadas),
+        "feitas_sem_adiadas": sum(h in feitas for h in sem_adiadas),
+        "total_sem_adiadas": len(sem_adiadas),
+    }
 
 
 def aplicar(dados, alteracoes, agora):
@@ -42,6 +81,7 @@ def aplicar(dados, alteracoes, agora):
 
     novos = [{"quando": agora.strftime("%d/%m %H:%M"), "o_que": texto} for texto in alteracoes.get("registro", [])]
     dados["registro"] = (novos + dados["registro"])[:30]
+    dados["progresso"] = progresso()
     dados["atualizado_em"] = agora.strftime("%d/%m/%Y às %H:%M")
     return dados
 
