@@ -53,7 +53,7 @@ Modo de execução: autônomo, por decisão do usuário de 2026-12-07. Ao fim de
 | F18 | Sem sair da tela: PDV, compras e WhatsApp (pedido do usuário, 2026-12-09) | H115–H119 | Caixa e cliente abertos no PDV, compra a prazo, fornecedor com histórico, pedido do WhatsApp no PDV | Feita |
 | F19 | Balcão, cozinha e entrega (pedido do usuário, 2026-12-09) | H140–H144 | Desfazer o pronto, painel de senha, link do entregador, PDV no celular, duração do estoque | Feita |
 | F20 | Cardápio digital: funcionamento e mesa (pedido do usuário, 2026-12-09) | H120–H125 | Horário e pausa, pedido mínimo, chamar o garçom, prévia do link, pedir de novo, taxa de serviço | Feita |
-| F21 | Decisões sensíveis respondidas (Q&A com o usuário, 2026-12-10) | H145–H149 | RLS no login, aviso da chave Pix, pessoa "Cardápio online" e limites, conta ligada ao fornecedor, status do pedido a quem já falou com a loja | Em andamento |
+| F21 | Decisões sensíveis respondidas (Q&A com o usuário, 2026-12-10) | H145–H149 | RLS no login, aviso da chave Pix, pessoa "Cardápio online" e limites, conta ligada ao fornecedor, status do pedido a quem já falou com a loja | Feita |
 | F22 | Painel da plataforma (pedido do usuário, 2026-12-10) | H150–H159 | Equipe com papéis, lojas com retrato de uso, planos e funcionalidades, assinatura com teste, inadimplência, suporte auditado, ações controladas, métricas, comunicados; Asaas real depois da PU-004 | Em andamento |
 | F23 | iFood por integração direta (D-100) | H160–H165 | Pedidos do iFood entram no PDV e na cozinha; status volta ao iFood | Planejada, depois da F13; depende de CNPJ do usuário |
 

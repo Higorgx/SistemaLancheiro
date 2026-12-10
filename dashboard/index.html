@@ -13,9 +13,9 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "10/12/2026 às 01:03",
+  "atualizado_em": "10/12/2026 às 01:11",
   "agora": {
-    "titulo": "Fase 21: H145 a H148 feitas. Falta a H149 (status do pedido do cardápio pelo WhatsApp a quem já falou com a loja).",
+    "titulo": "Fases 20 e 21 feitas (cardápio, mesa e as mudanças das decisões sensíveis). Próximo: fechamento das Fases 16 a 21.",
     "resumo": "Você respondeu as 26 decisões sensíveis em 10/12: 21 aprovadas e 5 mudanças, que viraram a Fase 21 (H145 a H149). As Fases 16 a 19 estão feitas, mas ainda sem o fechamento (revisão independente, suíte completa, relatório e tag). O resto do plano original espera você: Pix automático, nota fiscal e cobrança das lojas. Em paralelo, outra sessão começou a Fase 22 (painel da plataforma), e a Fase 23 (iFood) ficou planejada depois do fiscal."
   },
   "etapas": [
@@ -886,8 +886,8 @@
       "numero": 21,
       "nome": "Decisões sensíveis respondidas",
       "cobre": "Q&A com o usuário (10/12)",
-      "estado": "andamento",
-      "detalhe": "H145 a H149: RLS no login (antes do resto), e-mail ao dono na troca da chave Pix, pessoa \"Cardápio online\" e limites configuráveis, conta ligada ao fornecedor, status do pedido do cardápio a quem já falou com a loja. H145 c9735d3 (migração 000072), H146 já existia (H100), H147 e2d1ad9 (migração 000073), H148 6108f59 (migração 000074)."
+      "estado": "feita",
+      "detalhe": "H145 a H149: RLS no login (antes do resto), e-mail ao dono na troca da chave Pix, pessoa \"Cardápio online\" e limites configuráveis, conta ligada ao fornecedor, status do pedido do cardápio a quem já falou com a loja. H145 c9735d3 (migração 000072), H146 já existia (H100), H147 e2d1ad9 (migração 000073), H148 6108f59 (migração 000074), H149 ace6085 (migração 000075). Falta o fechamento."
     },
     {
       "numero": 22,
@@ -1492,6 +1492,10 @@
   ],
   "registro": [
     {
+      "quando": "10/12 01:11",
+      "o_que": "H149: o cardápio pede o celular; quem já falou com a loja ou é cliente com compra recebe o status no WhatsApp. Fase 21 feita."
+    },
+    {
       "quando": "10/12 01:02",
       "o_que": "H148: conta a pagar ligada ao fornecedor; a compra a prazo já nasce ligada e a página do fornecedor mostra o total devido."
     },
@@ -1606,19 +1610,9 @@
     {
       "quando": "09/12 20:11",
       "o_que": "Pesquisa de pagamentos, NFC-e, fiscal, contabilidade e hospedagem (docs/pesquisa-pagamentos-fiscal-hospedagem.md): Mercado Pago com OAuth, Asaas, Focus NFe, SLU no Simples, Oracle grátis no piloto. Plano P-01 a P-17. Conferência da assinatura do webhook do Mercado Pago com teste (preparação da H76)."
-    },
-    {
-      "quando": "09/12 19:51",
-      "o_que": "docs/decisoes-para-aprovar.md: uma linha por decisão [A], com o que muda se você discordar; 25 marcadas (dinheiro, permissão, dados pessoais, isolamento). Pendências reescritas por prioridade, com passo a passo, e espelhadas na fila."
     }
   ],
   "fila": [
-    {
-      "pedido": "Fase 21: mudanças das decisões sensíveis",
-      "estado": "andamento",
-      "trava": "H145 a H148 feitas; H149 status do pedido pelo WhatsApp.",
-      "como": "Nada do usuário; respondido no Q&A de 10/12."
-    },
     {
       "pedido": "Fase 22: painel da plataforma",
       "estado": "andamento",
@@ -1626,7 +1620,7 @@
       "como": "Escolhas da pesquisa aplicadas (D-103); revise quando puder (PU-029)."
     },
     {
-      "pedido": "Fechamento das Fases 16 a 20",
+      "pedido": "Fechamento das Fases 16 a 21",
       "estado": "pendente",
       "trava": "Revisão independente, suíte completa, relatório com roteiro de teste e tag de cada fase. As 24 histórias (H104 a H119 e H140 a H144) ainda não passaram pela revisão que achou defeito real em todas as fases anteriores.",
       "como": "Nada de você. É do agente, junto com o fechamento da Fase 20."
@@ -1680,9 +1674,9 @@
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos.",
   "progresso": {
-    "feitas": 116,
+    "feitas": 117,
     "total": 146,
-    "feitas_sem_adiadas": 116,
+    "feitas_sem_adiadas": 117,
     "total_sem_adiadas": 133
   }
 }
