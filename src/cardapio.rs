@@ -103,7 +103,16 @@ async fn pedido_da_mesa(
     let Some((mesa, _)) = mesa else {
         return Ok(Err("Mesa não encontrada. Leia o QR Code da mesa de novo.".to_string()));
     };
-    let comanda = crate::mesas::comanda_da_mesa(tx, loja, mesa, responsavel).await?;
+    // Só a casa abre a mesa: quem fotografou o QR não pede de fora, nem depois da conta fechada.
+    let comanda = db::query!(
+        tx,
+        "SELECT id FROM comandas WHERE mesa_id = {mesa} AND fechada_em IS NULL AND pessoa IS NULL"
+    )
+    .scalar::<i64>()
+    .await?;
+    let Some(comanda) = comanda else {
+        return Ok(Err("Mesa fechada. Peça ao garçom para abrir a mesa.".to_string()));
+    };
     let dados = json!({
         "catalogo_versao": pedido.catalogo_versao,
         "total_centavos": pedido.total_centavos,

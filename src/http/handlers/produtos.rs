@@ -23,6 +23,8 @@ struct Produto {
     preco_centavos: i64,
     disponivel: bool,
     combo: bool,
+    ingredientes: Option<String>,
+    foto_url: Option<String>,
 }
 
 /// Produto na tela de edição: com ingredientes e a foto.
@@ -105,7 +107,8 @@ pub async fn index(usuario: Authenticated<User>) -> laravel::Result<Page> {
     let (produtos, categorias) = em_loja(loja, async |tx| {
         let produtos = db::query!(
             tx,
-            "SELECT p.id, p.categoria_id, p.nome, p.preco_centavos, p.disponivel, p.combo
+            "SELECT p.id, p.categoria_id, p.nome, p.preco_centavos, p.disponivel, p.combo, p.ingredientes,
+                    '/storage/' || p.foto AS foto_url
              FROM produtos p JOIN categorias c ON c.id = p.categoria_id
              ORDER BY c.ordem, c.id, p.nome"
         )

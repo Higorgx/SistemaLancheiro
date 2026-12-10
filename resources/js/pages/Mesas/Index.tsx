@@ -33,7 +33,8 @@ function QrCodesDasMesas({ mesas, cardapio, publicado }: { mesas: Mesa[]; cardap
             </h2>
             <p className="max-w-prose text-apoio text-chapa-suave print:hidden">
                 Cole um em cada mesa. O cliente lê com a câmera, pede pelo cardápio e o pedido entra na comanda da mesa,
-                direto na cozinha. A conta é paga no fechamento da mesa.
+                direto na cozinha. O QR só aceita pedido com a mesa aberta aqui; depois da conta fechada, para de
+                aceitar. A conta é paga no fechamento da mesa.
             </p>
             {!publicado && (
                 <Aviso tom="atencao">

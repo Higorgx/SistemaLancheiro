@@ -551,15 +551,24 @@ const ITEM_SUSPENSO =
 
 /** Loja ativa; com mais de uma loja, troca ali mesmo. */
 export function SeletorDeLoja() {
-    const { loja, lojas } = usePage().props.auth;
+    const { loja, lojas, logo } = usePage().props.auth;
     if (!loja) return null;
+    const marca = logo && (
+        <img src={logo} alt="" className="size-8 shrink-0 rounded-full object-cover ring-1 ring-linha" />
+    );
     if (lojas.length < 2) {
-        return <p className="max-w-64 truncate px-3 font-bold text-chapa">{loja.nome}</p>;
+        return (
+            <p className="flex max-w-64 items-center gap-2 px-3 font-bold text-chapa">
+                {marca}
+                <span className="truncate">{loja.nome}</span>
+            </p>
+        );
     }
 
     return (
         <Menu.Root>
             <Menu.Trigger className="pressiona inline-flex min-h-11 max-w-72 items-center gap-2 rounded-ui px-3 font-bold text-chapa hover:bg-balcao data-[state=open]:bg-balcao">
+                {marca}
                 <span className="sr-only">Loja: </span>
                 <span className="truncate">{loja.nome}</span>
                 <ChevronDown aria-hidden className="size-4 shrink-0" />

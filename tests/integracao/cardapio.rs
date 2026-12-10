@@ -496,6 +496,17 @@ async fn pedido_pelo_qr_da_mesa_entra_na_comanda(app: Application) -> laravel::R
         ))
         .await
         .assert_invalid(&["itens"]);
+    // Mesa livre: o QR não abre a mesa sozinho.
+    app.post(&rota)
+        .json(&pedido_na_mesa(versao, produto, preco, ponto, &codigo))
+        .await
+        .assert_invalid(&["itens"]);
+    let vendedor = entrar(&app, "vendedor@lancheriadoze.test").await;
+    app.post(&format!("/mesas/{mesa}/abertura"))
+        .with_cookies_from(&vendedor)
+        .header("referer", "/mesas")
+        .await
+        .assert_redirect();
     for _ in 0..2 {
         let resposta = app
             .post(&rota)
@@ -524,6 +535,18 @@ async fn pedido_pelo_qr_da_mesa_entra_na_comanda(app: Application) -> laravel::R
     })
     .await?;
     assert_eq!((comandas, vendas), (1, 2));
+
+    // Conta fechada: o mesmo QR não pede mais.
+    em_loja(ze, async |tx| {
+        db::query!(tx, "UPDATE comandas SET fechada_em = now() WHERE mesa_id = {mesa}")
+            .update()
+            .await
+    })
+    .await?;
+    app.post(&rota)
+        .json(&pedido_na_mesa(versao, produto, preco, ponto, &codigo))
+        .await
+        .assert_invalid(&["itens"]);
 
     em_loja(ze, async |tx| {
         db::query!(

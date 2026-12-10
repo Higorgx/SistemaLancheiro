@@ -56,6 +56,8 @@ declare module '@inertiajs/core' {
             auth: {
                 usuario: Usuario | null;
                 loja: Loja | null;
+                /** URL do logo da loja ativa, quando tem. */
+                logo: string | null;
                 lojas: Loja[];
                 perfil: PerfilNaLoja | null;
                 permissoes: Permissao[];

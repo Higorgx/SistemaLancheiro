@@ -13,10 +13,10 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "09/12/2026 às 20:55",
+  "atualizado_em": "09/12/2026 às 21:13",
   "agora": {
-    "titulo": "83 de 98 histórias feitas (85%). Fases 0 a 11 e 14 fechadas; H103 (Bluetooth) esperando seu teste.",
-    "resumo": "Decisões do agente listadas para você aprovar (docs/decisoes-para-aprovar.md, 25 marcadas para revisar primeiro). Pendências reescritas em ordem de prioridade, com passo a passo; a fila abaixo é a mesma lista. Próximo: histórias que não esperam você."
+    "titulo": "83 de 98 histórias do plano feitas (85%), mais os pedidos de hoje: cardápio novo, pagamento no pedido, pedido pela mesa, foto, logo e banner.",
+    "resumo": "Commits 6cf484d e ed55814 (H104, PDV mais rápido). Passada visual feita: produtos com foto, logo da loja no topo. A outra sessão faz o relatório de ideias e polimento: PDV, busca em Vendas e Clientes e conversas do WhatsApp (nome do perfil, agrupar por cliente, salvar cliente)."
   },
   "etapas": [
     {
@@ -517,15 +517,50 @@
         "nome": "H103 Impressora Bluetooth do aparelho, sem app",
         "estado": "andamento",
         "detalhe": "Página de teste com aviso no iPhone feita; impressora no PDV depois do seu teste numa impressora real (D-68)."
+      },
+      {
+        "nome": "Administrador da plataforma",
+        "estado": "feita",
+        "detalhe": "Comando admin:criar e /plataforma com todas as lojas; quem não é administrador recebe 403."
+      },
+      {
+        "nome": "Cardápio redesenhado",
+        "estado": "feita",
+        "detalhe": "Placa de preços com foto e ingredientes, categorias presas, botão + com a quantidade, carrinho em comanda; logo e banner da loja no topo."
+      },
+      {
+        "nome": "Pagamento no pedido do cardápio",
+        "estado": "feita",
+        "detalhe": "Pix pela chave com QR Code no acompanhamento, cartão na maquininha, dinheiro com troco; Entregas mostra como o cliente vai pagar. Pix e cartão online ficam na Fase 12."
+      },
+      {
+        "nome": "Pedido pelo QR Code da mesa",
+        "estado": "feita",
+        "detalhe": "Um QR por mesa para imprimir em /mesas; o pedido feito sentado entra na comanda da mesa e vai para a cozinha."
+      },
+      {
+        "nome": "Foto e ingredientes do produto; cozinha com o que vai",
+        "estado": "feita",
+        "detalhe": "Foto reduzida no celular antes de subir; a cozinha abre a lista de ingredientes de cada item."
+      },
+      {
+        "nome": "Painel com caixa e vendas de verdade",
+        "estado": "feita",
+        "detalhe": "Caixa aberto, vendas e pedidos de hoje lidos do banco (antes ficavam fixos)."
+      },
+      {
+        "nome": "Passada visual no sistema",
+        "estado": "feita",
+        "detalhe": "Lista de produtos com foto e o que vai; logo da loja no topo; barra de rolagem fina no menu."
       }
     ]
   },
   "como_testar": {
-    "comando": "npm run build && cargo run (e, em outros terminais, cargo run -- queue:work, cargo run -- reverb:start e cargo run -- schedule:work)",
+    "comando": "npm run build && npm run dev (sobe servidor, fila, agendador, reverb, WhatsApp e Vite)",
     "endereco": "http://localhost:8000",
     "usuario": "proprietario@lancheriadoze.test",
     "senha": "lancheiro123",
-    "relatorio": "docs/relatorios/fase-14.md",
+    "relatorio": "docs/diario.md (entrada de 09/12: pedidos do usuário)",
     "vazio_titulo": "",
     "vazio_texto": ""
   },
@@ -1720,8 +1755,8 @@
     }
   ],
   "testes": {
-    "passando": 428,
-    "texto": "testes automáticos passando (313 Rust, 4 deles do adaptador do Mercado Pago da outra sessão, ainda sem commit; 8 do serviço de WhatsApp, 107 de navegador) na suíte completa scripts/suite.sh de 09/12 às 19:46, em 283 s (navegador 205 s)."
+    "passando": 439,
+    "texto": "testes automáticos passando (323 Rust: 64 de unidade e 259 de integração; 9 do serviço de WhatsApp; 107 de navegador na última suíte completa de 09/12 às 19:46). Hoje às 21:00 rodaram de novo os Rust, os do WhatsApp e os de navegador de cardápio, cozinha, delivery e mesas."
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos."
 }

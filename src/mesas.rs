@@ -62,31 +62,6 @@ pub async fn lancar_na_comanda(
     Ok(Ok((id, numero)))
 }
 
-/// Comanda da mesa aberta agora, abrindo uma se a mesa está livre (pedido pelo QR Code da mesa).
-pub async fn comanda_da_mesa(
-    tx: &mut AnyTransaction<'_>,
-    loja: i64,
-    mesa: i64,
-    aberta_por: i64,
-) -> laravel::Result<i64> {
-    // Sem alvo no ON CONFLICT: vale o índice parcial de uma comanda da mesa aberta por vez.
-    laravel::db::query!(
-        tx,
-        "INSERT INTO comandas (tenant_id, mesa_id, aberta_por, created_at, updated_at)
-         VALUES ({loja}, {mesa}, {aberta_por}, now(), now())
-         ON CONFLICT DO NOTHING"
-    )
-    .statement()
-    .await?;
-    laravel::db::query!(
-        tx,
-        "SELECT id FROM comandas WHERE mesa_id = {mesa} AND fechada_em IS NULL AND pessoa IS NULL"
-    )
-    .scalar::<i64>()
-    .await?
-    .ok_or_else(|| laravel::Error::msg("comanda da mesa não abriu"))
-}
-
 /// Divisão igual (H73 CA1): partes que somam o total, os centavos que sobram na primeira.
 pub fn dividir_igual(total: i64, pessoas: i64) -> Vec<i64> {
     match crate::financeiro::dividir(total, pessoas) {

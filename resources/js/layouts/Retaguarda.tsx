@@ -64,7 +64,7 @@ export default function Retaguarda({ children }: { children: ReactNode }) {
                         id="menu-lateral"
                         aria-label="Menu lateral"
                         data-recolhido={recolhido || undefined}
-                        className={`sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 overflow-x-hidden overflow-y-auto border-r border-linha bg-papel transition-[width] duration-(--duracao-tela) ease-toque lg:block ${recolhido ? 'w-16' : 'w-60'}`}
+                        className={`sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 overflow-x-hidden overflow-y-auto [scrollbar-width:thin] border-r border-linha bg-papel transition-[width] duration-(--duracao-tela) ease-toque lg:block ${recolhido ? 'w-16' : 'w-60'}`}
                     >
                         <Navegacao local="lateral" recolhido={recolhido} />
                     </aside>

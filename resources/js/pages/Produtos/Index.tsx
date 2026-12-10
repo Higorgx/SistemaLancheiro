@@ -17,7 +17,6 @@ export interface Produto {
     preco_centavos: number;
     disponivel: boolean;
     combo: boolean;
-    /** Só vêm na tela de edição. */
     ingredientes?: string | null;
     foto_url?: string | null;
 }
@@ -164,7 +163,17 @@ export function FormularioDoProduto({ produto, categorias }: FormularioProps) {
 function LinhaDoProduto({ produto, pode_editar }: { produto: Produto; pode_editar: boolean }) {
     const resumo = (
         <>
-            <span className="min-w-0 flex-1 truncate font-semibold">{produto.nome}</span>
+            {produto.foto_url ? (
+                <img src={produto.foto_url} alt="" className="size-11 shrink-0 rounded-md object-cover" />
+            ) : (
+                <span aria-hidden className="size-11 shrink-0 rounded-md bg-balcao" />
+            )}
+            <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">{produto.nome}</span>
+                {produto.ingredientes && (
+                    <span className="block truncate text-apoio text-chapa-suave">{produto.ingredientes}</span>
+                )}
+            </span>
             {produto.combo && <Selo estado="feita">Combo</Selo>}
             {!produto.disponivel && <Selo estado="bloqueada">Indisponível</Selo>}
             <span className="numeros font-semibold">{reais(produto.preco_centavos)}</span>
