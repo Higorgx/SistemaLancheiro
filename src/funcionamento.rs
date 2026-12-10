@@ -108,21 +108,25 @@ pub fn semana(horarios: &[Horario]) -> Vec<String> {
     linhas
 }
 
-/// Resposta automática do WhatsApp com a loja fechada ou pausada: quando volta, o horário da semana
-/// e o link só para ver o cardápio, que não deixa pedir fechado. Aberta: nenhuma.
+/// Resposta automática do WhatsApp com a loja fechada ou pausada: quando abre, o convite para olhar o
+/// cardápio (que não deixa pedir fechado) e o horário da semana. Aberta: nenhuma.
 pub async fn resposta_fechada(tx: &mut AnyTransaction<'_>, link: &str) -> laravel::Result<Option<String>> {
     let situacao = agora(tx).await?;
     if situacao.aberto {
         return Ok(None);
     }
-    let agora = if situacao.texto.starts_with("Pedidos pausados") {
-        situacao
-            .texto
-            .replacen("Pedidos pausados", "Os pedidos estão pausados agora", 1)
-    } else {
-        situacao.texto.replacen("Fechado", "Estamos fechados agora", 1)
+    // "Fechado. Abre hoje às 18:00" vira "Estamos fechados agora. Abrimos hoje às 18:00".
+    let quando = match situacao.texto.strip_prefix("Pedidos pausados") {
+        Some(resto) => match resto.strip_prefix(". Voltam às ") {
+            Some(hora) => format!("Os pedidos estão pausados agora e voltam às {hora}"),
+            None => "Os pedidos estão pausados agora".to_string(),
+        },
+        None => match situacao.texto.strip_prefix("Fechado. Abre ") {
+            Some(abre) => format!("Estamos fechados agora. Abrimos {abre}"),
+            None => "Estamos fechados agora".to_string(),
+        },
     };
-    let mut texto = format!("Olá! {agora}.");
+    let mut texto = format!("Olá! {quando}, mas você já pode olhar nosso cardápio: {link}");
     let horarios = db::query!(
         tx,
         "SELECT horarios::text FROM configuracoes_loja WHERE abertura <> 'manual'"
@@ -136,7 +140,6 @@ pub async fn resposta_fechada(tx: &mut AnyTransaction<'_>, link: &str) -> larave
     if !linhas.is_empty() {
         texto.push_str(&format!("\n\nHorário de funcionamento:\n{}", linhas.join("\n")));
     }
-    texto.push_str(&format!("\n\nVeja o cardápio: {link}"));
     Ok(Some(texto))
 }
 

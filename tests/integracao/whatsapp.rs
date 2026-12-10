@@ -658,14 +658,17 @@ async fn resposta_automatica_com_a_loja_fechada_mostra_o_horario(app: Applicatio
     })
     .await?;
     let fechada = escrever("F1", "5551900000001").await;
-    assert!(fechada.starts_with("Olá! Estamos fechados agora. Abre "), "{fechada}");
     assert!(
-        fechada.contains(" às 18:00.\n\nHorário de funcionamento:\n"),
+        fechada.starts_with("Olá! Estamos fechados agora. Abrimos "),
         "{fechada}"
     );
-    assert!(fechada.contains(": 18:00 às 23:00\n\nVeja o cardápio: "), "{fechada}");
     assert!(
-        fechada.ends_with(&link) && !fechada.contains("Peça por aqui"),
+        fechada.contains(" às 18:00, mas você já pode olhar nosso cardápio: http")
+            && fechada.contains(&format!("{link}\n\nHorário de funcionamento:\n")),
+        "{fechada}"
+    );
+    assert!(
+        fechada.ends_with(": 18:00 às 23:00") && !fechada.contains("Peça por aqui"),
         "{fechada}"
     );
 
@@ -681,7 +684,8 @@ async fn resposta_automatica_com_a_loja_fechada_mostra_o_horario(app: Applicatio
     .await?;
     let pausada = escrever("F2", "5551900000002").await;
     assert!(
-        pausada.starts_with("Olá! Os pedidos estão pausados agora.\n\nVeja o cardápio: "),
+        pausada.starts_with("Olá! Os pedidos estão pausados agora, mas você já pode olhar nosso cardápio: ")
+            && pausada.ends_with(&link),
         "{pausada}"
     );
 
