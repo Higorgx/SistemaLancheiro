@@ -53,15 +53,19 @@ test('H69, C-014, H108, H113 e H142: entrega no PDV pede cliente e endereço e c
     await expect(page.getByText(/^Pedido .* recebido\./)).toBeVisible();
     await expect(page.getByLabel('Balcão')).toBeChecked();
 
-    // Retirada: não pede cliente nem endereço.
+    // Retirada: não pede cliente nem endereço; pedido por telefone paga no Caixa ao retirar.
     await refri.click();
     await page.getByLabel('Retirada').check();
     await expect(page.getByLabel('Endereço da entrega')).toHaveCount(0);
-    await receberEmDinheiro(page, 'R$ 7,00');
-    await expect(page.getByText(/^Pedido .* recebido\./)).toBeVisible();
+    await page.getByRole('button', { name: 'Paga na retirada' }).click();
+    await expect(page.getByText(/^Pedido .* lançado\. O cliente paga no Caixa ao retirar\./)).toBeVisible();
     await expect(
         page.getByRole('banner', { name: 'Trilho' }).getByText('0 vendas a sincronizar', { exact: true }),
     ).toBeVisible({ timeout: 30_000 });
+    await page.goto('/caixa');
+    await expect(
+        page.getByRole('list', { name: 'Retiradas' }).getByRole('button', { name: /^Receber e marcar retirado/ }),
+    ).toHaveCount(1);
 
     await page.goto('/entregas');
     const entregas = page.getByRole('list', { name: 'Entregas' }).getByRole('listitem');

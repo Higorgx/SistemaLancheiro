@@ -775,17 +775,19 @@ export default function PDV({
                     })),
                 },
             });
-            await registrarEvento({
-                id: crypto.randomUUID(),
-                loja,
-                usuario,
-                tipo: 'pagamento_registrado',
-                aparelho,
-                sequencia: proximaSequencia(),
-                estado: 'pendente',
-                criado_em: new Date().toISOString(),
-                dados: { venda, partes: pagas },
-            });
+            // Sem partes, o cliente paga na entrega (acerto do entregador) ou na retirada (Caixa).
+            if (pagas.length > 0)
+                await registrarEvento({
+                    id: crypto.randomUUID(),
+                    loja,
+                    usuario,
+                    tipo: 'pagamento_registrado',
+                    aparelho,
+                    sequencia: proximaSequencia(),
+                    estado: 'pendente',
+                    criado_em: new Date().toISOString(),
+                    dados: { venda, partes: pagas },
+                });
             const troco = trocoDasPartes(pagas);
             const comanda =
                 comandaLocal && agenteLocal
@@ -795,15 +797,20 @@ export default function PDV({
                           conteudo: comandaDaCozinha(numero, conferidos),
                       })
                     : null;
+            const pagaDepois = pagas.length === 0 ? comoRecebe : null;
             setVenda(crypto.randomUUID());
             limpar();
             setUltimaVenda({ numero, troco });
             voltarABusca();
             const aConfirmar = pagas.some((parte) => parte.forma === 'pix_chave' && !parte.confirmado);
             avisar(
-                aConfirmar
-                    ? `Pedido ${numero} aguardando o Pix. Confirme na tela Caixa quando cair.`
-                    : `Pedido ${numero} recebido.${troco > 0 ? ` Troco: ${reais(troco)}.` : ''}`,
+                pagaDepois === 'entrega'
+                    ? `Pedido ${numero} lançado. O entregador recebe e acerta em Entregas.`
+                    : pagaDepois
+                      ? `Pedido ${numero} lançado. O cliente paga no Caixa ao retirar.`
+                      : aConfirmar
+                        ? `Pedido ${numero} aguardando o Pix. Confirme na tela Caixa quando cair.`
+                        : `Pedido ${numero} recebido.${troco > 0 ? ` Troco: ${reais(troco)}.` : ''}`,
             );
             void comanda?.then((impressa) =>
                 impressa
@@ -1317,6 +1324,11 @@ export default function PDV({
                                     </Link>
                                 )}
                             </p>
+                        )}
+                        {comoRecebe !== 'balcao' && partes.length === 0 && (
+                            <Botao className="min-h-14" disabled={!podeReceber} onClick={() => void confirmar([])}>
+                                {comoRecebe === 'entrega' ? 'Paga na entrega' : 'Paga na retirada'}
+                            </Botao>
                         )}
                         <Botao
                             variante="destrutivo"
