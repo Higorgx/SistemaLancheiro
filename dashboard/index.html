@@ -13,7 +13,7 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "10/12/2026 às 01:39",
+  "atualizado_em": "10/12/2026 às 01:49",
   "agora": {
     "titulo": "Fases 20 e 21 feitas (cardápio, mesa e as mudanças das decisões sensíveis). Próximo: fechamento das Fases 16 a 21.",
     "resumo": "Você respondeu as 26 decisões sensíveis em 10/12: 21 aprovadas e 5 mudanças, que viraram a Fase 21 (H145 a H149). As Fases 16 a 21 estão feitas, mas ainda sem o fechamento (revisão independente, suíte completa, relatório e tag). O resto do plano original espera você: Pix automático, nota fiscal e cobrança das lojas. Em paralelo, outra sessão começou a Fase 22 (painel da plataforma), e a Fase 23 (iFood) ficou planejada depois do fiscal."
@@ -690,7 +690,7 @@
       },
       {
         "nome": "H153 Assinatura com teste grátis",
-        "estado": "pendente",
+        "estado": "feita",
         "detalhe": "14 dias no Completo; cobrança pelo provedor falso até a conta do Asaas."
       },
       {
@@ -894,7 +894,7 @@
       "nome": "Painel da plataforma",
       "cobre": "RF-22 (absorve a F15) e pesquisa do painel (10/12)",
       "estado": "andamento",
-      "detalhe": "H150 feita (46a4b82, migração 000080). H151 feita (2809abe, migração 000081). H152 feita (31c7a8a, migração 000082). H150 a H159: equipe com papéis e segundo fator, lojas com retrato de uso, planos e funcionalidades, assinatura com teste grátis e provedor falso, inadimplência sem travar o PDV, suporte auditado, ações controladas, métricas e comunicados. H159 (Asaas real) espera a PU-004."
+      "detalhe": "H150 feita (46a4b82, migração 000080). H151 feita (2809abe, migração 000081). H152 feita (31c7a8a, migração 000082). H153 feita (6d63978, migração 000083). H150 a H159: equipe com papéis e segundo fator, lojas com retrato de uso, planos e funcionalidades, assinatura com teste grátis e provedor falso, inadimplência sem travar o PDV, suporte auditado, ações controladas, métricas e comunicados. H159 (Asaas real) espera a PU-004."
     },
     {
       "numero": 23,
@@ -1492,6 +1492,10 @@
   ],
   "registro": [
     {
+      "quando": "10/12 01:49",
+      "o_que": "H153: loja nova em teste de 14 dias no Completo; trocar plano passa pelo provedor de cobrança (falso até a conta do Asaas); webhook com token, idempotente."
+    },
+    {
       "quando": "10/12 01:39",
       "o_que": "H152: planos com funcionalidades e limite de pessoas, exceção por loja com prazo e interruptor geral. A Configuração da loja mostra o motivo do módulo bloqueado. Lojas existentes entraram em teste de 14 dias no Completo."
     },
@@ -1620,7 +1624,7 @@
     {
       "pedido": "Fase 22: painel da plataforma",
       "estado": "andamento",
-      "trava": "H150 a H152 feitas; agora H153 (assinatura com teste grátis e provedor de cobrança falso). Nada de você para H153 a H158.",
+      "trava": "H150 a H153 feitas; agora H154 (inadimplência sem travar o PDV). Nada de você para H154 a H158.",
       "como": "Escolhas da pesquisa aplicadas (D-103); revise quando puder (PU-029)."
     },
     {
@@ -1678,9 +1682,9 @@
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos.",
   "progresso": {
-    "feitas": 121,
+    "feitas": 122,
     "total": 147,
-    "feitas_sem_adiadas": 121,
+    "feitas_sem_adiadas": 122,
     "total_sem_adiadas": 134
   }
 }
