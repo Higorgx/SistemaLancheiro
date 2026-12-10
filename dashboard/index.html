@@ -13,9 +13,9 @@
 -->
 <script id="dados" type="application/json">
 {
-  "atualizado_em": "10/12/2026 às 00:25",
+  "atualizado_em": "10/12/2026 às 00:30",
   "agora": {
-    "titulo": "Decisões sensíveis respondidas: 21 aprovadas, 5 mudanças viraram a Fase 21. Próximo: H145 (isolamento também no login), depois H123 e H124.",
+    "titulo": "Fase 21: H145 feita (o login também isolado por loja; sessão e cache fora do papel de loja). Próximo: H123 e H124 (Fase 20), depois H146 a H149.",
     "resumo": "As Fases 16 a 19, pedidas por você em 09/12, estão feitas (H104 a H119 e H140 a H144), mas ainda sem o fechamento: revisão independente, suíte completa, relatório e tag. O resto do plano original espera você: Pix automático, nota fiscal e cobrança das lojas."
   },
   "etapas": [
@@ -841,8 +841,8 @@
       "numero": 21,
       "nome": "Decisões sensíveis respondidas",
       "cobre": "Q&A com o usuário (10/12)",
-      "estado": "pendente",
-      "detalhe": "H145 a H149: RLS no login (antes do resto), e-mail ao dono na troca da chave Pix, pessoa \"Cardápio online\" e limites configuráveis, conta ligada ao fornecedor, status do pedido do cardápio a quem já falou com a loja."
+      "estado": "andamento",
+      "detalhe": "H145 a H149: RLS no login (antes do resto), e-mail ao dono na troca da chave Pix, pessoa \"Cardápio online\" e limites configuráveis, conta ligada ao fornecedor, status do pedido do cardápio a quem já falou com a loja. H145 c9735d3 (migração 000072)."
     }
   ],
   "requisitos": [
@@ -1433,6 +1433,10 @@
   ],
   "registro": [
     {
+      "quando": "10/12 00:45",
+      "o_que": "H145: RLS em users (com loja ativa, só quem tem vínculo nela); sessão e cache na conexão de plataforma. Sistema ficou no ar durante a troca."
+    },
+    {
       "quando": "10/12 00:30",
       "o_que": "Q&A das decisões sensíveis: 21 aprovadas; D-25, D-37, D-60, D-90 e D-66 viram H145 a H149. Sem internet: só Pix pela chave, dinheiro e cartão na maquininha, com confirmação do vendedor."
     },
@@ -1547,17 +1551,13 @@
     {
       "quando": "09/12 19:11",
       "o_que": "Fase 11 fechada: suíte completa (309 Rust, 8 Node, 106 navegador, 310 s), revisão independente, D-64 a D-67, relatório e tag fase-11."
-    },
-    {
-      "quando": "09/12 19:03",
-      "o_que": "Fase 10 fechada: suíte completa (309 Rust, 8 Node, 106 navegador, 322 s), revisão independente, relatório e tag fase-10."
     }
   ],
   "fila": [
     {
       "pedido": "Fase 21: mudanças das decisões sensíveis",
       "estado": "andamento",
-      "trava": "H145 isolamento no login (agora); H146 e-mail da chave Pix; H147 \"Cardápio online\" e limites; H148 conta e fornecedor; H149 status do pedido pelo WhatsApp.",
+      "trava": "H145 feita; H146 e-mail da chave Pix; H147 \"Cardápio online\" e limites; H148 conta e fornecedor; H149 status do pedido pelo WhatsApp.",
       "como": "Nada do usuário; respondido no Q&A de 10/12."
     },
     {
@@ -1621,9 +1621,9 @@
   },
   "rodape": "Fonte dos dados: docs/status.md, docs/gates.md, docs/decisoes.md e docs/pendencias-do-usuario.md. Se algum número aqui divergir desses arquivos, valem os arquivos.",
   "progresso": {
-    "feitas": 110,
+    "feitas": 111,
     "total": 130,
-    "feitas_sem_adiadas": 110,
+    "feitas_sem_adiadas": 111,
     "total_sem_adiadas": 117
   }
 }
