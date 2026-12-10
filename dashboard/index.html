@@ -12,10 +12,10 @@
   O que ainda não existe fica como "pendente" ou texto vazio. Nunca invente número.
 -->
 <script id="dados" type="application/json">{
-  "atualizado_em": "09/12/2026 às 22:28",
+  "atualizado_em": "09/12/2026 às 22:29",
   "agora": {
-    "titulo": "Tempo de entrega e endereço da loja obrigatório no cadastro.",
-    "resumo": "Tempo que o cliente vê = preparo médio + deslocamento da faixa de km, com perfis de trânsito (interior, cidade média, centro urbano) e tabela editável. A loja informa o endereço ao ser criada; o CEP preenche o resto e o mapa acha a localização. Antes disso: menu lateral em grupos, Tendências para o dono e um ano de vendas de demonstração na di'kebrada."
+    "titulo": "Fase 18 feita: caixa e cliente no PDV, compra a prazo, fornecedor com histórico, pedido do WhatsApp no PDV (H115 a H119).",
+    "resumo": "Fases 16, 17 e 18 do relatório de ideias prontas (H104 a H119). A outra sessão faz tendências, endereço da loja e tempo de entrega, e a leva do cardápio e das mesas. Suíte completa não rodou inteira hoje: a máquina ficou sem memória; cada história rodou os próprios testes de integração e de navegador."
   },
   "etapas": [
     {
@@ -596,6 +596,31 @@
         "nome": "H114 Estoque baixo leva à compra preenchida",
         "estado": "feita",
         "detalhe": "Do aviso para a compra com o que falta para o mínimo e o custo médio de sugestão."
+      },
+      {
+        "nome": "H115 Abrir o caixa sem sair do PDV",
+        "estado": "feita",
+        "detalhe": "Valor inicial e \"Abrir caixa\" no próprio PDV; o pedido montado continua."
+      },
+      {
+        "nome": "H116 Cliente novo sem sair do PDV",
+        "estado": "feita",
+        "detalhe": "Nome, telefone e endereço da entrega num painel; o cliente fica escolhido no pedido."
+      },
+      {
+        "nome": "H117 Compra a prazo gera a conta a pagar",
+        "estado": "feita",
+        "detalhe": "Vencimento na compra; a conta leva à compra e a compra leva à conta."
+      },
+      {
+        "nome": "H118 Fornecedor com histórico",
+        "estado": "feita",
+        "detalhe": "Página do fornecedor com as compras e o último custo por insumo contra o anterior."
+      },
+      {
+        "nome": "H119 Pedido do WhatsApp lançado no PDV",
+        "estado": "feita",
+        "detalhe": "Pendente abre no PDV para conferir; a venda o tira da lista, uma vez só."
       }
     ]
   },
@@ -734,6 +759,13 @@
       "cobre": "Relatório de ideias (Partes 1 e 3)",
       "estado": "feita",
       "detalhe": "H112 a H114. Commits 6b2d879, 6e9a427 e dd789bd."
+    },
+    {
+      "numero": 18,
+      "nome": "Sem sair da tela: PDV, compras e WhatsApp",
+      "cobre": "Relatório de ideias (Partes 1 e 2)",
+      "estado": "feita",
+      "detalhe": "H115 a H119. Commits 72171dc a 268ff69. Migrações 000065 e 000066."
     }
   ],
   "requisitos": [
@@ -1317,6 +1349,10 @@
     }
   ],
   "registro": [
+    {
+      "quando": "09/12 22:28",
+      "o_que": "H115 a H119: caixa e cliente novo sem sair do PDV, compra a prazo com conta a pagar, página do fornecedor e pedido pendente do WhatsApp lançado no PDV. Fase 18 completa. Testes de navegador da fase passaram em lote (H97 falha porque o serviço real do WhatsApp está ligado na porta 3456)."
+    },
     {
       "quando": "09/12 22:26",
       "o_que": "Endereço da loja obrigatório no cadastro e em Criar outra loja, editável na Configuração; CEP pelo ViaCEP e localização pelo OpenStreetMap. Testes de integração (338 Rust) e de navegador do cadastro, configuração e Pix passando."
