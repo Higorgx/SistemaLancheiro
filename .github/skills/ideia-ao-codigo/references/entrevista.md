@@ -30,9 +30,11 @@ Não é roteiro de perguntas. É a lista do que precisa estar conhecido (ou marc
 | Regras de negócio | Cálculos, validações, prazos, limites, automações, quem pode o quê e quando |
 | Exceções | O que acontece quando dá errado, quando falta dado, quando alguém desiste no meio |
 | Dados | Que informações existem, de onde vêm, o que é sensível, o que precisa de histórico |
-| Integrações | Sistemas externos, pagamentos, mensagens, importação e exportação |
-| Experiência | Onde será usado (celular, computador), referências visuais, acessibilidade, idioma |
+| Integrações | Sistemas externos, pagamentos, mensagens, impressão, nota fiscal, e-mail, importação e exportação. As perguntas de cada uma estão em `integracoes.md` |
+| Experiência | Onde será usado (celular, computador), em que condição (em pé, com pressa, de longe), referências visuais, marca do cliente, páginas abertas ao público, acessibilidade, idioma |
 | Restrições | Prazo, orçamento, infraestrutura, obrigações legais, volume esperado |
+| Concorrentes | Quem já resolve o problema, o que o usuário gosta e não gosta neles, as reclamações mais comuns dos clientes deles |
+| Leitura do negócio | Que perguntas o dono quer responder olhando o sistema (o que vende, quando, para quem, o que mudou) |
 | Fora do escopo | O que o usuário já sabe que não quer agora |
 
 ## Técnicas para os casos difíceis

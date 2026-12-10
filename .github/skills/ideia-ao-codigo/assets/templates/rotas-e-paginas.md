@@ -2,9 +2,7 @@
 
 O que liga o backend ao frontend: para cada rota, qual handler responde, qual página React é exibida e que dados ela recebe. Atualize na mesma história em que a rota ou as props mudam.
 
-Tipos TypeScript das props: escritos à mão em `resources/js/types/`, espelhando as structs Rust; protegidos pelo teste:
-
-Para fases 0 e 1, o mapa deve conter nome e tipo de cada prop. Para qualquer entidade de loja, documente como a rota identifica a loja e quais perfis podem acessar; negar acesso a outra loja retorna 404 por padrão.
+Tipos TypeScript das props: gerados a partir do Rust? sim/não (como: )
 
 ## Convenções
 | Assunto | Decisão |
@@ -32,3 +30,4 @@ Se sim: documentada em `docs/api/openapi.yaml`, versão: , autenticação:
 
 ## Histórico
 | Data | Rota ou página | Mudança | História |
+|---|---|---|---|

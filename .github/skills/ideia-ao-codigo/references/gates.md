@@ -59,29 +59,21 @@ O PRD está completo, consistente e aprovado?
 Arquitetura, tecnologias e banco foram definidos e aprovados?
 
 - [ ] A documentação oficial do Laravel Rust foi consultada; versão e data registradas.
-- [ ] Antes do fechamento, um projeto Laravel Rust descartável foi criado em pasta temporária com `laravel new`; `Cargo.toml`, `Cargo.lock`, `package.json` e estrutura gerada foram registrados.
-- [ ] Recursos críticos da arquitetura foram provados no projeto descartável e no banco, não apenas inferidos pela documentação.
-- [ ] Se RLS por tenant for adotada, a prova mostrou models, query builder e SQL direto funcionando com `set_config('app.current_tenant_id', $1, true)` dentro de transação.
-- [ ] A matriz de capacidades cobre todos os recursos de que os requisitos dependem; nenhum está como "Não verificado" sem decisão `[D]` explícita.
-- [ ] Todo requisito que dependia de recurso não confirmado, anunciado ou documentado com ressalva tem decisão `[D]` do usuário.
-- [ ] O usuário foi informado de que o Laravel Rust está em beta e aceitou o risco; a versão está fixada no projeto real planejado.
-- [ ] O projeto segue o caminho padrão do framework: um repositório, Inertia com React, TypeScript, Vite e Tailwind CSS, sem troca das peças que o projeto gerado traz.
-- [ ] `docs/design.md` existe e segue a skill `frontend-design`.
-- [ ] Tokens de cor, tipografia e espacamento ficam em um unico lugar e sao reutilizados pelas telas.
-- [ ] `docs/design.md` contém a estrutura do aplicativo, os dois temas (claro e escuro) e a seção de movimento, conforme `references/interface.md`; os tokens de cor, tema e movimento ficam em um único arquivo.
-- [ ] O banco foi escolhido com os critérios de `arquitetura.md` respondidos e os requisitos de integridade verificados.
-- [ ] Autenticação, autorização, troca de loja e o comportamento de P-05 em várias lojas estão definidos com base na documentação.
-- [ ] A lista `multi-loja.md` passou por completo: tenant em cada entidade, chave composta ou equivalente, RLS, jobs, webhooks, broadcast, admin cross-loja e teste de cruzamento.
-- [ ] Offline não contradiz Inertia. Se houver cliente offline, o navegador mantém apenas estado local permitido e as regras autoritativas continuam no Rust; caso contrário, RF-23 foi reduzido ou adiado explicitamente.
-- [ ] Consumidores externos, como agente de impressão e sincronização, têm autenticação de dispositivo, rotas próprias e decisão de hospedagem do código.
-- [ ] `docs/rotas-e-paginas.md` cobre a fase 0 e a fase 1, com props nomeadas e tipadas.
-- [ ] Rotas públicas recebem identificador seguro da loja; não são inferidas por enumeração de login ou ID sequencial.
-- [ ] Webhooks não dependem de CSRF e usam autenticação própria, segredo por loja e idempotência externa.
-- [ ] Canais de tempo real têm canal, autorização por loja e teste negativo com duas lojas.
-- [ ] Se existe API JSON, há consumidor externo identificado que a justifica.
-- [ ] Cada decisão registra alternativas, motivo, aprovador e data.
+- [ ] A matriz de capacidades cobre todos os recursos de que os requisitos dependem; nenhum está como "Não verificado".
+- [ ] Todo requisito que dependia de recurso ausente, anunciado ou documentado com ressalva tem decisão `[D]` do usuário.
+- [ ] O usuário foi informado de que o Laravel Rust está em beta e aceitou o risco; a versão está fixada.
+- [ ] O projeto segue o caminho padrão do framework: um repositório, Inertia com React, TypeScript, Vite; Tailwind CSS configurado ou com tarefa de instalação na fase 0.
+- [ ] O banco foi escolhido com os critérios de `arquitetura.md` respondidos.
+- [ ] Autenticação e autorização estão definidas com base na documentação.
+- [ ] `docs/rotas-e-paginas.md` tem as convenções decididas e cobre ao menos a fase 0 e a fase 1.
+- [ ] Está decidido como os tipos das props são mantidos (gerados ou escritos e testados).
+- [ ] Se existe API JSON, há um consumidor externo identificado que a justifica.
+- [ ] Cada decisão registra alternativas e motivo.
 - [ ] Cada elemento de arquitetura aponta para o requisito que o justifica.
 - [ ] Custos de infraestrutura estimados cabem na restrição de orçamento do PRD.
+- [ ] Cada integração tem provedor escolhido, caminho de teste sem custo, quem abre a conta e provedor falso para os testes.
+- [ ] `docs/design.md` existe, com direção visual, tokens nos dois temas, molduras e as telas principais de cada perfil.
+- [ ] A direção visual saiu da conversa com o usuário: as direções propostas, a escolhida e o motivo das recusadas estão em `docs/decisoes.md`.
 
 ## Gate 5 — Planejamento
 
@@ -92,7 +84,6 @@ O desenvolvimento foi dividido em tarefas claras, priorizadas e com critérios d
 - [ ] Cada fase declara o que o usuário verá e o que os testes automáticos não cobrem.
 - [ ] O que o usuário precisa providenciar (contas, credenciais, acessos, domínios) está listado com a fase em que será necessário.
 - [ ] O usuário viu a ordem das fases e concorda com as prioridades.
-- [ ] A primeira história de implementação é a estrutura do aplicativo com os dois temas, antes de qualquer tela de funcionalidade.
 
 ## Gate 6 — Autorização
 
@@ -108,13 +99,6 @@ O usuário autorizou o início do desenvolvimento?
 ## Gates de fase (durante a execução)
 
 Ao fim de cada fase, o critério é a definição de feito de fase em `planejamento.md`. A aprovação é a resposta "fase X ok" do usuário depois de testar. Ver `execucao.md`.
-
-Checklist minimo de cada fase:
-
-- [ ] Telas criadas ou alteradas foram revisadas com `web-design-guidelines`.
-- [ ] `dashboard/index.html` foi atualizado mantendo a mesma identidade visual definida em `docs/design.md`.
-- [ ] Tela nova usa a estrutura do aplicativo, funciona nos dois temas, segue a seção de movimento e foi revisada com a `web-design-guidelines`.
-- [ ] Capturas de tela nos dois temas, em computador e celular, salvas no relatório da fase.
 
 ## Controle de mudança
 

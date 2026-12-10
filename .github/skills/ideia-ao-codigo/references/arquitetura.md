@@ -1,38 +1,32 @@
 # Definição de arquitetura
 
-Começa depois do PRD aprovado. Produz `docs/arquitetura.md`, o mapa `docs/rotas-e-paginas.md` e a matriz `docs/laravel-rust-capacidades.md`.
+Começa depois do PRD aprovado. Produz `docs/arquitetura.md`, o mapa `docs/rotas-e-paginas.md`, a matriz `docs/laravel-rust-capacidades.md` e o sistema de design `docs/design.md`.
 
 ## O que está fixado e o que se decide aqui
 
 | Fixado pela Skill | Decidido por projeto, com o usuário |
 |---|---|
 | Laravel Rust full-stack: backend e frontend no mesmo projeto | Banco de dados |
-| Frontend padrão do framework: Inertia com React, TypeScript, Vite | Hospedagem, deploy e custos |
+| Frontend pelo caminho padrão do framework: Inertia com React, TypeScript, Vite | Hospedagem, deploy e custos |
 | Tailwind CSS para estilos | Bibliotecas adicionais, uma a uma |
+| Adaptador com provedor falso para todo serviço externo | Provedor de cada integração (`integracoes.md`) |
 | Um repositório Git, com `docs/` dentro dele | Se haverá também uma API JSON para consumidores externos |
 
-Tudo isso é o que o projeto criado pelo framework já traz. Seguir o caminho padrão de um framework em beta reduz o risco: é o caminho mais testado e mais documentado.
+Um projeto único é o desenho que o framework propõe. Seguir o caminho padrão de um framework em beta reduz o risco: é o caminho mais testado e mais documentado.
 
 ## Ordem de trabalho
 
-Antes do passo 1: se `frontend-design` e `web-design-guidelines` nao estiverem instaladas no projeto, instale com:
-
-- `npx skills add anthropics/skills --skill frontend-design -a claude-code -y`
-- `npx skills add vercel-labs/agent-skills --skill web-design-guidelines -a claude-code -y`
-
 1. Faça a verificação de `laravel-rust.md` e monte a matriz de capacidades. O framework está em beta: registre o risco e leve ao usuário.
-2. Crie um projeto Laravel Rust descartável em pasta temporária. Confirme versão, estrutura gerada, `Cargo.toml`, `Cargo.lock`, `package.json` e recursos críticos da arquitetura. Não use código desse projeto como justificativa sem também registrar o que foi observado nele.
-3. Cruze requisitos com capacidades; resolva conflitos com o usuário.
-4. Modele o domínio; execute a lista `multi-loja.md` antes de aprovar isolamento, RLS, contexto de tenant e RLS em jobs/webhooks.
-5. Gere `docs/design.md` com `frontend-design` usando `assets/templates/design.md` como base, cobrindo: superfícies, público, ação principal, restrições, paleta, tipografia Archivo empacotada no build, wireframes ASCII, detalhe diferenciador, componentes base, regra de botão mostarda único, comanda e trilho.
-6. Escolha o banco e prove o mecanismo crítico em transação no projeto descartável.
-7. Defina autenticação, autorização, troca de loja e propriedade por loja.
-8. Defina rotas web, rotas externas legítimas, consumidores de impressão/sync e canais de tempo real por tenant.
-9. Escreva o mapa de rotas e páginas somente para a fase 0 e as fases seguintes que já possam ser decididas.
-10. Defina estrutura, ambientes, pipeline e deploy.
-11. Liste riscos técnicos e como cada um será reduzido.
-12. Marque cada decisão `[D]` somente depois de registrar quem aprovou e a data. Decisões dependentes de fase 0 são `[A]` até serem comprovadas.
-13. Peça o Gate 4.
+2. Cruze requisitos com capacidades; resolva conflitos com o usuário.
+3. Modele o domínio: entidades, relacionamentos, regras que cada uma guarda.
+4. Escolha o banco.
+5. Defina autenticação e autorização.
+6. Escreva o mapa de rotas e páginas.
+7. Escolha o provedor de cada integração, com o caminho de teste sem custo e quem abre a conta (`integracoes.md`).
+8. Escreva `docs/design.md` com o usuário: perguntas sobre uso, marca e gosto, duas ou três direções em texto, a escolhida vira tokens, molduras e telas principais em desenho de texto (`design-de-interface.md`, "Como escrever o `docs/design.md` com o usuário"). Não há modelo pronto.
+9. Defina estrutura, ambientes, pipeline e deploy.
+10. Liste riscos técnicos e como cada um será reduzido.
+11. Peça o Gate 4.
 
 ## Separação dentro do projeto
 
@@ -48,7 +42,7 @@ Um repositório não significa tudo misturado. A separação que importa é de r
 
 Os caminhos vêm do resumo da documentação; confirme-os (ver `laravel-rust.md`).
 
-Regra de negócio fica no Rust. Se uma regra aparece só na página, ela não existe: qualquer requisição feita fora da tela a ignora.
+Regra de negócio fica no Rust. Se uma regra aparece só no React, ela não existe: qualquer requisição feita fora da tela a ignora.
 
 ## Mapa de rotas e páginas
 
@@ -56,9 +50,11 @@ No lugar de um contrato de API entre dois sistemas, o que liga o backend ao fron
 
 Mantenha `docs/rotas-e-paginas.md` (modelo em `assets/templates/rotas-e-paginas.md`) com, para cada rota: método e caminho, handler, página React, props (nome, tipo, origem), perfis autorizados e requisitos atendidos.
 
-- **Tipos das props:** o framework não gera tipos TypeScript a partir das structs Rust (reconfirme a cada versão; se passar a gerar, adote). Portanto: prefira structs serializáveis nomeadas a props montadas campo a campo, para que cada página tenha um tipo Rust com um tipo TypeScript correspondente; escreva os dois no mesmo commit; e um teste de integração confirma, para cada página, os nomes e os tipos dos campos enviados (o resumo da documentação indica que os testes do framework verificam páginas Inertia). Sem esse teste, um campo renomeado no Rust só aparece como tela quebrada.
+- **Tipos das props:** verifique na documentação se o framework gera tipos TypeScript a partir das structs Rust. Se gerar, use e não escreva tipos à mão. Se não gerar, o tipo TypeScript de cada página é escrito no mesmo commit que o handler, e um teste de integração confirma o formato das props (o resumo da documentação indica que os testes do framework verificam páginas Inertia).
 - **Mudança de props** é feita nos dois lados na mesma história. Como o projeto é um só, não existe versão de contrato nem período de transição.
 - **Convenções definidas uma vez:** formato de datas e fuso, valores monetários, paginação, mensagens de erro e de validação, mensagens de retorno após uma ação, dados compartilhados com todas as páginas (usuário logado, permissões).
+- **Menu:** a arquitetura de informação (grupos, ordem, o que cada perfil vê) é definida aqui, com até sete grupos recolhíveis.
+- **Rotas públicas:** cada rota sem login registra quem pode chamar, o que cria ou altera e o limite (ver `produto-profissional.md`).
 - **Só o necessário nas props.** Tudo o que vai para a página chega ao navegador. Não envie o model inteiro; envie os campos que a tela usa.
 
 ### API JSON, se houver

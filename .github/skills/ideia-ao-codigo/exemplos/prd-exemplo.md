@@ -101,7 +101,7 @@ RF-01 [C] Identificar paciente por código enviado ao telefone · RF-02 [C] List
 | Id | Restrição | Como é verificada |
 |---|---|---|
 | RT-01 [D] | Laravel Rust full-stack, em projeto único | Revisão do repositório por fase |
-| RT-02 [D] | Frontend do framework: Inertia + React + TypeScript + Vite + Tailwind CSS | Revisão do repositório por fase |
+| RT-02 [D] | Frontend do framework: Inertia + React + TypeScript + Vite, com Tailwind CSS | Revisão do repositório por fase |
 | RT-03 [D] | Regra de negócio somente no Rust | Revisão de código por história |
 
 ## 13. Riscos

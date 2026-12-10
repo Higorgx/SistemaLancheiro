@@ -42,12 +42,26 @@ Aplique a separação em camadas onde há regra de negócio que merece ser testa
 - Dependências com versões fixadas e verificação de vulnerabilidades no pipeline.
 - Limite de tentativas em login e em endpoints caros.
 
+## Várias empresas no mesmo banco
+
+Quando o sistema atende várias empresas (multi-tenant), o vazamento entre elas é o defeito mais grave possível. Duas barreiras: um ponto único no código que define a empresa de cada operação, e RLS no PostgreSQL. Armadilhas vistas no piloto:
+
+- O dono da tabela ignora a RLS. A aplicação usa um papel que não é dono, sem `BYPASSRLS`, e toda tabela de empresa tem `FORCE ROW LEVEL SECURITY`.
+- A empresa da sessão vai por `set_config('app.empresa', $1, true)`, que vale só dentro da transação: toda consulta de empresa roda em transação.
+- A política lê `current_setting('app.empresa')` sem o parâmetro de tolerância. Sem empresa definida, a consulta dá erro em vez de devolver linhas.
+- Fila, agendador e webhook definem a empresa a partir de dado gravado pelo servidor (o payload do job, a credencial do webhook), nunca do que o cliente mandou.
+- Telas que precisam ver todas as empresas (login, troca de empresa, administração da plataforma) usam outro papel, que não lê dados de negócio.
+- Um teste tenta ler, alterar, apagar e mover registros da empresa B estando na A, em toda tabela. Outro teste falha se existir tabela com a coluna de empresa fora dessa lista.
+
 ## Testes
 
 - Cada critério de aceite tem ao menos um teste automático que falha se o comportamento quebrar.
 - Regra de negócio: teste de unidade. Rota: teste de integração que passa por validação, autorização e banco e confere a página e as props. Fluxo de usuário: ponta a ponta.
 - Teste de correção de defeito é escrito antes da correção e precisa falhar primeiro.
 - Testes independentes entre si e repetíveis.
+- **Testes isolados do ambiente de desenvolvimento.** A suíte lê um arquivo de ambiente próprio (por exemplo, `.env.testing`) e para se ele faltar, em vez de cair no `.env`. Credenciais externas são zeradas por cima, e um teste falha se a suíte puder usar e-mail, pagamento, nota fiscal ou mensagem reais. No piloto, testes de navegador herdaram o `.env` e tentaram mandar e-mail de verdade.
+- **Teste com o papel de banco real.** Teste que roda como dono das tabelas não pega permissão faltando. No piloto, só o teste de navegador, rodando com o papel da aplicação, achou uma tabela sem permissão de escrita.
+- **Sem espera de tempo fixo** em teste de navegador: espere pelo estado da tela. Custo de senha baixo no ambiente de teste, ou cada login vira segundos.
 
 ## Documentação
 

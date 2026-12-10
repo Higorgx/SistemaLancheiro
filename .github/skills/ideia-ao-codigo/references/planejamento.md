@@ -15,7 +15,7 @@ Os números de história são globais e não são reaproveitados. Histórias de 
 
 ## Como montar as fases
 
-1. **Fase 0 é fundação.** Conferência do ambiente de desenvolvimento, criação do projeto, pipeline, ambiente em que o usuário testa (publicado ou local, conforme combinado no Gate 6), banco conectado, Tailwind configurado, layout base, e login funcionando de ponta a ponta. Ela prova, antes de qualquer funcionalidade, que todas as peças do framework se falam, e é onde uma surpresa com o Laravel Rust aparece mais barato.
+1. **Fase 0 é fundação.** Conferência do ambiente de desenvolvimento, criação do projeto, pipeline, ambiente em que o usuário testa (publicado ou local, conforme combinado no Gate 6), banco conectado, Tailwind configurado com os tokens de `docs/design.md`, as molduras das telas, um comando que sobe todos os processos, e login funcionando de ponta a ponta. Ela prova, antes de qualquer funcionalidade, que todas as peças do framework se falam, e é onde uma surpresa com o Laravel Rust aparece mais barato.
 2. **Fatias verticais.** Cada história entrega um comportamento completo: banco, regra, handler, página e testes. Não planeje "todos os handlers" seguidos de "todas as telas": o usuário só consegue validar o que vê funcionando.
 3. **Risco primeiro.** O que depende de recurso "Documentado com ressalva" na matriz de capacidades, de integração externa ou de regra complexa entra nas primeiras fases. Descobrir tarde que o ponto mais difícil não funciona custa o projeto.
 4. **Valor cedo.** Entre histórias de risco parecido, a que mais importa para o usuário vem antes.
@@ -80,12 +80,15 @@ As tarefas dizem o que fazer. Como fazer com o framework (atributos, macros, com
 
 O plano trata explicitamente de:
 
-- **Integrações externas:** contas, credenciais e ambientes de teste que o usuário precisa providenciar, com antecedência.
+- **Integrações externas:** contas, credenciais e ambientes de teste que o usuário precisa providenciar, com antecedência. O provedor falso entra antes da integração real; a homologação que depende de cliente real (nota fiscal, por exemplo) espera o cliente piloto (`integracoes.md`).
 - **Testes:** dados de teste, ambiente, o que é automatizado.
 - **Infraestrutura e deploy:** ambientes, domínio, banco, backup, monitoramento.
 - **Dados iniciais e migração** de sistema anterior, se houver.
 - **Atualização do framework:** história própria sempre que a versão subir, com regressão completa.
 - **API JSON para consumidores externos**, se o Gate 4 aprovou uma.
+- **Dados de demonstração:** comando que gera meses de dados realistas e os apaga depois, para testar relatórios e mostrar o sistema.
+- **Polimento:** uma fase, antes de declarar a versão pronta, para os atritos achados usando o sistema como cada perfil e na pesquisa de concorrentes.
+- **Itens de `produto-profissional.md`:** cada um vira história ou fica registrado como "Não se aplica".
 
 ## Definição de feito
 
@@ -98,6 +101,6 @@ O plano trata explicitamente de:
 - Todo RF `[C]` da primeira versão está em ao menos uma história (confira pela tabela de rastreabilidade).
 - Toda história aponta para ao menos um requisito, ou é de fundação e está marcada assim.
 - Nenhuma história depende de item `[H]`, `[P]` ou `[A]`.
-- Nenhuma história depende de recurso "Anunciado", "Não confirmado" ou "Não verificado" na matriz de capacidades.
+- Nenhuma história depende de recurso "Anunciado", "Ausente" ou "Não verificado" na matriz de capacidades.
 - Não há dependência circular.
 - A fase 0 existe e termina com a aplicação acessível ao usuário e o login funcionando.

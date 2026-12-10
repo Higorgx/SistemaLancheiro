@@ -28,7 +28,7 @@ Dentro da fase, trabalhe com autonomia. No fim da fase, pare sempre: o que você
 ## Antes de escrever código em uma história
 
 - Confirme que nenhuma dependência está pendente e que nenhum requisito citado está em `[H]`, `[P]` ou `[A]`.
-- Aplique a regra de validação documental de `laravel-rust.md`: confirme na documentação da versão instalada e no código do projeto cada recurso do framework de que vai precisar, e confira que está liberado na matriz de capacidades.
+- Confirme que os recursos do framework de que vai precisar estão liberados na matriz de capacidades (`laravel-rust.md`).
 - Se a história cria ou altera rotas, páginas ou props, atualize `docs/rotas-e-paginas.md` primeiro e mude handler e página na mesma história.
 
 ## Decisões durante a execução
@@ -50,8 +50,12 @@ Enquanto espera uma resposta, avance em histórias que não dependem dela.
 - Antes de mudança grande ou arriscada, crie uma tag no Git para ter para onde voltar.
 - Registre em `docs/erros.md` todo problema que custou mais de uma tentativa: sintoma, causa, correção. O próximo agente vai encontrar o mesmo problema.
 - Não faça o teste passar enfraquecendo o teste. Se o teste está errado, corrija-o e explique no commit.
+- Antes de depurar o código, confira se fila, agendador, websocket e serviços auxiliares estão rodando com o código atual. Processo parado parece defeito do produto ("mandei mensagem e não respondeu").
+- Valor fixo deixado como atalho (contador, painel, estado) entra em `docs/status.md` como pendência no mesmo commit. Se chegar ao usuário, vira relato de defeito.
 
 ## Entrega de fase
+
+Antes de entregar, use o que a fase fez como cada perfil, com dados de demonstração, e confira a lista de `produto-profissional.md` que se aplica à fase (listas com busca, ligações entre telas, nada fixo na tela, rotas públicas). Confira as telas novas contra `docs/design.md`, nos dois temas.
 
 Escreva `docs/teste-faseX.md`: passos numerados que o usuário executa, cada um com o resultado esperado e o requisito que valida, incluindo o que os testes automáticos não cobrem.
 
@@ -120,15 +124,12 @@ Ao iniciar ou retomar uma sessão: leia `status.md`, depois `gates.md`, depois a
 
 Mantenha `dashboard/index.html` no repositório: uma página HTML estática, sem dependências externas, que o usuário abre no navegador para ver o andamento sem ler Markdown. No fluxo de origem, era por ela que o autor acompanhava o trabalho.
 
-Modelo obrigatório: `assets/templates/dashboard-index.html`.
-
 Conteúdo: fase atual e percentual de histórias concluídas; lista de fases e histórias com estado (feita, em andamento, por fazer, bloqueada) e os critérios de aceite de cada uma ao expandir; estado dos gates; últimas ações; erros e correções (de `erros.md`); decisões tomadas sem consulta; o que se espera do usuário, em destaque (por exemplo, "Aguardando seu teste da fase 2").
 
 Regras:
 
 - A fonte de verdade são `status.md`, `plano.md`, `gates.md` e `erros.md`. O painel é gerado a partir deles e nunca é editado à mão; se divergir, regenere.
 - Regenere ao concluir cada história e ao parar.
-- Preserve o layout e o script de renderização do painel; altere somente o bloco JSON `script#dados`.
 - Crie o painel na fase 0. Um script pequeno que lê os Markdown e escreve o HTML evita reescrever a página inteira a cada vez.
 - O painel é um arquivo de acompanhamento, não uma tela do produto: não o sirva pela aplicação nem o publique junto com ela.
 - Se o usuário disser que não quer o painel, não o mantenha.

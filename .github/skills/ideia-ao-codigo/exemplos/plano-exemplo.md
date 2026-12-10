@@ -39,7 +39,7 @@ O que os testes automáticos não cobrem: entrega real da mensagem pela operador
 Riscos e resposta: se algum recurso necessário (sessão, validação, envio em segundo plano) não se comportar como a documentação descreve, registrar em `docs/erros.md`, parar e levar ao usuário as opções de `references/laravel-rust.md`, seção 5.
 
 ### Épico: Fundação
-- H01 Criar o projeto, banco conectado, pipeline e deploy no ambiente de teste, com uma página que recebe props do backend
+- H01 Criar o projeto com React, banco conectado, pipeline e deploy no ambiente de teste, com uma página inicial
 - H02 Layout base, Tailwind com as cores da clínica, páginas de erro
 - H03 Painel de progresso (`dashboard/index.html`) gerado a partir dos documentos
 

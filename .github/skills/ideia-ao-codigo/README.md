@@ -2,7 +2,7 @@
 
 Skill que conduz um software da ideia até o desenvolvimento: entrevista de descoberta, requisitos, PRD, arquitetura, plano por fases e execução com gates de aprovação.
 
-Stack fixa: Laravel Rust full-stack em projeto único, com o frontend padrão do próprio framework (Inertia + React + TypeScript + Vite + Tailwind CSS).
+Stack fixa: Laravel Rust full-stack em projeto único, com o frontend do próprio framework (Inertia + React + TypeScript + Vite) e Tailwind CSS.
 
 Este arquivo é para pessoas. O agente começa por `SKILL.md`.
 
@@ -21,6 +21,9 @@ ideia-ao-codigo/
 │   ├── laravel-rust.md           etapa 4 e execução
 │   ├── react-frontend.md         etapa 4 e execução
 │   ├── engenharia.md             princípios de código
+│   ├── produto-profissional.md   o que o usuário espera sem pedir
+│   ├── integracoes.md            etapas 1 e 4: WhatsApp, impressão, Pix, fiscal, e-mail, hospedagem...
+│   ├── design-de-interface.md    etapa 4 e execução: tokens, temas, estados, telas
 │   ├── planejamento.md           etapa 5
 │   ├── gates.md                  critérios dos gates e controle de mudança
 │   └── execucao.md               etapa 7
@@ -60,7 +63,7 @@ Para a execução, use os prompts de `assets/templates/prompt-execucao.md`.
 ## O que você precisa saber antes de usar
 
 - **O Laravel Rust está em beta.** A documentação avisa que pode haver mudanças incompatíveis antes da versão 1.0. A Skill trata isso como risco que você aceita explicitamente no Gate 4.
-- **A Skill segue o caminho padrão do framework:** um projeto só, com páginas React entregues por Inertia, como `laravel new` cria. Não há repositório de frontend separado nem API intermediária; uma API JSON só é criada se houver consumidor externo. Os templates nativos (estilo Jinja) ficam para e-mails e páginas estáticas.
+- **A Skill segue o caminho padrão do framework:** um projeto só, com páginas React entregues por Inertia. Não há repositório de frontend separado nem API intermediária; uma API JSON só é criada se houver consumidor externo.
 - **O que a Skill sabe sobre o Laravel Rust é de segunda mão.** A seção 3 de `references/laravel-rust.md` vem de um resumo da documentação, não conferido página a página. O agente é instruído a confirmar tudo em https://laravel.com/rust/docs antes de usar, e precisa de acesso à web ou das páginas coladas por você.
 - **A validação feita até aqui é uma simulação de mesa.** Leia `exemplos/simulacao.md`.
 
@@ -89,8 +92,9 @@ Coisas específicas de plataforma mencionadas na Skill: `tmux` e `/loop` (Claude
 |---|---|
 | Nova versão do Laravel Rust, e sobretudo a 1.0 | `references/laravel-rust.md`: seção 3 inteira, estados da matriz, aviso de beta; `gates.md` (critério de aceite do beta) |
 | A Laravel publicar Skills oficiais para agentes | `laravel-rust.md`: apontar para elas e reduzir a seção 3 |
-| Confirmado como a autenticação funciona; framework passar a gerar tipos das props | `laravel-rust.md` seção 2, `react-frontend.md`, `arquitetura.md` |
-| Mudança no frontend padrão do framework | `references/react-frontend.md` |
+| Confirmado como criar o projeto com React e como a autenticação funciona | `laravel-rust.md` seção 2, `react-frontend.md`, `arquitetura.md` (autenticação) |
+| Mudança nas ferramentas de frontend | `references/react-frontend.md` |
+| Provedor mudou de preço, limite ou regra; nova integração comum | `references/integracoes.md`, com a data da conferência |
 | Um projeto real revelar etapa confusa ou regra ignorada | O arquivo da etapa; registre o caso em `exemplos/simulacao.md` |
 
 **Como alterar sem quebrar**

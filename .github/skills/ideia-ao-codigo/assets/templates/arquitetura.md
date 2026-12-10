@@ -9,7 +9,9 @@ Referente ao PRD v<x.y> · Data: AAAA-MM-DD
 ### D-01 [D] <título>
 Decisão: · Motivo: · Alternativas descartadas e por quê: · Requisitos atendidos: · Data e quem aprovou:
 
-A decisão fica `[A]` até ter aprovador e data. Use `[D]` somente depois da aprovação explícita.
+### Integrações
+| Integração | Provedor | Teste sem custo | Quem abre a conta | Provedor falso |
+|---|---|---|---|---|
 
 ## 3. Laravel Rust
 - Versão do framework: · Versão do Rust: · Documentação consultada em:
@@ -18,9 +20,10 @@ A decisão fica `[A]` até ter aprovador e data. Use `[D]` somente depois da apr
 - Divergências encontradas em relação a `references/laravel-rust.md`, seção 3:
 
 ## 4. Frontend (Inertia + React + TypeScript + Vite + Tailwind)
-- Versões (conforme o projeto gerado): · Alterações em relação ao projeto padrão, se houver, e motivo:
-- Tipos das props: onde ficam e que teste os protege
+- Versões: · O que veio configurado e o que foi acrescentado:
+- Tipos das props: gerados / escritos e testados
 - Bibliotecas adicionais e justificativa: · Estratégia de testes:
+- Sistema de design: `docs/design.md` (direção visual, tokens, temas, molduras, telas principais)
 
 ## 5. Modelo de domínio
 | Entidade | Atributos principais | Relacionamentos | Regras que guarda |

@@ -13,7 +13,7 @@ Estados: `[C]` confirmado, `[D]` decisão aprovada, `[H]` hipótese, `[P]` pend�
 5. Em decisão técnica não prevista, escolha a opção mais simples que atende aos requisitos e registre o motivo em `docs/decisoes.md`. Se a decisão muda comportamento visível, regra de negócio, dado guardado ou custo, pare e pergunte.
 6. Pare ao fim de cada fase e aguarde a validação humana.
 7. Mantenha `status.md` atualizado; ao retomar, comece por ele.
-8. Laravel Rust full-stack, com páginas React entregues por Inertia, em projeto único. Antes de implementar, confirme cada recurso na documentação oficial da versão instalada (https://laravel.com/rust/docs) e no código do projeto; resumos e conhecimento geral não valem como confirmação. O que não encontrar é "não confirmado", não "inexistente". Não use sintaxe de Laravel PHP.
+8. Laravel Rust full-stack, com páginas React entregues por Inertia, em projeto único. Confirme cada recurso na documentação oficial (https://laravel.com/rust/docs) e na matriz de capacidades antes de usar. Não use sintaxe de Laravel PHP.
 9. Regra de negócio e autorização ficam no Rust. A página apresenta o que recebe. Ao mudar rotas, páginas ou props, atualize `docs/rotas-e-paginas.md` e os dois lados na mesma história.
 
 ## 1. Visão geral

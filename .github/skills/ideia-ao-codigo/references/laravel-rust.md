@@ -8,26 +8,12 @@ O backend usa exclusivamente o Laravel Rust: o framework da Laravel escrito nati
 
 **Não é** Laravel PHP. **Não é** uma aplicação Laravel PHP com serviços auxiliares em Rust. O backend inteiro é Rust, com o Laravel Rust como framework principal.
 
-## Regra de validação documental
-
-Vale para toda decisão de arquitetura e para toda linha de código que toque o framework. Este arquivo, inclusive, está sujeito a ela.
-
-1. **Antes de implementar qualquer funcionalidade, consulte a documentação oficial:** https://laravel.com/rust/docs.
-2. **Confirme API, sintaxe, configuração e exemplos na versão atual do framework**, que é a versão instalada no projeto.
-3. **Não presuma que funcionalidades do Laravel PHP existem no Laravel Rust.**
-4. **Resumos anteriores, exemplos de terceiros e conhecimento geral não confirmam nada.** Isso inclui as seções 2 e 3 deste arquivo, respostas de outros assistentes e o que você "lembra" do framework. Servem de mapa para saber onde procurar.
-5. **O que não estiver documentado é "não confirmado", não "inexistente".** Não afirme que um recurso não existe porque você não o encontrou; diga onde procurou e que não achou.
-6. **Consulte também o código real do projeto:** `Cargo.toml`, `package.json`, arquivos de configuração e as implementações que já existem. O projeto gerado pelo próprio framework é a melhor amostra de como as coisas são feitas na versão instalada.
-7. **Em caso de divergência, vale a documentação da versão instalada e o código efetivamente em uso**, nesta ordem de confiança: comportamento observado no projeto e código da versão instalada; documentação oficial dessa versão; este arquivo; qualquer outra fonte. Registre a divergência em `docs/erros.md`.
-
-O comportamento esperado é investigar antes de assumir e validar antes de implementar. Sem acesso à documentação (sem web e sem as páginas fornecidas pelo usuário), o trabalho que depende do framework para.
-
 ## Como ler este arquivo
 
 Ele tem duas partes com graus de confiança diferentes:
 
 - **Procedimento e regras** (seções 1, 2, 4, 5, 6): valem sempre.
-- **Mapa do framework** (seções 2 e 3): vem de dois resumos fornecidos pelo autor da Skill em dezembro de 2026, produzidos por outro assistente a partir da documentação oficial e do repositório do framework. Não foi conferido página a página por quem escreveu este arquivo. Use como mapa para saber o que procurar e onde; **a sintaxe exata, as assinaturas e os comandos são confirmados na documentação oficial da versão em uso antes de escrever código**.
+- **Mapa do framework** (seção 3): vem de um resumo da documentação fornecido pelo autor da Skill em dezembro de 2026, produzido por outro assistente a partir da documentação oficial. Não foi conferido página a página por quem escreveu este arquivo. Use como mapa para saber o que procurar e onde; **a sintaxe exata, as assinaturas e os comandos são confirmados na documentação oficial da versão em uso antes de escrever código**.
 
 O motivo da cautela: o framework está em beta, e a documentação do próprio projeto avisa que APIs, configurações e convenções podem mudar de forma incompatível antes da versão 1.0. Um detalhe escrito aqui pode ter deixado de valer.
 
@@ -43,29 +29,11 @@ Trate isto como risco de projeto, declarado ao usuário, e não como nota de rod
 
 ## 2. Uso full-stack, pelo caminho padrão do framework
 
-Este método usa o Laravel Rust exatamente como o projeto padrão é criado: backend e frontend no mesmo projeto, com Inertia entregando páginas React compiladas por Vite. Em um framework em beta, o caminho padrão é o mais testado e o mais documentado; cada desvio multiplica o risco.
-
-### As opções de frontend do framework
-
-| Opção | O que é | Uso neste método |
-|---|---|---|
-| Inertia + React | O que o projeto padrão instala: Inertia, React, TypeScript, Tailwind e Vite Plus | **Padrão desta Skill**, para todas as telas do produto |
-| Views + templates | Frontend nativo no servidor: HTML com sintaxe de templates no estilo Jinja (não é Blade); layouts, herança, componentes, laços, condicionais, filtros, escape automático | E-mails, páginas de erro, páginas públicas estáticas |
-| Inertia + Vue ou Svelte | Suportados pelo Inertia, com instruções próprias de configuração na documentação; não são o que o projeto padrão traz | Não usados |
-
-Páginas: `/inertia`, `/views`, `/templates`.
-
-### O que se sabe (conferido pelo autor na documentação oficial em dezembro de 2026; reconfirme na versão instalada)
-
-- `laravel new <nome>` cria o projeto (o comando pergunta a linguagem); não há escolha de frontend documentada, e o projeto Rust nasce com React.
-- O backend monta as props com a macro `props!` ou com structs serializáveis.
-- O exemplo oficial de props declara os tipos TypeScript à mão. Geração automática de tipos a partir das structs Rust não foi encontrada nessa seção: está como não confirmada, e vale reconferir a cada versão. Portanto os tipos das props são mantidos à mão e protegidos por teste (ver `arquitetura.md`).
-
-### Regras
+Este método usa o Laravel Rust como ele foi desenhado: backend e frontend no mesmo projeto, com Inertia entregando páginas React compiladas por Vite. Em um framework em beta, o caminho padrão é o mais testado e o mais documentado; desviar dele multiplica o risco.
 
 - As rotas de produto ficam no arquivo de rotas web (`web.rs`, segundo o resumo: sessão, cookies, proteção CSRF e Inertia).
 - Os handlers de tela retornam páginas Inertia com props. As páginas ficam em `resources/js/pages/`.
-- Não troque nem reconfigure o que o projeto padrão traz (adaptador, plugin do Vite, ponto de entrada) sem um requisito que obrigue; se obrigar, registre em `docs/decisoes.md`.
+- O frontend usa **React** entre as opções que o Inertia do framework oferece. Confirme na documentação como escolher React ao criar o projeto e o que já vem configurado (TypeScript, Tailwind).
 - A autenticação usa o mecanismo padrão das rotas web. Confirme os detalhes na página de autenticação.
 - Rotas de API (`api.rs`, sem sessão, prefixo `/api`) só existem quando há consumidor externo ao próprio frontend. Ver `arquitetura.md`.
 
@@ -125,8 +93,7 @@ Página: `/lifecycle`.
 | Tarefas e concorrência | Módulo `laravel::task`: o resumo cita `task::try_join!` (operações independentes em paralelo) e `task::background` (tarefa leve em segundo plano, sem fila). Prefira esses helpers a `tokio::spawn`, porque propagam o contexto da aplicação e o tracing | `/tasks` |
 | Queues e jobs | Processamento por workers separados, com nova tentativa e controle de falha | `/queues` |
 | Testes | Atributo `#[laravel::test]`: requisições pelo fluxo real de rotas, middleware e handlers, sem abrir porta HTTP; verificação de status, JSON, validação, banco, autenticação e serviços substituídos | `/testing` |
-| Inertia | O handler retorna uma página com props (macro `props!` ou struct serializável); React por padrão | `/inertia` |
-| Views e templates | HTML no servidor com templates no estilo Jinja | `/views`, `/templates` |
+| Inertia | O handler retorna uma página com props; páginas em React, Vue ou Svelte (aqui, React) | `/inertia` |
 | Autenticação | Citada como seção da documentação, sem detalhes no resumo | procurar no índice |
 
 As páginas são relativas a `https://laravel.com/rust/docs`.
@@ -141,7 +108,6 @@ As páginas são relativas a `https://laravel.com/rust/docs`.
 
 | Objetivo | Comando |
 |---|---|
-| Criar projeto | `laravel new <nome>` |
 | Ambiente de desenvolvimento | `laravel dev` |
 | Executar migrations | `laravel migrate` |
 | Listar rotas | `laravel route:list` |
@@ -156,25 +122,30 @@ Rode `laravel list` no projeto e leia os scripts do `package.json` para ver o qu
 
 ### O que o resumo não cobre
 
-Sem informação, portanto a verificar do zero: mecanismos de autenticação e de autorização (políticas), dados compartilhados e mensagens de retorno no Inertia, Durable Workflows, broadcasting e WebSockets, geração de OpenAPI ou de tipos, armazenamento de arquivos, envio de e-mail e notificações, cache, agendamento de tarefas, recomendações de deploy.
+Sem informação, portanto a verificar do zero: como criar o projeto com React, se TypeScript e Tailwind vêm configurados, se há geração de tipos TypeScript a partir das structs Rust, mecanismos de autenticação e de autorização (políticas), Durable Workflows, broadcasting e WebSockets, geração de OpenAPI ou de tipos, armazenamento de arquivos, envio de e-mail e notificações, cache, agendamento de tarefas, recomendações de deploy.
 
 ## 4. Procedimento de verificação (obrigatório antes do Gate 4)
 
-1. **Abra a documentação oficial do Laravel Rust** em https://laravel.com/rust/docs e consulte as páginas dos recursos exigidos pelos requisitos.
-2. **Procure instruções oficiais para agentes de IA**, documentação para VS Code/Copilot ou Skills Laravel Rust publicadas pela Laravel. Se existirem, prevalecem sobre resumos desta Skill.
-3. **Crie um projeto descartável do Laravel Rust antes de fechar a arquitetura.** Use `laravel new` em pasta temporária separada do repositório do produto. Não implemente regra de negócio nesse projeto. O objetivo é verificar o projeto padrão da versão escolhida, não iniciar o produto antes do gate.
-4. **Inspecione a prova descartável:** leia `Cargo.toml`, `Cargo.lock`, `package.json`, a árvore de módulos, o gerador de projeto e as implementações geradas. Rode o mínimo necessário para testar recursos críticos da arquitetura.
-5. **Teste recursos que não podem depender de suposição.** Para PostgreSQL com RLS, prove que models e query builder permitem abrir transação, executar `set_config('app.current_tenant_id', $1, true)` como parâmetro, manter o tenant durante a transação e isolar leitura e escrita. Para outro recurso crítico, confirme o mecanismo na versão instalada e no projeto gerado.
-6. **Registre a versão confirmada no projeto descartável.** Guarde versão do framework, versão mínima do Rust, documentação consultada em data determinada e resultados dos testes. Essa etapa resolve o ciclo em que a matriz não podia ser fechada até existir o projeto da Fase 0.
-7. **Transfira somente o necessário ao projeto real.** Fixe a mesma versão no `Cargo.toml`, versione `Cargo.lock` e não copie código descartável apenas por conveniência.
-8. **Monte ou atualize a matriz de capacidades** em `docs/laravel-rust-capacidades.md`. Nenhum recurso necessário pode permanecer `Não verificado`, `Anunciado` ou `Não confirmado` sem decisão `[D]` aprovada pelo usuário.
-9. **Cruze requisitos com capacidades.** Para cada requisito que depende do framework, registre recurso, estado, página consultada, decisão e alternativa.
-10. **Leve recursos não confirmados ao usuário.** Só adie, simplifique, corte ou implemente atrás de interface substituível após decisão `[D]` explícita.
-11. **Registre convenções confirmadas** em `docs/arquitetura.md`, com link da documentação e prova observada no projeto gerado. Divergência vale contra resumos anteriores desta Skill.
+1. **Abra a documentação oficial.** Sem acesso à web, peça ao usuário as páginas necessárias. Sem documentação à vista, a arquitetura do backend não é fechada.
+2. **Registre a versão atual do framework**, a versão mínima de Rust e a data da consulta.
+3. **Procure Skills ou instruções oficiais para agentes de IA** publicadas pela Laravel para o Laravel Rust. Se existirem, siga-as: prevalecem sobre a seção 3 em tudo o que for convenção do framework.
+4. **Monte a matriz de capacidades** em `docs/laravel-rust-capacidades.md` (modelo em `assets/templates/laravel-rust-capacidades.md`): para cada recurso de que o projeto precisa, estado, link da página, data e limitações.
+5. **Cruze a matriz com os requisitos.** Requisito que depende de recurso ausente ou incompleto vai ao usuário com as saídas da seção 5.
+6. **Registre as convenções confirmadas** em `docs/arquitetura.md`, com link de origem, corrigindo o que divergir da seção 3. É desse registro que os agentes executores trabalham.
 
-Se não houver acesso à documentação ou ao projeto descartável, pare antes de fechar a arquitetura. Registrar a versão como pendência não substitui esta verificação.
+Refaça os passos 2 a 4 a cada atualização de versão.
 
-## 5. Quando o recurso não está confirmado ou não está pronto
+### Estados na matriz
+
+| Estado | Significado | Pode sustentar um requisito? |
+|---|---|---|
+| Documentado | Tem página de uso na documentação da versão em uso | Sim (com o risco geral de beta já aceito) |
+| Documentado com ressalva | A página avisa que é incompleto, instável ou sujeito a mudança próxima | Só com aceite explícito do usuário, registrado como risco |
+| Anunciado | Citado no anúncio ou em roteiro, sem documentação de uso | Não |
+| Ausente | Não encontrado | Não |
+| Não verificado | Ainda não consultado (inclui o que só consta da seção 3) | Não |
+
+## 5. Quando o recurso não existe ou não está pronto
 
 Leve ao usuário as opções, com custo e risco, e registre a escolha como `[D]`:
 
@@ -196,3 +167,10 @@ Introduzir Laravel PHP ou outro framework de backend para cobrir a lacuna não �
 - **Erro de compilação com API do framework:** consulte a documentação antes de tentar variações. Tentativa e erro com nomes prováveis é o caminho mais caro.
 - **Teste pelo fluxo real:** cada rota tem testes de sucesso (incluindo a página e as props retornadas), entrada inválida, falta de permissão e erro de regra.
 - Se documentação e comportamento divergirem, registre em `docs/erros.md` e avise o usuário na entrega da fase.
+
+### Armadilhas vistas no projeto piloto (versão 0.2.0; reconfira na versão em uso)
+
+- A documentação da versão instalada vem dentro do pacote baixado pelo Cargo (pasta `docs` do `laravel-rust` no registro local). Ela vale mais que o site quando as versões diferem.
+- Fila, agendador e websocket são processos separados do servidor. Agendador parado não dá erro: a tarefa só não acontece. Em desenvolvimento, um comando sobe todos e reinicia cada um quando o código muda; sem isso, o processo morre ou roda código velho depois da recompilação.
+- Os testes de banco do framework rodam numa transação que nunca é confirmada. Uma segunda conexão nomeada não enxerga os dados do teste; no piloto, os testes trocaram de papel dentro da mesma transação (`SET LOCAL ROLE`).
+- Rotinas do próprio framework escrevem em tabelas (o logout grava o token de "lembrar de mim"). Com papéis de banco restritos, dê essas permissões e teste com o papel real.

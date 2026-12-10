@@ -53,13 +53,13 @@ Erros:
 | Id | Estado | Restrição | Como é verificada |
 |---|---|---|---|
 | RT-01 | [D] | Laravel Rust full-stack, em projeto único | Revisão do repositório a cada fase |
-| RT-02 | [D] | Frontend do framework: Inertia + React + TypeScript + Vite + Tailwind CSS | Revisão do repositório a cada fase |
+| RT-02 | [D] | Frontend do framework: Inertia + React + TypeScript + Vite, com Tailwind CSS | Revisão do repositório a cada fase |
 | RT-03 | [D] | Regra de negócio somente no Rust | Revisão de código a cada história |
 
 ## Dependências e riscos
 | Id | Descrição | Probabilidade | Impacto | Resposta |
 |---|---|---|---|---|
-| R-01 | Framework em beta: mudanças incompatíveis antes da 1.0 | | | Versão fixada; atualização como história própria |
+| R-01 | Framework de backend em beta: mudanças incompatíveis antes da 1.0 | | | Versão fixada; atualização como história própria |
 
 ## Pendências
 | Id | Item | Estado | Pergunta | Quem responde | Bloqueia |

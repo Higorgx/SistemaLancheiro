@@ -3,14 +3,13 @@
 Versão do framework: · Versão do Rust: · Consulta feita em: AAAA-MM-DD · Por:
 Skills oficiais para agentes encontradas: sim/não (qual, onde)
 
-Estados: Documentado · Documentado com ressalva · Anunciado · Não confirmado (procurado e não encontrado; anote onde procurou) · Não verificado
+Estados: Documentado · Documentado com ressalva · Anunciado · Ausente · Não verificado
 
-| Recurso | Requisitos que dependem | Estado | Página da documentação ou arquivo do projeto | Limitações / observações | Decisão se não disponível |
+| Recurso | Requisitos que dependem | Estado | Página da documentação | Limitações / observações | Decisão se não disponível |
 |---|---|---|---|---|---|
 | Criação de projeto com Inertia + React | RT-02 | | | | |
 | TypeScript e Tailwind na configuração padrão | RT-02 | | | | |
 | Geração de tipos TypeScript a partir do Rust | | | | | |
-| Views e templates nativos | | | | | |
 | Rotas web e grupos | | | | | |
 | Dados compartilhados e mensagens de retorno no Inertia | | | | | |
 | Middleware | | | | | |

@@ -8,7 +8,7 @@ Limites desta validação, para que ninguém a leia como mais do que é:
 
 - **É uma simulação de mesa.** Quem escreveu as instruções também as seguiu, conhecendo a intenção por trás de cada uma. Isso encontra lacunas de lógica, mas não mostra como um agente sem esse contexto interpreta o texto.
 - **Não houve usuário real.** As respostas de "Marina" foram escritas para exercitar as técnicas (resposta vaga, contradição, decisão arriscada).
-- **A arquitetura mudou depois da simulação.** O caso foi percorrido com frontend e backend em repositórios separados. Depois disso, o autor decidiu usar o frontend padrão do próprio Laravel Rust (Inertia com React, projeto único). Os arquivos e os exemplos foram reescritos para o novo desenho e relidos, mas o percurso completo não foi refeito.
+- **A arquitetura mudou depois da simulação.** O caso foi percorrido com frontend e backend em repositórios separados. Depois disso, o autor decidiu usar o frontend do próprio Laravel Rust (Inertia, projeto único). Os arquivos e os exemplos foram reescritos para o novo desenho e relidos, mas o percurso completo não foi refeito.
 - **O Gate 4 não pôde ser fechado.** A sessão em que a Skill foi escrita não tinha acesso à web, portanto a documentação do Laravel Rust não foi consultada e a matriz de capacidades ficou toda em "Não verificado". A Skill se comportou como deveria nesse caso (parou e pediu a documentação), mas a etapa de arquitetura não foi exercitada de verdade.
 - **A execução (etapa 7) não foi simulada.** Nenhum código foi escrito.
 
@@ -45,7 +45,7 @@ Problemas que apareceram ao percorrer o caso, já corrigidos nos arquivos.
 
 5. **Critério do Gate 3 rígido demais.** "Nenhuma pendência afeta a primeira fase" reprovava o PRD por causa de uma decisão técnica (canal de envio do código) que, por definição, só é tomada no Gate 4. *Correção:* o critério abre exceção para decisões `[A]` do Gate 4.
 
-6. **Conflito entre a stack e o padrão do framework.** A primeira versão da Skill exigia repositórios separados e proibia Inertia. O resumo da documentação mostrou que o Laravel Rust é full-stack com Inertia por padrão e que as rotas de API não têm sessão; manter a separação significaria desviar do caminho principal de um framework em beta. *Correção:* por decisão do autor, a Skill passou a usar o frontend padrão do framework (Inertia com React), em projeto único. Vue chegou a ser considerado; é suportado, mas não é o que o projeto padrão instala, e o autor preferiu o padrão. O contrato de API entre repositórios foi substituído pelo mapa de rotas e páginas, com props tipadas e testadas.
+6. **Conflito entre a stack e o padrão do framework.** A primeira versão da Skill exigia repositórios separados e proibia Inertia. O resumo da documentação mostrou que o Laravel Rust é full-stack com Inertia por padrão e que as rotas de API não têm sessão; manter a separação significaria desviar do caminho principal de um framework em beta. *Correção:* por decisão do autor, a Skill passou a usar o frontend do próprio framework, em projeto único. O contrato de API entre repositórios foi substituído pelo mapa de rotas e páginas, com props tipadas e testadas.
 
 7. **Framework em beta.** A primeira versão dos estados da matriz usava "Estável", que não existe em um framework em beta. *Correção:* estados renomeados ("Documentado", "Documentado com ressalva"), risco de beta com aceite explícito no Gate 4, versão fixada, atualização como história própria.
 
@@ -67,17 +67,14 @@ Depois da mudança de arquitetura, todos os arquivos foram relidos em busca de c
 
 14. **Painel de progresso era opcional** e podia ser publicado junto com a aplicação. *Correção:* passou a ser padrão, gerado a partir dos documentos, com aviso para não servi-lo pela aplicação.
 
-15. **Regra de negócio na página.** Com backend e frontend no mesmo projeto, fica fácil colocar uma regra só na página. *Correção:* restrição RT-03 nos modelos, regra em `react-frontend.md` e em `arquitetura.md`.
+15. **Regra de negócio na página.** Com backend e frontend no mesmo projeto, fica fácil colocar uma regra só no React. *Correção:* restrição RT-03 nos modelos, regra em `react-frontend.md` e em `arquitetura.md`.
 
 16. **Idioma dos documentos não estava definido.** *Correção:* `SKILL.md` manda escrever os documentos no idioma do usuário.
-
-17. **A regra de consultar a documentação estava espalhada.** Aparecia em vários arquivos com palavras diferentes, e a matriz tinha um estado "Ausente" que afirmava inexistência. *Correção:* "Regra de validação documental" em sete pontos no início de `laravel-rust.md`, repetida em resumo em `SKILL.md` e na seção 0 do PRD; o estado passou a ser "Não confirmado".
 
 ## Riscos que continuam abertos
 
 - **A seção 3 de `laravel-rust.md` é de segunda mão.** Veio de um resumo gerado por outro assistente; pode conter erro ou estar desatualizada. A Skill a trata como mapa a confirmar, mas um agente apressado pode tratá-la como referência.
-- **Sem geração de tipos das props.** Pela verificação fornecida pelo autor, os tipos TypeScript são escritos à mão. A Skill exige um teste por página para pegar divergência, mas isso depende de disciplina.
-- **Autenticação não verificada.** Nenhum dos resumos descreve como ela funciona.
+- **Detalhes do Inertia com React não confirmados.** Como escolher React ao criar o projeto, se TypeScript e Tailwind vêm configurados, se há geração de tipos das props e como a autenticação funciona são as primeiras perguntas a responder na documentação.
 - **Framework em beta.** Qualquer convenção registrada pode mudar antes da versão 1.0.
 - **Tamanho.** Um agente pode se perder entre onze arquivos de referência. O `SKILL.md` indica qual ler em cada etapa; só o uso real dirá se isso basta.
 - **O novo desenho não foi percorrido de ponta a ponta**, só relido.
