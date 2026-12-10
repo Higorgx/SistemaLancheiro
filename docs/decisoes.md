@@ -584,7 +584,7 @@ Alternativas:
 
 Afeta comportamento visível? Sim: o erro da chave só aparece com a senha certa.
 Data: 2026-12-08. Registrada por: agente, em modo autônomo.
-Aprovada pelo usuário em 2026-12-10, com mudança: além da senha, do limite e da auditoria, o Proprietário recebe e-mail quando a chave Pix muda (H146).
+Aprovada pelo usuário em 2026-12-10, pedindo também e-mail ao Proprietário quando a chave muda. Isso já existia desde a H100 (CA4): todo Proprietário ativo recebe o aviso, com a chave mascarada (H146, sem código novo).
 
 ## D-38 [A] QR Code do Pix: bibliotecas, chave no aparelho e identificador da venda
 Contexto: a H101 pede o QR Code do Pix pela chave montado no aparelho, sem internet, conferido por um decodificador, e impresso pela fila de impressão.

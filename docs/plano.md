@@ -1441,6 +1441,7 @@ Testes automáticos: isolamento (`cruzamento_lojas`) e os testes de login existe
 #### H146 E-mail ao Proprietário quando a chave Pix muda (D-37)
 Critérios de aceite: CA1. Trocar a chave Pix manda e-mail a todo Proprietário da loja, com a chave mascarada, quem trocou e quando. CA2. Falha no envio não desfaz a troca.
 Testes automáticos: integração com `mail::fake`.
+Situação: já existia desde a H100 (CA4): o e-mail `ChavePixAlterada` vai pela fila, depois de gravar, a todo Proprietário ativo, com a chave mascarada, quem trocou e quando. Falha na fila não desfaz a troca. Testes em `tests/integracao/chave_pix.rs` (`assert_queued_where::<ChavePixAlterada>`). Nada a fazer; a D-37 não citava o e-mail.
 
 #### H147 Pessoa "Cardápio online" e limites configuráveis (D-60)
 Critérios de aceite: CA1. Pedido do cardápio fica em nome da pessoa técnica "Cardápio online" da loja, que não entra no sistema nem aparece na escolha de pessoas. CA2. A loja ajusta o limite por IP (5 a 30 por minuto, padrão 10) e por loja (10 a 120 por minuto, padrão 30). CA3. Fora da faixa, a tela recusa com a faixa no erro.
